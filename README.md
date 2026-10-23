@@ -7,6 +7,18 @@ Aplikasi kasir + manajemen stok berbasis web dengan admin panel. Dibangun di ata
 - **MariaDB 11.8**
 - **Nginx** + **Vite 8** (Tailwind CSS 4)
 
+## Clone & Run
+
+```bash
+git clone https://github.com/sulaksana23/pos.git
+cd pos
+./deploy.sh
+```
+
+Lihat [INSTALLATION.md](./INSTALLATION.md) untuk panduan lengkap.
+
+---
+
 ## 🚀 Quick Start
 
 ### Prasyarat
@@ -18,8 +30,8 @@ Aplikasi kasir + manajemen stok berbasis web dengan admin panel. Dibangun di ata
 
 ```bash
 # 1. Clone & masuk ke project
-git clone <repo>
-cd filament-app
+git clone https://github.com/sulaksana23/pos.git
+cd pos
 
 # 2. Deploy (otomatis install Docker jika belum ada, wizard kredensial)
 ./deploy.sh
