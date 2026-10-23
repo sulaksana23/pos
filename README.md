@@ -159,3 +159,15 @@ Lihat `PROJECT_FLOW.md` untuk penjelasan lengkap.
 ## 📄 Lisensi
 
 Project ini adalah aplikasi internal.
+
+---
+
+## Clone & Run
+
+```bash
+git clone https://github.com/sulaksana23/pos.git
+cd pos
+./deploy.sh
+```
+
+Lihat [INSTALLATION.md](./INSTALLATION.md) untuk panduan lengkap.
