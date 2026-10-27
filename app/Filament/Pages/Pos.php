@@ -6,6 +6,7 @@ use App\Models\SaleItem;
 use App\Models\Stock;
 use App\Models\Warehouse;
 use App\Models\Customer;
+use App\Models\Category;
 use Filament\Pages\Page;
 use Illuminate\Support\Str;
 use Filament\Notifications\Notification;
@@ -29,6 +30,7 @@ class Pos extends Page
     public string $notes = '';
 
     public $searchResults = [];
+    public ?int $activeCategory = null;
 
     public function mount(): void
     {
@@ -44,21 +46,29 @@ class Pos extends Page
         }
         // barcode exact match auto add
         $barcodeProduct = Product::where('barcode', $this->search)->orWhere('sku', $this->search)->first();
-        if ($barcodeProduct) {
+        if ($barcodeProduct && $barcodeProduct->is_active) {
             $this->addToCart($barcodeProduct->id);
             $this->search = '';
             $this->searchResults = [];
             return;
         }
-        $this->searchResults = Product::where('name','like',"%{$this->search}%")
-            ->orWhere('sku','like',"%{$this->search}%")
-            ->limit(8)->get(['id','sku','name','sell_price','barcode','image'])->toArray();
+        $this->searchResults = Product::where('is_active', true)
+            ->where(function ($q) {
+                $q->where('name','like',"%{$this->search}%")
+                    ->orWhere('sku','like',"%{$this->search}%")
+                    ->orWhere('barcode','like',"%{$this->search}%");
+            })
+            ->with(['category'])
+            ->limit(10)->get(['id','sku','name','sell_price','barcode','image','category_id'])->toArray();
     }
 
     public function addToCart(int $productId): void
     {
         $product = Product::find($productId);
-        if (!$product) return;
+        if (!$product || !$product->is_active) {
+            Notification::make()->title('Produk tidak aktif!')->danger()->send();
+            return;
+        }
         // stock check
         if ($this->warehouse_id) {
             $stock = Stock::where('warehouse_id', $this->warehouse_id)->where('product_id', $productId)->value('quantity') ?? 0;
@@ -70,6 +80,14 @@ class Pos extends Page
         }
         $key = (string)$productId;
         if (isset($this->cart[$key])) {
+            // check stock again for increment
+            if ($this->warehouse_id) {
+                $stock = Stock::where('warehouse_id', $this->warehouse_id)->where('product_id', $productId)->value('quantity') ?? 0;
+                if ($this->cart[$key]['qty'] + 1 > $stock) {
+                    Notification::make()->title('Stok tidak cukup! Max: '.$stock)->danger()->send();
+                    return;
+                }
+            }
             $this->cart[$key]['qty']++;
             $this->cart[$key]['subtotal'] = ($this->cart[$key]['price'] - $this->cart[$key]['discount']) * $this->cart[$key]['qty'];
         } else {
@@ -153,6 +171,7 @@ class Pos extends Page
             'barcode' => $invoice,
             'warehouse_id' => $this->warehouse_id,
             'customer_id' => $this->customer_id,
+            'user_id' => auth()->id(),
             'subtotal' => $this->subtotal,
             'discount' => $this->discount,
             'tax' => $this->tax,
@@ -195,11 +214,55 @@ class Pos extends Page
         $this->paid_amount = 0;
     }
 
+    public function setCategory(?int $categoryId): void
+    {
+        $this->activeCategory = $categoryId;
+    }
+
     protected function getViewData(): array
     {
+        $productsQuery = Product::query()
+            ->with(['category'])
+            ->where('is_active', true);
+
+        if ($this->activeCategory) {
+            $productsQuery->where('category_id', $this->activeCategory);
+        }
+
+        if (strlen($this->search) >= 2) {
+            $productsQuery->where(function ($q) {
+                $q->where('name', 'like', '%' . $this->search . '%')
+                    ->orWhere('sku', 'like', '%' . $this->search . '%')
+                    ->orWhere('barcode', 'like', '%' . $this->search . '%');
+            });
+        }
+
+        $products = $productsQuery->orderBy('name')->get()->map(function ($product) {
+            $stock = 0;
+            if ($this->warehouse_id) {
+                $stock = Stock::where('warehouse_id', $this->warehouse_id)
+                    ->where('product_id', $product->id)
+                    ->value('quantity') ?? 0;
+            }
+
+            return [
+                'id' => $product->id,
+                'sku' => $product->sku,
+                'name' => $product->name,
+                'sell_price' => (float) $product->sell_price,
+                'barcode' => $product->barcode,
+                'image' => $product->image,
+                'category_id' => $product->category_id,
+                'category_name' => $product->category?->name,
+                'stock' => $stock,
+            ];
+        });
+
         return [
             'warehouses' => Warehouse::where('is_active', true)->get(['id','name','code']),
             'customers' => Customer::where('is_active', true)->get(['id','name','code']),
+            'categories' => Category::where('is_active', true)->orderBy('name')->get(['id','name']),
+            'products' => $products,
         ];
     }
 }

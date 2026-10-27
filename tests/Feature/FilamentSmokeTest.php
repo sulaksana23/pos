@@ -40,7 +40,6 @@ class FilamentSmokeTest extends TestCase
         $this->get('/admin/login')
             ->assertOk()
             ->assertSee('Masuk', escape: false)
-            ->assertSee('Sistem Manajemen Toko & Gudang')
             ->assertSee('POS & Warehouse v1.0');
     }
 

@@ -68,11 +68,11 @@ Akses:
 ### Kredensial awal
 
 ```
-Email:    admin@example.com
-Password: password
+Email:    test@example.com
+
 
 Email:    test@example.com
-Password: password
+
 ```
 
 ## 📁 Struktur Project

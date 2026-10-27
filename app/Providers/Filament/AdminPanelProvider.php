@@ -27,6 +27,7 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
+            ->homeUrl(fn () => \App\Filament\Pages\Dashboard::getUrl())
             ->login(\App\Filament\Pages\Auth\Login::class)
             ->brandName('POS & Warehouse')
             ->colors([

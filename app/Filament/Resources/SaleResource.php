@@ -81,6 +81,7 @@ class SaleResource extends Resource
             ->defaultSort('sold_at','desc')
             ->columns([
                 Tables\Columns\TextColumn::make('invoice_no')->label('Invoice')->searchable()->copyable()->weight('bold')->limit(14)->size('sm'),
+                Tables\Columns\TextColumn::make('user.name')->label('Kasir')->badge()->color('gray')->toggleable()->placeholder('-')->limit(12)->size('sm'),
                 Tables\Columns\TextColumn::make('warehouse.name')->label('Gudang')->badge()->color('primary')->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('customer.name')->label('Customer')->placeholder('Walk-in')->toggleable()->limit(12)->size('sm'),
                 Tables\Columns\TextColumn::make('total')->money('IDR')->weight('bold')->color('success')->sortable(),
@@ -93,7 +94,8 @@ class SaleResource extends Resource
             ])
             ->filters([
                 Tables\Filters\SelectFilter::make('status')->options(['draft'=>'Draft','paid'=>'Paid','cancelled'=>'Cancelled']),
-                Tables\Filters\SelectFilter::make('payment_method')->label('Metode')->options(['cash'=>'Cash','transfer'=>'Transfer','qris'=>'QRIS','credit'=>'Credit']),
+                Tables\Filters\SelectFilter::make('payment_method')->label('Metode')->options(['cash'=>'Cash','transfer'=>'Transfer','qris'=>'QRIS','credit'=>'Credit','debit'=>'Debit']),
+                Tables\Filters\SelectFilter::make('user_id')->label('Kasir')->relationship('user', 'name')->searchable()->preload(),
                 Tables\Filters\Filter::make('today')->query(fn($q)=>$q->whereDate('sold_at', now()))->label('Hari ini'),
             ])
             ->recordActions([

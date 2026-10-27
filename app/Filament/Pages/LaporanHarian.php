@@ -47,9 +47,13 @@ class LaporanHarian extends Page implements HasSchemas
             'total_tax' => $paidSales->sum('tax'),
             'total_items' => $paidSales->flatMap->items->sum('qty'),
             'pembayaran' => $paidSales->groupBy('payment_method')->map(fn($g)=> ['count'=>$g->count(), 'total'=>$g->sum('total')]),
+            'per_kasir' => $paidSales->groupBy('user_id')->map(function($g){
+                $user = $g->first()->user;
+                return ['name' => $user?->name ?? 'Tidak diketahui', 'count' => $g->count(), 'total' => $g->sum('total')];
+            })->values(),
             'purchases_draft' => Purchase::whereDate('created_at',$date)->where('status','draft')->count(),
             'stock_alert' => Stock::whereHas('product', fn($q)=> $q->whereColumn('stocks.quantity','<=','products.stock_alert'))->count(),
-            'recent_sales' => $paidSales->take(5),
+            'recent_sales' => $paidSales->take(10),
         ];
     }
 
