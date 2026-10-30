@@ -6,12 +6,6 @@ use App\Models\StockMovement;
 use Illuminate\Support\Facades\Auth;
 class SaleObserver
 {
-    public function created(Sale $sale): void
-    {
-        if ($sale->status === 'paid') {
-            $this->deductStock($sale);
-        }
-    }
     public function updated(Sale $sale): void
     {
         if ($sale->wasChanged('status') && $sale->status === 'paid' && $sale->getOriginal('status') !== 'paid') {
@@ -29,6 +23,10 @@ class SaleObserver
                 ['warehouse_id' => $sale->warehouse_id, 'product_id' => $item->product_id],
                 ['quantity' => 0]
             );
+            $stock = Stock::whereKey($stock->id)->lockForUpdate()->first();
+            if ($stock->available < $item->qty) {
+                throw new \RuntimeException("Stok {$item->product_id} tidak mencukupi.");
+            }
             $stock->decrement('quantity', $item->qty);
             StockMovement::create([
                 'product_id' => $item->product_id,
@@ -37,7 +35,7 @@ class SaleObserver
                 'qty' => $item->qty,
                 'reference' => $sale->invoice_no,
                 'notes' => 'POS Sale paid',
-                'created_by' => Auth::id() ?? $sale->customer_id ?? 1,
+                'created_by' => Auth::id(),
             ]);
         }
     }
@@ -49,7 +47,7 @@ class SaleObserver
                 ['warehouse_id' => $sale->warehouse_id, 'product_id' => $item->product_id],
                 ['quantity' => 0]
             );
-            $stock->increment('quantity', $item->qty);
+            Stock::whereKey($stock->id)->lockForUpdate()->first()->increment('quantity', $item->qty);
             StockMovement::create([
                 'product_id' => $item->product_id,
                 'warehouse_id' => $sale->warehouse_id,
@@ -57,7 +55,7 @@ class SaleObserver
                 'qty' => $item->qty,
                 'reference' => $sale->invoice_no . ' CANCEL',
                 'notes' => 'Sale cancelled restore',
-                'created_by' => Auth::id() ?? 1,
+                'created_by' => Auth::id(),
             ]);
         }
     }

@@ -9,6 +9,7 @@ use App\Models\Customer;
 use App\Models\Category;
 use Filament\Pages\Page;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
 use Filament\Notifications\Notification;
 
 class Pos extends Page
@@ -36,6 +37,18 @@ class Pos extends Page
     {
         $this->warehouse_id = Warehouse::where('is_active', true)->value('id');
         $this->customer_id = Customer::where('code','CUST-WALKIN')->value('id') ?? Customer::first()?->id;
+    }
+
+    public function updatedWarehouseId($value, $oldValue): void
+    {
+        if ($this->cart !== [] && (int) $value !== (int) $oldValue) {
+            $this->warehouse_id = $oldValue;
+            Notification::make()
+                ->title('Gudang tidak bisa diganti saat keranjang terisi')
+                ->body('Kosongkan keranjang terlebih dahulu agar stok tetap konsisten.')
+                ->warning()
+                ->send();
+        }
     }
 
     public function updatedSearch(): void
@@ -71,7 +84,7 @@ class Pos extends Page
         }
         // stock check
         if ($this->warehouse_id) {
-            $stock = Stock::where('warehouse_id', $this->warehouse_id)->where('product_id', $productId)->value('quantity') ?? 0;
+            $stock = $this->availableStock($productId);
             $inCart = collect($this->cart)->firstWhere('product_id', $productId)['qty'] ?? 0;
             if ($stock <= $inCart) {
                 Notification::make()->title('Stok tidak cukup! Sisa: '.$stock)->danger()->send();
@@ -82,7 +95,7 @@ class Pos extends Page
         if (isset($this->cart[$key])) {
             // check stock again for increment
             if ($this->warehouse_id) {
-                $stock = Stock::where('warehouse_id', $this->warehouse_id)->where('product_id', $productId)->value('quantity') ?? 0;
+                $stock = $this->availableStock($productId);
                 if ($this->cart[$key]['qty'] + 1 > $stock) {
                     Notification::make()->title('Stok tidak cukup! Max: '.$stock)->danger()->send();
                     return;
@@ -111,7 +124,7 @@ class Pos extends Page
         if (isset($this->cart[$key])) {
             // stock check
             if ($this->warehouse_id) {
-                $stock = Stock::where('warehouse_id', $this->warehouse_id)->where('product_id', $this->cart[$key]['product_id'])->value('quantity') ?? 0;
+                $stock = $this->availableStock($this->cart[$key]['product_id']);
                 if ($qty > $stock) {
                     Notification::make()->title('Stok tidak cukup! Max: '.$stock)->danger()->send();
                     return;
@@ -161,39 +174,58 @@ class Pos extends Page
             Notification::make()->title('Pilih gudang!')->danger()->send();
             return;
         }
+        $this->discount = max(0, (float) $this->discount);
+        $this->tax = max(0, (float) $this->tax);
+        $this->paid_amount = max(0, (float) $this->paid_amount);
+
         if ($this->paid_amount < $this->total) {
             Notification::make()->title('Bayar kurang! Total: Rp '.number_format($this->total,0,',','.'))->danger()->send();
             return;
         }
         $invoice = 'POS-' . now()->format('Ymd') . '-' . strtoupper(Str::random(6));
-        $sale = Sale::create([
-            'invoice_no' => $invoice,
-            'barcode' => $invoice,
-            'warehouse_id' => $this->warehouse_id,
-            'customer_id' => $this->customer_id,
-            'user_id' => auth()->id(),
-            'subtotal' => $this->subtotal,
-            'discount' => $this->discount,
-            'tax' => $this->tax,
-            'total' => $this->total,
-            'paid_amount' => $this->paid_amount,
-            'change_amount' => $this->change,
-            'payment_method' => $this->payment_method,
-            'status' => 'paid',
-            'sold_at' => now(),
-            'notes' => $this->notes,
-        ]);
-        foreach ($this->cart as $item) {
-            SaleItem::create([
-                'sale_id' => $sale->id,
-                'product_id' => $item['product_id'],
-                'qty' => $item['qty'],
-                'price' => $item['price'],
-                'discount' => $item['discount'],
-                'subtotal' => $item['subtotal'],
-            ]);
+        try {
+            DB::transaction(function () use ($invoice): void {
+                $sale = Sale::create([
+                    'invoice_no' => $invoice,
+                    'barcode' => $invoice,
+                    'warehouse_id' => $this->warehouse_id,
+                    'customer_id' => $this->customer_id,
+                    'user_id' => auth()->id(),
+                    'subtotal' => $this->subtotal,
+                    'discount' => $this->discount,
+                    'tax' => $this->tax,
+                    'total' => $this->total,
+                    'paid_amount' => $this->paid_amount,
+                    'change_amount' => $this->change,
+                    'payment_method' => $this->payment_method,
+                    'status' => 'draft',
+                    'sold_at' => now(),
+                    'notes' => $this->notes,
+                ]);
+
+                foreach ($this->cart as $item) {
+                    SaleItem::create([
+                        'sale_id' => $sale->id,
+                        'product_id' => $item['product_id'],
+                        'qty' => $item['qty'],
+                        'price' => $item['price'],
+                        'discount' => $item['discount'],
+                        'subtotal' => $item['subtotal'],
+                    ]);
+                }
+
+                // Items exist before the status changes, so the observer performs one stock deduction.
+                $sale->update(['status' => 'paid']);
+            });
+        } catch (\Throwable $e) {
+            Notification::make()
+                ->title('Transaksi gagal diproses')
+                ->body('Stok mungkin berubah. Muat ulang keranjang lalu coba lagi.')
+                ->danger()
+                ->send();
+            report($e);
+            return;
         }
-        // observer will deduct stock
 
         Notification::make()->title('Transaksi berhasil! ' . $invoice)->success()->send();
 
@@ -212,6 +244,7 @@ class Pos extends Page
         $this->discount = 0;
         $this->tax = 0;
         $this->paid_amount = 0;
+        $this->notes = '';
     }
 
     public function setCategory(?int $categoryId): void
@@ -242,7 +275,9 @@ class Pos extends Page
             if ($this->warehouse_id) {
                 $stock = Stock::where('warehouse_id', $this->warehouse_id)
                     ->where('product_id', $product->id)
-                    ->value('quantity') ?? 0;
+                    ->first();
+
+                $stock = $stock?->available ?? 0;
             }
 
             return [
@@ -264,5 +299,18 @@ class Pos extends Page
             'categories' => Category::where('is_active', true)->orderBy('name')->get(['id','name']),
             'products' => $products,
         ];
+    }
+
+    private function availableStock(int $productId): int
+    {
+        if (!$this->warehouse_id) {
+            return 0;
+        }
+
+        $stock = Stock::where('warehouse_id', $this->warehouse_id)
+            ->where('product_id', $productId)
+            ->first();
+
+        return max(0, (int) ($stock?->available ?? 0));
     }
 }

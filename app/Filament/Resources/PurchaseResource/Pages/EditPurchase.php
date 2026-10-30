@@ -10,6 +10,13 @@ class EditPurchase extends EditRecord
 {
     protected static string $resource = PurchaseResource::class;
 
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        $data['total'] = collect($data['items'] ?? [])->sum(fn (array $item): float => (float) ($item['price'] ?? 0) * (int) ($item['qty'] ?? 0));
+
+        return $data;
+    }
+
     protected function getHeaderActions(): array
     {
         return [

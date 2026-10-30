@@ -14,6 +14,10 @@ class SaleItemObserver
                 ['warehouse_id' => $sale->warehouse_id, 'product_id' => $item->product_id],
                 ['quantity' => 0]
             );
+            $stock = Stock::whereKey($stock->id)->lockForUpdate()->first();
+            if ($stock->available < $item->qty) {
+                throw new \RuntimeException("Stok {$item->product_id} tidak mencukupi.");
+            }
             $stock->decrement('quantity', $item->qty);
             StockMovement::create([
                 'product_id' => $item->product_id,
@@ -22,7 +26,7 @@ class SaleItemObserver
                 'qty' => $item->qty,
                 'reference' => $sale->invoice_no,
                 'notes' => 'POS SaleItem paid',
-                'created_by' => Auth::id() ?? 1,
+                'created_by' => Auth::id(),
             ]);
         }
     }
@@ -34,7 +38,7 @@ class SaleItemObserver
                 ['warehouse_id' => $sale->warehouse_id, 'product_id' => $item->product_id],
                 ['quantity' => 0]
             );
-            $stock->increment('quantity', $item->qty);
+            Stock::whereKey($stock->id)->lockForUpdate()->first()->increment('quantity', $item->qty);
         }
     }
 }

@@ -9,4 +9,11 @@ use Filament\Resources\Pages\CreateRecord;
 class CreatePurchase extends CreateRecord
 {
     protected static string $resource = PurchaseResource::class;
+
+    protected function mutateFormDataBeforeCreate(array $data): array
+    {
+        $data['total'] = collect($data['items'] ?? [])->sum(fn (array $item): float => (float) ($item['price'] ?? 0) * (int) ($item['qty'] ?? 0));
+
+        return $data;
+    }
 }

@@ -204,18 +204,16 @@ PurchaseItem::observe(PurchaseItemObserver::class);
 ### 5.1 Penjualan (Sale)
 
 ```
-POS bayar → Sale::create(status='paid')
+POS bayar → Sale::create(status='draft') → item disimpan → status='paid'
               │
-              ├─ SaleObserver::created        → deductStock()  (stok keluar + StockMovement 'out')
+              ├─ tiap SaleItem::create      → belum mengubah stok saat status draft
               │
-              └─ tiap SaleItem::create
-                     └─ SaleItemObserver::created → deductStock()  (stok keluar + StockMovement 'out')
+              └─ SaleObserver::updated       → deductStock() sekali (stok keluar + StockMovement 'out')
 ```
 
-⚠️ **Perhatikan**: `SaleObserver::created` dan `SaleItemObserver::created` **sama-sama** mengurangi
-stok. Karena pada alur POS `Sale` dibuat lebih dulu (dengan `status='paid'`) lalu item-item
-ditambahkan, stok berpotensi **berkurang dua kali**. Perilaku ini memang berjalan di repo ini
-dan harus diverifikasi sebelum dipakai produksi. Lihat §11 Temuan.
+Flow POS menyimpan sale sebagai `draft`, menyimpan seluruh item, lalu mengubah status menjadi
+`paid`. Hanya transisi status yang mengurangi stok, sehingga satu transaksi menghasilkan satu
+mutasi per item. Direct create dengan status `paid` tetap didukung melalui `SaleItemObserver`.
 
 Status lain:
 - `Sale` di-update dari `paid` → `paid` (tidak ada efek, dicek `wasChanged`).
@@ -387,10 +385,10 @@ Kasir scan barcode / cari produk
    → set gudang, customer, metode bayar, nominal bayar
    → pay()
        ├─ validasi (keranjang, gudang, pembayaran cukup)
-       ├─ Sale::create(status='paid', invoice_no=POS-YYYYMMDD-XXXXXX)
-       │     └─ SaleObserver::created → deductStock() → stocks.quantity-- , stock_movements('out')
-       └─ tiap SaleItem::create
-             └─ SaleItemObserver::created → deductStock() → stocks.quantity-- , stock_movements('out')
+       ├─ Sale::create(status='draft', invoice_no=POS-YYYYMMDD-XXXXXX)
+       ├─ tiap SaleItem::create
+       └─ Sale::update(status='paid')
+             └─ SaleObserver::updated → deductStock() sekali → stocks.quantity-- , stock_movements('out')
    → notifikasi sukses + reset keranjang + event 'pos-paid'
 ```
 
@@ -427,23 +425,20 @@ Laporan Harian → pilih tanggal → getData() agregat sale paid
 
 Beberapa hal di repo ini perlu diketahui sebelum sistem dipakai produksi:
 
-1. **Stok berkurang dua kali saat POS bayar.** `SaleObserver::created` dan `SaleItemObserver::created`
-   sama-sama memanggil deduct stock. Karena `Sale` dibuat dengan `status='paid'` sebelum item
-   disimpan, item Observer masih melihat `status='paid'` dan juga mengurangi stok.
-   **Rekomendasi:** salah satu dari dua Observer (atau salah satu dari `created`/`updated`) saja
-   yang boleh mengurangi stok.
-2. **Pembelian dengan `status='received'` bisa menambah stok dua kali.** `PurchaseObserver::updated`
-   (saat transisi ke `received`) dan `PurchaseItemObserver::created` (jika item dibuat setelah
-   status sudah `received`) sama-sama menambah stok.
-3. **Race condition stok.** `increment`/`decrement` di observer dibaca-tulis tanpa row lock.
-   Transaksi POS bersamaan pada produk yang sama berpotensi hilang update. Solusi: pembungkus
-   `DB::transaction()` + `lockForUpdate()`.
+1. **Flow stok penjualan sudah dibuat satu kali per jalur UI.** POS memakai urutan draft → item →
+   paid; direct paid create menyesuaikan stok saat item dibuat. Regression test mencakup potongan
+   satu kali dan retur.
+2. **Flow pembelian sekarang memiliki repeater item.** PO bisa dibuat draft, diubah ordered, lalu
+   received untuk menambah stok berdasarkan qty item.
+3. **Row lock stok sudah ditambahkan pada observer.** Flow POS juga dibungkus `DB::transaction()`
+   agar kegagalan validasi stok me-roll back seluruh transaksi.
 4. **Tiada validasi `subtotal`/`total` di sisi server untuk sale yang dibuat lewat Resource.**
    Field `total` bisa diisi manual berbeda dari penjumlahan item. Hanya flow POS yang menghitung
    otomatis.
 5. **`created_by` memakai fallback `1`** saat tidak ada user terautentikasi (`Auth::id() ?? 1`),
    yang bisa menunjuk user yang tidak ada.
-6. **`reserved_qty` belum dipakai.** Kolom tersedia tetapi tidak pernah diisi flow mana pun.
+6. **`reserved_qty` belum diisi oleh flow order.** POS kini menghitung stok tersedia sebagai
+   `quantity - reserved_qty`, tetapi belum ada proses reservasi order.
 7. **StockMovement `from_warehouse_id` / `to_warehouse_id` belum dipakai** — tipe `transfer` di
    UI ada, tapi tidak ada logic transfer antar-gudang yang wajib meng-update stok.
 8. **Backup `.bak-2026-10-22`** ada di root (`composer.lock`, `package-lock.json`, `composer.json`,

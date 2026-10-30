@@ -14,7 +14,7 @@ class PurchaseItemObserver
                 ['warehouse_id' => $purchase->warehouse_id, 'product_id' => $item->product_id],
                 ['quantity' => 0]
             );
-            $stock->increment('quantity', $item->qty);
+            Stock::whereKey($stock->id)->lockForUpdate()->first()->increment('quantity', $item->qty);
             StockMovement::create([
                 'product_id' => $item->product_id,
                 'warehouse_id' => $purchase->warehouse_id,
@@ -22,7 +22,7 @@ class PurchaseItemObserver
                 'qty' => $item->qty,
                 'reference' => $purchase->invoice_no,
                 'notes' => 'PurchaseItem received',
-                'created_by' => Auth::id() ?? 1,
+                'created_by' => Auth::id(),
             ]);
         }
     }
