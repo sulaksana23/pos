@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Contracts\Inventory\StockRepository;
+use App\Contracts\Sales\SaleRepository;
+use App\Repositories\EloquentSaleRepository;
+use App\Repositories\EloquentStockRepository;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
 use App\Models\Sale;
@@ -19,7 +23,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(StockRepository::class, EloquentStockRepository::class);
+        $this->app->bind(SaleRepository::class, EloquentSaleRepository::class);
     }
 
     /**
