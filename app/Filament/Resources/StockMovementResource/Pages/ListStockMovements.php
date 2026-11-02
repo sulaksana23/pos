@@ -16,6 +16,45 @@ class ListStockMovements extends ListRecords
 {
     protected static string $resource = StockMovementResource::class;
 
+    private function activeProductSelect(): Forms\Components\Select
+    {
+        return Forms\Components\Select::make('product_id')
+            ->label('Produk')
+            ->options(fn (): array => Product::query()
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->pluck('name', 'id')
+                ->all())
+            ->searchable()
+            ->required();
+    }
+
+    private function activeWarehouseSelect(string $name, string $label): Forms\Components\Select
+    {
+        return Forms\Components\Select::make($name)
+            ->label($label)
+            ->options(fn (): array => Warehouse::query()
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get()
+                ->mapWithKeys(fn (Warehouse $warehouse): array => [
+                    $warehouse->id => $warehouse->code . ' · ' . $warehouse->name,
+                ])
+                ->all())
+            ->searchable()
+            ->required();
+    }
+
+    private function notesField(string $label, bool $required = false): Forms\Components\Textarea
+    {
+        return Forms\Components\Textarea::make('notes')
+            ->label($label)
+            ->rows(2)
+            ->maxLength(1000)
+            ->required($required)
+            ->columnSpanFull();
+    }
+
     protected function getHeaderActions(): array
     {
         return [
@@ -26,51 +65,17 @@ class ListStockMovements extends ListRecords
                 ->modalHeading('Transfer stok antar gudang')
                 ->modalSubmitActionLabel('Transfer stok')
                 ->schema([
-                    Forms\Components\Select::make('product_id')
-                        ->label('Produk')
-                        ->options(fn (): array => Product::query()
-                            ->where('is_active', true)
-                            ->orderBy('name')
-                            ->pluck('name', 'id')
-                            ->all())
-                        ->searchable()
-                        ->required(),
-                    Forms\Components\Select::make('from_warehouse_id')
-                        ->label('Gudang asal')
-                        ->options(fn (): array => Warehouse::query()
-                            ->where('is_active', true)
-                            ->orderBy('name')
-                            ->get()
-                            ->mapWithKeys(fn (Warehouse $warehouse): array => [
-                                $warehouse->id => $warehouse->code . ' · ' . $warehouse->name,
-                            ])
-                            ->all())
-                        ->searchable()
-                        ->required(),
-                    Forms\Components\Select::make('to_warehouse_id')
-                        ->label('Gudang tujuan')
-                        ->options(fn (): array => Warehouse::query()
-                            ->where('is_active', true)
-                            ->orderBy('name')
-                            ->get()
-                            ->mapWithKeys(fn (Warehouse $warehouse): array => [
-                                $warehouse->id => $warehouse->code . ' · ' . $warehouse->name,
-                            ])
-                            ->all())
-                        ->searchable()
-                        ->different('from_warehouse_id')
-                        ->required(),
+                    $this->activeProductSelect(),
+                    $this->activeWarehouseSelect('from_warehouse_id', 'Gudang asal'),
+                    $this->activeWarehouseSelect('to_warehouse_id', 'Gudang tujuan')
+                        ->different('from_warehouse_id'),
                     Forms\Components\TextInput::make('quantity')
                         ->label('Jumlah')
                         ->numeric()
                         ->integer()
                         ->minValue(1)
                         ->required(),
-                    Forms\Components\Textarea::make('notes')
-                        ->label('Catatan')
-                        ->rows(2)
-                        ->maxLength(1000)
-                        ->columnSpanFull(),
+                    $this->notesField('Catatan'),
                 ])
                 ->action(function (array $data): void {
                     $movement = app(TransferStock::class)->handle(
@@ -96,39 +101,15 @@ class ListStockMovements extends ListRecords
                 ->modalDescription('Masukkan jumlah fisik yang dihitung. Sistem akan mencatat selisih terhadap stok saat ini.')
                 ->modalSubmitActionLabel('Simpan penyesuaian')
                 ->schema([
-                    Forms\Components\Select::make('product_id')
-                        ->label('Produk')
-                        ->options(fn (): array => Product::query()
-                            ->where('is_active', true)
-                            ->orderBy('name')
-                            ->pluck('name', 'id')
-                            ->all())
-                        ->searchable()
-                        ->required(),
-                    Forms\Components\Select::make('warehouse_id')
-                        ->label('Gudang')
-                        ->options(fn (): array => Warehouse::query()
-                            ->where('is_active', true)
-                            ->orderBy('name')
-                            ->get()
-                            ->mapWithKeys(fn (Warehouse $warehouse): array => [
-                                $warehouse->id => $warehouse->code . ' · ' . $warehouse->name,
-                            ])
-                            ->all())
-                        ->searchable()
-                        ->required(),
+                    $this->activeProductSelect(),
+                    $this->activeWarehouseSelect('warehouse_id', 'Gudang'),
                     Forms\Components\TextInput::make('counted_quantity')
                         ->label('Jumlah fisik hasil hitung')
                         ->numeric()
                         ->integer()
                         ->minValue(0)
                         ->required(),
-                    Forms\Components\Textarea::make('notes')
-                        ->label('Alasan penyesuaian')
-                        ->rows(2)
-                        ->maxLength(1000)
-                        ->required()
-                        ->columnSpanFull(),
+                    $this->notesField('Alasan penyesuaian', required: true),
                 ])
                 ->action(function (array $data): void {
                     $movement = app(AdjustStock::class)->handle(
