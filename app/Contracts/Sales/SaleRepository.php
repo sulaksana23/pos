@@ -23,5 +23,9 @@ interface SaleRepository
 
     public function createItems(Sale $sale, array $items): void;
 
+    public function lockForUpdate(int $saleId): Sale;
+
     public function markPaid(Sale $sale): Sale;
+
+    public function markCancelled(Sale $sale): Sale;
 }
