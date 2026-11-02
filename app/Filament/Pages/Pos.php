@@ -1,16 +1,15 @@
 <?php
 namespace App\Filament\Pages;
+use App\Data\CheckoutSaleData;
 use App\Models\Product;
-use App\Models\Sale;
-use App\Models\SaleItem;
 use App\Models\Stock;
 use App\Models\Warehouse;
 use App\Models\Customer;
 use App\Models\Category;
+use App\Services\Sales\CheckoutSale;
 use Filament\Pages\Page;
-use Illuminate\Support\Str;
-use Illuminate\Support\Facades\DB;
 use Filament\Notifications\Notification;
+use Illuminate\Validation\ValidationException;
 
 class Pos extends Page
 {
@@ -166,70 +165,46 @@ class Pos extends Page
 
     public function pay(): void
     {
-        if (empty($this->cart)) {
-            Notification::make()->title('Keranjang kosong!')->danger()->send();
-            return;
-        }
-        if (!$this->warehouse_id) {
-            Notification::make()->title('Pilih gudang!')->danger()->send();
-            return;
-        }
-        $this->discount = max(0, (float) $this->discount);
-        $this->tax = max(0, (float) $this->tax);
-        $this->paid_amount = max(0, (float) $this->paid_amount);
-
-        if ($this->paid_amount < $this->total) {
-            Notification::make()->title('Bayar kurang! Total: Rp '.number_format($this->total,0,',','.'))->danger()->send();
-            return;
-        }
-        $invoice = 'POS-' . now()->format('Ymd') . '-' . strtoupper(Str::random(6));
         try {
-            DB::transaction(function () use ($invoice): void {
-                $sale = Sale::create([
-                    'invoice_no' => $invoice,
-                    'barcode' => $invoice,
-                    'warehouse_id' => $this->warehouse_id,
-                    'customer_id' => $this->customer_id,
-                    'user_id' => auth()->id(),
-                    'subtotal' => $this->subtotal,
-                    'discount' => $this->discount,
-                    'tax' => $this->tax,
-                    'total' => $this->total,
-                    'paid_amount' => $this->paid_amount,
-                    'change_amount' => $this->change,
-                    'payment_method' => $this->payment_method,
-                    'status' => 'draft',
-                    'sold_at' => now(),
-                    'notes' => $this->notes,
-                ]);
-
-                foreach ($this->cart as $item) {
-                    SaleItem::create([
-                        'sale_id' => $sale->id,
-                        'product_id' => $item['product_id'],
-                        'qty' => $item['qty'],
-                        'price' => $item['price'],
-                        'discount' => $item['discount'],
-                        'subtotal' => $item['subtotal'],
-                    ]);
-                }
-
-                // Items exist before the status changes, so the observer performs one stock deduction.
-                $sale->update(['status' => 'paid']);
-            });
-        } catch (\Throwable $e) {
+            $sale = app(CheckoutSale::class)->handle(new CheckoutSaleData(
+                warehouseId: (int) ($this->warehouse_id ?? 0),
+                customerId: $this->customer_id,
+                userId: (int) (auth()->id() ?? 0),
+                paymentMethod: $this->payment_method,
+                items: array_values($this->cart),
+                discount: $this->discount,
+                tax: $this->tax,
+                paidAmount: $this->paid_amount,
+                notes: $this->notes,
+            ));
+        } catch (ValidationException $exception) {
             Notification::make()
-                ->title('Transaksi gagal diproses')
-                ->body('Stok mungkin berubah. Muat ulang keranjang lalu coba lagi.')
+                ->title('Transaksi belum dapat diproses')
+                ->body(collect($exception->errors())->flatten()->first() ?? 'Periksa kembali data transaksi.')
                 ->danger()
                 ->send();
-            report($e);
+
+            return;
+        } catch (\Throwable $exception) {
+            report($exception);
+
+            Notification::make()
+                ->title('Transaksi gagal diproses')
+                ->body('Periksa stok dan coba kembali. Data transaksi belum disimpan.')
+                ->danger()
+                ->send();
+
             return;
         }
 
-        Notification::make()->title('Transaksi berhasil! ' . $invoice)->success()->send();
+        $invoice = $sale->invoice_no;
 
-        // reset cart but keep warehouse/customer
+        Notification::make()
+            ->title('Transaksi berhasil! ' . $invoice)
+            ->success()
+            ->send();
+
+        // Reset keranjang, gudang, dan pelanggan tetap dipilih.
         $this->cart = [];
         $this->discount = 0;
         $this->tax = 0;
