@@ -14,8 +14,8 @@ Sistem Point of Sale berbasis **Next.js App Router, TypeScript, Tailwind CSS 4, 
 | Produk | SKU, barcode, kategori, harga modal/jual, satuan, peringatan stok, status aktif |
 | Data utama | Kategori, pelanggan retail/grosir/member, pemasok, dan multi-gudang |
 | Persediaan | Saldo per gudang, stok opname, transfer antargudang, buku mutasi |
-| Pembelian | Draft pesanan, status dipesan, penerimaan barang, penambahan saldo dan mutasi stok |
-| Laporan | Omzet, piutang, transaksi, pembatalan, tren harian, produk terlaris |
+| Pembelian | Draft multi-item, status dipesan, penerimaan barang, penambahan saldo dan mutasi stok |
+| Laporan | Omzet, piutang, transaksi, pembatalan, tren harian, produk terlaris, ekspor CSV |
 | Keamanan | Akses API wajib login, halaman pengguna hanya untuk admin, kueri terparameterisasi |
 
 ## Teknologi dan struktur
