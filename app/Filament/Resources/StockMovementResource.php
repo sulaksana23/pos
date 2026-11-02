@@ -43,8 +43,17 @@ class StockMovementResource extends Resource
             ->defaultSort('created_at', 'desc')
             ->columns([
                 Tables\Columns\TextColumn::make('product.name')->label('Produk')->searchable()->limit(20),
-                Tables\Columns\TextColumn::make('warehouse.name')->label('Gudang')->badge()->color('info'),
+                Tables\Columns\TextColumn::make('warehouse.name')->label('Gudang')->badge()->color('info')->placeholder('-'),
+                Tables\Columns\TextColumn::make('fromWarehouse.name')->label('Dari')->placeholder('-')->toggleable(),
+                Tables\Columns\TextColumn::make('toWarehouse.name')->label('Ke')->placeholder('-')->toggleable(),
                 Tables\Columns\TextColumn::make('type')->label('Tipe')->badge()
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'in' => 'Masuk',
+                        'out' => 'Keluar',
+                        'transfer' => 'Transfer',
+                        'adjustment' => 'Penyesuaian',
+                        default => $state,
+                    })
                     ->color(fn(string $state) => match($state) { 'in' => 'success', 'out' => 'danger', 'transfer' => 'info', default => 'warning' }),
                 Tables\Columns\TextColumn::make('qty')->label('Qty')->numeric()->sortable()->weight('bold'),
                 Tables\Columns\TextColumn::make('reference')->label('Ref')->searchable()->size('sm')->limit(16)->toggleable(),
@@ -65,8 +74,6 @@ class StockMovementResource extends Resource
     {
         return [
             'index' => Pages\ListStockMovements::route('/'),
-            'create' => Pages\CreateStockMovement::route('/create'),
-            'edit' => Pages\EditStockMovement::route('/{record}/edit'),
         ];
     }
 }

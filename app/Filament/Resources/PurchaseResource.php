@@ -2,6 +2,7 @@
 namespace App\Filament\Resources;
 use App\Filament\Resources\PurchaseResource\Pages;
 use App\Models\Purchase;
+use App\Services\Purchases\UpdatePurchaseStatus;
 use Filament\Forms;
 use Filament\Schemas;
 use Filament\Schemas\Schema;
@@ -9,6 +10,7 @@ use Filament\Resources\Resource;
 use Filament\Actions;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Filament\Notifications\Notification;
 
 class PurchaseResource extends Resource
 {
@@ -40,7 +42,6 @@ class PurchaseResource extends Resource
                         Forms\Components\Select::make('supplier_id')->relationship('supplier', 'name')->required()->searchable()->preload()->label('Supplier'),
                         Forms\Components\Select::make('warehouse_id')->relationship('warehouse', 'name')->required()->searchable()->preload()->label('Gudang'),
                         Forms\Components\TextInput::make('total')->numeric()->prefix('Rp')->default(0)->readOnly()->helperText('Dihitung dari item'),
-                        Forms\Components\Select::make('status')->options(['draft' => 'Draft', 'ordered' => 'Ordered', 'received' => 'Received', 'cancelled' => 'Cancelled'])->required()->default('draft'),
                         Forms\Components\DatePicker::make('purchased_at')->label('Tanggal'),
                     ]),
                 Forms\Components\Textarea::make('notes')->label('Catatan')->rows(2)->columnSpanFull()->placeholder('Catatan opsional'),
@@ -59,8 +60,8 @@ class PurchaseResource extends Resource
                                     ->required()
                                     ->reactive()
                                     ->afterStateUpdated(fn ($state, callable $set) => $set('price', (float) (\App\Models\Product::find($state)?->cost_price ?? 0))),
-                                Forms\Components\TextInput::make('qty')->numeric()->default(1)->minValue(1)->required()->reactive(),
-                                Forms\Components\TextInput::make('price')->label('Harga beli')->numeric()->prefix('Rp')->required()->reactive(),
+                                Forms\Components\TextInput::make('qty')->numeric()->integer()->default(1)->minValue(1)->required()->reactive(),
+                                Forms\Components\TextInput::make('price')->label('Harga beli')->numeric()->minValue(0)->prefix('Rp')->required()->reactive(),
                                 Forms\Components\TextInput::make('subtotal')->numeric()->prefix('Rp')->readOnly(),
                             ])
                             ->columns(4)
@@ -96,13 +97,48 @@ class PurchaseResource extends Resource
                 Tables\Filters\SelectFilter::make('supplier_id')->relationship('supplier', 'name')->label('Supplier')->preload(),
             ])
             ->recordActions([
-                Actions\EditAction::make()->iconButton(),
+                Actions\ViewAction::make()->iconButton(),
+                Actions\EditAction::make()
+                    ->iconButton()
+                    ->visible(fn (Purchase $record): bool => $record->status === 'draft'),
+                Actions\Action::make('markOrdered')
+                    ->label('Tandai dipesan')
+                    ->icon('heroicon-o-paper-airplane')
+                    ->color('info')
+                    ->requiresConfirmation()
+                    ->modalDescription('PO akan dikunci dari perubahan item sampai barang diterima atau pesanan dibatalkan.')
+                    ->visible(fn (Purchase $record): bool => $record->status === 'draft')
+                    ->action(function (Purchase $record): void {
+                        app(UpdatePurchaseStatus::class)->transition((int) $record->getKey(), 'ordered');
+
+                        Notification::make()->title('Pembelian ditandai dipesan')->success()->send();
+                    }),
+                Actions\Action::make('receive')
+                    ->label('Terima barang')
+                    ->icon('heroicon-o-archive-box-arrow-down')
+                    ->color('success')
+                    ->requiresConfirmation()
+                    ->modalDescription('Gunakan setelah barang secara fisik diterima. Jumlah item akan ditambahkan ke stok gudang satu kali.')
+                    ->visible(fn (Purchase $record): bool => $record->status === 'ordered')
+                    ->action(function (Purchase $record): void {
+                        app(UpdatePurchaseStatus::class)->transition((int) $record->getKey(), 'received');
+
+                        Notification::make()->title('Barang diterima dan stok diperbarui')->success()->send();
+                    }),
+                Actions\Action::make('cancel')
+                    ->label('Batalkan PO')
+                    ->icon('heroicon-o-x-circle')
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->modalDescription('PO yang dibatalkan tetap disimpan sebagai riwayat dan tidak mengubah stok.')
+                    ->visible(fn (Purchase $record): bool => in_array($record->status, ['draft', 'ordered'], true))
+                    ->action(function (Purchase $record): void {
+                        app(UpdatePurchaseStatus::class)->transition((int) $record->getKey(), 'cancelled');
+
+                        Notification::make()->title('Pembelian dibatalkan')->success()->send();
+                    }),
             ])
-            ->toolbarActions([
-                Actions\BulkActionGroup::make([
-                    Actions\DeleteBulkAction::make(),
-                ]),
-            ]);
+            ->toolbarActions([]);
     }
 
     public static function getRelations(): array { return []; }

@@ -2,6 +2,7 @@
 namespace App\Filament\Resources;
 use App\Filament\Resources\SaleResource\Pages;
 use App\Models\Sale;
+use App\Services\Sales\CancelSale;
 use Filament\Forms;
 use Filament\Schemas;
 use Filament\Schemas\Schema;
@@ -100,29 +101,46 @@ class SaleResource extends Resource
             ])
             ->recordActions([
                 Actions\ViewAction::make()->iconButton(),
-                Actions\EditAction::make()->iconButton(),
                 Actions\Action::make('retur')
+                    ->label('Batalkan + pulihkan stok')
                     ->icon('heroicon-o-arrow-uturn-left')
                     ->color('danger')
                     ->iconButton()
-                    ->tooltip('Retur')
+                    ->tooltip('Batalkan dan pulihkan stok')
+                    ->modalHeading('Batalkan transaksi dan pulihkan stok')
+                    ->modalDescription('Seluruh item akan dicatat kembali ke stok. Proses pengembalian dana dilakukan terpisah sesuai metode pembayaran.')
+                    ->modalSubmitActionLabel('Batalkan transaksi')
                     ->requiresConfirmation()
-                    ->visible(fn(Sale $record) => $record->status === 'paid')
-                    ->action(function(Sale $record){
-                        $record->update(['status'=>'cancelled']);
-                        Notification::make()->title('Diretur!')->success()->send();
+                    ->visible(fn (Sale $record): bool => $record->status === 'paid')
+                    ->action(function (Sale $record): void {
+                        try {
+                            app(CancelSale::class)->handle((int) $record->getKey());
+                        } catch (\Illuminate\Validation\ValidationException $exception) {
+                            Notification::make()
+                                ->title('Transaksi tidak dapat dibatalkan')
+                                ->body(collect($exception->errors())->flatten()->first() ?? 'Periksa status transaksi.')
+                                ->danger()
+                                ->send();
+
+                            return;
+                        }
+
+                        Notification::make()
+                            ->title('Transaksi dibatalkan dan stok dipulihkan')
+                            ->success()
+                            ->send();
                     }),
                 Actions\Action::make('print')
                     ->icon('heroicon-o-printer')
                     ->color('gray')
                     ->iconButton()
-                    ->tooltip('Cetak')
-                    ->action(fn(Sale $record) => Notification::make()->title('Struk '.$record->invoice_no.' siap cetak!')->success()->send())
-                    ->visible(fn($record)=> $record->status==='paid'),
+                    ->tooltip('Cetak struk')
+                    ->url(fn (Sale $record): string => static::getUrl('receipt', ['record' => $record]))
+                    ->openUrlInNewTab()
+                    ->visible(fn (Sale $record): bool => $record->status === 'paid'),
             ])
             ->toolbarActions([
                 Actions\BulkActionGroup::make([
-                    Actions\DeleteBulkAction::make(),
                     Actions\BulkAction::make('export')
                         ->icon('heroicon-o-arrow-down-tray')
                         ->label('Export CSV')
@@ -155,8 +173,7 @@ class SaleResource extends Resource
     {
         return [
             'index' => Pages\ListSales::route('/'),
-            'create' => Pages\CreateSale::route('/create'),
-            'edit' => Pages\EditSale::route('/{record}/edit'),
+            'receipt' => Pages\PrintSaleReceipt::route('/{record}/receipt'),
         ];
     }
 }

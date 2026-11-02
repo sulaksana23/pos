@@ -12,8 +12,16 @@ class CreatePurchase extends CreateRecord
 
     protected function mutateFormDataBeforeCreate(array $data): array
     {
-        $data['total'] = collect($data['items'] ?? [])->sum(fn (array $item): float => (float) ($item['price'] ?? 0) * (int) ($item['qty'] ?? 0));
+        $data['total'] = 0;
+        $data['status'] = 'draft';
 
         return $data;
+    }
+
+    protected function afterCreate(): void
+    {
+        $this->record->updateQuietly([
+            'total' => $this->record->items()->sum('subtotal'),
+        ]);
     }
 }

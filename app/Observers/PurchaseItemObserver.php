@@ -1,28 +1,35 @@
 <?php
+
 namespace App\Observers;
+
+use App\Models\Purchase;
 use App\Models\PurchaseItem;
-use App\Models\Stock;
-use App\Models\StockMovement;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
+
 class PurchaseItemObserver
 {
-    public function created(PurchaseItem $item): void
+    public function creating(PurchaseItem $item): void
     {
-        $purchase = $item->purchase;
-        if ($purchase && $purchase->status === 'received') {
-            $stock = Stock::firstOrCreate(
-                ['warehouse_id' => $purchase->warehouse_id, 'product_id' => $item->product_id],
-                ['quantity' => 0]
-            );
-            Stock::whereKey($stock->id)->lockForUpdate()->first()->increment('quantity', $item->qty);
-            StockMovement::create([
-                'product_id' => $item->product_id,
-                'warehouse_id' => $purchase->warehouse_id,
-                'type' => 'in',
-                'qty' => $item->qty,
-                'reference' => $purchase->invoice_no,
-                'notes' => 'PurchaseItem received',
-                'created_by' => Auth::id(),
+        $this->ensureDraftPurchase($item);
+    }
+
+    public function updating(PurchaseItem $item): void
+    {
+        $this->ensureDraftPurchase($item);
+    }
+
+    public function deleting(PurchaseItem $item): void
+    {
+        $this->ensureDraftPurchase($item);
+    }
+
+    private function ensureDraftPurchase(PurchaseItem $item): void
+    {
+        $purchase = $item->purchase ?? Purchase::query()->find($item->purchase_id);
+
+        if ($purchase && $purchase->status !== 'draft') {
+            throw ValidationException::withMessages([
+                'purchase' => 'Item hanya dapat diubah selama pembelian masih berstatus draft.',
             ]);
         }
     }

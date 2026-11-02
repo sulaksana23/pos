@@ -2,6 +2,8 @@
 
 Aplikasi kasir dan manajemen stok berbasis web untuk mengelola penjualan, pembelian, produk, pelanggan, pemasok, gudang, dan laporan toko.
 
+![Peta fitur POS & Warehouse](docs/pos-feature-map.svg)
+
 ## Teknologi
 
 | Bagian | Teknologi |
@@ -56,9 +58,10 @@ Akun ini hanya untuk development/demo. Jangan gunakan kredensial default pada se
 
 - Cari produk berdasarkan nama, SKU, atau barcode; kecocokan barcode/SKU dapat langsung masuk ke keranjang.
 - Pilih gudang dan pelanggan, ubah jumlah item, diskon, pajak, metode pembayaran, dan nominal pembayaran.
-- Metode pembayaran yang tersedia: tunai, transfer, QRIS, dan kredit.
+- Metode pembayaran yang tercatat: tunai, transfer, QRIS, debit, dan kredit.
 - Validasi stok saat transaksi, penyimpanan checkout dalam transaksi database, pengurangan stok satu kali, dan pencatatan mutasi.
-- Notifikasi transaksi berhasil atau gagal serta reset keranjang setelah pembayaran.
+- Notifikasi transaksi berhasil/gagal, reset keranjang, dan tautan struk siap cetak setelah pembayaran.
+- Transaksi lunas dapat dibatalkan penuh; seluruh jumlah item dikembalikan ke stok dan dicatat sebagai mutasi. Pengembalian dana tetap diproses terpisah.
 
 ### Produk dan data toko
 
@@ -67,9 +70,11 @@ Akun ini hanya untuk development/demo. Jangan gunakan kredensial default pada se
 
 ### Gudang dan pembelian
 
-- Stok dicatat per kombinasi produk dan gudang.
-- Mutasi stok tercatat untuk pergerakan masuk dan keluar dari penjualan/penerimaan.
-- Alur pembelian mendukung status draft, ordered, received, dan cancelled, beserta item pembelian.
+- Saldo stok dicatat per produk dan gudang.
+- Transfer antar-gudang memperbarui saldo asal dan tujuan secara atomik serta menulis satu catatan mutasi.
+- Stok opname menerima jumlah fisik dan alasan penyesuaian, lalu mencatat selisih positif atau negatif.
+- Mutasi penjualan, penerimaan pembelian, transfer, penyesuaian, dan pemulihan retur tampil di daftar audit baca-saja.
+- PO memiliki alur **Draft → Dipesan → Diterima** atau **Dibatalkan**. Penerimaan menambah stok dalam transaksi; PO terkunci setelah dipesan.
 - Peringatan produk dengan stok di bawah batas minimum.
 
 ### Dashboard dan laporan
@@ -82,17 +87,29 @@ Akun ini hanya untuk development/demo. Jangan gunakan kredensial default pada se
 ### Antarmuka
 
 - Panel Filament responsif dengan dukungan mode gelap.
-- Halaman kasir memiliki layout katalog produk dan keranjang/pembayaran.
+- Halaman kasir khusus dengan katalog produk, keranjang, pembayaran, dan shortcut `F2` / `F9`.
+- Struk dapat dibuka dari checkout atau daftar transaksi, lalu dicetak memakai dialog cetak browser.
 - Pencarian global panel dapat dibuka dengan `Ctrl+K` atau `Cmd+K`.
+
+### Arsitektur aplikasi
+
+- **UI dan alur panel:** Filament Resources dan halaman Livewire.
+- **Service:** checkout, pembatalan penjualan, transfer/penyesuaian stok, dan transisi status pembelian menjalankan aturan bisnis serta transaksi database.
+- **Repository:** kontrak dan implementasi Eloquent untuk operasi stok, penjualan, dan pembelian.
+- **Model/observer:** relasi data dan pencatatan efek perubahan status ke saldo serta mutasi stok.
 
 ## Struktur Project
 
 ```text
 app/
-├── Filament/       # Pages, Resources, Widgets, dan panel admin
+├── Contracts/      # Kontrak repository
+├── Data/           # DTO untuk input checkout
+├── Filament/       # Pages, Resources, Widgets, dan UI panel
 ├── Models/         # Model dan relasi Eloquent
-├── Observers/      # Otomatisasi perubahan stok terkait penjualan/pembelian
-└── Providers/      # Registrasi provider dan observer
+├── Observers/      # Efek perubahan status transaksi ke stok
+├── Repositories/   # Implementasi akses data Eloquent
+├── Services/       # Aturan bisnis dan alur transaksi
+└── Providers/      # Binding repository dan observer
 database/
 ├── migrations/     # Skema database
 └── seeders/        # Data contoh development
@@ -143,13 +160,14 @@ COMPOSE_PROFILES=mariadb,node
 
 ## Status dan Batasan yang Perlu Diperhatikan
 
-- POS dan pembelian sudah memiliki alur stok dasar dengan transaksi database dan row lock pada perubahan stok tertentu.
-- **Transfer antar-gudang belum menjadi alur transaksi lengkap.** Tipe `transfer` tampil pada daftar mutasi, tetapi jangan gunakan sebagai bukti stok sudah berpindah sebelum alur transfer tervalidasi.
-- **Reservasi stok belum terhubung ke proses order.** `reserved_qty` tersedia di skema, tetapi belum digunakan oleh alur pemesanan.
-- **Pembuatan/edit transaksi lewat Resource perlu aturan validasi server-side yang konsisten.** Jangan menganggap nilai total yang dikirim dari form sudah tepercaya.
-- Akun demo dan data seeder ditujukan untuk development. Tinjau akun, password, konfigurasi debug, backup, dan hak akses sebelum production.
+- Transaksi penjualan baru dibuat melalui halaman Kasir. Transaksi yang sudah dibayar tidak dapat diedit atau dihapus dari daftar.
+- Retur yang tersedia adalah pembatalan penuh yang memulihkan semua item ke stok. Retur sebagian, pencatatan pengembalian dana, dan integrasi payment gateway belum tersedia.
+- Metode pembayaran disimpan sebagai informasi transaksi; aplikasi belum menghubungkan transfer, QRIS, debit, atau kredit ke penyedia pembayaran eksternal.
+- `reserved_qty` sudah diperhitungkan saat menghitung stok tersedia, tetapi belum ada modul pesanan yang membuat atau melepas reservasi.
+- Struk dicetak lewat dialog browser. Cetak langsung ke printer thermal dan ekspor PDF belum tersedia.
+- Akun demo dan data seeder ditujukan untuk development. Tinjau akun, password, konfigurasi debug, backup, serta hak akses sebelum production.
 
-Lihat [PROJECT_FLOW.md](./PROJECT_FLOW.md) untuk detail alur model, status transaksi, observer, dan area pengembangan berikutnya.
+Lihat [PROJECT_FLOW.md](./PROJECT_FLOW.md) untuk detail model, status, alur transaksi, dan batasan saat ini.
 
 ## Pengembangan
 
