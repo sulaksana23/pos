@@ -1,0 +1,50 @@
+import bcrypt from "bcryptjs";
+import { createResource, listResource, resourceFields, updateResource } from "@/repositories/resource-repository";
+
+const numeric = new Set(["category_id", "cost_price", "sell_price", "stock_alert"]);
+const required: Record<string, string[]> = {
+  products: ["sku", "name"], categories: ["name"], warehouses: ["code", "name"],
+  customers: ["code", "name"], suppliers: ["code", "name"], users: ["name", "email"],
+};
+
+export async function getResources(resource: string) { return listResource(resource); }
+
+export async function saveResource(resource: string, body: Record<string, unknown>, id?: number) {
+  const allowed = resourceFields[resource];
+  if (!allowed) throw new Error("INVALID:Menu tidak ditemukan.");
+  const values: Record<string, unknown> = {};
+  for (const key of allowed) {
+    if (!Object.hasOwn(body, key)) continue;
+    const raw = body[key];
+    if (key === "is_active") { values[key] = raw === true || raw === "true" || raw === 1 || raw === "1"; continue; }
+    if (key === "role") { if (raw !== "admin" && raw !== "cashier") throw new Error("INVALID:Role tidak valid."); values[key] = raw; continue; }
+    if (numeric.has(key)) {
+      if (raw === "" || raw === null) { values[key] = key === "category_id" ? null : 0; continue; }
+      const number = Number(raw);
+      if (!Number.isFinite(number) || number < 0) throw new Error("INVALID:Nilai angka tidak valid: " + key + ".");
+      values[key] = number;
+      continue;
+    }
+    const value = raw === null || raw === undefined ? "" : String(raw).trim();
+    values[key] = value === "" ? null : value;
+  }
+
+  if (resource === "categories" && !values.slug && typeof values.name === "string") {
+    values.slug = values.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  }
+  if (resource === "users") {
+    if (typeof body.password === "string" && body.password.length >= 8 && !id) values.password = await bcrypt.hash(body.password, 12);
+    if (!id && !values.password) throw new Error("INVALID:Password minimal 8 karakter.");
+    if (!id) values.role ??= "cashier";
+    if (typeof values.email === "string") values.email = values.email.toLowerCase();
+  }
+
+  if (!id) {
+    for (const field of required[resource] ?? []) if (!values[field]) throw new Error("INVALID:Field " + field + " wajib diisi.");
+    if (resource === "customers" && !values.type) values.type = "retail";
+    if (resource === "products") { values.unit ??= "pcs"; values.stock_alert ??= 10; }
+    if (resource !== "users") values.is_active ??= true;
+    return createResource(resource, values);
+  }
+  return updateResource(resource, id, values);
+}

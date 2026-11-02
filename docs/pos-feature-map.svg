@@ -1,137 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="920" viewBox="0 0 1200 920" role="img" aria-labelledby="title desc">
-  <title id="title">Peta fitur POS &amp; Warehouse</title>
-  <desc id="desc">Ringkasan fitur kasir, inventori, pembelian, master data, laporan, dan teknologi aplikasi.</desc>
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0b1220"/>
-      <stop offset="1" stop-color="#14243a"/>
-    </linearGradient>
-    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#f59e0b"/>
-      <stop offset="1" stop-color="#fbbf24"/>
-    </linearGradient>
-    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
-      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#020617" flood-opacity=".22"/>
-    </filter>
-  </defs>
-  <rect width="1200" height="920" rx="28" fill="url(#bg)"/>
-  <circle cx="1080" cy="100" r="180" fill="#f59e0b" opacity=".055"/>
-  <circle cx="40" cy="850" r="210" fill="#38bdf8" opacity=".045"/>
-  <rect x="56" y="48" width="7" height="78" rx="3.5" fill="url(#accent)"/>
-  <text x="84" y="77" fill="#fbbf24" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="2.4">RINGKASAN PRODUK</text>
-  <text x="84" y="112" fill="#f8fafc" font-family="Inter, Arial, sans-serif" font-size="34" font-weight="750">POS &amp; Warehouse</text>
-  <text x="84" y="145" fill="#a8b5c7" font-family="Inter, Arial, sans-serif" font-size="16">Operasional toko dalam satu panel: kasir, stok, pembelian, dan laporan.</text>
-  <rect x="862" y="69" width="282" height="40" rx="20" fill="#1e293b" stroke="#334155"/>
-  <circle cx="886" cy="89" r="5" fill="#34d399"/>
-  <text x="901" y="94" fill="#dbe6f4" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="600">Laravel 13  ·  Filament 5  ·  Livewire 4</text>
-
-  <!-- Kasir -->
-  <g filter="url(#shadow)">
-    <rect x="56" y="190" width="348" height="272" rx="20" fill="#111d30" stroke="#263750"/>
-    <rect x="56" y="190" width="348" height="5" rx="2.5" fill="#f59e0b"/>
-  </g>
-  <circle cx="91" cy="231" r="18" fill="#f59e0b" opacity=".16"/>
-  <path d="M83 227h16l-1.5 12h-13zM85 223h12l1 4H84zM87 224v-4h8v4" fill="none" stroke="#fbbf24" stroke-width="1.7" stroke-linejoin="round"/>
-  <text x="121" y="237" fill="#f8fafc" font-family="Inter, Arial, sans-serif" font-size="19" font-weight="700">Kasir &amp; penjualan</text>
-  <text x="82" y="282" fill="#cbd5e1" font-family="Inter, Arial, sans-serif" font-size="14">
-    <tspan x="82" dy="0">• Pencarian nama, SKU, dan scan barcode</tspan>
-    <tspan x="82" dy="25">• Keranjang, diskon item, pajak, kembalian</tspan>
-    <tspan x="82" dy="25">• Tunai, transfer, QRIS, debit, dan kredit</tspan>
-    <tspan x="82" dy="25">• Harga dan total dihitung ulang di server</tspan>
-    <tspan x="82" dy="25">• Struk siap dicetak dari browser</tspan>
-    <tspan x="82" dy="25">• Pembatalan penuh memulihkan stok</tspan>
-  </text>
-
-  <!-- Inventory -->
-  <g filter="url(#shadow)">
-    <rect x="426" y="190" width="348" height="272" rx="20" fill="#111d30" stroke="#263750"/>
-    <rect x="426" y="190" width="348" height="5" rx="2.5" fill="#38bdf8"/>
-  </g>
-  <circle cx="461" cy="231" r="18" fill="#38bdf8" opacity=".15"/>
-  <path d="M451 225l10-5 10 5-10 5zM451 225v12l10 5v-12M471 225v12l-10 5" fill="none" stroke="#7dd3fc" stroke-width="1.7" stroke-linejoin="round"/>
-  <text x="491" y="237" fill="#f8fafc" font-family="Inter, Arial, sans-serif" font-size="19" font-weight="700">Inventori &amp; gudang</text>
-  <text x="452" y="282" fill="#cbd5e1" font-family="Inter, Arial, sans-serif" font-size="14">
-    <tspan x="452" dy="0">• Saldo produk dicatat per gudang</tspan>
-    <tspan x="452" dy="25">• Transfer stok antar-gudang yang tercatat</tspan>
-    <tspan x="452" dy="25">• Stok opname dengan alasan penyesuaian</tspan>
-    <tspan x="452" dy="25">• Stok tersedia memperhitungkan reservasi</tspan>
-    <tspan x="452" dy="25">• Peringatan stok minimum</tspan>
-    <tspan x="452" dy="25">• Riwayat mutasi bersifat baca-saja</tspan>
-  </text>
-
-  <!-- Purchasing -->
-  <g filter="url(#shadow)">
-    <rect x="796" y="190" width="348" height="272" rx="20" fill="#111d30" stroke="#263750"/>
-    <rect x="796" y="190" width="348" height="5" rx="2.5" fill="#34d399"/>
-  </g>
-  <circle cx="831" cy="231" r="18" fill="#34d399" opacity=".14"/>
-  <path d="M824 220h11l5 5v17h-16zM835 220v6h5M827 232h10M827 236h10M827 240h7" fill="none" stroke="#6ee7b7" stroke-width="1.7" stroke-linejoin="round"/>
-  <text x="861" y="237" fill="#f8fafc" font-family="Inter, Arial, sans-serif" font-size="19" font-weight="700">Pembelian</text>
-  <text x="822" y="282" fill="#cbd5e1" font-family="Inter, Arial, sans-serif" font-size="14">
-    <tspan x="822" dy="0">• PO dengan supplier, gudang, dan item</tspan>
-    <tspan x="822" dy="25">• Alur Draft → Dipesan → Diterima</tspan>
-    <tspan x="822" dy="25">• PO belum diterima dapat dibatalkan</tspan>
-    <tspan x="822" dy="25">• Penerimaan menambah stok satu kali</tspan>
-    <tspan x="822" dy="25">• PO terkunci setelah dipesan</tspan>
-    <tspan x="822" dy="25">• Mutasi penerimaan menyimpan referensi PO</tspan>
-  </text>
-
-  <!-- Master data -->
-  <g filter="url(#shadow)">
-    <rect x="56" y="486" width="348" height="272" rx="20" fill="#111d30" stroke="#263750"/>
-    <rect x="56" y="486" width="348" height="5" rx="2.5" fill="#a78bfa"/>
-  </g>
-  <circle cx="91" cy="527" r="18" fill="#a78bfa" opacity=".15"/>
-  <circle cx="87" cy="523" r="4" fill="none" stroke="#c4b5fd" stroke-width="1.7"/>
-  <circle cx="96" cy="523" r="4" fill="none" stroke="#c4b5fd" stroke-width="1.7"/>
-  <path d="M80 537c1-5 12-5 13 0M91 537c1-5 12-5 13 0" fill="none" stroke="#c4b5fd" stroke-width="1.7" stroke-linecap="round"/>
-  <text x="121" y="533" fill="#f8fafc" font-family="Inter, Arial, sans-serif" font-size="19" font-weight="700">Master data</text>
-  <text x="82" y="578" fill="#cbd5e1" font-family="Inter, Arial, sans-serif" font-size="14">
-    <tspan x="82" dy="0">• Produk, kategori, SKU, dan barcode</tspan>
-    <tspan x="82" dy="25">• Harga beli, harga jual, dan batas stok</tspan>
-    <tspan x="82" dy="25">• Gudang dan saldo stok</tspan>
-    <tspan x="82" dy="25">• Pelanggan dan tipe pelanggan</tspan>
-    <tspan x="82" dy="25">• Supplier dan data kontak</tspan>
-    <tspan x="82" dy="25">• Akun pengguna panel admin</tspan>
-  </text>
-
-  <!-- Reports -->
-  <g filter="url(#shadow)">
-    <rect x="426" y="486" width="348" height="272" rx="20" fill="#111d30" stroke="#263750"/>
-    <rect x="426" y="486" width="348" height="5" rx="2.5" fill="#fb7185"/>
-  </g>
-  <circle cx="461" cy="527" r="18" fill="#fb7185" opacity=".15"/>
-  <path d="M452 537v-8h5v8M459 537v-15h5v15M466 537v-11h5v11" fill="none" stroke="#fda4af" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="491" y="533" fill="#f8fafc" font-family="Inter, Arial, sans-serif" font-size="19" font-weight="700">Dashboard &amp; laporan</text>
-  <text x="452" y="578" fill="#cbd5e1" font-family="Inter, Arial, sans-serif" font-size="14">
-    <tspan x="452" dy="0">• KPI penjualan, margin, dan transaksi</tspan>
-    <tspan x="452" dy="25">• Grafik dan produk terlaris</tspan>
-    <tspan x="452" dy="25">• Ringkasan stok rendah dan PO</tspan>
-    <tspan x="452" dy="25">• Laporan penjualan per tanggal</tspan>
-    <tspan x="452" dy="25">• Ekspor CSV untuk daftar dan laporan</tspan>
-    <tspan x="452" dy="25">• Filter transaksi berdasarkan status</tspan>
-  </text>
-
-  <!-- Platform -->
-  <g filter="url(#shadow)">
-    <rect x="796" y="486" width="348" height="272" rx="20" fill="#111d30" stroke="#263750"/>
-    <rect x="796" y="486" width="348" height="5" rx="2.5" fill="#60a5fa"/>
-  </g>
-  <circle cx="831" cy="527" r="18" fill="#60a5fa" opacity=".15"/>
-  <path d="M822 519h18v13h-18zM826 536h10M831 532v4M825 523h12" fill="none" stroke="#93c5fd" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="861" y="533" fill="#f8fafc" font-family="Inter, Arial, sans-serif" font-size="19" font-weight="700">UI &amp; arsitektur</text>
-  <text x="822" y="578" fill="#cbd5e1" font-family="Inter, Arial, sans-serif" font-size="14">
-    <tspan x="822" dy="0">• Panel responsif dengan mode gelap</tspan>
-    <tspan x="822" dy="25">• Antarmuka kasir khusus dan ringkas</tspan>
-    <tspan x="822" dy="25">• Shortcut F2 untuk kosongkan keranjang</tspan>
-    <tspan x="822" dy="25">• Shortcut F9 untuk proses pembayaran</tspan>
-    <tspan x="822" dy="25">• Layanan transaksi memakai database transaction</tspan>
-    <tspan x="822" dy="25">• Repository untuk akses stok dan penjualan</tspan>
-  </text>
-
-  <rect x="56" y="794" width="1088" height="74" rx="18" fill="#17263b" stroke="#2a3c57"/>
-  <circle cx="92" cy="831" r="7" fill="#34d399"/>
-  <text x="114" y="825" fill="#f8fafc" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="700">Alur transaksi dijaga konsisten</text>
-  <text x="114" y="849" fill="#a8b5c7" font-family="Inter, Arial, sans-serif" font-size="13">Validasi server → update saldo stok → audit mutasi → struk / laporan</text>
-  <text x="1108" y="837" text-anchor="end" fill="#7f91aa" font-family="Inter, Arial, sans-serif" font-size="12">POS &amp; Warehouse · peta fitur</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" role="img" aria-labelledby="title desc">
+  <title id="title">Fitur Project POS</title>
+  <desc id="desc">Peta fitur kasir, master data, inventori, transaksi, laporan, autentikasi, dan arsitektur Next.js.</desc>
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f1fbf6"/><stop offset="1" stop-color="#edf4f2"/></linearGradient><filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="5" stdDeviation="8" flood-color="#173e32" flood-opacity=".08"/></filter></defs>
+  <rect width="1200" height="760" rx="28" fill="url(#bg)"/>
+  <text x="60" y="68" fill="#173e32" font-family="Arial,sans-serif" font-size="28" font-weight="700">RUANGKASIR POS</text>
+  <text x="60" y="96" fill="#62756d" font-family="Arial,sans-serif" font-size="14">Penjualan dan operasional toko dalam satu workspace</text>
+  <g filter="url(#shadow)"><rect x="60" y="130" width="1080" height="120" rx="18" fill="#173e32"/></g>
+  <text x="88" y="164" fill="#bdebd5" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="1.5">AKUN DAN AKSES</text>
+  <text x="88" y="202" fill="#fff" font-family="Arial,sans-serif" font-size="20" font-weight="700">Daftar · Login · Sesi aman · Admin · Kasir</text>
+  <text x="88" y="228" fill="#d5eee3" font-family="Arial,sans-serif" font-size="13">Bootstrap admin terlindungi kode rahasia · halaman dan API diperiksa melalui sesi</text>
+  <g filter="url(#shadow)"><rect x="60" y="278" width="510" height="205" rx="18" fill="#fff"/><rect x="590" y="278" width="550" height="205" rx="18" fill="#fff"/><rect x="60" y="510" width="510" height="174" rx="18" fill="#fff"/><rect x="590" y="510" width="550" height="174" rx="18" fill="#fff"/></g>
+  <text x="88" y="316" fill="#16805e" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="1.3">KASIR DAN TRANSAKSI</text>
+  <text x="88" y="351" fill="#19372d" font-family="Arial,sans-serif" font-size="20" font-weight="700">Kasir · Penjualan · Pembelian</text>
+  <text x="88" y="382" fill="#60716a" font-family="Arial,sans-serif" font-size="14">• Cari produk dan scan barcode</text><text x="88" y="408" fill="#60716a" font-family="Arial,sans-serif" font-size="14">• Diskon, tunai, transfer, QRIS, dan piutang</text><text x="88" y="434" fill="#60716a" font-family="Arial,sans-serif" font-size="14">• Struk cetak, pelunasan, pembatalan stok</text><text x="88" y="460" fill="#60716a" font-family="Arial,sans-serif" font-size="14">• Pesan pembelian dan penerimaan barang</text>
+  <text x="618" y="316" fill="#16805e" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="1.3">KATALOG DAN MASTER DATA</text>
+  <text x="618" y="351" fill="#19372d" font-family="Arial,sans-serif" font-size="20" font-weight="700">Produk · Kategori · Pelanggan</text>
+  <text x="618" y="380" fill="#19372d" font-family="Arial,sans-serif" font-size="20" font-weight="700">Pemasok · Multi-gudang · Pengguna</text>
+  <text x="618" y="416" fill="#60716a" font-family="Arial,sans-serif" font-size="14">SKU, barcode, harga, satuan, kontak, status aktif,</text><text x="618" y="440" fill="#60716a" font-family="Arial,sans-serif" font-size="14">tipe retail/grosir/member, dan pengaturan peran.</text>
+  <text x="88" y="548" fill="#16805e" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="1.3">INVENTORI</text>
+  <text x="88" y="582" fill="#19372d" font-family="Arial,sans-serif" font-size="20" font-weight="700">Saldo stok per gudang</text>
+  <text x="88" y="610" fill="#60716a" font-family="Arial,sans-serif" font-size="14">Opname · transfer · batas stok · mutasi</text>
+  <text x="88" y="642" fill="#60716a" font-family="Arial,sans-serif" font-size="13">Stok terkunci dalam transaksi database.</text>
+  <text x="618" y="548" fill="#16805e" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="1.3">LAPORAN DAN TEKNOLOGI</text>
+  <text x="618" y="582" fill="#19372d" font-family="Arial,sans-serif" font-size="20" font-weight="700">Omzet · Piutang · Produk terlaris</text>
+  <text x="618" y="612" fill="#60716a" font-family="Arial,sans-serif" font-size="14">Next.js · TypeScript · Tailwind · MariaDB</text>
+  <text x="618" y="642" fill="#60716a" font-family="Arial,sans-serif" font-size="13">Route handlers → service → repository → database</text>
 </svg>
