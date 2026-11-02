@@ -1,185 +1,167 @@
-# POS & Warehouse — Sistem Manajemen Toko & Gudang
+# POS & Warehouse
 
-Aplikasi kasir + manajemen stok berbasis web dengan admin panel. Dibangun di atas stack:
+Aplikasi kasir dan manajemen stok berbasis web untuk mengelola penjualan, pembelian, produk, pelanggan, pemasok, gudang, dan laporan toko.
 
-- **PHP 8.4** + **Laravel 13**
-- **Filament 5** (admin panel)
-- **MariaDB 11.8**
-- **Nginx** + **Vite 8** (Tailwind CSS 4)
+## Teknologi
 
-## Clone & Run
+| Bagian | Teknologi |
+|---|---|
+| Backend | PHP 8.4, Laravel 13 |
+| Panel admin | Filament 5, Livewire 4 |
+| Database utama | MariaDB 11.8 |
+| Web server | Nginx |
+| Asset frontend | Vite 8, Tailwind CSS 4 |
+| Deployment | Docker Compose |
 
-```bash
-git clone https://github.com/sulaksana23/pos.git
-cd pos
-./deploy.sh
-```
-
-Lihat [INSTALLATION.md](./INSTALLATION.md) untuk panduan lengkap.
-
----
-
-## 🚀 Quick Start
+## Menjalankan Project
 
 ### Prasyarat
 
-- Docker Engine + Docker Compose plugin v2.20+
 - Git
+- Docker Engine
+- Docker Compose plugin v2.20 atau lebih baru
 
-### Langkah-langkah
+### Instalasi cepat
 
 ```bash
-# 1. Clone & masuk ke project
 git clone https://github.com/sulaksana23/pos.git
 cd pos
-
-# 2. Deploy (otomatis install Docker jika belum ada, wizard kredensial)
 ./deploy.sh
-
-# 3. Selesai — buka http://localhost di browser
 ```
 
-Deploy script ini idempotent: dijalankan ulang setelah `git pull` cukup, wizard kredensial dilewati.
-
-### Tanpa deploy.sh (setup manual)
+Setelah container aktif, jalankan migrasi dan data contoh:
 
 ```bash
-# Salin .env.example → .env lalu edit kredensial
-cp .env.example .env
-
-# Build & start containers
-./docker.sh up
-
-# Seed database (hanya pertama kali)
+./docker.sh artisan migrate --force
 ./docker.sh artisan db:seed --force
-
-# Build asset (staging/produksi)
-./docker.sh npm run build
 ```
 
-Akses:
+Buka panel admin di `http://localhost/admin`.
 
-| Service | URL |
+Untuk panduan deployment, konfigurasi `.env`, troubleshooting, dan perintah lanjutan, lihat [INSTALLATION.md](./INSTALLATION.md).
+
+### Akun demo lokal
+
+Seeder membuat akun berikut:
+
+| Email | Password |
 |---|---|
-| Aplikasi web | http://localhost |
-| Admin panel | http://localhost/admin |
-| Vite dev server | http://localhost:5173 (jika profil `node` aktif) |
+| `test@example.com` | `password` |
 
-### Kredensial awal
+Akun ini hanya untuk development/demo. Jangan gunakan kredensial default pada server produksi. Buat akun admin dengan password kuat dan hapus atau ganti akun demo sebelum aplikasi dibuka ke publik.
 
+## Fitur Saat Ini
+
+### Kasir
+
+- Cari produk berdasarkan nama, SKU, atau barcode; kecocokan barcode/SKU dapat langsung masuk ke keranjang.
+- Pilih gudang dan pelanggan, ubah jumlah item, diskon, pajak, metode pembayaran, dan nominal pembayaran.
+- Metode pembayaran yang tersedia: tunai, transfer, QRIS, dan kredit.
+- Validasi stok saat transaksi, penyimpanan checkout dalam transaksi database, pengurangan stok satu kali, dan pencatatan mutasi.
+- Notifikasi transaksi berhasil atau gagal serta reset keranjang setelah pembayaran.
+
+### Produk dan data toko
+
+- Kelola produk, kategori, SKU/barcode, harga beli/jual, dan batas peringatan stok.
+- Kelola gudang, pemasok, pelanggan, serta akun pengguna melalui panel admin.
+
+### Gudang dan pembelian
+
+- Stok dicatat per kombinasi produk dan gudang.
+- Mutasi stok tercatat untuk pergerakan masuk dan keluar dari penjualan/penerimaan.
+- Alur pembelian mendukung status draft, ordered, received, dan cancelled, beserta item pembelian.
+- Peringatan produk dengan stok di bawah batas minimum.
+
+### Dashboard dan laporan
+
+- Ringkasan KPI penjualan, margin, rata-rata transaksi, produk aktif, dan stok rendah.
+- Grafik penjualan serta tabel transaksi/pembelian terbaru dan produk terlaris.
+- Laporan harian per tanggal dan ekspor CSV.
+- Daftar transaksi menyediakan pencarian, filter, dan ekspor.
+
+### Antarmuka
+
+- Panel Filament responsif dengan dukungan mode gelap.
+- Halaman kasir memiliki layout katalog produk dan keranjang/pembayaran.
+- Pencarian global panel dapat dibuka dengan `Ctrl+K` atau `Cmd+K`.
+
+## Struktur Project
+
+```text
+app/
+├── Filament/       # Pages, Resources, Widgets, dan panel admin
+├── Models/         # Model dan relasi Eloquent
+├── Observers/      # Otomatisasi perubahan stok terkait penjualan/pembelian
+└── Providers/      # Registrasi provider dan observer
+database/
+├── migrations/     # Skema database
+└── seeders/        # Data contoh development
+docker/             # Konfigurasi image/container
+resources/          # View Blade, CSS, dan JavaScript
+tests/              # Smoke test dan test alur stok
+docker-compose.yml  # Service aplikasi
+docker.sh           # Helper Docker, Artisan, Composer, dan npm
+deploy.sh           # Wizard setup dan deployment
+PROJECT_FLOW.md     # Dokumentasi alur dan model data
+INSTALLATION.md     # Panduan instalasi dan operasional
 ```
-Email:    test@example.com
 
+## Perintah Harian
 
-Email:    test@example.com
-
+```bash
+./docker.sh up                    # Jalankan service
+./docker.sh down                  # Hentikan service
+./docker.sh restart               # Restart service
+./docker.sh logs app              # Lihat log aplikasi
+./docker.sh shell                 # Buka shell container aplikasi
+./docker.sh artisan <perintah>    # Jalankan perintah Artisan
+./docker.sh composer <perintah>  # Jalankan Composer
+./docker.sh npm <perintah>       # Jalankan npm di container node
+./docker.sh npm run build        # Build asset frontend
+./docker.sh artisan test         # Jalankan test suite
 ```
 
-## 📁 Struktur Project
+Hati-hati dengan `./docker.sh fresh`: perintah ini menghapus dan membuat ulang tabel database, lalu menjalankan seeder. Jangan gunakan pada database produksi yang berisi data penting.
 
-```
-filament-app/
-├── app/
-│   ├── Filament/            # Panel admin (Resources, Pages, Widgets)
-│   │   ├── Resources/       # 10 halaman CRUD (Sale, Purchase, Product, dll)
-│   │   ├── Pages/           # Kasir POS + Laporan Harian
-│   │   └── Widgets/         # Dashboard (KPI, chart, tabel)
-│   ├── Models/              # 11 model + relasi
-│   └── Observers/           # Otomatisasi stok (Sale/Purchase observers)
-├── database/
-│   ├── migrations/          # 16 migration (semua sudah Ran)
-│   └── seeders/             # Data awal (gudang, kategori, supplier, customer, produk)
-├── docker/                  # Dockerfile per service (app, nginx, node, python)
-├── docker-compose.yml       # Orkestrasi layanan
-├── docker.sh                # Helper CLI (up, down, shell, artisan, npm, fresh)
-├── deploy.sh                # Wizard deploy untuk server baru
-└── PROJECT_FLOW.md          # Dokumentasi flow lengkap
-```
+## Profil Docker
 
-## 🔑 Fitur Utama
+`app` dan `nginx` adalah service aplikasi. Service pendukung opsional ditentukan oleh `COMPOSE_PROFILES` pada `.env`.
 
-### Kasir (POS)
-- Pencarian produk via barcode/sku (scan otomatis masuk keranjang)
-- Keranjang real-time, validasi stok per gudang
-- Pendukung multi-pembayaran: Cash, Transfer, QRIS, Credit
-- Reset keranjang otomatis setelah bayar
-
-### Warehouse
-- Multi-gudang dengan tracking stok terpisah
-- Mutasi stok tercatat otomatis (in/out/transfer/adjustment)
-- Pembelian dari supplier: Draft → Ordered → Received → Cancelled
-- Peringatan stok menipis (`stock_alert`)
-
-### Laporan
-- Dashboard KPI (revenue, margin, rata-rata transaksi, low stock)
-- Grafik penjualan harian (Chart.js)
-- Laporan harian per tanggal dengan export CSV
-- Export CSV transaksi & laporan
-
-### Admin Panel
-- CRUD lengkap untuk semua master data
-- Manajemen user
-- Desain responsif, dark mode, sidebar collapsible
-- Shortcut pencarian global `Ctrl+K`
-
-## 🐳 Docker Profiles
-
-Service yang aktif ditentukan oleh `COMPOSE_PROFILES` di `.env`:
-
-| Profil | Service |
+| Profil | Kegunaan |
 |---|---|
-| `mariadb` | Database MariaDB |
-| `postgres` | Database PostgreSQL (opsional) |
-| `redis` | Cache/session Redis |
-| `node` | Vite dev server |
-| `python` | Python engine (opsional, tidak dipakai) |
+| `mariadb` | Database utama |
+| `node` | Vite development server |
+| `redis` | Cache/session Redis, opsional |
+| `postgres` | PostgreSQL opsional |
+| `python` | Service opsional; tidak digunakan fitur POS saat ini |
 
-Profil wajib (`app`, `nginx`) selalu aktif. Contoh `.env`:
+Contoh:
 
-```
+```env
 COMPOSE_PROFILES=mariadb,node
 ```
 
-## 🛠️ Perintah yang Sering Dipakai
+## Status dan Batasan yang Perlu Diperhatikan
+
+- POS dan pembelian sudah memiliki alur stok dasar dengan transaksi database dan row lock pada perubahan stok tertentu.
+- **Transfer antar-gudang belum menjadi alur transaksi lengkap.** Tipe `transfer` tampil pada daftar mutasi, tetapi jangan gunakan sebagai bukti stok sudah berpindah sebelum alur transfer tervalidasi.
+- **Reservasi stok belum terhubung ke proses order.** `reserved_qty` tersedia di skema, tetapi belum digunakan oleh alur pemesanan.
+- **Pembuatan/edit transaksi lewat Resource perlu aturan validasi server-side yang konsisten.** Jangan menganggap nilai total yang dikirim dari form sudah tepercaya.
+- Akun demo dan data seeder ditujukan untuk development. Tinjau akun, password, konfigurasi debug, backup, dan hak akses sebelum production.
+
+Lihat [PROJECT_FLOW.md](./PROJECT_FLOW.md) untuk detail alur model, status transaksi, observer, dan area pengembangan berikutnya.
+
+## Pengembangan
+
+Untuk kontribusi, gunakan branch fitur/perbaikan, pertahankan pola Laravel dan Filament yang sudah dipakai, lalu buka Pull Request ke `main`. Perubahan yang menyentuh uang atau stok harus menjaga transaksi atomik, validasi server-side, dan audit mutasi.
+
+Sebelum membuka PR, jalankan pemeriksaan yang relevan:
 
 ```bash
-./docker.sh up               # Start containers
-./docker.sh down             # Stop & remove
-./docker.sh restart          # Restart semua
-./docker.sh build            # Rebuild images
-./docker.sh logs [service]   # Tail log
-./docker.sh shell            # Akses bash di container app
-./docker.sh artisan <cmd>    # php artisan <cmd>
-./docker.sh composer <cmd>   # composer <cmd>
-./docker.sh npm <cmd>        # npm <cmd> (di container node)
-./docker.sh fresh            # composer install + migrate:fresh --seed + npm install
-./docker.sh permissions      # Fix ownership storage/bootstrap cache
+./docker.sh artisan test
+./docker.sh npm run build
 ```
 
-## ⚠️ Temuan Penting
+## Lisensi
 
-Beberapa hal yang perlu diperhatikan sebelum production:
-
-1. **Stok bisa berkurang dua kali** pada transaksi POS — `SaleObserver::created` dan `SaleItemObserver::created` sama-sama mengurangi stok.
-2. **Race condition** — tidak ada row-level lock saat operasi stok.
-3. **Test coverage minimal** — baru ada 3 test smoke, belum ada test untuk flow stok.
-4. **Reserved stock belum dipakai** — kolom `stocks.reserved_qty` tersedia tapi tidak diisi.
-5. **Transfer antar gudang** belum ada implementasinya di model/observer.
-
-Lihat `PROJECT_FLOW.md` untuk penjelasan lengkap.
-
-## 📄 Lisensi
-
-Project ini adalah aplikasi internal.
-
----
-
-## Clone & Run
-
-```bash
-git clone https://github.com/sulaksana23/pos.git
-cd pos
-./deploy.sh
-```
-
-Lihat [INSTALLATION.md](./INSTALLATION.md) untuk panduan lengkap.
+Project ini digunakan untuk kebutuhan POS & Warehouse internal. Pastikan izin penggunaan dan distribusi disepakati sebelum membagikan salinan di luar tim.
