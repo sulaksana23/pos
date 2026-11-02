@@ -71,7 +71,7 @@
 
         @script
         <script>
-            $wire.on('pos-paid', (event) => { const inv = event.invoice || event[0]?.invoice || 'unknown'; if (confirm('Transaksi ' + inv + ' berhasil. Cetak struk sekarang?')) window.print(); });
+            $wire.on('pos-paid', (event) => { const detail = event.detail || event[0] || event; const inv = detail.invoice || 'unknown'; if (confirm('Transaksi ' + inv + ' berhasil. Cetak struk sekarang?') && detail.receiptUrl) window.open(detail.receiptUrl, '_blank', 'noopener'); });
             document.addEventListener('keydown', (e) => { if (e.key === 'F2') { e.preventDefault(); $wire.clearCart(); } if (e.key === 'F9') { e.preventDefault(); $wire.pay(); } });
         </script>
         @endscript
