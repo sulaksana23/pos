@@ -115,7 +115,7 @@ class SaleResource extends Resource
                     ->action(function (Sale $record): void {
                         try {
                             app(CancelSale::class)->handle((int) $record->getKey());
-                        } catch (\\Illuminate\\Validation\\ValidationException $exception) {
+                        } catch (\Illuminate\Validation\ValidationException $exception) {
                             Notification::make()
                                 ->title('Transaksi tidak dapat dibatalkan')
                                 ->body(collect($exception->errors())->flatten()->first() ?? 'Periksa status transaksi.')
