@@ -210,7 +210,7 @@ class Pos extends Page
         $this->tax = 0;
         $this->paid_amount = 0;
         $this->notes = '';
-        $this->dispatch('pos-paid', invoice: $invoice, receiptUrl: \\App\\Filament\\Resources\\SaleResource::getUrl('receipt', ['record' => $sale]));
+        $this->dispatch('pos-paid', invoice: $invoice, receiptUrl: \App\Filament\Resources\SaleResource::getUrl('receipt', ['record' => $sale]));
     }
 
     public function clearCart(): void
