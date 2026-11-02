@@ -50,9 +50,24 @@ final class EloquentSaleRepository implements SaleRepository
         $sale->items()->createMany($items);
     }
 
+    public function lockForUpdate(int $saleId): Sale
+    {
+        return Sale::query()
+            ->with('items')
+            ->lockForUpdate()
+            ->findOrFail($saleId);
+    }
+
     public function markPaid(Sale $sale): Sale
     {
         $sale->update(['status' => 'paid']);
+
+        return $sale->fresh(['items']);
+    }
+
+    public function markCancelled(Sale $sale): Sale
+    {
+        $sale->update(['status' => 'cancelled']);
 
         return $sale->fresh(['items']);
     }
