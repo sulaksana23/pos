@@ -134,9 +134,10 @@ class SaleResource extends Resource
                     ->icon('heroicon-o-printer')
                     ->color('gray')
                     ->iconButton()
-                    ->tooltip('Cetak')
-                    ->action(fn(Sale $record) => Notification::make()->title('Struk '.$record->invoice_no.' siap cetak!')->success()->send())
-                    ->visible(fn($record)=> $record->status==='paid'),
+                    ->tooltip('Cetak struk')
+                    ->url(fn (Sale $record): string => static::getUrl('receipt', ['record' => $record]))
+                    ->openUrlInNewTab()
+                    ->visible(fn (Sale $record): bool => $record->status === 'paid'),
             ])
             ->toolbarActions([
                 Actions\BulkActionGroup::make([
@@ -172,6 +173,7 @@ class SaleResource extends Resource
     {
         return [
             'index' => Pages\ListSales::route('/'),
+            'receipt' => Pages\PrintSaleReceipt::route('/{record}/receipt'),
         ];
     }
 }
