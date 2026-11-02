@@ -21,11 +21,11 @@ class EditPurchase extends EditRecord
         parent::mount($record);
     }
 
-    protected function mutateFormDataBeforeSave(array $data): array
+    protected function afterSave(): void
     {
-        $data['total'] = collect($data['items'] ?? [])->sum(fn (array $item): float => (float) ($item['price'] ?? 0) * (int) ($item['qty'] ?? 0));
-
-        return $data;
+        $this->record->updateQuietly([
+            'total' => $this->record->items()->sum('subtotal'),
+        ]);
     }
 
 }
