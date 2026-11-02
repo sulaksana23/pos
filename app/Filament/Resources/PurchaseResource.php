@@ -60,8 +60,8 @@ class PurchaseResource extends Resource
                                     ->required()
                                     ->reactive()
                                     ->afterStateUpdated(fn ($state, callable $set) => $set('price', (float) (\App\Models\Product::find($state)?->cost_price ?? 0))),
-                                Forms\Components\TextInput::make('qty')->numeric()->default(1)->minValue(1)->required()->reactive(),
-                                Forms\Components\TextInput::make('price')->label('Harga beli')->numeric()->prefix('Rp')->required()->reactive(),
+                                Forms\Components\TextInput::make('qty')->numeric()->integer()->default(1)->minValue(1)->required()->reactive(),
+                                Forms\Components\TextInput::make('price')->label('Harga beli')->numeric()->minValue(0)->prefix('Rp')->required()->reactive(),
                                 Forms\Components\TextInput::make('subtotal')->numeric()->prefix('Rp')->readOnly(),
                             ])
                             ->columns(4)
