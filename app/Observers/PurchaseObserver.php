@@ -1,29 +1,52 @@
 <?php
+
 namespace App\Observers;
+
 use App\Models\Purchase;
 use App\Models\Stock;
 use App\Models\StockMovement;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
+
 class PurchaseObserver
 {
-    public function updated(Purchase $purchase): void
+    public function updating(Purchase $purchase): void
     {
-        if ($purchase->wasChanged('status') && $purchase->status === 'received' && $purchase->getOriginal('status') !== 'received') {
-            $this->addStock($purchase);
-        }
-        if ($purchase->wasChanged('status') && $purchase->getOriginal('status') === 'received' && $purchase->status !== 'received') {
-            $this->deductStock($purchase);
+        if (
+            $purchase->isDirty('status')
+            && $purchase->getOriginal('status') === 'received'
+            && $purchase->status !== 'received'
+        ) {
+            throw ValidationException::withMessages([
+                'status' => 'Pembelian yang sudah diterima tidak dapat dibatalkan atau dibuka kembali.',
+            ]);
         }
     }
+
+    public function updated(Purchase $purchase): void
+    {
+        if (
+            $purchase->wasChanged('status')
+            && $purchase->status === 'received'
+            && $purchase->getOriginal('status') !== 'received'
+        ) {
+            $this->addStock($purchase);
+        }
+    }
+
     protected function addStock(Purchase $purchase): void
     {
         $purchase->load('items');
+
         foreach ($purchase->items as $item) {
             $stock = Stock::firstOrCreate(
                 ['warehouse_id' => $purchase->warehouse_id, 'product_id' => $item->product_id],
                 ['quantity' => 0]
             );
-            Stock::whereKey($stock->id)->lockForUpdate()->first()->increment('quantity', $item->qty);
+
+            $stock = Stock::query()->whereKey($stock->id)->lockForUpdate()->firstOrFail();
+            $stock->increment('quantity', $item->qty);
+
             StockMovement::create([
                 'product_id' => $item->product_id,
                 'warehouse_id' => $purchase->warehouse_id,
@@ -33,16 +56,6 @@ class PurchaseObserver
                 'notes' => 'Purchase received',
                 'created_by' => Auth::id(),
             ]);
-        }
-    }
-    protected function deductStock(Purchase $purchase): void
-    {
-        $purchase->load('items');
-        foreach ($purchase->items as $item) {
-            $stock = Stock::where('warehouse_id', $purchase->warehouse_id)->where('product_id', $item->product_id)->first();
-            if ($stock) {
-                Stock::whereKey($stock->id)->lockForUpdate()->first()->decrement('quantity', $item->qty);
-            }
         }
     }
 }
