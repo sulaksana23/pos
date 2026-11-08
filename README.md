@@ -1,6 +1,6 @@
 # RuangKasir POS
 
-Sistem Point of Sale berbasis **Next.js App Router, TypeScript, Tailwind CSS 4, dan MariaDB**. UI dibuat ringkas untuk layar kasir maupun laptop, dengan autentikasi email/password dan peran administrator/kasir.
+Point of Sale full-stack berbasis **Next.js App Router, TypeScript, Tailwind CSS 4, dan PostgreSQL**. UI ringkas untuk kasir dan admin; fitur bisnis dijalankan lewat route handler, service, repository, dan transaksi database.
 
 ![Peta fitur RuangKasir POS](docs/pos-feature-map.svg)
 
@@ -8,56 +8,56 @@ Sistem Point of Sale berbasis **Next.js App Router, TypeScript, Tailwind CSS 4, 
 
 | Area | Fitur |
 | --- | --- |
-| Akun | Daftar, login, logout, sesi cookie HTTP-only, password bcrypt, peran admin dan kasir |
-| Kasir | Cari/scan barcode, keranjang, pelanggan, diskon, tunai/transfer/QRIS/piutang, struk cetak |
-| Penjualan | Daftar transaksi, pelunasan piutang, pembatalan dengan pengembalian stok, riwayat pembayaran |
-| Produk | SKU, barcode, kategori, harga modal/jual, satuan, peringatan stok, status aktif |
-| Data utama | Kategori, pelanggan retail/grosir/member, pemasok, dan multi-gudang |
-| Persediaan | Saldo per gudang, stok opname, transfer antargudang, buku mutasi |
-| Pembelian | Draft multi-item, status dipesan, penerimaan barang, penambahan saldo dan mutasi stok |
-| Laporan | Omzet, piutang, transaksi, pembatalan, tren harian, produk terlaris, ekspor CSV |
-| Keamanan | Akses API wajib login, halaman pengguna hanya untuk admin, kueri terparameterisasi |
+| Akun | Daftar, login/logout, sesi HTTP-only, password bcrypt, peran admin/kasir |
+| Kasir | Cari atau scan SKU/barcode, keranjang, pelanggan, diskon, tunai/transfer/QRIS/piutang, struk |
+| Penjualan | Riwayat transaksi, pembayaran piutang sebagian/penuh, pembatalan dengan pengembalian stok |
+| Produk | SKU, barcode, kategori, harga modal/jual, satuan, batas stok, status aktif |
+| Data utama | Kategori, pelanggan retail/grosir/member, pemasok, multi-gudang, pengguna |
+| Persediaan | Saldo per gudang, stok opname, transfer gudang, histori mutasi |
+| Pembelian | Draft multi-item, status pesanan, penerimaan barang, penambahan stok atomik |
+| Laporan | Omzet, piutang, transaksi, tren harian, produk terlaris, ekspor CSV |
+| Keamanan | API privat memerlukan sesi; menu pengguna hanya admin; kueri berparameter |
 
 ## Teknologi dan struktur
 
 - **UI:** Next.js App Router, React, TypeScript, Tailwind CSS 4, Lucide.
-- **Backend:** route handlers Next.js; validasi dan aturan bisnis pada `src/services`; akses SQL pada `src/repositories`.
-- **Database:** MariaDB lewat `mysql2`. Skema POS lama dipertahankan; inisialisasi menambah kolom `users.role`, status piutang, dan tabel pembayaran secara idempoten.
-- **Akun lama:** password bcrypt dari aplikasi Laravel dapat dipakai kembali selama database yang sama digunakan.
+- **Backend:** Next.js route handlers, aturan bisnis di `src/services`, kueri dan persistensi di `src/repositories`.
+- **Database:** PostgreSQL dengan `pg`; skema dibuat idempoten ketika request pertama. Transaksi checkout, pelunasan, pembatalan, penerimaan pembelian, opname, dan transfer memakai transaksi PostgreSQL.
+- **Hosting:** Gunakan URL PostgreSQL dari Neon atau penyedia PostgreSQL lain sebagai `DATABASE_URL`.
 
 ```text
 src/
-├── app/                 # halaman Next.js dan route handlers API
-├── components/          # form autentikasi, shell, kasir, tabel, laporan
-├── lib/                 # koneksi database, skema, sesi, respons API
-├── repositories/        # kueri dan penyimpanan data
+├── app/                 # halaman Next.js dan API route handlers
+├── components/          # UI autentikasi, kasir, navigasi, tabel, laporan
+├── lib/                 # koneksi PostgreSQL, skema, sesi, respons API
+├── repositories/        # query database
 └── services/            # validasi dan aturan bisnis
 ```
 
 ## Jalankan lokal
 
-Persyaratan: Node.js 20.9 atau lebih baru, npm, dan MariaDB.
+Persyaratan: Node.js 20.9+, npm, dan PostgreSQL 15+.
 
 ```bash
 cp .env.example .env
-# Isi kredensial MariaDB, SESSION_SECRET, dan bootstrap admin di .env
+# Atur DATABASE_URL, SESSION_SECRET, dan token admin di .env
 npm install
 npm run dev
 ```
 
-Buka [http://localhost:3000](http://localhost:3000), kemudian daftar dengan email yang sama dengan `BOOTSTRAP_ADMIN_EMAIL` dan kode `BOOTSTRAP_ADMIN_TOKEN` untuk membuat administrator pertama. Pendaftaran lain menjadi kasir. Admin dapat mengatur peran lewat menu **Pengguna**.
+Buka [http://localhost:3000](http://localhost:3000). Untuk menjadi admin pertama, daftar memakai `BOOTSTRAP_ADMIN_EMAIL` dan `BOOTSTRAP_ADMIN_TOKEN` yang sudah diatur di `.env`. Pengguna lain mendapat peran kasir.
 
-Database harus bisa diakses melalui `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD`. Skema dibuat saat request server pertama. Untuk DB POS lama, arahkan variabel tersebut ke database yang sama agar produk, stok, pelanggan, pemasok, pembelian, penjualan, dan akun lama tetap tersedia.
+`DATABASE_URL` harus berupa URI PostgreSQL, contoh `postgresql://pos_user:password@localhost:5432/pos`. Pada Neon, salin connection string dari dashboard dan gunakan URI pooled untuk aplikasi serverless. Simpan secret hanya di `.env` lokal atau environment variables hosting.
 
 ## Jalankan dengan Docker
 
 ```bash
 cp .env.example .env
-# Atur DB_PASSWORD, DB_ROOT_PASSWORD, SESSION_SECRET, dan kode admin unik
+# Ganti POSTGRES_PASSWORD, SESSION_SECRET, dan BOOTSTRAP_ADMIN_TOKEN
 docker compose up --build -d
 ```
 
-Aplikasi tersedia di `http://localhost:${APP_PORT:-3000}`. Volume MariaDB bernama `mariadb_data` menyimpan data antar-restart. Untuk memakai database lama, atur `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD` ke database tersebut dan pertahankan volume/host database lama sebelum menjalankan aplikasi.
+Compose menjalankan Next.js dan PostgreSQL 17. Database internal tersedia untuk aplikasi sebagai service `postgres`; volume `postgres_data` menjaga data tetap ada setelah container restart. Untuk menghentikan aplikasi tanpa menghapus data, jalankan `docker compose down`.
 
 ## Menu aplikasi
 
@@ -68,19 +68,20 @@ Aplikasi tersedia di `http://localhost:${APP_PORT:-3000}`. Volume MariaDB bernam
 | Endpoint | Aksi |
 | --- | --- |
 | `/api/auth/register`, `/api/auth/login`, `/api/auth/logout` | Autentikasi |
-| `/api/products`, `/api/categories`, `/api/customers`, `/api/suppliers`, `/api/warehouses`, `/api/users` | Daftar, tambah, ubah data |
+| `/api/products`, `/api/categories`, `/api/customers`, `/api/suppliers`, `/api/warehouses`, `/api/users` | Baca, tambah, ubah data |
 | `/api/pos`, `/api/sales` | Data kasir dan checkout transaksi |
-| `/api/sales/:id` | Struk, pelunasan piutang, pembatalan transaksi |
-| `/api/purchases`, `/api/purchases/:id` | Buat pembelian dan transisi status |
+| `/api/sales/:id` | Struk, pelunasan piutang, pembatalan |
+| `/api/purchases`, `/api/purchases/:id` | Buat pembelian dan ubah status |
 | `/api/stock`, `/api/stock-movements` | Saldo, opname, transfer, mutasi |
 | `/api/dashboard`, `/api/reports`, `/api/health` | Ringkasan, laporan, dan pemeriksaan layanan |
 
 ## Catatan operasional
 
-- Tetapkan `SESSION_SECRET` minimal 32 karakter dan `BOOTSTRAP_ADMIN_TOKEN` yang acak; jangan commit file `.env`.
-- Pembayaran kredit boleh dibayar sebagian. Stok berkurang saat transaksi selesai; pembatalan transaksi aktif mengembalikan kuantitas.
-- Pembelian hanya menambah saldo ketika status berubah menjadi **Diterima**. Pembelian yang sudah diterima tidak dapat dibatalkan.
-- Sistem tidak menghapus master data dari UI; gunakan status nonaktif agar histori transaksi tetap dapat ditelusuri.
-- Pajak checkout saat ini bernilai 0 secara default. Tambahkan aturan pajak toko sebelum mengaktifkannya untuk produksi.
+- Database PostgreSQL yang baru dibuat tidak otomatis berisi data dari MariaDB lama. Ekspor dan migrasikan data terlebih dahulu sebelum mengarahkan aplikasi ke toko aktif; hash bcrypt pengguna dapat dipertahankan bila kolom dan format hash cocok.
+- Tetapkan `SESSION_SECRET` minimal 32 karakter dan token bootstrap yang acak. Jangan commit file `.env` atau menaruh secret di source code.
+- Pembayaran kredit boleh dicicil. Stok berkurang saat checkout dan dikembalikan saat transaksi aktif dibatalkan.
+- Pembelian menambah stok hanya saat status berubah menjadi **Diterima**. Pembelian diterima tidak bisa dibatalkan.
+- Sistem mempertahankan master data yang digunakan dalam histori; nonaktifkan data alih-alih menghapusnya.
+- Pajak checkout bernilai 0 secara default. Atur kebijakan pajak toko sebelum mengaktifkannya.
 
-Detail alur transaksi ada di [PROJECT_FLOW.md](PROJECT_FLOW.md), dan panduan konfigurasi ada di [INSTALLATION.md](INSTALLATION.md).
+Lihat [alur transaksi](PROJECT_FLOW.md), [arsitektur](ARCHITECTURE.md), dan [panduan instalasi](INSTALLATION.md).

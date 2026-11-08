@@ -1,6 +1,6 @@
 # Standar arsitektur Project POS
 
-Dokumen ini mengikuti migrasi ke Next.js App Router, TypeScript, Tailwind CSS, dan MariaDB. Gunakan alur **page/UI → route handler → service → repository → database** untuk fitur baru.
+Dokumen ini mengikuti arsitektur Next.js App Router, TypeScript, Tailwind CSS, dan PostgreSQL. Gunakan alur **page/UI → route handler → service → repository → database** untuk fitur baru.
 
 ## Struktur modul
 
@@ -55,16 +55,16 @@ Gunakan integer sen untuk perhitungan uang. Baca harga dari database; jangan mem
 Repository mengisolasi SQL dan persistensi. Ikat semua nilai sebagai parameter dan gunakan nama tabel/kolom dari allowlist.
 
 ```ts
-export async function findActiveProduct(id: number, connection: PoolConnection) {
-  const [rows] = await connection.execute<RowDataPacket[]>(
-    "SELECT id, sku, name, sell_price FROM products WHERE id = ? AND is_active = 1 FOR UPDATE",
+export async function findActiveProduct(id: number, connection: PoolClient) {
+  const { rows } = await connection.query(
+    "SELECT id, sku, name, sell_price FROM products WHERE id = $1 AND is_active = TRUE FOR UPDATE",
     [id],
   );
   return rows[0] ?? null;
 }
 ```
 
-Hindari repository generik yang membocorkan kueri bebas ke service. Pisahkan query laporan yang kompleks agar tetap mudah diperiksa.
+Hindari repository generik yang membocorkan kueri bebas ke service. Gunakan parameter PostgreSQL (`$1`, `$2`, dan seterusnya), bukan interpolasi nilai request. Pisahkan query laporan yang kompleks agar tetap mudah diperiksa.
 
 ## UI ringkas dan konsisten
 

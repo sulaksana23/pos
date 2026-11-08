@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireSession } from "@/lib/auth";
 import { ensureSchema, pool, withTransaction } from "@/lib/db";
 import { errorResponse } from "@/lib/http";
-import type { ResultSetHeader, RowDataPacket } from "mysql2/promise";
 
 function cents(value: unknown, label: string) {
   const text = String(value ?? "0").trim();
@@ -16,7 +15,7 @@ export async function GET() {
   try {
     await requireSession();
     await ensureSchema();
-    const [rows] = await pool.query<RowDataPacket[]>(`SELECT s.id, s.invoice_no, s.total, s.paid_amount, s.status, s.payment_method, s.sold_at,
+    const { rows } = await pool.query(`SELECT s.id, s.invoice_no, s.total, s.paid_amount, s.status, s.payment_method, s.sold_at,
       c.name AS customer, w.name AS warehouse, u.name AS cashier
       FROM sales s LEFT JOIN customers c ON c.id = s.customer_id JOIN warehouses w ON w.id = s.warehouse_id
       LEFT JOIN users u ON u.id = s.user_id ORDER BY s.id DESC LIMIT 300`);
@@ -45,10 +44,10 @@ export async function POST(request: NextRequest) {
 
     await ensureSchema();
     const result = await withTransaction(async (connection) => {
-      const [warehouseRows] = await connection.execute<RowDataPacket[]>("SELECT id FROM warehouses WHERE id = ? AND is_active = 1 FOR UPDATE", [warehouseId]);
+      const { rows: warehouseRows } = await connection.query("SELECT id FROM warehouses WHERE id = $1 AND is_active = TRUE FOR UPDATE", [warehouseId]);
       if (!warehouseRows.length) throw new Error("INVALID:Gudang tidak ditemukan atau nonaktif.");
       if (customerId) {
-        const [customerRows] = await connection.execute<RowDataPacket[]>("SELECT id FROM customers WHERE id = ? AND is_active = 1", [customerId]);
+        const { rows: customerRows } = await connection.query("SELECT id FROM customers WHERE id = $1 AND is_active = TRUE", [customerId]);
         if (!customerRows.length) throw new Error("INVALID:Pelanggan tidak ditemukan atau nonaktif.");
       }
 
@@ -58,10 +57,10 @@ export async function POST(request: NextRequest) {
         const productId = Number(item.productId);
         const qty = Number(item.qty);
         if (!Number.isInteger(productId) || productId < 1 || !Number.isInteger(qty) || qty < 1) throw new Error("INVALID:Produk atau jumlah tidak valid.");
-        const [productRows] = await connection.execute<RowDataPacket[]>("SELECT id, name, sell_price FROM products WHERE id = ? AND is_active = 1 FOR UPDATE", [productId]);
+        const { rows: productRows } = await connection.query("SELECT id, name, sell_price FROM products WHERE id = $1 AND is_active = TRUE FOR UPDATE", [productId]);
         const product = productRows[0];
         if (!product) throw new Error("INVALID:Produk tidak ditemukan atau nonaktif.");
-        const [stockRows] = await connection.execute<RowDataPacket[]>("SELECT id, quantity, reserved_qty FROM stocks WHERE product_id = ? AND warehouse_id = ? FOR UPDATE", [productId, warehouseId]);
+        const { rows: stockRows } = await connection.query("SELECT id, quantity, reserved_qty FROM stocks WHERE product_id = $1 AND warehouse_id = $2 FOR UPDATE", [productId, warehouseId]);
         const stock = stockRows[0];
         const available = Number(stock?.quantity ?? 0) - Number(stock?.reserved_qty ?? 0);
         if (!stock || available < qty) throw new Error("INVALID:Stok " + product.name + " tidak mencukupi (tersedia " + Math.max(available, 0) + ").");
@@ -78,20 +77,20 @@ export async function POST(request: NextRequest) {
       if (paymentMethod === "credit" && paidCents > totalCents) throw new Error("INVALID:Pembayaran piutang melebihi total.");
       const invoice = "POS-" + new Date().toISOString().slice(0, 10).replaceAll("-", "") + "-" + crypto.randomUUID().slice(0, 8).toUpperCase();
       const status = paidCents >= totalCents ? "paid" : "due";
-      const [sale] = await connection.execute<ResultSetHeader>(`INSERT INTO sales
+      const { rows: sale } = await connection.query<{ id: number }>(`INSERT INTO sales
         (invoice_no, barcode, warehouse_id, customer_id, user_id, subtotal, discount, tax, total, paid_amount, change_amount, payment_method, status, sold_at, notes)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?)`,
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, CURRENT_TIMESTAMP, $14) RETURNING id`,
       [invoice, invoice, warehouseId, customerId, user.id, amount(subtotalCents), amount(discountCents), amount(taxCents), amount(totalCents), amount(paidCents), amount(Math.max(0, paidCents - totalCents)), paymentMethod, status, notes || null]);
 
-      if (paidCents > 0) await connection.execute("INSERT INTO sale_payments (sale_id, amount, payment_method, paid_by, note) VALUES (?, ?, ?, ?, ?)", [sale.insertId, amount(paidCents), paymentMethod, user.id, "Pembayaran saat checkout"]);
+      if (paidCents > 0) await connection.query("INSERT INTO sale_payments (sale_id, amount, payment_method, paid_by, note) VALUES ($1, $2, $3, $4, $5)", [sale[0].id, amount(paidCents), paymentMethod, user.id, "Pembayaran saat checkout"]);
 
       for (const item of lineItems) {
-        await connection.execute("INSERT INTO sale_items (sale_id, product_id, qty, price, discount, subtotal) VALUES (?, ?, ?, ?, ?, ?)", [sale.insertId, item.productId, item.qty, amount(item.price), amount(item.lineDiscount), amount(item.subtotal)]);
-        await connection.execute("UPDATE stocks SET quantity = quantity - ? WHERE product_id = ? AND warehouse_id = ?", [item.qty, item.productId, warehouseId]);
-        await connection.execute(`INSERT INTO stock_movements (product_id, warehouse_id, type, qty, reference, notes, created_by)
-          VALUES (?, ?, 'out', ?, ?, ?, ?)`, [item.productId, warehouseId, item.qty, invoice, "Penjualan POS", user.id]);
+        await connection.query("INSERT INTO sale_items (sale_id, product_id, qty, price, discount, subtotal) VALUES ($1, $2, $3, $4, $5, $6)", [sale[0].id, item.productId, item.qty, amount(item.price), amount(item.lineDiscount), amount(item.subtotal)]);
+        await connection.query("UPDATE stocks SET quantity = quantity - $1, updated_at = CURRENT_TIMESTAMP WHERE product_id = $2 AND warehouse_id = $3", [item.qty, item.productId, warehouseId]);
+        await connection.query(`INSERT INTO stock_movements (product_id, warehouse_id, type, qty, reference, notes, created_by)
+          VALUES ($1, $2, 'out', $3, $4, $5, $6)`, [item.productId, warehouseId, item.qty, invoice, "Penjualan POS", user.id]);
       }
-      return { id: sale.insertId, invoice, total: amount(totalCents), status };
+      return { id: sale[0].id, invoice, total: amount(totalCents), status };
     });
     return NextResponse.json({ sale: result }, { status: 201 });
   } catch (error) { return errorResponse(error); }
