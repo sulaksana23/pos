@@ -55,7 +55,7 @@ Gunakan integer sen untuk perhitungan uang. Baca harga dari database; jangan mem
 Repository mengisolasi SQL dan persistensi. Ikat semua nilai sebagai parameter dan gunakan nama tabel/kolom dari allowlist.
 
 ```ts
-export async function findActiveProduct(id: number, connection: PoolConnection) {
+export async function findActiveProduct(id: number, connection: PoolClient) {
   const { rows } = await connection.query(
     "SELECT id, sku, name, sell_price FROM products WHERE id = $1 AND is_active = TRUE FOR UPDATE",
     [id],
