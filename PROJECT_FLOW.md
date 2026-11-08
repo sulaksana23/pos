@@ -23,18 +23,18 @@ Services (validation, totals, transitions, stock rules)
         ↓
 Repositories (allowlisted SQL and entity persistence)
         ↓
-MariaDB (transactions, foreign keys, unique keys)
+PostgreSQL (transactions, foreign keys, unique keys)
 ```
 
 - `src/app/**/page.tsx` mengatur tampilan halaman dan navigasi.
 - `src/app/api/**/route.ts` menerima request, memeriksa sesi, lalu mengirim response.
 - `src/services` memuat validasi dan aturan entity yang bisa dipakai ulang.
 - `src/repositories` membatasi tabel/kolom yang bisa diakses dan mengikat nilai SQL sebagai parameter.
-- `src/lib/db.ts` mengelola pool, skema kompatibel, dan transaksi database.
+- `src/lib/db.ts` mengelola pool PostgreSQL, inisialisasi skema, dan transaksi database.
 
 ## Transaksi dan integritas stok
 
-- Checkout, pembatalan, penerimaan pembelian, opname, transfer, dan pelunasan memakai transaksi MariaDB ketika mengubah beberapa baris.
+- Checkout, pembatalan, penerimaan pembelian, opname, transfer, dan pelunasan memakai transaksi PostgreSQL ketika mengubah beberapa baris.
 - Harga jual checkout dibaca dari tabel produk, bukan dipercaya dari browser.
 - Jumlah tersedia dihitung dari `quantity - reserved_qty`.
 - Semua pergerakan bisnis disimpan pada `stock_movements`; pembayaran dicatat terpisah di `sale_payments`.

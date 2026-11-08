@@ -6,5 +6,5 @@ const sections = ["dashboard", "pos", "sales", "products", "categories", "invent
 export default async function SectionPage({ params }: { params: Promise<{ section: string }> }) {
   const { section } = await params;
   if (!sections.includes(section)) notFound();
-  return <WorkspaceClient section={section} />;
+  return <WorkspaceClient key={section} section={section} />;
 }

@@ -16,6 +16,7 @@ export async function saveResource(resource: string, body: Record<string, unknow
   for (const key of allowed) {
     if (!Object.hasOwn(body, key)) continue;
     const raw = body[key];
+    if (resource === "users" && key === "password") continue;
     if (key === "is_active") { values[key] = raw === true || raw === "true" || raw === 1 || raw === "1"; continue; }
     if (key === "role") { if (raw !== "admin" && raw !== "cashier") throw new Error("INVALID:Role tidak valid."); values[key] = raw; continue; }
     if (numeric.has(key)) {
@@ -33,8 +34,10 @@ export async function saveResource(resource: string, body: Record<string, unknow
     values.slug = values.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   }
   if (resource === "users") {
-    if (typeof body.password === "string" && body.password.length >= 8 && !id) values.password = await bcrypt.hash(body.password, 12);
-    if (!id && !values.password) throw new Error("INVALID:Password minimal 8 karakter.");
+    const password = typeof body.password === "string" ? body.password : "";
+    if (!id && password.length < 8) throw new Error("INVALID:Password minimal 8 karakter.");
+    if (id && password.length > 0 && password.length < 8) throw new Error("INVALID:Password minimal 8 karakter.");
+    if (password.length >= 8) values.password = await bcrypt.hash(password, 12);
     if (!id) values.role ??= "cashier";
     if (typeof values.email === "string") values.email = values.email.toLowerCase();
   }

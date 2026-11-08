@@ -2,24 +2,24 @@
 
 ## Kebutuhan
 
-- Node.js 20.9+
-- MariaDB 10.6+ atau MySQL 8+
-- Node/npm atau Docker Compose v2
+- Node.js 20.9+ dan npm, atau Docker Compose v2
+- PostgreSQL 15+ lokal atau database PostgreSQL terkelola
 
-## Variabel lingkungan
+## Konfigurasi
 
-Salin `.env.example` menjadi `.env`, lalu atur:
+Salin `.env.example` menjadi `.env`, lalu isi nilai berikut.
 
 | Variabel | Kegunaan |
 | --- | --- |
-| `DB_HOST`, `DB_PORT` | Host dan port MariaDB |
-| `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | Database aplikasi |
-| `SESSION_SECRET` | Kunci tanda tangan sesi, minimal 32 karakter acak |
-| `BOOTSTRAP_ADMIN_EMAIL` | Email yang diberi hak admin saat registrasi |
-| `BOOTSTRAP_ADMIN_TOKEN` | Kode rahasia yang harus dimasukkan saat registrasi admin |
-| `APP_URL`, `PORT` | URL publik dan port aplikasi |
+| `DATABASE_URL` | URI koneksi PostgreSQL; gunakan pooled connection URL untuk runtime serverless |
+| `DB_POOL_MAX` | Batas koneksi per instance aplikasi; default `5` |
+| `SESSION_SECRET` | Kunci sesi minimal 32 karakter acak |
+| `BOOTSTRAP_ADMIN_EMAIL` | Email pendaftaran pertama yang mendapat peran admin |
+| `BOOTSTRAP_ADMIN_TOKEN` | Kode bootstrap yang wajib diisi saat admin mendaftar |
+| `APP_URL`, `APP_PORT` | URL publik dan port host untuk Docker |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Kredensial database untuk service PostgreSQL di Docker Compose |
 
-Buat secret lokal dengan `openssl rand -base64 48`. Gunakan nilai berbeda untuk database root, akun DB, session, dan kode admin.
+Buat secret dengan `openssl rand -base64 48`. Jangan gunakan password database, session, dan token bootstrap yang sama. Di hosting seperti Vercel, tambahkan `DATABASE_URL`, `SESSION_SECRET`, `BOOTSTRAP_ADMIN_EMAIL`, dan `BOOTSTRAP_ADMIN_TOKEN` di environment variables project.
 
 ## Mode pengembangan
 
@@ -29,28 +29,29 @@ npm install
 npm run dev
 ```
 
-Pastikan MariaDB sudah aktif dan database `DB_DATABASE` tersedia. Aplikasi membuat tabel POS yang belum ada saat request pertama dan melakukan perubahan skema tambahan secara idempoten.
+Pastikan PostgreSQL aktif, database dan role sudah dibuat, lalu isi `DATABASE_URL`, misalnya `postgresql://pos_user:password@localhost:5432/pos`. Tabel dan indeks dibuat secara idempoten saat request pertama. Buka `http://localhost:3000`, lalu daftar memakai email dan token bootstrap untuk membuat admin pertama.
 
 ## Docker Compose
 
 ```bash
 cp .env.example .env
+# Ganti POSTGRES_PASSWORD, SESSION_SECRET, dan BOOTSTRAP_ADMIN_TOKEN
 docker compose up --build -d
 docker compose logs -f app
 ```
 
-Compose menjalankan Next.js dan MariaDB. Data disimpan pada volume `mariadb_data`; restart container tidak menghapus data.
+Compose menjalankan aplikasi dan PostgreSQL 17. Data tersimpan dalam volume `postgres_data`; `docker compose down` tidak menghapus volume tersebut. Untuk reset database lokal, hapus volume secara manual setelah memastikan data memang boleh dibuang.
 
-## Menggunakan data POS Laravel yang sudah ada
+## PostgreSQL terkelola
 
-1. Buat backup database sebelum perubahan aplikasi.
-2. Arahkan koneksi MariaDB Next.js ke database yang sama. Jangan membuat database baru jika ingin memakai data lama.
-3. Pertahankan nilai host, nama database, user, dan password yang sama dengan deployment lama.
-4. Saat request pertama, aplikasi menambah `users.role`, memperluas status sales agar mendukung piutang, dan membuat tabel `sale_payments`.
-5. Password bcrypt yang telah tersimpan tetap dapat dipakai untuk login. Atur akun administrator dengan membuat akun baru memakai email bootstrap, atau ubah peran akun melalui database sekali sebelum admin pertama tersedia.
+Buat database di Neon atau penyedia PostgreSQL lain. Masukkan URI dari dashboard sebagai `DATABASE_URL`, lalu set environment variables aplikasi. Untuk Vercel/serverless, gunakan pooled connection string dari penyedia. Pastikan opsi TLS yang diberikan penyedia tetap ada pada URI. Deploy ulang setelah variabel disimpan.
 
-Perubahan tersebut bersifat tambahan dan tidak menjatuhkan tabel atau menghapus baris transaksi. Tetap lakukan backup sebelum mengarahkan aplikasi ke database operasional.
+## Migrasi data dari MariaDB lama
+
+Aplikasi ini terhubung ke PostgreSQL dan tidak membaca atau menyalin data MariaDB secara otomatis. Sebelum beralih, buat backup, ekspor tabel dan baris yang dibutuhkan, lalu konversi tipe kolom MariaDB ke PostgreSQL (terutama `TINYINT` ke `BOOLEAN`, `ENUM` ke `VARCHAR` dengan constraint, `AUTO_INCREMENT` ke identity, dan foreign key). Impor dan verifikasi data di PostgreSQL sebelum mengubah `DATABASE_URL` production. Jangan jalankan uji migrasi pada satu-satunya salinan data.
+
+Tabel yang digunakan: `users`, `categories`, `products`, `warehouses`, `stocks`, `suppliers`, `customers`, `purchases`, `purchase_items`, `sales`, `sale_items`, `sale_payments`, dan `stock_movements`. Password bcrypt dapat dipakai kembali bila hash dipertahankan persis. Pastikan seluruh ID dan relasi tetap konsisten.
 
 ## Membuat akun administrator
 
-Sebelum mendaftar, tetapkan `BOOTSTRAP_ADMIN_EMAIL` dan `BOOTSTRAP_ADMIN_TOKEN`. Pada formulir Daftar, gunakan email yang sama dan isi kode bootstrap. Pengguna lain yang mendaftar tanpa kode valid akan mendapat peran kasir. Administrator dapat mengubah peran dari menu **Pengguna**.
+Atur `BOOTSTRAP_ADMIN_EMAIL` dan `BOOTSTRAP_ADMIN_TOKEN` sebelum pendaftaran. Pada formulir **Daftar**, gunakan email yang sama dan masukkan kode tersebut. Pengguna tanpa token bootstrap yang cocok akan mendapat peran kasir. Administrator dapat mengatur peran dari menu **Pengguna**.
