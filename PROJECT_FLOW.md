@@ -11,6 +11,7 @@
 | Pembelian | Buat draft → tandai dipesan → terima barang → tambah stok dan catat mutasi masuk |
 | Stok opname | Kunci saldo gudang → pastikan jumlah fisik tidak di bawah reservasi → set saldo → catat selisih |
 | Transfer | Kunci saldo asal dan tujuan → cek ketersediaan → kurangi asal/tambah tujuan → catat referensi transfer |
+| Pengaturan toko | Admin mengatur identitas struk dan pajak → server membaca tarif saat checkout → nilai pajak tersimpan pada transaksi |
 
 ## Batas tanggung jawab
 
@@ -36,6 +37,7 @@ PostgreSQL (transactions, foreign keys, unique keys)
 
 - Checkout, pembatalan, penerimaan pembelian, opname, transfer, dan pelunasan memakai transaksi PostgreSQL ketika mengubah beberapa baris.
 - Harga jual checkout dibaca dari tabel produk, bukan dipercaya dari browser.
+- Tarif pajak checkout dibaca dari pengaturan server; browser tidak mengirim total pajak sebagai sumber kebenaran.
 - Jumlah tersedia dihitung dari `quantity - reserved_qty`.
 - Semua pergerakan bisnis disimpan pada `stock_movements`; pembayaran dicatat terpisah di `sale_payments`.
 - Kunci unik stok per kombinasi gudang/produk mencegah saldo ganda.

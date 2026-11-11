@@ -13,6 +13,7 @@ export async function GET() {
       WHERE p.is_active = TRUE GROUP BY p.id ORDER BY p.name LIMIT 500`);
     const { rows: warehouses } = await pool.query("SELECT id, code, name FROM warehouses WHERE is_active = TRUE ORDER BY name");
     const { rows: customers } = await pool.query("SELECT id, code, name FROM customers WHERE is_active = TRUE ORDER BY name LIMIT 300");
-    return NextResponse.json({ products, warehouses, customers });
+    const { rows: settings } = await pool.query("SELECT store_name, tax_enabled, tax_rate FROM store_settings WHERE id = 1");
+    return NextResponse.json({ products, warehouses, customers, settings: settings[0] ?? null });
   } catch (error) { return errorResponse(error); }
 }

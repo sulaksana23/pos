@@ -9,7 +9,7 @@ import { AlertTriangle, ArrowDownLeft, ArrowRightLeft, ArrowUpRight, Banknote, C
 type Row = Record<string, any>;
 type Field = { key: string; label: string; type?: "text" | "email" | "number" | "textarea" | "select" | "checkbox" | "password"; options?: Array<{ value: string; label: string }>; required?: boolean; placeholder?: string };
 const labels: Record<string, string> = {
-  dashboard: "Ringkasan", pos: "Kasir", sales: "Penjualan", products: "Produk", categories: "Kategori", inventory: "Inventori", purchases: "Pembelian", customers: "Pelanggan", suppliers: "Pemasok", warehouses: "Gudang", reports: "Laporan", users: "Pengguna",
+  dashboard: "Ringkasan", pos: "Kasir", sales: "Penjualan", products: "Produk", categories: "Kategori", inventory: "Inventori", purchases: "Pembelian", customers: "Pelanggan", suppliers: "Pemasok", warehouses: "Gudang", reports: "Laporan", users: "Pengguna", settings: "Pengaturan toko",
 };
 const fields: Record<string, Field[]> = {
   products: [
@@ -70,6 +70,7 @@ export function WorkspaceClient({ section }: { section: string }) {
         const [stock, movements] = await Promise.all([requestJson("/api/stock"), requestJson("/api/stock-movements")]);
         setData({ ...stock, movements: movements.data });
       } else if (section === "reports") setData(await requestJson("/api/reports"));
+      else if (section === "settings") setData(await requestJson("/api/settings"));
       else setData(await requestJson("/api/" + section));
     } catch (caught) { setError(caught instanceof Error ? caught.message : "Gagal memuat data."); }
     finally { setLoading(false); }
@@ -104,12 +105,13 @@ export function WorkspaceClient({ section }: { section: string }) {
     {!loading && section === "purchases" && <Purchases data={data} onChange={load} onNotice={setNotice} onError={setError} />}
     {!loading && section === "inventory" && <Inventory data={data} onChange={load} onNotice={setNotice} onError={setError} />}
     {!loading && section === "reports" && <Reports data={data} />}
+    {!loading && section === "settings" && <StoreSettings data={data.settings ?? {}} onNotice={setNotice} onError={setError} />}
   </div>;
 }
 
 function description(section: string) {
   const map: Record<string, string> = {
-    dashboard: "Pantau performa toko dan aktivitas terbaru.", pos: "Pindai produk, kelola keranjang, lalu selesaikan transaksi.", sales: "Riwayat transaksi, pembayaran piutang, dan struk.",
+    dashboard: "Pantau performa toko dan aktivitas terbaru.", pos: "Pindai produk, kelola keranjang, lalu selesaikan transaksi.", sales: "Riwayat transaksi, pembayaran piutang, dan struk.", settings: "Atur identitas struk dan pajak checkout.",
     products: "Atur SKU, harga, satuan, barcode, dan batas stok.", categories: "Kelompokkan produk agar katalog lebih tertata.", inventory: "Saldo per gudang, stok opname, transfer, dan mutasi.",
     purchases: "Buat pesanan pemasok dan terima barang ke stok.", customers: "Simpan informasi pelanggan retail, grosir, dan member.", suppliers: "Kelola kontak dan informasi pemasok.", warehouses: "Atur lokasi penyimpanan dan gudang toko.", reports: "Ringkasan omzet, piutang, transaksi, dan produk terlaris.", users: "Kelola akun administrator dan kasir.",
   };
@@ -135,6 +137,51 @@ function Dashboard({ data }: { data: Row }) {
   </>;
 }
 
+function StoreSettings({ data, onNotice, onError }: { data: Row; onNotice: (value: string) => void; onError: (value: string) => void }) {
+  const [settings, setSettings] = useState<Row>(() => ({
+    store_name: "RuangKasir POS",
+    address: "",
+    phone: "",
+    receipt_footer: "Terima kasih telah berbelanja",
+    tax_enabled: false,
+    tax_rate: 0,
+    ...data,
+  }));
+  const [saving, setSaving] = useState(false);
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    onError("");
+    setSaving(true);
+    try {
+      const result = await requestJson("/api/settings", { method: "PATCH", body: JSON.stringify({ ...settings, tax_rate: Number(settings.tax_rate) }) });
+      setSettings(result.settings);
+      onNotice("Pengaturan toko berhasil disimpan.");
+    } catch (caught) {
+      onError(caught instanceof Error ? caught.message : "Pengaturan toko gagal disimpan.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return <section className="panel max-w-3xl p-5">
+    <div className="mb-5"><h2 className="text-sm font-semibold">Identitas toko dan pajak</h2><p className="mt-1 text-xs text-slate-500">Informasi ini tampil pada struk. Pajak dihitung server saat checkout.</p></div>
+    <form onSubmit={save} className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div><label className="label" htmlFor="store_name">Nama toko</label><input className="field" id="store_name" maxLength={120} required value={settings.store_name ?? ""} onChange={(event) => setSettings({ ...settings, store_name: event.target.value })} /></div>
+        <div><label className="label" htmlFor="store_phone">Telepon</label><input className="field" id="store_phone" maxLength={50} value={settings.phone ?? ""} onChange={(event) => setSettings({ ...settings, phone: event.target.value })} /></div>
+      </div>
+      <div><label className="label" htmlFor="store_address">Alamat</label><textarea className="field min-h-16 resize-y" id="store_address" maxLength={500} value={settings.address ?? ""} onChange={(event) => setSettings({ ...settings, address: event.target.value })} /></div>
+      <div><label className="label" htmlFor="receipt_footer">Catatan bawah struk</label><input className="field" id="receipt_footer" maxLength={255} value={settings.receipt_footer ?? ""} onChange={(event) => setSettings({ ...settings, receipt_footer: event.target.value })} /></div>
+      <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
+        <label className="flex items-center gap-2 text-sm font-medium text-slate-700"><input type="checkbox" checked={Boolean(settings.tax_enabled)} onChange={(event) => setSettings({ ...settings, tax_enabled: event.target.checked })} /> Aktifkan pajak pada checkout</label>
+        <div className="mt-3 max-w-56"><label className="label" htmlFor="tax_rate">Tarif pajak (%)</label><input className="field" id="tax_rate" type="number" min="0" max="100" step="0.01" value={settings.tax_rate ?? 0} onChange={(event) => setSettings({ ...settings, tax_rate: event.target.value })} /><p className="mt-1 text-[10px] text-slate-500">Dihitung dari subtotal setelah diskon.</p></div>
+      </div>
+      <button disabled={saving} className="btn-primary disabled:opacity-50">{saving ? "Menyimpan…" : "Simpan pengaturan"}</button>
+    </form>
+  </section>;
+}
+
 function Pos({ data, onDone }: { data: Row; onDone: (message: string) => void }) {
   const products = useMemo(() => data.products ?? [], [data.products]) as Row[];
   const [query, setQuery] = useState("");
@@ -154,7 +201,12 @@ function Pos({ data, onDone }: { data: Row; onDone: (message: string) => void })
   }, []);
   const filtered = useMemo(() => products.filter((p) => String(p.name).toLowerCase().includes(query.toLowerCase()) || String(p.sku).toLowerCase().includes(query.toLowerCase()) || String(p.barcode ?? "").includes(query)), [products, query]);
   const subtotal = cart.reduce((sum, item) => sum + Number(item.sell_price) * item.qty, 0);
-  const total = Math.max(0, subtotal - Number(discount || 0));
+  const subtotalCents = Math.round(subtotal * 100);
+  const discountCents = Math.round(Number(discount || 0) * 100);
+  const taxableCents = Math.max(0, subtotalCents - discountCents);
+  const taxRate = data.settings?.tax_enabled ? Number(data.settings.tax_rate ?? 0) : 0;
+  const tax = Math.round(taxableCents * taxRate / 100) / 100;
+  const total = (taxableCents + Math.round(taxableCents * taxRate / 100)) / 100;
   function add(product: Row) { setCart((items) => { const found = items.find((item) => item.id === product.id); if (found) return items.map((item) => item.id === product.id ? { ...item, qty: item.qty + 1 } : item); return [...items, { ...product, qty: 1 }]; }); }
   function changeQty(id: number, qty: number) { setCart((items) => qty <= 0 ? items.filter((item) => item.id !== id) : items.map((item) => item.id === id ? { ...item, qty } : item)); }
   async function checkout() {
@@ -174,7 +226,7 @@ function Pos({ data, onDone }: { data: Row; onDone: (message: string) => void })
     <aside className="panel sticky top-[74px] overflow-hidden"><div className="flex items-center justify-between border-b border-slate-100 px-4 py-3"><div><h2 className="text-sm font-semibold">Keranjang</h2><div className="mt-0.5 text-[11px] text-slate-500">{cart.length} item</div></div><ShoppingCart size={18} className="text-emerald-700" /></div>
       <div className="max-h-[34vh] divide-y divide-slate-100 overflow-y-auto px-4">{cart.map((item) => <div key={item.id} className="py-3"><div className="flex justify-between gap-2"><div className="text-xs font-semibold">{item.name}</div><button aria-label="Hapus produk" onClick={() => changeQty(item.id, 0)} className="text-slate-400 hover:text-rose-600"><X size={14} /></button></div><div className="mt-2 flex items-center justify-between"><div className="flex items-center gap-2"><button className="grid h-6 w-6 place-items-center rounded border border-slate-200" onClick={() => changeQty(item.id, item.qty - 1)}>−</button><span className="w-5 text-center text-xs">{item.qty}</span><button className="grid h-6 w-6 place-items-center rounded border border-slate-200" onClick={() => changeQty(item.id, item.qty + 1)}>+</button></div><span className="text-xs font-semibold">{money(Number(item.sell_price) * item.qty)}</span></div></div>)}{!cart.length && <div className="py-9 text-center text-xs text-slate-400"><ShoppingCart size={22} className="mx-auto mb-2 opacity-40" />Pilih produk untuk memulai</div>}</div>
       <div className="space-y-3 border-t border-slate-100 bg-slate-50/70 p-4"><div className="grid grid-cols-2 gap-2"><div><label className="label">Pelanggan</label><select className="field" value={customerId} onChange={(event) => setCustomerId(event.target.value)}><option value="">Umum</option>{data.customers?.map((row: Row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select></div><div><label className="label">Pembayaran</label><select className="field" value={paymentMethod} onChange={(event) => { setPaymentMethod(event.target.value); setPaidAmount(event.target.value === "credit" ? "0" : ""); }}><option value="cash">Tunai</option><option value="transfer">Transfer</option><option value="qris">QRIS</option><option value="credit">Piutang</option></select></div></div>
-        <div className="flex items-center justify-between text-xs text-slate-500"><span>Subtotal</span><span>{money(subtotal)}</span></div><div className="flex items-center justify-between gap-4"><label className="text-xs text-slate-500" htmlFor="discount">Diskon</label><input id="discount" className="field w-32 py-1.5 text-right" type="number" min="0" value={discount} onChange={(event) => setDiscount(event.target.value)} /></div><div className="flex items-center justify-between border-t border-dashed border-slate-200 pt-2 text-sm font-bold"><span>Total</span><span>{money(total)}</span></div><div><label className="label">Dibayar</label><input className="field" type="number" min="0" value={paidAmount} onChange={(event) => setPaidAmount(event.target.value)} placeholder={paymentMethod === "credit" ? "0" : String(total)} /></div>
+        <div className="flex items-center justify-between text-xs text-slate-500"><span>Subtotal</span><span>{money(subtotal)}</span></div><div className="flex items-center justify-between gap-4"><label className="text-xs text-slate-500" htmlFor="discount">Diskon</label><input id="discount" className="field w-32 py-1.5 text-right" type="number" min="0" value={discount} onChange={(event) => setDiscount(event.target.value)} /></div><div className="flex items-center justify-between text-xs text-slate-500"><span>Dasar pajak</span><span>{money(taxableCents / 100)}</span></div>{data.settings?.tax_enabled && <div className="flex items-center justify-between text-xs text-slate-500"><span>Pajak ({taxRate}%)</span><span>{money(tax)}</span></div>}<div className="flex items-center justify-between border-t border-dashed border-slate-200 pt-2 text-sm font-bold"><span>Total</span><span>{money(total)}</span></div><div><label className="label">Dibayar</label><input className="field" type="number" min="0" value={paidAmount} onChange={(event) => setPaidAmount(event.target.value)} placeholder={paymentMethod === "credit" ? "0" : String(total)} /></div>
         {error && <div className="rounded-lg bg-red-50 px-2.5 py-2 text-xs text-red-700">{error}</div>}<button disabled={!cart.length || !warehouseId || submitting} onClick={checkout} className="btn-primary flex w-full items-center justify-center gap-2 py-2.5 disabled:opacity-50"><CreditCard size={16} />{submitting ? "Menyimpan…" : "Selesaikan transaksi"}</button>
       </div>
     </aside>
@@ -202,7 +254,7 @@ function Sales({ data, onChange, onNotice, onError }: { data: Row[]; onChange: (
   async function action(id: number, actionName: string, amount?: string) { onError(""); try { if (actionName === "cancel" && !window.confirm("Batalkan transaksi dan kembalikan stok?")) return; const result = await requestJson("/api/sales/" + id, { method: "PATCH", body: JSON.stringify({ action: actionName, ...(amount ? { amount } : {}) }) }); onNotice(actionName === "cancel" ? "Transaksi dibatalkan dan stok dikembalikan." : "Pembayaran piutang berhasil dicatat."); if (receipt?.sale?.id === id && actionName === "pay") setReceipt({ ...receipt, sale: { ...receipt.sale, ...result.sale } }); setPayAmounts({ ...payAmounts, [id]: "" }); await onChange(); } catch (error) { onError(error instanceof Error ? error.message : "Aksi tidak berhasil."); } }
   async function view(id: number) { onError(""); try { setReceipt(await requestJson("/api/sales/" + id)); } catch (error) { onError(error instanceof Error ? error.message : "Struk tidak tersedia."); } }
   return <><section className="panel overflow-hidden"><div className="flex items-center justify-between border-b border-slate-100 px-4 py-3"><div className="text-sm font-semibold">Riwayat penjualan <span className="ml-1 text-xs font-normal text-slate-400">{data.length}</span></div><div className="flex items-center gap-2 text-xs text-slate-500"><CalendarDays size={14} /> 300 terakhir</div></div><div className="table-wrap"><table><thead><tr><th>Invoice</th><th>Tanggal</th><th>Pelanggan</th><th>Metode</th><th>Total</th><th>Dibayar</th><th>Status</th><th>Aksi</th></tr></thead><tbody>{data.map((row) => <tr key={row.id}><td className="font-semibold">{row.invoice_no}</td><td>{shortDate(row.sold_at)}</td><td>{row.customer ?? "Umum"}</td><td>{statusLabel[row.payment_method] ?? row.payment_method}</td><td className="font-semibold">{money(row.total)}</td><td>{money(row.paid_amount)}</td><td><Status value={row.status} /></td><td><div className="flex min-w-max items-center gap-1.5"><button className="btn-secondary px-2 py-1 text-[11px]" onClick={() => view(row.id)}>Struk</button>{row.status === "due" && <><input className="field w-24 px-2 py-1 text-[11px]" aria-label="Nominal pelunasan" type="number" min="1" placeholder={String(Number(row.total) - Number(row.paid_amount))} value={payAmounts[row.id] ?? ""} onChange={(event) => setPayAmounts({ ...payAmounts, [row.id]: event.target.value })} /><button className="btn-secondary px-2 py-1 text-[11px] text-emerald-700" onClick={() => action(row.id, "pay", payAmounts[row.id])}>Bayar</button></>}{["paid", "due"].includes(row.status) && <button className="btn-secondary px-2 py-1 text-[11px] text-rose-600" onClick={() => action(row.id, "cancel")}>Batal</button>}</div></td></tr>)}</tbody></table>{!data.length && <Empty text="Belum ada transaksi penjualan." />}</div></section>
-    {receipt && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4"><div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 shadow-xl"><div className="no-print mb-4 flex items-center justify-between"><div className="text-sm font-semibold">Detail struk</div><div className="flex gap-2"><button className="btn-secondary flex items-center gap-1.5 px-2.5 py-1.5 text-xs" onClick={() => window.print()}><Printer size={14} /> Cetak</button><button className="text-slate-400" onClick={() => setReceipt(null)}><X size={18} /></button></div></div><div className="text-center"><div className="font-bold tracking-tight">ruangkasir</div><p className="mt-1 text-xs text-slate-500">{receipt.sale?.warehouse}</p><div className="my-3 border-t border-dashed border-slate-300" /><div className="text-sm font-bold">{receipt.sale?.invoice_no}</div><div className="mt-1 text-[11px] text-slate-500">{shortDate(receipt.sale?.sold_at)} · {receipt.sale?.cashier}</div></div><div className="my-4 space-y-2">{receipt.items?.map((item: Row) => <div key={item.id} className="flex justify-between gap-3 text-xs"><span>{item.product} × {item.qty}</span><span>{money(item.subtotal)}</span></div>)}</div><div className="space-y-1 border-t border-slate-200 pt-3 text-xs"><div className="flex justify-between"><span>Subtotal</span><span>{money(receipt.sale?.subtotal)}</span></div><div className="flex justify-between"><span>Diskon</span><span>− {money(receipt.sale?.discount)}</span></div><div className="flex justify-between"><span>Pajak</span><span>{money(receipt.sale?.tax)}</span></div><div className="flex justify-between pt-2 text-sm font-bold"><span>Total</span><span>{money(receipt.sale?.total)}</span></div><div className="flex justify-between text-slate-500"><span>Dibayar</span><span>{money(receipt.sale?.paid_amount)}</span></div><div className="flex justify-between text-slate-500"><span>Sisa</span><span>{money(Number(receipt.sale?.total) - Number(receipt.sale?.paid_amount))}</span></div></div>{receipt.payments?.length > 0 && <div className="mt-4 border-t border-dashed pt-3"><div className="mb-2 text-[11px] font-semibold text-slate-500">Riwayat pembayaran</div>{receipt.payments.map((payment: Row, index: number) => <div key={index} className="flex justify-between py-1 text-[11px]"><span>{shortDate(payment.paid_at)} · {statusLabel[payment.payment_method]}</span><span>{money(payment.amount)}</span></div>)}</div>}<div className="mt-5 text-center text-[10px] text-slate-400">Terima kasih telah berbelanja</div></div></div>}
+    {receipt && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4"><div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 shadow-xl"><div className="no-print mb-4 flex items-center justify-between"><div className="text-sm font-semibold">Detail struk</div><div className="flex gap-2"><button className="btn-secondary flex items-center gap-1.5 px-2.5 py-1.5 text-xs" onClick={() => window.print()}><Printer size={14} /> Cetak</button><button className="text-slate-400" onClick={() => setReceipt(null)}><X size={18} /></button></div></div><div className="text-center"><div className="font-bold tracking-tight">{receipt.settings?.store_name || "RuangKasir POS"}</div>{receipt.settings?.address && <p className="mt-1 text-xs text-slate-500">{receipt.settings.address}</p>}{receipt.settings?.phone && <p className="text-xs text-slate-500">{receipt.settings.phone}</p>}<p className="mt-1 text-xs text-slate-500">Outlet: {receipt.sale?.warehouse}</p><div className="my-3 border-t border-dashed border-slate-300" /><div className="text-sm font-bold">{receipt.sale?.invoice_no}</div><div className="mt-1 text-[11px] text-slate-500">{shortDate(receipt.sale?.sold_at)} · {receipt.sale?.cashier}</div></div><div className="my-4 space-y-2">{receipt.items?.map((item: Row) => <div key={item.id} className="flex justify-between gap-3 text-xs"><span>{item.product} × {item.qty}</span><span>{money(item.subtotal)}</span></div>)}</div><div className="space-y-1 border-t border-slate-200 pt-3 text-xs"><div className="flex justify-between"><span>Subtotal</span><span>{money(receipt.sale?.subtotal)}</span></div><div className="flex justify-between"><span>Diskon</span><span>− {money(receipt.sale?.discount)}</span></div><div className="flex justify-between"><span>Pajak</span><span>{money(receipt.sale?.tax)}</span></div><div className="flex justify-between pt-2 text-sm font-bold"><span>Total</span><span>{money(receipt.sale?.total)}</span></div><div className="flex justify-between text-slate-500"><span>Dibayar</span><span>{money(receipt.sale?.paid_amount)}</span></div><div className="flex justify-between text-slate-500"><span>Sisa</span><span>{money(Number(receipt.sale?.total) - Number(receipt.sale?.paid_amount))}</span></div></div>{receipt.payments?.length > 0 && <div className="mt-4 border-t border-dashed pt-3"><div className="mb-2 text-[11px] font-semibold text-slate-500">Riwayat pembayaran</div>{receipt.payments.map((payment: Row, index: number) => <div key={index} className="flex justify-between py-1 text-[11px]"><span>{shortDate(payment.paid_at)} · {statusLabel[payment.payment_method]}</span><span>{money(payment.amount)}</span></div>)}</div>}<div className="mt-5 text-center text-[10px] text-slate-400">{receipt.settings?.receipt_footer || "Terima kasih telah berbelanja"}</div></div></div>}
   </>;
 }
 
