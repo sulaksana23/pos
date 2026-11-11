@@ -17,7 +17,8 @@ export async function GET(_request: NextRequest, { params }: Context) {
     if (!sales[0]) throw new Error("INVALID:Transaksi tidak ditemukan.");
     const { rows: items } = await pool.query(`SELECT si.*, p.sku, p.name AS product, p.unit FROM sale_items si JOIN products p ON p.id = si.product_id WHERE si.sale_id = $1`, [id]);
     const { rows: payments } = await pool.query("SELECT amount, payment_method, note, paid_at FROM sale_payments WHERE sale_id = $1 ORDER BY id", [id]);
-    return NextResponse.json({ sale: sales[0], items, payments });
+    const { rows: settings } = await pool.query("SELECT store_name, address, phone, receipt_footer FROM store_settings WHERE id = 1");
+    return NextResponse.json({ sale: sales[0], items, payments, settings: settings[0] ?? null });
   } catch (error) { return errorResponse(error); }
 }
 

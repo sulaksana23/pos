@@ -9,13 +9,14 @@ Point of Sale full-stack berbasis **Next.js App Router, TypeScript, Tailwind CSS
 | Area | Fitur |
 | --- | --- |
 | Akun | Daftar, login/logout, sesi HTTP-only, password bcrypt, peran admin/kasir |
-| Kasir | Cari atau scan SKU/barcode, keranjang, pelanggan, diskon, tunai/transfer/QRIS/piutang, struk |
+| Kasir | Cari atau scan SKU/barcode, keranjang, pelanggan, diskon, pajak otomatis, tunai/transfer/QRIS/piutang, struk |
 | Penjualan | Riwayat transaksi, pembayaran piutang sebagian/penuh, pembatalan dengan pengembalian stok |
 | Produk | SKU, barcode, kategori, harga modal/jual, satuan, batas stok, status aktif |
 | Data utama | Kategori, pelanggan retail/grosir/member, pemasok, multi-gudang, pengguna |
 | Persediaan | Saldo per gudang, stok opname, transfer gudang, histori mutasi |
 | Pembelian | Draft multi-item, status pesanan, penerimaan barang, penambahan stok atomik |
 | Laporan | Omzet, piutang, transaksi, tren harian, produk terlaris, ekspor CSV |
+| Pengaturan | Identitas toko pada struk, alamat, telepon, catatan struk, dan tarif pajak |
 | Keamanan | API privat memerlukan sesi; menu pengguna hanya admin; kueri berparameter |
 
 ## Teknologi dan struktur
@@ -61,7 +62,7 @@ Compose menjalankan Next.js dan PostgreSQL 17. Database internal tersedia untuk 
 
 ## Menu aplikasi
 
-`Ringkasan` · `Kasir` · `Penjualan` · `Pembelian` · `Inventori` · `Produk` · `Kategori` · `Pelanggan` · `Pemasok` · `Gudang` · `Laporan` · `Pengguna (admin)`.
+`Ringkasan` · `Kasir` · `Penjualan` · `Pembelian` · `Inventori` · `Produk` · `Kategori` · `Pelanggan` · `Pemasok` · `Gudang` · `Laporan` · `Pengaturan toko (admin)` · `Pengguna (admin)`.
 
 ## API utama
 
@@ -73,6 +74,7 @@ Compose menjalankan Next.js dan PostgreSQL 17. Database internal tersedia untuk 
 | `/api/sales/:id` | Struk, pelunasan piutang, pembatalan |
 | `/api/purchases`, `/api/purchases/:id` | Buat pembelian dan ubah status |
 | `/api/stock`, `/api/stock-movements` | Saldo, opname, transfer, mutasi |
+| `/api/settings` | Baca pengaturan toko; admin dapat mengubah pajak dan identitas struk |
 | `/api/dashboard`, `/api/reports`, `/api/health` | Ringkasan, laporan, dan pemeriksaan layanan |
 
 ## Catatan operasional
@@ -82,6 +84,6 @@ Compose menjalankan Next.js dan PostgreSQL 17. Database internal tersedia untuk 
 - Pembayaran kredit boleh dicicil. Stok berkurang saat checkout dan dikembalikan saat transaksi aktif dibatalkan.
 - Pembelian menambah stok hanya saat status berubah menjadi **Diterima**. Pembelian diterima tidak bisa dibatalkan.
 - Sistem mempertahankan master data yang digunakan dalam histori; nonaktifkan data alih-alih menghapusnya.
-- Pajak checkout bernilai 0 secara default. Atur kebijakan pajak toko sebelum mengaktifkannya.
+- Pajak checkout nonaktif secara default. Admin bisa mengatur tarifnya dari **Pengaturan toko**; nilai pajak dihitung server berdasarkan subtotal setelah diskon.
 
 Lihat [alur transaksi](PROJECT_FLOW.md), [arsitektur](ARCHITECTURE.md), dan [panduan instalasi](INSTALLATION.md).

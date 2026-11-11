@@ -31,7 +31,6 @@ export async function POST(request: NextRequest) {
     const customerId = body.customerId ? Number(body.customerId) : null;
     const paymentMethod = String(body.paymentMethod ?? "cash");
     const discountCents = cents(body.discount ?? 0, "Diskon");
-    const taxCents = cents(body.tax ?? 0, "Pajak");
     const paidCents = cents(body.paidAmount ?? 0, "Pembayaran");
     const notes = String(body.notes ?? "").trim();
     const items = body.items;
@@ -50,6 +49,8 @@ export async function POST(request: NextRequest) {
         const { rows: customerRows } = await connection.query("SELECT id FROM customers WHERE id = $1 AND is_active = TRUE", [customerId]);
         if (!customerRows.length) throw new Error("INVALID:Pelanggan tidak ditemukan atau nonaktif.");
       }
+      const { rows: settingsRows } = await connection.query("SELECT tax_enabled, tax_rate FROM store_settings WHERE id = 1");
+      const settings = settingsRows[0];
 
       const lineItems: Array<{ productId: number; qty: number; price: number; lineDiscount: number; subtotal: number }> = [];
       let subtotalCents = 0;
@@ -72,7 +73,10 @@ export async function POST(request: NextRequest) {
         lineItems.push({ productId, qty, price, lineDiscount, subtotal: line });
       }
       if (discountCents > subtotalCents) throw new Error("INVALID:Diskon transaksi melebihi subtotal.");
-      const totalCents = Math.max(0, subtotalCents - discountCents + taxCents);
+      const taxableCents = Math.max(0, subtotalCents - discountCents);
+      const taxRate = settings?.tax_enabled ? Number(settings.tax_rate ?? 0) : 0;
+      const taxCents = Math.round(taxableCents * taxRate / 100);
+      const totalCents = taxableCents + taxCents;
       if (paymentMethod !== "credit" && paidCents < totalCents) throw new Error("INVALID:Nominal pembayaran kurang dari total.");
       if (paymentMethod === "credit" && paidCents > totalCents) throw new Error("INVALID:Pembayaran piutang melebihi total.");
       const invoice = "POS-" + new Date().toISOString().slice(0, 10).replaceAll("-", "") + "-" + crypto.randomUUID().slice(0, 8).toUpperCase();
