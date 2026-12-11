@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { Barcode, Boxes, ChartNoAxesCombined, ClipboardList, Contact, LayoutDashboard, LogOut, Menu, Package, ReceiptText, Settings, ShoppingBag, Truck, Users, Warehouse, X } from "lucide-react";
+import { Barcode, Boxes, ChartNoAxesCombined, ClipboardList, Contact, LayoutDashboard, LogOut, Menu, Package, ReceiptText, Settings, ShoppingBag, Sparkles, Truck, Users, Warehouse, X } from "lucide-react";
 import type { SessionUser } from "@/lib/auth";
 
 const navigation = [
@@ -17,6 +17,7 @@ const navigation = [
   { label: "Pelanggan", href: "/customers", icon: Contact, section: "master" },
   { label: "Pemasok", href: "/suppliers", icon: Truck, section: "master" },
   { label: "Gudang", href: "/warehouses", icon: Warehouse, section: "master" },
+  { label: "AI Stok", href: "/ai-stock", icon: Sparkles, section: "transaksi" },
   { label: "Laporan", href: "/reports", icon: ChartNoAxesCombined, section: "lainnya" },
   { label: "Pengaturan toko", href: "/settings", icon: Settings, section: "lainnya", admin: true },
   { label: "Pengguna", href: "/users", icon: Users, section: "lainnya", admin: true },

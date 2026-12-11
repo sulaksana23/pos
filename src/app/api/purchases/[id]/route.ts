@@ -27,7 +27,10 @@ export async function PATCH(request: NextRequest, { params }: Context) {
           await connection.query("INSERT INTO stock_movements (product_id, warehouse_id, type, qty, reference, notes, created_by) VALUES ($1, $2, 'in', $3, $4, 'Pembelian diterima', $5)", [item.product_id, current.warehouse_id, item.qty, current.invoice_no, user.id]);
         }
       }
-      await connection.query("UPDATE purchases SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2", [target, id]);
+      await connection.query(`UPDATE purchases SET status = $1::varchar,
+        ordered_at = CASE WHEN $1::varchar = 'ordered' THEN CURRENT_TIMESTAMP ELSE ordered_at END,
+        received_at = CASE WHEN $1::varchar = 'received' THEN CURRENT_TIMESTAMP ELSE received_at END,
+        updated_at = CURRENT_TIMESTAMP WHERE id = $2`, [target, id]);
       return { id, invoice: current.invoice_no, status: target };
     });
     return NextResponse.json({ purchase });

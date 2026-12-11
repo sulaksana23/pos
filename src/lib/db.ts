@@ -202,6 +202,13 @@ export async function ensureSchema() {
         await client.query("SELECT pg_advisory_xact_lock(38471)");
         for (const statement of schema) await client.query(statement);
         await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(20) NOT NULL DEFAULT 'cashier'");
+        // Parameter replenishment untuk AI Min-Max.
+        await client.query("ALTER TABLE suppliers ADD COLUMN IF NOT EXISTS lead_time_days INTEGER NOT NULL DEFAULT 7");
+        await client.query("ALTER TABLE products ADD COLUMN IF NOT EXISTS moq INTEGER NOT NULL DEFAULT 1");
+        await client.query("ALTER TABLE products ADD COLUMN IF NOT EXISTS supplier_id INTEGER NULL REFERENCES suppliers(id) ON DELETE SET NULL");
+        await client.query("ALTER TABLE purchases ADD COLUMN IF NOT EXISTS ordered_at TIMESTAMP NULL");
+        await client.query("ALTER TABLE purchases ADD COLUMN IF NOT EXISTS received_at TIMESTAMP NULL");
+        await client.query("CREATE INDEX IF NOT EXISTS sale_items_product_index ON sale_items (product_id)");
         const bootstrapEmail = process.env.BOOTSTRAP_ADMIN_EMAIL?.trim().toLowerCase();
         if (bootstrapEmail) {
           await client.query("UPDATE users SET role = 'admin' WHERE LOWER(email) = $1", [bootstrapEmail]);

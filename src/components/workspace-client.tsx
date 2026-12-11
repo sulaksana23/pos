@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { AiStock } from "@/components/ai-stock";
 import { AlertTriangle, ArrowDownLeft, ArrowRightLeft, ArrowUpRight, Banknote, CalendarDays, Check, CirclePlus, CreditCard, Download, Package, Plus, Printer, RefreshCw, Search, ShoppingCart, TrendingUp, X, type LucideIcon } from "lucide-react";
 
 // API records have different columns for each workspace section.
@@ -9,7 +10,7 @@ import { AlertTriangle, ArrowDownLeft, ArrowRightLeft, ArrowUpRight, Banknote, C
 type Row = Record<string, any>;
 type Field = { key: string; label: string; type?: "text" | "email" | "number" | "textarea" | "select" | "checkbox" | "password"; options?: Array<{ value: string; label: string }>; required?: boolean; placeholder?: string };
 const labels: Record<string, string> = {
-  dashboard: "Ringkasan", pos: "Kasir", sales: "Penjualan", products: "Produk", categories: "Kategori", inventory: "Inventori", purchases: "Pembelian", customers: "Pelanggan", suppliers: "Pemasok", warehouses: "Gudang", reports: "Laporan", users: "Pengguna", settings: "Pengaturan toko",
+  dashboard: "Ringkasan", pos: "Kasir", sales: "Penjualan", products: "Produk", categories: "Kategori", inventory: "Inventori", purchases: "Pembelian", customers: "Pelanggan", suppliers: "Pemasok", warehouses: "Gudang", reports: "Laporan", "ai-stock": "AI Stok", users: "Pengguna", settings: "Pengaturan toko",
 };
 const fields: Record<string, Field[]> = {
   products: [
@@ -17,12 +18,13 @@ const fields: Record<string, Field[]> = {
     { key: "barcode", label: "Barcode" }, { key: "category_id", label: "ID kategori", type: "number" },
     { key: "unit", label: "Satuan", placeholder: "pcs" }, { key: "cost_price", label: "Harga modal", type: "number" },
     { key: "sell_price", label: "Harga jual", type: "number" }, { key: "stock_alert", label: "Batas stok rendah", type: "number" },
+    { key: "supplier_id", label: "ID pemasok utama", type: "number" }, { key: "moq", label: "Minimal order (MOQ)", type: "number", placeholder: "1" },
     { key: "description", label: "Deskripsi", type: "textarea" }, { key: "is_active", label: "Produk aktif", type: "checkbox" },
   ],
   categories: [{ key: "name", label: "Nama kategori", required: true }, { key: "slug", label: "Slug (otomatis bila kosong)" }, { key: "description", label: "Deskripsi", type: "textarea" }, { key: "is_active", label: "Kategori aktif", type: "checkbox" }],
   warehouses: [{ key: "code", label: "Kode gudang", required: true }, { key: "name", label: "Nama gudang", required: true }, { key: "phone", label: "Telepon" }, { key: "address", label: "Alamat", type: "textarea" }, { key: "is_active", label: "Gudang aktif", type: "checkbox" }],
   customers: [{ key: "code", label: "Kode pelanggan", required: true }, { key: "name", label: "Nama pelanggan", required: true }, { key: "phone", label: "Telepon" }, { key: "email", label: "Email", type: "email" }, { key: "type", label: "Tipe", type: "select", options: [{ value: "retail", label: "Retail" }, { value: "wholesale", label: "Grosir" }, { value: "member", label: "Member" }] }, { key: "address", label: "Alamat", type: "textarea" }, { key: "is_active", label: "Pelanggan aktif", type: "checkbox" }],
-  suppliers: [{ key: "code", label: "Kode pemasok", required: true }, { key: "name", label: "Nama pemasok", required: true }, { key: "phone", label: "Telepon" }, { key: "email", label: "Email", type: "email" }, { key: "address", label: "Alamat", type: "textarea" }, { key: "is_active", label: "Pemasok aktif", type: "checkbox" }],
+  suppliers: [{ key: "code", label: "Kode pemasok", required: true }, { key: "name", label: "Nama pemasok", required: true }, { key: "lead_time_days", label: "Lead time (hari)", type: "number", placeholder: "7" }, { key: "phone", label: "Telepon" }, { key: "email", label: "Email", type: "email" }, { key: "address", label: "Alamat", type: "textarea" }, { key: "is_active", label: "Pemasok aktif", type: "checkbox" }],
   users: [{ key: "name", label: "Nama lengkap", required: true }, { key: "email", label: "Email", type: "email", required: true }, { key: "password", label: "Password (min. 8 karakter)", type: "password", required: true }, { key: "role", label: "Hak akses", type: "select", options: [{ value: "cashier", label: "Kasir" }, { value: "admin", label: "Administrator" }] }],
 };
 const columns: Record<string, Array<[string, string]>> = {
@@ -70,6 +72,7 @@ export function WorkspaceClient({ section }: { section: string }) {
         const [stock, movements] = await Promise.all([requestJson("/api/stock"), requestJson("/api/stock-movements")]);
         setData({ ...stock, movements: movements.data });
       } else if (section === "reports") setData(await requestJson("/api/reports"));
+      else if (section === "ai-stock") setData(await requestJson("/api/ai/minmax"));
       else if (section === "settings") setData(await requestJson("/api/settings"));
       else setData(await requestJson("/api/" + section));
     } catch (caught) { setError(caught instanceof Error ? caught.message : "Gagal memuat data."); }
@@ -105,6 +108,7 @@ export function WorkspaceClient({ section }: { section: string }) {
     {!loading && section === "purchases" && <Purchases data={data} onChange={load} onNotice={setNotice} onError={setError} />}
     {!loading && section === "inventory" && <Inventory data={data} onChange={load} onNotice={setNotice} onError={setError} />}
     {!loading && section === "reports" && <Reports data={data} />}
+    {!loading && section === "ai-stock" && <AiStock initial={data} onNotice={setNotice} onError={setError} />}
     {!loading && section === "settings" && <StoreSettings data={data.settings ?? {}} onNotice={setNotice} onError={setError} />}
   </div>;
 }
@@ -113,7 +117,7 @@ function description(section: string) {
   const map: Record<string, string> = {
     dashboard: "Pantau performa toko dan aktivitas terbaru.", pos: "Pindai produk, kelola keranjang, lalu selesaikan transaksi.", sales: "Riwayat transaksi, pembayaran piutang, dan struk.", settings: "Atur identitas struk dan pajak checkout.",
     products: "Atur SKU, harga, satuan, barcode, dan batas stok.", categories: "Kelompokkan produk agar katalog lebih tertata.", inventory: "Saldo per gudang, stok opname, transfer, dan mutasi.",
-    purchases: "Buat pesanan pemasok dan terima barang ke stok.", customers: "Simpan informasi pelanggan retail, grosir, dan member.", suppliers: "Kelola kontak dan informasi pemasok.", warehouses: "Atur lokasi penyimpanan dan gudang toko.", reports: "Ringkasan omzet, piutang, transaksi, dan produk terlaris.", users: "Kelola akun administrator dan kasir.",
+    purchases: "Buat pesanan pemasok dan terima barang ke stok.", customers: "Simpan informasi pelanggan retail, grosir, dan member.", suppliers: "Kelola kontak dan informasi pemasok.", warehouses: "Atur lokasi penyimpanan dan gudang toko.", reports: "Ringkasan omzet, piutang, transaksi, dan produk terlaris.", "ai-stock": "Rekomendasi Min/Max, safety stock, risiko stockout/overstock, dan saran PO otomatis.", users: "Kelola akun administrator dan kasir.",
   };
   return map[section] ?? "Kelola data toko.";
 }

@@ -1,7 +1,8 @@
 import bcrypt from "bcryptjs";
 import { createResource, listResource, resourceFields, updateResource } from "@/repositories/resource-repository";
 
-const numeric = new Set(["category_id", "cost_price", "sell_price", "stock_alert"]);
+const numeric = new Set(["category_id", "supplier_id", "cost_price", "sell_price", "stock_alert", "moq", "lead_time_days"]);
+const nullableNumeric = new Set(["category_id", "supplier_id"]);
 const required: Record<string, string[]> = {
   products: ["sku", "name"], categories: ["name"], warehouses: ["code", "name"],
   customers: ["code", "name"], suppliers: ["code", "name"], users: ["name", "email"],
@@ -20,9 +21,9 @@ export async function saveResource(resource: string, body: Record<string, unknow
     if (key === "is_active") { values[key] = raw === true || raw === "true" || raw === 1 || raw === "1"; continue; }
     if (key === "role") { if (raw !== "admin" && raw !== "cashier") throw new Error("INVALID:Role tidak valid."); values[key] = raw; continue; }
     if (numeric.has(key)) {
-      if (raw === "" || raw === null) { values[key] = key === "category_id" ? null : 0; continue; }
+      if (raw === "" || raw === null) { values[key] = nullableNumeric.has(key) ? null : key === "moq" ? 1 : key === "lead_time_days" ? 7 : 0; continue; }
       const number = Number(raw);
-      if (!Number.isFinite(number) || number < 0) throw new Error("INVALID:Nilai angka tidak valid: " + key + ".");
+      if (!Number.isFinite(number) || number < 0 || ((key === "moq" || key === "lead_time_days") && (!Number.isInteger(number) || number < 1 || number > 365))) throw new Error("INVALID:Nilai angka tidak valid: " + key + ".");
       values[key] = number;
       continue;
     }

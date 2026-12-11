@@ -1,11 +1,11 @@
 import { ensureSchema, pool } from "@/lib/db";
 
 export const resourceFields: Record<string, string[]> = {
-  products: ["category_id", "sku", "barcode", "name", "description", "unit", "cost_price", "sell_price", "stock_alert", "is_active", "image"],
+  products: ["category_id", "sku", "barcode", "name", "description", "unit", "cost_price", "sell_price", "stock_alert", "moq", "supplier_id", "is_active", "image"],
   categories: ["name", "slug", "description", "is_active"],
   warehouses: ["code", "name", "address", "phone", "is_active"],
   customers: ["code", "name", "phone", "email", "address", "type", "is_active"],
-  suppliers: ["code", "name", "phone", "email", "address", "is_active"],
+  suppliers: ["code", "name", "phone", "email", "address", "lead_time_days", "is_active"],
   users: ["name", "email", "password", "role"],
 };
 
