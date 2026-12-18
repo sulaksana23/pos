@@ -98,6 +98,22 @@
                     </div>
                     <div class="border-t border-dashed border-slate-200 pt-1.5"></div>
                     <div class="flex justify-between">
+                        <dt class="text-slate-500">Subtotal</dt>
+                        <dd class="font-medium text-slate-800 tabular-nums">Rp {{ number_format($transaction->subtotal, 0, ',', '.') }}</dd>
+                    </div>
+                    @if ($transaction->discount > 0)
+                        <div class="flex justify-between">
+                            <dt class="text-slate-500">Diskon</dt>
+                            <dd class="font-medium text-rose-600 tabular-nums">- Rp {{ number_format($transaction->discount, 0, ',', '.') }}</dd>
+                        </div>
+                    @endif
+                    @if ($transaction->tax > 0)
+                        <div class="flex justify-between">
+                            <dt class="text-slate-500">PPN {{ rtrim(rtrim(number_format($transaction->tax_rate, 2, ',', '.'), '0'), ',') }}%</dt>
+                            <dd class="font-medium text-slate-800 tabular-nums">Rp {{ number_format($transaction->tax, 0, ',', '.') }}</dd>
+                        </div>
+                    @endif
+                    <div class="flex justify-between border-t border-slate-100 pt-1">
                         <dt class="text-slate-500">Total</dt>
                         <dd class="font-semibold text-slate-900 tabular-nums">Rp {{ number_format($transaction->total, 0, ',', '.') }}</dd>
                     </div>

@@ -15,13 +15,21 @@ class TransactionHistoryTest extends TestCase
 
     private function makeTransaction(User $user, array $attributes = [], array $items = []): Transaction
     {
-        $transaction = Transaction::create(array_merge([
+        $base = [
             'receipt_no' => 'TRX-20261217-0001',
             'user_id' => $user->id,
+            'subtotal' => 36000,
+            'discount' => 0,
+            'tax_rate' => 0,
+            'tax' => 0,
             'total' => 36000,
             'cash' => 50000,
             'change' => 14000,
-        ], $attributes));
+        ];
+        $attributes = array_merge($base, $attributes);
+        $attributes['subtotal'] ??= $attributes['total'];
+
+        $transaction = Transaction::create($attributes);
 
         if ($items === []) {
             $items = [[

@@ -146,9 +146,44 @@
 
                 {{-- Pembayaran --}}
                 <div class="border-t border-slate-100 px-3.5 py-3">
-                    <div class="flex items-center justify-between">
+                    <div class="space-y-1 border-b border-slate-100 pb-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Subtotal</span>
+                            <span class="text-xs font-semibold text-slate-700 tabular-nums" x-text="priceFormat(subtotalPrice())"></span>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2 pt-1">
+                            <div>
+                                <label class="mb-0.5 block text-[10px] font-medium text-slate-500">Diskon</label>
+                                <div class="flex gap-1">
+                                    <input type="text" inputmode="numeric" placeholder="0" x-model.number="discountValue"
+                                           @input="discountValue = parseNumber($event.target.value); $event.target.value = discountValue || ''"
+                                           class="h-7 w-full rounded-md border border-slate-200 bg-white px-1.5 text-right text-[11px] font-medium text-slate-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15 tabular-nums" />
+                                    <button type="button" @click="toggleDiscountMode()" title="Ganti mode diskon (Rp / %)"
+                                            class="h-7 min-w-8 rounded-md border border-slate-200 bg-slate-50 px-1.5 text-[10px] font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700"
+                                            x-text="discountMode === 'nominal' ? 'Rp' : '%'"></button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="mb-0.5 block text-[10px] font-medium text-slate-500">PPN (%)</label>
+                                <input type="number" min="0" max="100" step="0.1" x-model.number="taxRate"
+                                       class="h-7 w-full rounded-md border border-slate-200 bg-white px-1.5 text-right text-[11px] font-medium text-slate-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15 tabular-nums" />
+                            </div>
+                        </div>
+
+                        <div x-show="discountAmount() > 0" class="flex justify-between text-[11px] font-medium text-rose-600">
+                            <span>Diskon<span x-show="discountMode === 'percent'"> (<span x-text="discountValue || 0"></span>%)</span></span>
+                            <span class="tabular-nums" x-text="'- ' + priceFormat(discountAmount())"></span>
+                        </div>
+                        <div x-show="taxAmount() > 0" class="flex justify-between text-[11px] font-medium text-slate-500">
+                            <span>PPN <span x-text="taxRate"></span>%</span>
+                            <span class="tabular-nums" x-text="priceFormat(taxAmount())"></span>
+                        </div>
+                    </div>
+
+                    <div class="mt-2 flex items-center justify-between">
                         <span class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Total</span>
-                        <span class="text-base font-semibold text-slate-900 tabular-nums" x-text="priceFormat(totalPrice())"></span>
+                        <span class="text-base font-semibold text-slate-900 tabular-nums" x-text="priceFormat(grandTotal())"></span>
                     </div>
 
                     <div class="mt-2 grid grid-cols-4 gap-1">
@@ -175,7 +210,7 @@
                             </div>
                         </div>
                         <div class="mt-2 grid grid-cols-5 gap-1">
-                            <button @click="cash = totalPrice()" :disabled="cart.length === 0"
+                            <button @click="cash = grandTotal()" :disabled="cart.length === 0"
                                     class="h-7 rounded-md border border-cyan-600 bg-cyan-600 px-0.5 text-[10px] font-semibold text-white transition hover:bg-cyan-700 disabled:cursor-not-allowed disabled:opacity-40">
                                 Pas
                             </button>
@@ -191,14 +226,14 @@
                         Pembayaran non-tunai via <span class="font-semibold" x-text="paymentMethodLabel()"></span> — uang pas, kembalian Rp 0.
                     </div>
 
-                    <div x-show="isCash() && cash >= totalPrice() && cart.length > 0"
+                    <div x-show="isCash() && cash >= grandTotal() && cart.length > 0"
                          class="mt-2 flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2">
                         <span class="text-[11px] font-semibold uppercase tracking-wide text-emerald-700">Kembalian</span>
                         <span class="text-[13px] font-semibold text-emerald-700 tabular-nums" x-text="priceFormat(change())"></span>
                     </div>
-                    <div x-show="isCash() && cash > 0 && cash < totalPrice()"
+                    <div x-show="isCash() && cash > 0 && cash < grandTotal()"
                          class="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-2 text-center text-[11px] font-semibold text-rose-700"
-                         x-text="'Kurang ' + priceFormat(totalPrice() - (cash || 0))"></div>
+                         x-text="'Kurang ' + priceFormat(grandTotal() - (cash || 0))"></div>
 
                     <button
                         @click="submit()"
@@ -242,14 +277,14 @@
                     </div>
 
                     <div class="mt-3 flex justify-between font-mono text-[10px] text-slate-400">
-                        <span x-text="'No: ' + receipt.receipt_no"></span>
-                        <span x-text="receipt.date"></span>
+                        <span x-text="'No: ' + (receipt?.receipt_no || '')"></span>
+                        <span x-text="receipt?.date || ''"></span>
                     </div>
                     <hr class="my-2 border-dashed border-slate-200">
 
                     <table class="w-full text-[11px]">
                         <tbody class="text-slate-600">
-                            <template x-for="item in receipt.items" :key="item.name">
+                            <template x-for="item in (receipt?.items || [])" :key="item.name">
                                 <tr class="align-top">
                                     <td class="py-1">
                                         <span class="font-medium text-slate-800" x-text="item.name"></span><br>
@@ -263,14 +298,17 @@
                     <hr class="my-2 border-dashed border-slate-200">
 
                     <div class="space-y-1 text-[11px] font-medium text-slate-600">
-                        <div class="flex justify-between"><span>Total</span><span class="tabular-nums" x-text="priceFormat(receipt.total)"></span></div>
-                        <div class="flex justify-between"><span x-text="receipt.payment_method_label"></span><span class="tabular-nums" x-text="priceFormat(receipt.cash)"></span></div>
-                        <div x-show="receipt.payment_method === 'cash'" class="flex justify-between text-xs font-semibold text-emerald-700"><span>Kembalian</span><span class="tabular-nums" x-text="priceFormat(receipt.change)"></span></div>
+                        <div class="flex justify-between"><span>Subtotal</span><span class="tabular-nums" x-text="priceFormat(receipt?.subtotal || 0)"></span></div>
+                        <div x-show="(receipt?.discount || 0) > 0" class="flex justify-between text-rose-600"><span>Diskon</span><span class="tabular-nums" x-text="'- ' + priceFormat(receipt?.discount || 0)"></span></div>
+                        <div x-show="(receipt?.tax || 0) > 0" class="flex justify-between"><span>PPN <span x-text="receipt?.tax_rate || 0"></span>%</span><span class="tabular-nums" x-text="priceFormat(receipt?.tax || 0)"></span></div>
+                        <div class="flex justify-between border-t border-dashed border-slate-200 pt-1"><span>Total</span><span class="tabular-nums" x-text="priceFormat(receipt?.total || 0)"></span></div>
+                        <div class="flex justify-between"><span x-text="receipt?.payment_method_label || ''"></span><span class="tabular-nums" x-text="priceFormat(receipt?.cash || 0)"></span></div>
+                        <div x-show="receipt?.payment_method === 'cash'" class="flex justify-between text-xs font-semibold text-emerald-700"><span>Kembalian</span><span class="tabular-nums" x-text="priceFormat(receipt?.change || 0)"></span></div>
                     </div>
                 </div>
 
                 <div class="flex gap-2 p-4 pt-0">
-                    <a :href="receipt.receipt_url" target="_blank" rel="noopener" class="btn btn-ghost h-9 flex-1">
+                    <a :href="receipt?.receipt_url || '#'" target="_blank" rel="noopener" class="btn btn-ghost h-9 flex-1">
                         Cetak Struk
                     </a>
                     <button @click="newSale(); mobileCartOpen = false" class="btn btn-primary h-9 flex-1">
@@ -285,9 +323,13 @@
         function kasir() {
             return {
                 products: @json($products),
+                defaultTaxRate: @json($defaultTaxRate),
                 keyword: '',
                 cart: [],
                 cash: null,
+                discountValue: null,
+                discountMode: 'nominal',
+                taxRate: @json($defaultTaxRate),
                 paymentMethod: 'cash',
                 paymentMethods: [
                     { value: 'cash', label: 'Tunai' },
@@ -328,14 +370,39 @@
                 clearCart() {
                     this.cart = [];
                     this.cash = null;
+                    this.discountValue = null;
                 },
 
                 itemsCount() {
                     return this.cart.reduce((sum, i) => sum + i.qty, 0);
                 },
 
-                totalPrice() {
+                subtotalPrice() {
                     return this.cart.reduce((sum, i) => sum + i.price * i.qty, 0);
+                },
+
+                discountAmount() {
+                    const subtotal = this.subtotalPrice();
+                    const value = Number(this.discountValue) || 0;
+                    if (value <= 0 || subtotal <= 0) return 0;
+                    const amount = this.discountMode === 'percent'
+                        ? Math.round(subtotal * Math.min(value, 100) / 100)
+                        : Math.round(value);
+                    return Math.min(subtotal, Math.max(0, amount));
+                },
+
+                taxAmount() {
+                    const rate = Math.max(0, Math.min(100, Number(this.taxRate) || 0));
+                    return Math.round((this.subtotalPrice() - this.discountAmount()) * rate / 100);
+                },
+
+                grandTotal() {
+                    return this.subtotalPrice() - this.discountAmount() + this.taxAmount();
+                },
+
+                toggleDiscountMode() {
+                    this.discountMode = this.discountMode === 'nominal' ? 'percent' : 'nominal';
+                    this.discountValue = null;
                 },
 
                 isCash() {
@@ -353,16 +420,16 @@
 
                 syncPayment() {
                     if (!this.isCash()) {
-                        this.cash = this.cart.length > 0 ? this.totalPrice() : null;
+                        this.cash = this.cart.length > 0 ? this.grandTotal() : null;
                     }
                 },
 
                 change() {
-                    return this.isCash() ? (this.cash || 0) - this.totalPrice() : 0;
+                    return this.isCash() ? (this.cash || 0) - this.grandTotal() : 0;
                 },
 
                 canSubmit() {
-                    return this.cart.length > 0 && (this.isCash() ? (this.cash || 0) >= this.totalPrice() : true);
+                    return this.cart.length > 0 && (this.isCash() ? (this.cash || 0) >= this.grandTotal() : true);
                 },
 
                 priceFormat(value) {
@@ -392,7 +459,9 @@
                             },
                             body: JSON.stringify({
                                 items: this.cart.map(i => ({ product_id: i.id, qty: i.qty })),
-                                cash: this.isCash() ? this.cash : this.totalPrice(),
+                                cash: this.isCash() ? this.cash : this.grandTotal(),
+                                discount: this.discountAmount(),
+                                tax_rate: Number(this.taxRate) || 0,
                                 payment_method: this.paymentMethod,
                             }),
                         });
@@ -421,6 +490,8 @@
                 newSale() {
                     this.receipt = null;
                     this.paymentMethod = 'cash';
+                    this.taxRate = this.defaultTaxRate;
+                    this.discountMode = 'nominal';
                     this.clearCart();
                 },
             };

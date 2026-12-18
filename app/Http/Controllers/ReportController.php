@@ -131,6 +131,9 @@ class ReportController extends Controller
         $transactions = Transaction::query()->completed()->whereBetween('created_at', [$start, $end]);
 
         $revenue = (int) (clone $transactions)->sum('total');
+        $gross = (int) (clone $transactions)->sum('subtotal');
+        $discount = (int) (clone $transactions)->sum('discount');
+        $tax = (int) (clone $transactions)->sum('tax');
         $count = (clone $transactions)->count();
 
         $itemsQuery = TransactionItem::query()
@@ -142,16 +145,20 @@ class ReportController extends Controller
         $cost = (int) (clone $itemsQuery)
             ->selectRaw('COALESCE(SUM(transaction_items.cost * transaction_items.qty), 0) as total_cost')
             ->value('total_cost');
-        $profit = $revenue - $cost;
+        $netSales = $gross - $discount;
+        $profit = $netSales - $cost;
 
         $summary = [
             'revenue' => $revenue,
+            'gross' => $gross,
+            'discount' => $discount,
+            'tax' => $tax,
             'count' => $count,
             'items_sold' => $itemsSold,
             'cost' => $cost,
             'profit' => $profit,
             'average' => $count > 0 ? (int) round($revenue / $count) : 0,
-            'margin' => $revenue > 0 ? round($profit / $revenue * 100, 1) : 0.0,
+            'margin' => $netSales > 0 ? round($profit / $netSales * 100, 1) : 0.0,
         ];
 
         $dailyRows = Transaction::query()

@@ -22,6 +22,10 @@ class Transaction extends Model
     protected $fillable = [
         'receipt_no',
         'user_id',
+        'subtotal',
+        'discount',
+        'tax_rate',
+        'tax',
         'total',
         'cash',
         'change',
@@ -35,6 +39,10 @@ class Transaction extends Model
     protected function casts(): array
     {
         return [
+            'subtotal' => 'integer',
+            'discount' => 'integer',
+            'tax_rate' => 'float',
+            'tax' => 'integer',
             'total' => 'integer',
             'cash' => 'integer',
             'change' => 'integer',

@@ -128,6 +128,13 @@
         <hr class="dashed">
 
         <div class="totals">
+            <div class="row"><span>Subtotal</span><span>Rp {{ number_format($transaction->subtotal, 0, ',', '.') }}</span></div>
+            @if ($transaction->discount > 0)
+                <div class="row"><span>Diskon</span><span>- Rp {{ number_format($transaction->discount, 0, ',', '.') }}</span></div>
+            @endif
+            @if ($transaction->tax > 0)
+                <div class="row"><span>PPN {{ rtrim(rtrim(number_format($transaction->tax_rate, 2, ',', '.'), '0'), ',') }}%</span><span>Rp {{ number_format($transaction->tax, 0, ',', '.') }}</span></div>
+            @endif
             <div class="row grand"><span>Total</span><span>Rp {{ number_format($transaction->total, 0, ',', '.') }}</span></div>
             <div class="row"><span>{{ $transaction->payment_method === 'cash' ? 'Tunai' : 'Dibayar' }}</span><span>Rp {{ number_format($transaction->cash, 0, ',', '.') }}</span></div>
             @if ($transaction->payment_method === 'cash')

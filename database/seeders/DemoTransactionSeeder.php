@@ -64,6 +64,10 @@ class DemoTransactionSeeder extends Seeder
                 $transaction = Transaction::create([
                     'receipt_no' => 'TRX-'.$date->format('Ymd').'-'.str_pad((string) $sequence, 4, '0', STR_PAD_LEFT),
                     'user_id' => $user->id,
+                    'subtotal' => $total,
+                    'discount' => 0,
+                    'tax_rate' => 0,
+                    'tax' => 0,
                     'total' => $total,
                     'cash' => $cash,
                     'change' => $cash - $total,

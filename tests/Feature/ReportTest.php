@@ -28,6 +28,10 @@ class ReportTest extends TestCase
         $transaction = Transaction::create([
             'receipt_no' => $receiptNo,
             'user_id' => $user->id,
+            'subtotal' => $subtotal,
+            'discount' => 0,
+            'tax_rate' => 0,
+            'tax' => 0,
             'total' => $subtotal,
             'cash' => $subtotal,
             'change' => 0,
@@ -75,6 +79,9 @@ class ReportTest extends TestCase
             ->assertViewHas('summary', function (array $summary) {
                 // 36.000 + 10.000 = 46.000; modal 18.000 + 4.000 = 22.000; laba 24.000.
                 return $summary['revenue'] === 46000
+                    && $summary['gross'] === 46000
+                    && $summary['discount'] === 0
+                    && $summary['tax'] === 0
                     && $summary['count'] === 2
                     && $summary['items_sold'] === 3
                     && $summary['cost'] === 22000
@@ -111,6 +118,57 @@ class ReportTest extends TestCase
 
         // Baris: 18000,9000,2,36000,18000
         $this->assertStringContainsString('18000,9000,2,36000,18000', $content);
+    }
+
+    public function test_report_counts_discount_and_tax_and_profit_uses_net_sales(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $kasir = User::factory()->create();
+
+        $product = Product::create([
+            'sku' => 'SKU-DISC',
+            'name' => 'Paket Hemat',
+            'price' => 50000,
+            'cost' => 20000,
+            'stock' => 10,
+        ]);
+
+        // Subtotal 50.000, diskon 5.000, PPN 11% dari 45.000 = 4.950, total 49.950.
+        $transaction = Transaction::create([
+            'receipt_no' => 'TRX-DISC-0001',
+            'user_id' => $kasir->id,
+            'subtotal' => 50000,
+            'discount' => 5000,
+            'tax_rate' => 11,
+            'tax' => 4950,
+            'total' => 49950,
+            'cash' => 50000,
+            'change' => 50,
+            'payment_method' => 'cash',
+        ]);
+        $transaction->created_at = Carbon::parse('2026-12-10 10:00:00');
+        $transaction->save();
+        $transaction->items()->create([
+            'product_id' => $product->id,
+            'product_name' => 'Paket Hemat',
+            'price' => 50000,
+            'cost' => 20000,
+            'qty' => 1,
+            'subtotal' => 50000,
+        ]);
+
+        $this->actingAs($admin)->get(route('reports.index', [
+            'from' => '2026-12-01',
+            'to' => '2026-12-31',
+        ]))->assertOk()->assertViewHas('summary', function (array $summary) {
+            // Omzet = total dibayar (49.950); laba = (50.000 - 5.000) - 20.000 = 25.000.
+            return $summary['revenue'] === 49950
+                && $summary['gross'] === 50000
+                && $summary['discount'] === 5000
+                && $summary['tax'] === 4950
+                && $summary['cost'] === 20000
+                && $summary['profit'] === 25000;
+        });
     }
 
     public function test_report_defaults_to_current_month_and_rejects_invalid_date(): void

@@ -182,6 +182,88 @@ class KasirTest extends TestCase
         ]);
     }
 
+    public function test_discount_and_tax_are_applied_to_transaction_total(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->makeProduct();
+
+        // 2 x 18.000 = 36.000; diskon 6.000 -> 30.000; PPN 10% = 3.000; total 33.000.
+        $response = $this->actingAs($user)->postJson(route('kasir.store'), [
+            'items' => [['product_id' => $product->id, 'qty' => 2]],
+            'cash' => 50000,
+            'discount' => 6000,
+            'tax_rate' => 10,
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('subtotal', 36000)
+            ->assertJsonPath('discount', 6000)
+            ->assertJsonPath('tax_rate', 10)
+            ->assertJsonPath('tax', 3000)
+            ->assertJsonPath('total', 33000)
+            ->assertJsonPath('cash', 50000)
+            ->assertJsonPath('change', 17000);
+
+        $this->assertDatabaseHas('transactions', [
+            'subtotal' => 36000,
+            'discount' => 6000,
+            'tax_rate' => 10,
+            'tax' => 3000,
+            'total' => 33000,
+            'cash' => 50000,
+            'change' => 17000,
+        ]);
+    }
+
+    public function test_discount_cannot_exceed_subtotal(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->makeProduct();
+
+        $this->actingAs($user)->postJson(route('kasir.store'), [
+            'items' => [['product_id' => $product->id, 'qty' => 1]],
+            'cash' => 50000,
+            'discount' => 18001,
+        ])->assertStatus(422);
+
+        $this->assertSame(0, Transaction::count());
+    }
+
+    public function test_tax_rate_must_be_between_zero_and_hundred(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->makeProduct();
+
+        $this->actingAs($user)->postJson(route('kasir.store'), [
+            'items' => [['product_id' => $product->id, 'qty' => 1]],
+            'cash' => 50000,
+            'tax_rate' => 101,
+        ])->assertStatus(422)->assertJsonValidationErrors('tax_rate');
+
+        $this->actingAs($user)->postJson(route('kasir.store'), [
+            'items' => [['product_id' => $product->id, 'qty' => 1]],
+            'cash' => 50000,
+            'tax_rate' => -1,
+        ])->assertStatus(422)->assertJsonValidationErrors('tax_rate');
+
+        $this->assertSame(0, Transaction::count());
+    }
+
+    public function test_cash_must_cover_total_after_discount_and_tax(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->makeProduct();
+
+        // Total akhir 36.000 + PPN 10% = 39.600; tunai 38.000 kurang.
+        $this->actingAs($user)->postJson(route('kasir.store'), [
+            'items' => [['product_id' => $product->id, 'qty' => 2]],
+            'cash' => 38000,
+            'tax_rate' => 10,
+        ])->assertStatus(422);
+
+        $this->assertSame(0, Transaction::count());
+    }
+
     public function test_invalid_payment_method_is_rejected(): void
     {
         $user = User::factory()->create();

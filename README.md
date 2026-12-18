@@ -7,7 +7,7 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker_Compose-ready-2496ED?logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-44_passed-16a34a)
+![Tests](https://img.shields.io/badge/tests-49_passed-16a34a)
 
 ![Dashboard POS](docs/screenshots/02-dashboard.png)
 
@@ -54,8 +54,10 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 - Transaksi disimpan dalam satu transaksi database dengan `lockForUpdate` pada baris produk.
 - Item dengan produk sama digabung otomatis sebelum cek stok agar tidak bisa oversell.
 - Nomor struk berurutan per hari (`TRX-YYYYMMDD-0001`) dengan retry saat bentrok.
+- **Diskon** per transaksi dalam mode nominal (Rp) atau persen (%), serta **PPN** (%) yang bisa diubah per transaksi (default dari `POS_TAX_RATE`).
+- Perhitungan server: `total = subtotal - diskon + PPN`, dengan validasi diskon tidak melebihi subtotal dan tarif pajak 0–100%.
 - Metode pembayaran: **Tunai**, **QRIS**, **Transfer**, dan **Kartu**. Non-tunai otomatis uang pas (kembalian Rp 0).
-- Modal sukses menampilkan ringkasan struk, metode pembayaran, tombol **Cetak Struk**, dan **Transaksi Baru**.
+- Modal sukses menampilkan ringkasan struk (subtotal, diskon, PPN, total, kembalian), metode pembayaran, tombol **Cetak Struk**, dan **Transaksi Baru**.
 - Tampilan kasir responsif (desktop dan mobile).
 
 ### Produk
@@ -67,12 +69,13 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 ### Riwayat Transaksi & Struk
 - Daftar transaksi dengan filter nomor struk, tanggal mulai/akhir, dan status (Lunas/Dibatalkan), plus ringkasan jumlah transaksi/item/omzet sesuai filter.
 - Kasir hanya melihat transaksinya sendiri; admin melihat seluruh transaksi.
-- Halaman detail transaksi: item, harga, qty, subtotal, metode pembayaran, kembalian; admin melihat laba per item.
+- Halaman detail transaksi: item, harga, qty, subtotal, diskon, PPN, metode pembayaran, kembalian; admin melihat laba per item.
 - **Pembatalan transaksi (void) khusus admin**: wajib alasan, mengembalikan stok produk secara atomik, tercatat siapa dan kapan, serta menampilkan banner pembatalan. Transaksi batal tidak dihitung di omzet, dashboard, maupun laporan.
 - Struk siap cetak ukuran 80mm (`@media print`) dengan tombol cetak browser; transaksi batal diberi tanda **DIBATALKAN**.
 
 ### Laporan Penjualan (Admin)
 - Ringkasan omzet, laba kotor, margin, modal terjual, jumlah transaksi, item terjual, dan rata-rata nilai transaksi.
+- Rincian penjualan kotor, total diskon, dan total PPN; laba kotor dihitung dari penjualan bersih setelah diskon dikurangi modal (pajak tidak dihitung sebagai laba).
 - Grafik penjualan harian (hingga 31 hari terakhir dari periode).
 - Produk terlaris beserta laba, penjualan per kasir, rincian metode pembayaran, dan rincian harian.
 - Preset periode: Hari ini, 7 hari, 30 hari, Bulan ini, atau rentang tanggal bebas (maks. 1 tahun).
@@ -133,13 +136,14 @@ Alur ringkas:
 |---|---|---|
 | `users` | `name`, `email`, `password`, `role` (`admin` / `kasir`), `active` | Akun pengguna aplikasi; `active=false` tidak bisa login |
 | `products` | `sku` (unik), `name`, `category`, `price`, `cost`, `stock`, `stock_alert`, `is_active` | Katalog produk; harga dalam rupiah |
-| `transactions` | `receipt_no` (unik), `user_id`, `total`, `cash`, `change`, `payment_method` (`cash`/`qris`/`transfer`/`card`), `status` (`completed`/`voided`), `voided_at`, `void_reason`, `voided_by` | Header transaksi/struk |
+| `transactions` | `receipt_no` (unik), `user_id`, `subtotal`, `discount`, `tax_rate`, `tax`, `total`, `cash`, `change`, `payment_method` (`cash`/`qris`/`transfer`/`card`), `status` (`completed`/`voided`), `voided_at`, `void_reason`, `voided_by` | Header transaksi/struk |
 | `transaction_items` | `transaction_id`, `product_id`, `product_name`, `price`, `cost`, `qty`, `subtotal` | Snapshot item saat transaksi (harga & modal tidak berubah walau produk diedit) |
 
 Migrasi tambahan:
 - `add_role_to_users_table` — menambah kolom `role`, pengguna pertama dianggap admin.
 - `add_cost_to_transaction_items_table` — menambah snapshot modal dan mengisi data lama dari harga beli produk.
 - `add_users_active_and_transaction_extras` — menambah `users.active`, metode pembayaran, status transaksi, dan kolom pembatalan (`voided_at`, `void_reason`, `voided_by`).
+- `add_discount_and_tax_to_transactions_table` — menambah `subtotal`, `discount`, `tax_rate`, `tax`; transaksi lama diisi `subtotal = total`.
 
 ## Peran & Hak Akses
 
@@ -300,13 +304,16 @@ Setelah `php artisan migrate --seed` (atau `db:seed`):
     { "product_id": 3, "qty": 1 }
   ],
   "cash": 100000,
-  "payment_method": "cash"
+  "payment_method": "cash",
+  "discount": 5000,
+  "tax_rate": 11
 }
 ```
 
-`payment_method` opsional: `cash` (default), `qris`, `transfer`, atau `card`. Untuk non-tunai, `cash` di server otomatis disamakan dengan total dan `change` menjadi 0.
+- `payment_method` opsional: `cash` (default), `qris`, `transfer`, atau `card`. Untuk non-tunai, `cash` di server otomatis disamakan dengan total dan `change` menjadi 0.
+- `discount` opsional (nominal rupiah, tidak boleh melebihi subtotal); `tax_rate` opsional 0–100 (persen PPN dari subtotal setelah diskon).
 
-Respons sukses berisi `id`, `receipt_no`, `date`, `items`, `total`, `cash`, `change`, `payment_method`, `payment_method_label`, dan `receipt_url`.
+Respons sukses berisi `id`, `receipt_no`, `date`, `items`, `subtotal`, `discount`, `tax_rate`, `tax`, `total`, `cash`, `change`, `payment_method`, `payment_method_label`, dan `receipt_url`.
 
 ## Pengujian
 
@@ -314,13 +321,13 @@ Respons sukses berisi `id`, `receipt_no`, `date`, `items`, `total`, `cash`, `cha
 php artisan test
 ```
 
-Saat ini: **44 test lulus (223 assertion)**, memakai SQLite in-memory (`phpunit.xml`), mencakup:
+Saat ini: **49 test lulus (245 assertion)**, memakai SQLite in-memory (`phpunit.xml`), mencakup:
 
 - `tests/Feature/AuthTest.php` — proteksi guest, register/login/logout, kredensial salah.
 - `tests/Feature/ProductTest.php` — akses kasir vs admin, CRUD produk, proteksi hapus produk bertransaksi.
-- `tests/Feature/KasirTest.php` — halaman kasir, transaksi + potong stok, nomor struk berurutan, stok kurang, item duplikat, tunai kurang, produk nonaktif, validasi.
+- `tests/Feature/KasirTest.php` — halaman kasir, transaksi + potong stok, nomor struk berurutan, stok kurang, item duplikat, tunai kurang, produk nonaktif, metode pembayaran, diskon & PPN, validasi.
 - `tests/Feature/TransactionHistoryTest.php` — isolasi transaksi per kasir, akses admin, filter tanggal/struk, ringkasan filter.
-- `tests/Feature/ReportTest.php` — otorisasi laporan, ringkasan omzet/laba/margin, produk terlaris, per kasir, ekspor CSV, periode default & validasi tanggal.
+- `tests/Feature/ReportTest.php` — otorisasi laporan, ringkasan omzet/laba/margin, kotor/diskon/PPN, produk terlaris, per kasir, ekspor CSV, periode default & validasi tanggal.
 - `tests/Feature/UserManagementTest.php` — admin membuat/mengubah/menghapus pengguna, blokir login & sesi pengguna nonaktif, larangan kasir, larangan ubah/hapus akun sendiri, proteksi hapus pengguna bertransaksi, pencarian & filter.
 - `tests/Feature/VoidTransactionTest.php` — pembatalan transaksi mengembalikan stok, tidak dobel saat diulang, wajib alasan, khusus admin, pengeluaran dari laporan/dashboard, filter status, tanda DIBATALKAN di struk.
 
@@ -366,6 +373,7 @@ pos/
 │       ├── reports/index.blade.php
 │       ├── dashboard.blade.php
 │       └── kasir.blade.php
+├── config/pos.php
 ├── routes/web.php
 ├── tests/Feature/
 ├── docker-compose.yml
@@ -385,10 +393,11 @@ pos/
 - **Pembatalan atomik**: void mengunci baris transaksi dengan `lockForUpdate()`, menolak pembatalan kedua, mengembalikan stok tiap item, lalu mencatat `voided_at`, `void_reason`, dan `voided_by` dalam satu transaksi database.
 - **Akun nonaktif**: `EnsureActive` middleware web memeriksa status pengguna di setiap request; pengguna nonaktif langsung di-logout, dan `Auth::attempt` juga mensyaratkan `active=true`.
 - **Pembayaran non-tunai**: hanya `cash` yang memerlukan validasi tunai ≥ total; metode lain disimpan dengan `cash = total` dan `change = 0`.
+- **Diskon & pajak**: dihitung di server dari `subtotal` item, bukan hanya dari tampilan kasir; `tax = round((subtotal - diskon) * tax_rate / 100)` dan `total = subtotal - diskon + tax`. Pajak default dapat diatur lewat `POS_TAX_RATE` di `.env`.
 
 ## Batasan & Rencana Lanjutan
 
-- Belum ada diskon per transaksi, pajak, dan pembayaran gabungan (split payment).
+- Belum ada pembayaran gabungan (split payment) dan diskon per item.
 - Belum ada retur barang sebagian (saat ini pembatalan hanya penuh per transaksi).
 - Belum ada multi-toko/multi-cabang atau sinkronisasi stok antar perangkat.
 - Laporan laba memakai snapshot modal; belum ada laporan arus kas atau neraca.

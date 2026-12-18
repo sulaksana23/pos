@@ -22,7 +22,10 @@ class KasirController extends Controller
             ->orderBy('name')
             ->get(['id', 'sku', 'name', 'category', 'price', 'stock']);
 
-        return view('kasir', ['products' => $products]);
+        return view('kasir', [
+            'products' => $products,
+            'defaultTaxRate' => (float) config('pos.tax_rate', 0),
+        ]);
     }
 
     /**
@@ -35,10 +38,14 @@ class KasirController extends Controller
             'items.*.product_id' => ['required', 'integer', 'exists:products,id'],
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:999'],
             'cash' => ['required', 'integer', 'min:0'],
+            'discount' => ['nullable', 'integer', 'min:0'],
+            'tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'payment_method' => ['nullable', Rule::in(array_keys(Transaction::PAYMENT_METHODS))],
         ]);
 
         $paymentMethod = $validated['payment_method'] ?? 'cash';
+        $discount = (int) ($validated['discount'] ?? 0);
+        $taxRate = round((float) ($validated['tax_rate'] ?? 0), 2);
 
         // Gabungkan baris dengan produk yang sama supaya cek stok tidak bisa diakali
         // dengan mengirim produk yang sama dua kali.
@@ -54,7 +61,14 @@ class KasirController extends Controller
         while (true) {
             try {
                 $transaction = DB::transaction(
-                    fn () => $this->createTransaction($quantities, (int) $validated['cash'], (int) $request->user()->id, $paymentMethod)
+                    fn () => $this->createTransaction(
+                        $quantities,
+                        (int) $validated['cash'],
+                        (int) $request->user()->id,
+                        $paymentMethod,
+                        $discount,
+                        $taxRate,
+                    )
                 );
 
                 break;
@@ -80,6 +94,10 @@ class KasirController extends Controller
                 'qty' => $item->qty,
                 'subtotal' => $item->subtotal,
             ]),
+            'subtotal' => $transaction->subtotal,
+            'discount' => $transaction->discount,
+            'tax_rate' => $transaction->tax_rate,
+            'tax' => $transaction->tax,
             'total' => $transaction->total,
             'cash' => $transaction->cash,
             'change' => $transaction->change,
@@ -93,15 +111,21 @@ class KasirController extends Controller
      *
      * @param  array<int, int>  $quantities  product_id => total qty
      */
-    private function createTransaction(array $quantities, int $cash, int $userId, string $paymentMethod = 'cash'): Transaction
-    {
+    private function createTransaction(
+        array $quantities,
+        int $cash,
+        int $userId,
+        string $paymentMethod = 'cash',
+        int $discount = 0,
+        float $taxRate = 0.0,
+    ): Transaction {
         // Kunci baris produk agar stok aman dari transaksi bersamaan.
         $products = Product::whereIn('id', array_keys($quantities))
             ->lockForUpdate()
             ->get()
             ->keyBy('id');
 
-        $total = 0;
+        $subtotal = 0;
 
         foreach ($quantities as $productId => $qty) {
             $product = $products->get($productId);
@@ -118,8 +142,15 @@ class KasirController extends Controller
                 abort(422, "Stok {$product->name} tidak cukup (tersisa {$product->stock}).");
             }
 
-            $total += $product->price * $qty;
+            $subtotal += $product->price * $qty;
         }
+
+        if ($discount > $subtotal) {
+            abort(422, 'Diskon tidak boleh melebihi subtotal belanja.');
+        }
+
+        $tax = (int) round(($subtotal - $discount) * $taxRate / 100);
+        $total = $subtotal - $discount + $tax;
 
         if ($paymentMethod !== 'cash') {
             // Pembayaran non-tunai selalu dianggap uang pas.
@@ -138,6 +169,10 @@ class KasirController extends Controller
         $transaction = Transaction::create([
             'receipt_no' => $prefix.str_pad((string) ($lastSequence + 1), 4, '0', STR_PAD_LEFT),
             'user_id' => $userId,
+            'subtotal' => $subtotal,
+            'discount' => $discount,
+            'tax_rate' => $taxRate,
+            'tax' => $tax,
             'total' => $total,
             'cash' => $cash,
             'change' => $cash - $total,

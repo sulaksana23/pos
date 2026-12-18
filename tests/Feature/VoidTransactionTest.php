@@ -20,6 +20,10 @@ class VoidTransactionTest extends TestCase
         $transaction = Transaction::create(array_merge([
             'receipt_no' => 'TRX-20261217-0001',
             'user_id' => $user->id,
+            'subtotal' => $subtotal,
+            'discount' => 0,
+            'tax_rate' => 0,
+            'tax' => 0,
             'total' => $subtotal,
             'cash' => $subtotal,
             'change' => 0,
