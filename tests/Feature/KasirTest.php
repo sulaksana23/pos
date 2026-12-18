@@ -74,6 +74,8 @@ class KasirTest extends TestCase
         ]);
 
         $response->assertJsonPath('receipt_url', route('transactions.receipt', Transaction::firstOrFail()));
+        $response->assertJsonPath('payment_method', 'cash');
+        $response->assertJsonPath('payment_method_label', 'Tunai');
     }
 
     public function test_receipt_numbers_increment_per_day(): void
@@ -149,6 +151,47 @@ class KasirTest extends TestCase
             'items' => [['product_id' => $product->id, 'qty' => 1]],
             'cash' => 50000,
         ])->assertStatus(422);
+
+        $this->assertSame(0, Transaction::count());
+    }
+
+    public function test_non_cash_payment_uses_exact_amount_and_zero_change(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->makeProduct();
+
+        $response = $this->actingAs($user)->postJson(route('kasir.store'), [
+            'items' => [['product_id' => $product->id, 'qty' => 1]],
+            'cash' => 1000,
+            'payment_method' => 'qris',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('payment_method', 'qris')
+            ->assertJsonPath('payment_method_label', 'QRIS')
+            ->assertJsonPath('total', 18000)
+            ->assertJsonPath('cash', 18000)
+            ->assertJsonPath('change', 0);
+
+        $this->assertDatabaseHas('transactions', [
+            'payment_method' => 'qris',
+            'total' => 18000,
+            'cash' => 18000,
+            'change' => 0,
+            'status' => 'completed',
+        ]);
+    }
+
+    public function test_invalid_payment_method_is_rejected(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->makeProduct();
+
+        $this->actingAs($user)->postJson(route('kasir.store'), [
+            'items' => [['product_id' => $product->id, 'qty' => 1]],
+            'cash' => 20000,
+            'payment_method' => 'bitcoin',
+        ])->assertStatus(422)->assertJsonValidationErrors('payment_method');
 
         $this->assertSame(0, Transaction::count());
     }

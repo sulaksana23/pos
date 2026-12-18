@@ -21,8 +21,13 @@
                 {{ number_format($summary['items'], 0, ',', '.') }} item
             </span>
             <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-emerald-700">
-                Rp {{ number_format($summary['total'], 0, ',', '.') }}
+                Omzet Rp {{ number_format($summary['total'], 0, ',', '.') }}
             </span>
+            @if ($summary['void_count'] > 0)
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2 py-1 text-rose-700">
+                    {{ $summary['void_count'] }} dibatalkan
+                </span>
+            @endif
         </div>
     </div>
 
@@ -40,8 +45,16 @@
                 <label for="to" class="label">Sampai tanggal</label>
                 <input id="to" type="date" name="to" value="{{ $to?->format('Y-m-d') }}" class="input tabular-nums" />
             </div>
+            <div>
+                <label for="status" class="label">Status</label>
+                <select id="status" name="status" class="input w-32">
+                    <option value="">Semua</option>
+                    <option value="completed" @selected(request('status') === 'completed')>Lunas</option>
+                    <option value="voided" @selected(request('status') === 'voided')>Dibatalkan</option>
+                </select>
+            </div>
             <button type="submit" class="btn btn-primary">Filter</button>
-            @if (request()->hasAny(['q', 'from', 'to']))
+            @if (request()->hasAny(['q', 'from', 'to', 'status']))
                 <a href="{{ route('transactions.index') }}" class="btn btn-ghost">Reset</a>
             @endif
         </div>
@@ -56,6 +69,7 @@
                         <th class="th">Waktu</th>
                         <th class="th">Kasir</th>
                         <th class="th text-center">Item</th>
+                        <th class="th text-center">Status</th>
                         <th class="th text-right">Total</th>
                         <th class="th text-right">Aksi</th>
                     </tr>
@@ -72,7 +86,14 @@
                             </td>
                             <td class="td">{{ $transaction->user->name ?? '—' }}</td>
                             <td class="td text-center tabular-nums">{{ $transaction->items_qty ?? 0 }} item</td>
-                            <td class="td text-right font-semibold text-slate-800 tabular-nums">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td>
+                            <td class="td text-center">
+                                @if ($transaction->isVoided())
+                                    <span class="badge badge-rose">Dibatalkan</span>
+                                @else
+                                    <span class="badge badge-emerald">Lunas</span>
+                                @endif
+                            </td>
+                            <td class="td text-right font-semibold tabular-nums {{ $transaction->isVoided() ? 'text-slate-400 line-through' : 'text-slate-800' }}">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td>
                             <td class="td text-right whitespace-nowrap">
                                 <a href="{{ route('transactions.show', $transaction) }}" class="text-xs font-medium text-cyan-600 hover:text-cyan-700">Detail</a>
                                 <a href="{{ route('transactions.receipt', $transaction) }}" target="_blank" rel="noopener" class="ml-3 text-xs font-medium text-slate-500 hover:text-slate-700">Struk</a>
@@ -80,8 +101,8 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-4 py-10 text-center text-xs text-slate-400">
-                                @if (request()->hasAny(['q', 'from', 'to']))
+                            <td colspan="7" class="px-4 py-10 text-center text-xs text-slate-400">
+                                @if (request()->hasAny(['q', 'from', 'to', 'status']))
                                     Tidak ada transaksi yang cocok dengan filter.
                                 @else
                                     Belum ada transaksi. Mulai dari menu

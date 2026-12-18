@@ -18,13 +18,13 @@ class DashboardController extends Controller
         $today = today();
         $yesterday = $today->copy()->subDay();
 
-        $salesToday = (int) Transaction::whereDate('created_at', $today)->sum('total');
-        $salesYesterday = (int) Transaction::whereDate('created_at', $yesterday)->sum('total');
+        $salesToday = (int) Transaction::completed()->whereDate('created_at', $today)->sum('total');
+        $salesYesterday = (int) Transaction::completed()->whereDate('created_at', $yesterday)->sum('total');
 
-        $trxToday = Transaction::whereDate('created_at', $today)->count();
+        $trxToday = Transaction::completed()->whereDate('created_at', $today)->count();
         $itemsSoldToday = (int) TransactionItem::whereHas(
             'transaction',
-            fn ($q) => $q->whereDate('created_at', $today)
+            fn ($q) => $q->completed()->whereDate('created_at', $today)
         )->sum('qty');
 
         $lowStock = Product::where('is_active', true)
@@ -71,7 +71,7 @@ class DashboardController extends Controller
         ];
 
         // Grafik: total penjualan 7 hari terakhir (hari tanpa penjualan = 0).
-        $weeklyTotals = Transaction::whereBetween('created_at', [$today->copy()->subDays(6)->startOfDay(), $today->copy()->endOfDay()])
+        $weeklyTotals = Transaction::completed()->whereBetween('created_at', [$today->copy()->subDays(6)->startOfDay(), $today->copy()->endOfDay()])
             ->selectRaw('DATE(created_at) as date, SUM(total) as total')
             ->groupBy('date')
             ->pluck('total', 'date');
@@ -89,7 +89,7 @@ class DashboardController extends Controller
         // Produk terlaris 7 hari terakhir.
         $topProducts = TransactionItem::whereHas(
                 'transaction',
-                fn ($q) => $q->where('created_at', '>=', $today->copy()->subDays(6)->startOfDay())
+                fn ($q) => $q->completed()->where('created_at', '>=', $today->copy()->subDays(6)->startOfDay())
             )
             ->selectRaw('product_name, SUM(qty) as qty_sum, SUM(subtotal) as revenue')
             ->groupBy('product_name')

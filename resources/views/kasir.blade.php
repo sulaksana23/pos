@@ -1,5 +1,5 @@
 <x-app-layout title="Kasir">
-    <div x-data="kasir()" x-cloak class="grid gap-3 lg:h-[calc(100vh-5.5rem)] lg:grid-cols-[1fr,336px]"
+    <div x-data="kasir()" x-cloak x-effect="syncPayment()" class="grid gap-3 lg:h-[calc(100vh-5.5rem)] lg:grid-cols-[1fr,336px]"
          @keydown.window="if ($event.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) { $event.preventDefault(); $refs.search.focus(); }"
          @keydown.escape.window="mobileCartOpen = false">
         {{-- Katalog produk --}}
@@ -151,7 +151,16 @@
                         <span class="text-base font-semibold text-slate-900 tabular-nums" x-text="priceFormat(totalPrice())"></span>
                     </div>
 
-                    <div class="mt-2 rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
+                    <div class="mt-2 grid grid-cols-4 gap-1">
+                        <template x-for="method in paymentMethods" :key="method.value">
+                            <button type="button" @click="setPaymentMethod(method.value)"
+                                    class="h-7 rounded-md border px-1 text-[10px] font-semibold transition"
+                                    :class="paymentMethod === method.value ? 'border-cyan-600 bg-cyan-600 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-cyan-300 hover:text-cyan-700'"
+                                    x-text="method.label"></button>
+                        </template>
+                    </div>
+
+                    <div x-show="isCash()" class="mt-2 rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
                         <div class="flex items-center justify-between gap-2">
                             <span class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Tunai</span>
                             <div class="flex items-center gap-1">
@@ -178,12 +187,16 @@
                         </div>
                     </div>
 
-                    <div x-show="cash >= totalPrice() && cart.length > 0"
+                    <div x-show="!isCash()" class="mt-2 rounded-lg border border-cyan-200 bg-cyan-50 px-2.5 py-2 text-center text-[11px] font-medium text-cyan-800">
+                        Pembayaran non-tunai via <span class="font-semibold" x-text="paymentMethodLabel()"></span> — uang pas, kembalian Rp 0.
+                    </div>
+
+                    <div x-show="isCash() && cash >= totalPrice() && cart.length > 0"
                          class="mt-2 flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2">
                         <span class="text-[11px] font-semibold uppercase tracking-wide text-emerald-700">Kembalian</span>
                         <span class="text-[13px] font-semibold text-emerald-700 tabular-nums" x-text="priceFormat(change())"></span>
                     </div>
-                    <div x-show="cash > 0 && cash < totalPrice()"
+                    <div x-show="isCash() && cash > 0 && cash < totalPrice()"
                          class="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-2 text-center text-[11px] font-semibold text-rose-700"
                          x-text="'Kurang ' + priceFormat(totalPrice() - (cash || 0))"></div>
 
@@ -251,8 +264,8 @@
 
                     <div class="space-y-1 text-[11px] font-medium text-slate-600">
                         <div class="flex justify-between"><span>Total</span><span class="tabular-nums" x-text="priceFormat(receipt.total)"></span></div>
-                        <div class="flex justify-between"><span>Tunai</span><span class="tabular-nums" x-text="priceFormat(receipt.cash)"></span></div>
-                        <div class="flex justify-between text-xs font-semibold text-emerald-700"><span>Kembalian</span><span class="tabular-nums" x-text="priceFormat(receipt.change)"></span></div>
+                        <div class="flex justify-between"><span x-text="receipt.payment_method_label"></span><span class="tabular-nums" x-text="priceFormat(receipt.cash)"></span></div>
+                        <div x-show="receipt.payment_method === 'cash'" class="flex justify-between text-xs font-semibold text-emerald-700"><span>Kembalian</span><span class="tabular-nums" x-text="priceFormat(receipt.change)"></span></div>
                     </div>
                 </div>
 
@@ -275,6 +288,13 @@
                 keyword: '',
                 cart: [],
                 cash: null,
+                paymentMethod: 'cash',
+                paymentMethods: [
+                    { value: 'cash', label: 'Tunai' },
+                    { value: 'qris', label: 'QRIS' },
+                    { value: 'transfer', label: 'Transfer' },
+                    { value: 'card', label: 'Kartu' },
+                ],
                 submitting: false,
                 receipt: null,
                 mobileCartOpen: false,
@@ -318,12 +338,31 @@
                     return this.cart.reduce((sum, i) => sum + i.price * i.qty, 0);
                 },
 
+                isCash() {
+                    return this.paymentMethod === 'cash';
+                },
+
+                paymentMethodLabel() {
+                    return this.paymentMethods.find(m => m.value === this.paymentMethod)?.label || 'Tunai';
+                },
+
+                setPaymentMethod(method) {
+                    this.paymentMethod = method;
+                    this.syncPayment();
+                },
+
+                syncPayment() {
+                    if (!this.isCash()) {
+                        this.cash = this.cart.length > 0 ? this.totalPrice() : null;
+                    }
+                },
+
                 change() {
-                    return (this.cash || 0) - this.totalPrice();
+                    return this.isCash() ? (this.cash || 0) - this.totalPrice() : 0;
                 },
 
                 canSubmit() {
-                    return this.cart.length > 0 && (this.cash || 0) >= this.totalPrice();
+                    return this.cart.length > 0 && (this.isCash() ? (this.cash || 0) >= this.totalPrice() : true);
                 },
 
                 priceFormat(value) {
@@ -353,7 +392,8 @@
                             },
                             body: JSON.stringify({
                                 items: this.cart.map(i => ({ product_id: i.id, qty: i.qty })),
-                                cash: this.cash,
+                                cash: this.isCash() ? this.cash : this.totalPrice(),
+                                payment_method: this.paymentMethod,
                             }),
                         });
 
@@ -380,6 +420,7 @@
 
                 newSale() {
                     this.receipt = null;
+                    this.paymentMethod = 'cash';
                     this.clearCart();
                 },
             };

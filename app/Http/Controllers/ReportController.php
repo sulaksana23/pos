@@ -35,6 +35,7 @@ class ReportController extends Controller
         $rows = TransactionItem::query()
             ->join('transactions', 'transactions.id', '=', 'transaction_items.transaction_id')
             ->join('users', 'users.id', '=', 'transactions.user_id')
+            ->where('transactions.status', Transaction::STATUS_COMPLETED)
             ->whereBetween('transactions.created_at', [
                 $from->copy()->startOfDay(),
                 $to->copy()->endOfDay(),
@@ -44,6 +45,7 @@ class ReportController extends Controller
             ->get([
                 'transactions.receipt_no',
                 'transactions.created_at',
+                'transactions.payment_method',
                 'users.name as cashier',
                 'transaction_items.product_name',
                 'transaction_items.price',
@@ -61,7 +63,7 @@ class ReportController extends Controller
             fwrite($out, "\xEF\xBB\xBF");
 
             fputcsv($out, [
-                'No. Struk', 'Tanggal', 'Kasir', 'Produk',
+                'No. Struk', 'Tanggal', 'Kasir', 'Metode', 'Produk',
                 'Harga', 'Modal', 'Qty', 'Subtotal', 'Laba',
             ]);
 
@@ -70,6 +72,7 @@ class ReportController extends Controller
                     $row->receipt_no,
                     Carbon::parse($row->created_at)->format('Y-m-d H:i'),
                     $row->cashier,
+                    Transaction::PAYMENT_METHODS[$row->payment_method] ?? ucfirst((string) $row->payment_method),
                     $row->product_name,
                     $row->price,
                     $row->cost,
@@ -125,13 +128,14 @@ class ReportController extends Controller
         $start = $from->copy()->startOfDay();
         $end = $to->copy()->endOfDay();
 
-        $transactions = Transaction::query()->whereBetween('created_at', [$start, $end]);
+        $transactions = Transaction::query()->completed()->whereBetween('created_at', [$start, $end]);
 
         $revenue = (int) (clone $transactions)->sum('total');
         $count = (clone $transactions)->count();
 
         $itemsQuery = TransactionItem::query()
             ->join('transactions', 'transactions.id', '=', 'transaction_items.transaction_id')
+            ->where('transactions.status', Transaction::STATUS_COMPLETED)
             ->whereBetween('transactions.created_at', [$start, $end]);
 
         $itemsSold = (int) (clone $itemsQuery)->sum('transaction_items.qty');
@@ -151,6 +155,7 @@ class ReportController extends Controller
         ];
 
         $dailyRows = Transaction::query()
+            ->completed()
             ->whereBetween('created_at', [$start, $end])
             ->selectRaw('DATE(created_at) as date, SUM(total) as total, COUNT(*) as count')
             ->groupBy('date')
@@ -185,9 +190,18 @@ class ReportController extends Controller
 
         $byCashier = Transaction::query()
             ->join('users', 'users.id', '=', 'transactions.user_id')
+            ->where('transactions.status', Transaction::STATUS_COMPLETED)
             ->whereBetween('transactions.created_at', [$start, $end])
             ->selectRaw('users.name as cashier, COUNT(transactions.id) as trx_count, SUM(transactions.total) as total')
             ->groupBy('users.name')
+            ->orderByDesc('total')
+            ->get();
+
+        $byPaymentMethod = Transaction::query()
+            ->completed()
+            ->whereBetween('created_at', [$start, $end])
+            ->selectRaw('payment_method, COUNT(*) as trx_count, SUM(total) as total')
+            ->groupBy('payment_method')
             ->orderByDesc('total')
             ->get();
 
@@ -198,6 +212,7 @@ class ReportController extends Controller
             'dailyTotal' => $dailyTotal,
             'topProducts' => $topProducts,
             'byCashier' => $byCashier,
+            'byPaymentMethod' => $byPaymentMethod,
         ];
     }
 }

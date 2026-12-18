@@ -3,6 +3,7 @@
         $maxDaily = max(1, collect($chartDays)->max('total') ?? 1);
         $maxQty = max(1, (int) ($topProducts->max('qty_sum') ?? 0));
         $maxCashier = max(1, (int) ($byCashier->max('total') ?? 0));
+        $maxPayment = max(1, (int) ($byPaymentMethod->max('total') ?? 0));
         $presets = [
             ['label' => 'Hari ini', 'from' => now()->format('Y-m-d'), 'to' => now()->format('Y-m-d')],
             ['label' => '7 hari', 'from' => now()->subDays(6)->format('Y-m-d'), 'to' => now()->format('Y-m-d')],
@@ -160,7 +161,7 @@
             </div>
         </div>
 
-        <div class="mt-2.5 grid gap-2.5 lg:grid-cols-2">
+        <div class="mt-2.5 grid gap-2.5 lg:grid-cols-3">
             {{-- Per kasir --}}
             <div class="card overflow-hidden">
                 <div class="card-head">
@@ -195,6 +196,32 @@
                             @endforelse
                         </tbody>
                     </table>
+                </div>
+            </div>
+
+            {{-- Per metode pembayaran --}}
+            <div class="card overflow-hidden">
+                <div class="card-head">
+                    <h2 class="card-title">Metode pembayaran</h2>
+                </div>
+                <div class="p-3.5">
+                    @forelse ($byPaymentMethod as $row)
+                        @php($label = \App\Models\Transaction::PAYMENT_METHODS[$row->payment_method] ?? ucfirst((string) $row->payment_method))
+                        <div class="mb-3 last:mb-0">
+                            <div class="flex items-center justify-between gap-2 text-xs">
+                                <span class="font-medium text-slate-800">{{ $label }}</span>
+                                <span class="font-semibold text-slate-800 tabular-nums">Rp {{ number_format($row->total, 0, ',', '.') }}</span>
+                            </div>
+                            <div class="mt-1.5 flex items-center gap-2">
+                                <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                                    <div class="h-1.5 rounded-full bg-cyan-500" style="width: {{ max(4, round($row->total / $maxPayment * 100)) }}%"></div>
+                                </div>
+                                <span class="shrink-0 text-[10px] font-medium text-slate-400 tabular-nums">{{ number_format($row->trx_count, 0, ',', '.') }} trx</span>
+                            </div>
+                        </div>
+                    @empty
+                        <p class="py-6 text-center text-xs text-slate-400">Tidak ada data.</p>
+                    @endforelse
                 </div>
             </div>
 

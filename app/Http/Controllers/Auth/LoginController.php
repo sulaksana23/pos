@@ -33,9 +33,9 @@ class LoginController extends Controller
 
         $remember = $request->boolean('remember');
 
-        if (! Auth::attempt($credentials, $remember)) {
+        if (! Auth::attempt([...$credentials, 'active' => true], $remember)) {
             throw ValidationException::withMessages([
-                'email' => __('Email atau password salah.'),
+                'email' => __('Email atau password salah, atau akun sudah dinonaktifkan.'),
             ]);
         }
 

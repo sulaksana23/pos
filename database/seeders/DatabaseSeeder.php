@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
                 'name' => 'Admin Toko',
                 'password' => 'password',
                 'role' => User::ROLE_ADMIN,
+                'active' => true,
             ],
         );
 

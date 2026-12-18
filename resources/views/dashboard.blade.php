@@ -210,7 +210,11 @@
                             <td class="td">{{ $trx->items_count }} item</td>
                             <td class="td text-right font-semibold text-slate-800 tabular-nums">Rp {{ number_format($trx->total, 0, ',', '.') }}</td>
                             <td class="td text-center">
-                                <span class="badge badge-emerald">Lunas</span>
+                                @if ($trx->isVoided())
+                                    <span class="badge badge-rose">Dibatalkan</span>
+                                @else
+                                    <span class="badge badge-emerald">Lunas</span>
+                                @endif
                             </td>
                         </tr>
                     @empty

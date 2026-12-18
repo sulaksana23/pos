@@ -21,11 +21,32 @@
         </a>
     </div>
 
+    @if ($transaction->isVoided())
+        <div class="mt-3 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs text-rose-800">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="mt-0.5 h-4 w-4 shrink-0">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+            </svg>
+            <div>
+                <p class="font-semibold">Transaksi dibatalkan</p>
+                <p class="mt-0.5 text-rose-700">
+                    {{ $transaction->voided_at?->translatedFormat('d F Y · H:i') }}
+                    @if ($transaction->voidedBy) · oleh {{ $transaction->voidedBy->name }} @endif
+                    — {{ $transaction->void_reason }}
+                </p>
+                <p class="mt-0.5 text-[11px] text-rose-600">Stok produk sudah dikembalikan dan transaksi ini tidak dihitung di omzet/laporan.</p>
+            </div>
+        </div>
+    @endif
+
     <div class="mt-3 grid gap-2.5 lg:grid-cols-[1fr,300px]">
         <div class="card overflow-hidden">
             <div class="card-head">
                 <h2 class="card-title">Rincian Item</h2>
-                <span class="badge badge-emerald">Lunas</span>
+                @if ($transaction->isVoided())
+                    <span class="badge badge-rose">Dibatalkan</span>
+                @else
+                    <span class="badge badge-emerald">Lunas</span>
+                @endif
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs">
@@ -71,13 +92,17 @@
                         <dt class="text-slate-500">Waktu</dt>
                         <dd class="font-medium text-slate-800 tabular-nums">{{ $transaction->created_at->format('d/m/Y H:i') }}</dd>
                     </div>
+                    <div class="flex justify-between">
+                        <dt class="text-slate-500">Metode</dt>
+                        <dd class="font-medium text-slate-800">{{ $transaction->paymentMethodLabel() }}</dd>
+                    </div>
                     <div class="border-t border-dashed border-slate-200 pt-1.5"></div>
                     <div class="flex justify-between">
                         <dt class="text-slate-500">Total</dt>
                         <dd class="font-semibold text-slate-900 tabular-nums">Rp {{ number_format($transaction->total, 0, ',', '.') }}</dd>
                     </div>
                     <div class="flex justify-between">
-                        <dt class="text-slate-500">Tunai</dt>
+                        <dt class="text-slate-500">{{ $transaction->payment_method === 'cash' ? 'Tunai' : 'Dibayar' }}</dt>
                         <dd class="font-medium text-slate-800 tabular-nums">Rp {{ number_format($transaction->cash, 0, ',', '.') }}</dd>
                     </div>
                     <div class="flex justify-between">
@@ -86,6 +111,22 @@
                     </div>
                 </dl>
             </div>
+
+            @if (auth()->user()->isAdmin() && ! $transaction->isVoided())
+                <div class="card border-rose-200 p-3.5">
+                    <h2 class="text-[13px] font-semibold text-rose-700">Batalkan transaksi</h2>
+                    <p class="mt-1 text-[11px] text-slate-500">Stok produk akan dikembalikan dan transaksi dikeluarkan dari laporan.</p>
+                    <form method="POST" action="{{ route('transactions.void', $transaction) }}" class="mt-2 space-y-2"
+                          onsubmit="return confirm('Batalkan transaksi {{ $transaction->receipt_no }}? Stok produk akan dikembalikan.')">
+                        @csrf
+                        <input type="text" name="reason" required maxlength="255" placeholder="Alasan pembatalan, mis. salah input" class="input" />
+                        @error('reason')<p class="text-[11px] text-rose-600">{{ $message }}</p>@enderror
+                        <button type="submit" class="btn w-full border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100">
+                            Batalkan Transaksi
+                        </button>
+                    </form>
+                </div>
+            @endif
         </div>
     </div>
 </x-app-layout>

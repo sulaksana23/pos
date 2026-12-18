@@ -8,6 +8,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class KasirController extends Controller
@@ -34,7 +35,10 @@ class KasirController extends Controller
             'items.*.product_id' => ['required', 'integer', 'exists:products,id'],
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:999'],
             'cash' => ['required', 'integer', 'min:0'],
+            'payment_method' => ['nullable', Rule::in(array_keys(Transaction::PAYMENT_METHODS))],
         ]);
+
+        $paymentMethod = $validated['payment_method'] ?? 'cash';
 
         // Gabungkan baris dengan produk yang sama supaya cek stok tidak bisa diakali
         // dengan mengirim produk yang sama dua kali.
@@ -50,7 +54,7 @@ class KasirController extends Controller
         while (true) {
             try {
                 $transaction = DB::transaction(
-                    fn () => $this->createTransaction($quantities, (int) $validated['cash'], (int) $request->user()->id)
+                    fn () => $this->createTransaction($quantities, (int) $validated['cash'], (int) $request->user()->id, $paymentMethod)
                 );
 
                 break;
@@ -79,6 +83,8 @@ class KasirController extends Controller
             'total' => $transaction->total,
             'cash' => $transaction->cash,
             'change' => $transaction->change,
+            'payment_method' => $transaction->payment_method,
+            'payment_method_label' => $transaction->paymentMethodLabel(),
         ]);
     }
 
@@ -87,7 +93,7 @@ class KasirController extends Controller
      *
      * @param  array<int, int>  $quantities  product_id => total qty
      */
-    private function createTransaction(array $quantities, int $cash, int $userId): Transaction
+    private function createTransaction(array $quantities, int $cash, int $userId, string $paymentMethod = 'cash'): Transaction
     {
         // Kunci baris produk agar stok aman dari transaksi bersamaan.
         $products = Product::whereIn('id', array_keys($quantities))
@@ -115,7 +121,10 @@ class KasirController extends Controller
             $total += $product->price * $qty;
         }
 
-        if ($cash < $total) {
+        if ($paymentMethod !== 'cash') {
+            // Pembayaran non-tunai selalu dianggap uang pas.
+            $cash = $total;
+        } elseif ($cash < $total) {
             abort(422, 'Jumlah tunai kurang dari total belanja.');
         }
 
@@ -132,6 +141,8 @@ class KasirController extends Controller
             'total' => $total,
             'cash' => $cash,
             'change' => $cash - $total,
+            'payment_method' => $paymentMethod,
+            'status' => Transaction::STATUS_COMPLETED,
         ]);
 
         foreach ($quantities as $productId => $qty) {

@@ -54,7 +54,10 @@ class DemoTransactionSeeder extends Seeder
                     continue;
                 }
 
-                $cash = (int) (ceil($total / 5000) * 5000) + [0, 0, 5000, 10000][rand(0, 3)];
+                $paymentMethod = ['cash', 'cash', 'qris', 'transfer', 'card'][rand(0, 4)];
+                $cash = $paymentMethod === 'cash'
+                    ? (int) (ceil($total / 5000) * 5000) + [0, 0, 5000, 10000][rand(0, 3)]
+                    : $total;
 
                 $createdAt = $date->copy()->setTime(rand(8, 20), rand(0, 59));
 
@@ -64,6 +67,8 @@ class DemoTransactionSeeder extends Seeder
                     'total' => $total,
                     'cash' => $cash,
                     'change' => $cash - $total,
+                    'payment_method' => $paymentMethod,
+                    'status' => Transaction::STATUS_COMPLETED,
                 ]);
 
                 $transaction->created_at = $createdAt;
@@ -75,6 +80,7 @@ class DemoTransactionSeeder extends Seeder
                         'product_id' => $item['product']->id,
                         'product_name' => $item['product']->name,
                         'price' => $item['product']->price,
+                        'cost' => $item['product']->cost,
                         'qty' => $item['qty'],
                         'subtotal' => $item['product']->price * $item['qty'],
                     ]);

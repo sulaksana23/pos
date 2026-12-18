@@ -63,6 +63,18 @@
         .totals .grand { font-size: 13px; font-weight: 700; }
         .totals .change { font-weight: 700; }
         .foot { margin-top: 10px; font-size: 10px; color: #64748b; text-align: center; }
+        .void-mark {
+            margin: 10px 0 2px;
+            padding: 6px 8px;
+            border: 2px solid #e11d48;
+            border-radius: 6px;
+            color: #be123c;
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: .16em;
+            text-align: center;
+        }
+        .void-note { margin-top: 4px; font-size: 10px; color: #be123c; text-align: center; }
         @media print {
             @page { margin: 0; width: 80mm; }
             body { background: #fff; }
@@ -88,6 +100,14 @@
         <div class="meta"><span>No. Struk</span><span>{{ $transaction->receipt_no }}</span></div>
         <div class="meta"><span>Tanggal</span><span>{{ $transaction->created_at->format('d/m/Y H:i') }}</span></div>
         <div class="meta"><span>Kasir</span><span>{{ $transaction->user->name ?? '—' }}</span></div>
+        <div class="meta"><span>Metode</span><span>{{ $transaction->paymentMethodLabel() }}</span></div>
+
+        @if ($transaction->isVoided())
+            <div class="void-mark">DIBATALKAN</div>
+            <div class="void-note">
+                {{ $transaction->voided_at?->format('d/m/Y H:i') }} — {{ $transaction->void_reason }}
+            </div>
+        @endif
 
         <hr class="dashed">
 
@@ -109,8 +129,10 @@
 
         <div class="totals">
             <div class="row grand"><span>Total</span><span>Rp {{ number_format($transaction->total, 0, ',', '.') }}</span></div>
-            <div class="row"><span>Tunai</span><span>Rp {{ number_format($transaction->cash, 0, ',', '.') }}</span></div>
-            <div class="row change"><span>Kembalian</span><span>Rp {{ number_format($transaction->change, 0, ',', '.') }}</span></div>
+            <div class="row"><span>{{ $transaction->payment_method === 'cash' ? 'Tunai' : 'Dibayar' }}</span><span>Rp {{ number_format($transaction->cash, 0, ',', '.') }}</span></div>
+            @if ($transaction->payment_method === 'cash')
+                <div class="row change"><span>Kembalian</span><span>Rp {{ number_format($transaction->change, 0, ',', '.') }}</span></div>
+            @endif
         </div>
 
         <hr class="dashed">

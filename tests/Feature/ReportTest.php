@@ -103,7 +103,8 @@ class ReportTest extends TestCase
 
         $content = $response->streamedContent();
 
-        $this->assertStringContainsString('"No. Struk",Tanggal,Kasir,Produk,Harga,Modal,Qty,Subtotal,Laba', $content);
+        $this->assertStringContainsString('"No. Struk",Tanggal,Kasir,Metode,Produk,Harga,Modal,Qty,Subtotal,Laba', $content);
+        $this->assertStringContainsString('Tunai', $content);
         $this->assertStringContainsString('TRX-EXP-0001', $content);
         $this->assertStringContainsString('Kasir A', $content);
         $this->assertStringContainsString('Kopi Susu', $content);
