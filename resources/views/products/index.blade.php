@@ -1,0 +1,117 @@
+<x-app-layout title="Produk">
+    <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex flex-1 flex-wrap items-center gap-2">
+            <form method="GET" action="{{ route('products.index') }}" class="relative w-full sm:w-60">
+                <div class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-3.5 w-3.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                    </svg>
+                </div>
+                <input
+                    type="text"
+                    name="q"
+                    value="{{ request('q') }}"
+                    placeholder="Cari nama atau SKU..."
+                    class="input pl-8 {{ request('q') ? 'pr-8' : '' }}"
+                />
+                @if (request('q'))
+                    <a href="{{ route('products.index') }}" title="Hapus pencarian"
+                       class="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded text-slate-400 transition hover:bg-slate-100 hover:text-slate-600">&times;</a>
+                @endif
+            </form>
+
+            <div class="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-1">
+                    <span class="h-1.5 w-1.5 rounded-full bg-cyan-500"></span>
+                    {{ $summary['total'] }} produk
+                </span>
+                <span class="inline-flex items-center gap-1.5 rounded-full border px-2 py-1 {{ $summary['low'] > 0 ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-slate-200 bg-white text-slate-500' }}">
+                    <span class="h-1.5 w-1.5 rounded-full {{ $summary['low'] > 0 ? 'bg-amber-500' : 'bg-emerald-500' }}"></span>
+                    {{ $summary['low'] }} stok menipis
+                </span>
+                <span class="hidden items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-1 text-slate-500 sm:inline-flex">
+                    <span class="h-1.5 w-1.5 rounded-full bg-slate-300"></span>
+                    {{ $summary['inactive'] }} nonaktif
+                </span>
+            </div>
+        </div>
+
+        @if (auth()->user()->isAdmin())
+            <a href="{{ route('products.create') }}" class="btn btn-primary">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-3.5 w-3.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+                Tambah Produk
+            </a>
+        @endif
+    </div>
+
+    <div class="card mt-3 overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="border-b border-slate-100 bg-slate-50/50">
+                    <tr>
+                        <th class="th">SKU</th>
+                        <th class="th">Nama</th>
+                        <th class="th">Kategori</th>
+                        <th class="th text-right">Harga</th>
+                        <th class="th text-center">Stok</th>
+                        <th class="th text-center">Status</th>
+                        <th class="th text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-slate-600">
+                    @forelse ($products as $product)
+                        <tr class="transition hover:bg-slate-50/70">
+                            <td class="td font-mono text-[11px] text-slate-400">{{ $product->sku }}</td>
+                            <td class="td font-medium text-slate-800">{{ $product->name }}</td>
+                            <td class="td text-slate-500">{{ $product->category ?? '—' }}</td>
+                            <td class="td text-right font-semibold text-slate-800 tabular-nums">Rp {{ number_format($product->price, 0, ',', '.') }}</td>
+                            <td class="td text-center">
+                                <span class="tabular-nums {{ $product->isLowStock() ? 'font-semibold text-amber-600' : '' }}">{{ $product->stock }}</span>
+                            </td>
+                            <td class="td text-center">
+                                @if ($product->is_active)
+                                    <span class="badge badge-emerald">Aktif</span>
+                                @else
+                                    <span class="badge badge-slate">Nonaktif</span>
+                                @endif
+                            </td>
+                            <td class="td text-right whitespace-nowrap">
+                                @if (auth()->user()->isAdmin())
+                                    <a href="{{ route('products.edit', $product) }}" class="text-xs font-medium text-cyan-600 hover:text-cyan-700">Edit</a>
+                                    @if ($product->transaction_items_exists)
+                                        <span class="ml-3 cursor-not-allowed text-xs font-medium text-slate-300" title="Sudah ada transaksi — nonaktifkan produk sebagai gantinya">Hapus</span>
+                                    @else
+                                        <form method="POST" action="{{ route('products.destroy', $product) }}" class="ml-3 inline"
+                                              onsubmit="return confirm('Hapus produk {{ $product->name }}?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="text-xs font-medium text-rose-600 hover:text-rose-700">Hapus</button>
+                                        </form>
+                                    @endif
+                                @else
+                                    <span class="text-xs text-slate-300">—</span>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="px-4 py-10 text-center text-xs text-slate-400">
+                                @if (request('q'))
+                                    Tidak ada produk yang cocok dengan "{{ request('q') }}".
+                                @else
+                                    Belum ada produk. Klik "Tambah Produk" untuk menambah.
+                                @endif
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @if ($products->hasPages())
+        <div class="mt-3">{{ $products->links() }}</div>
+    @endif
+</x-app-layout>

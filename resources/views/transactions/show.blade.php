@@ -1,0 +1,91 @@
+<x-app-layout :title="'Transaksi '.$transaction->receipt_no">
+    <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2">
+            <a href="{{ route('transactions.index') }}" class="btn btn-ghost btn-sm" title="Kembali">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-3.5 w-3.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
+                </svg>
+                Kembali
+            </a>
+            <div>
+                <h2 class="font-mono text-[14px] font-semibold tracking-tight text-slate-900">{{ $transaction->receipt_no }}</h2>
+                <p class="mt-0.5 text-xs text-slate-500">{{ $transaction->created_at->translatedFormat('l, d F Y · H:i') }}</p>
+            </div>
+        </div>
+
+        <a href="{{ route('transactions.receipt', $transaction) }}" target="_blank" rel="noopener" class="btn btn-primary">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="h-3.5 w-3.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5Zm-3 0h.008v.008H15V10.5Z" />
+            </svg>
+            Cetak Struk
+        </a>
+    </div>
+
+    <div class="mt-3 grid gap-2.5 lg:grid-cols-[1fr,300px]">
+        <div class="card overflow-hidden">
+            <div class="card-head">
+                <h2 class="card-title">Rincian Item</h2>
+                <span class="badge badge-emerald">Lunas</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="border-b border-slate-100 bg-slate-50/50">
+                        <tr>
+                            <th class="th">Produk</th>
+                            <th class="th text-right">Harga</th>
+                            <th class="th text-center">Qty</th>
+                            <th class="th text-right">Subtotal</th>
+                            @if (auth()->user()->isAdmin())
+                                <th class="th text-right">Laba</th>
+                            @endif
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-slate-600">
+                        @foreach ($transaction->items as $item)
+                            <tr>
+                                <td class="td font-medium text-slate-800">{{ $item->product_name }}</td>
+                                <td class="td text-right tabular-nums">Rp {{ number_format($item->price, 0, ',', '.') }}</td>
+                                <td class="td text-center tabular-nums">{{ $item->qty }}</td>
+                                <td class="td text-right font-semibold text-slate-800 tabular-nums">Rp {{ number_format($item->subtotal, 0, ',', '.') }}</td>
+                                @if (auth()->user()->isAdmin())
+                                    <td class="td text-right tabular-nums text-emerald-700">Rp {{ number_format($item->subtotal - $item->cost * $item->qty, 0, ',', '.') }}</td>
+                                @endif
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="flex flex-col gap-2.5">
+            <div class="card">
+                <div class="card-head">
+                    <h2 class="card-title">Pembayaran</h2>
+                </div>
+                <dl class="space-y-1.5 p-3.5 text-xs">
+                    <div class="flex justify-between">
+                        <dt class="text-slate-500">Kasir</dt>
+                        <dd class="font-medium text-slate-800">{{ $transaction->user->name ?? '—' }}</dd>
+                    </div>
+                    <div class="flex justify-between">
+                        <dt class="text-slate-500">Waktu</dt>
+                        <dd class="font-medium text-slate-800 tabular-nums">{{ $transaction->created_at->format('d/m/Y H:i') }}</dd>
+                    </div>
+                    <div class="border-t border-dashed border-slate-200 pt-1.5"></div>
+                    <div class="flex justify-between">
+                        <dt class="text-slate-500">Total</dt>
+                        <dd class="font-semibold text-slate-900 tabular-nums">Rp {{ number_format($transaction->total, 0, ',', '.') }}</dd>
+                    </div>
+                    <div class="flex justify-between">
+                        <dt class="text-slate-500">Tunai</dt>
+                        <dd class="font-medium text-slate-800 tabular-nums">Rp {{ number_format($transaction->cash, 0, ',', '.') }}</dd>
+                    </div>
+                    <div class="flex justify-between">
+                        <dt class="text-slate-500">Kembalian</dt>
+                        <dd class="font-semibold text-emerald-700 tabular-nums">Rp {{ number_format($transaction->change, 0, ',', '.') }}</dd>
+                    </div>
+                </dl>
+            </div>
+        </div>
+    </div>
+</x-app-layout>

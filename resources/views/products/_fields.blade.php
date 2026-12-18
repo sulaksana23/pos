@@ -1,0 +1,63 @@
+@php
+    $product = $product ?? null;
+@endphp
+
+<div>
+    <label for="name" class="label">Nama produk <span class="text-rose-500">*</span></label>
+    <input id="name" type="text" name="name" value="{{ old('name', $product?->name) }}" required placeholder="mis. Kopi Susu Gula Aren"
+           class="input" />
+    @error('name')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+</div>
+
+<div class="grid gap-3 sm:grid-cols-2">
+    <div>
+        <label for="sku" class="label">SKU <span class="text-rose-500">*</span></label>
+        <input id="sku" type="text" name="sku" value="{{ old('sku', $product?->sku) }}" required placeholder="mis. KP-001"
+               class="input font-mono" />
+        @error('sku')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+    </div>
+    <div>
+        <label for="category" class="label">Kategori</label>
+        <input id="category" type="text" name="category" value="{{ old('category', $product?->category) }}" placeholder="mis. Minuman"
+               class="input" />
+        @error('category')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+    </div>
+</div>
+
+<div class="grid gap-3 sm:grid-cols-2">
+    <div>
+        <label for="price" class="label">Harga jual (Rp) <span class="text-rose-500">*</span></label>
+        <input id="price" type="number" name="price" value="{{ old('price', $product?->price) }}" required min="0" step="1"
+               class="input tabular-nums" />
+        @error('price')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+    </div>
+    <div>
+        <label for="cost" class="label">Harga beli (Rp)</label>
+        <input id="cost" type="number" name="cost" value="{{ old('cost', $product?->cost) }}" min="0" step="1"
+               class="input tabular-nums" />
+        @error('cost')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+    </div>
+</div>
+
+<div class="grid gap-3 sm:grid-cols-2">
+    <div>
+        <label for="stock" class="label">Stok <span class="text-rose-500">*</span></label>
+        <input id="stock" type="number" name="stock" value="{{ old('stock', $product?->stock ?? 0) }}" required min="0" step="1"
+               class="input tabular-nums" />
+        @error('stock')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+    </div>
+    <div>
+        <label for="stock_alert" class="label">Batas stok menipis</label>
+        <input id="stock_alert" type="number" name="stock_alert" value="{{ old('stock_alert', $product?->stock_alert ?? 5) }}" min="0" step="1"
+               class="input tabular-nums" />
+        @error('stock_alert')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+    </div>
+</div>
+
+<label class="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50/60 px-2.5 py-2">
+    <input type="hidden" name="is_active" value="0" />
+    <input id="is_active" type="checkbox" name="is_active" value="1"
+           {{ old('is_active', $product?->is_active ?? true) ? 'checked' : '' }}
+           class="h-3.5 w-3.5 rounded border-slate-300 accent-cyan-600" />
+    <span class="text-xs text-slate-700">Produk aktif <span class="text-slate-400">(tampil di kasir)</span></span>
+</label>

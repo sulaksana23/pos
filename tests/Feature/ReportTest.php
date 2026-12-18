@@ -1,0 +1,133 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Product;
+use App\Models\Transaction;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Tests\TestCase;
+
+class ReportTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function makeTransaction(User $user, string $receiptNo, string $date, int $price, int $cost, int $qty): Transaction
+    {
+        $product = Product::create([
+            'sku' => 'SKU-'.$receiptNo,
+            'name' => 'Kopi Susu',
+            'price' => $price,
+            'cost' => $cost,
+            'stock' => 10,
+        ]);
+
+        $subtotal = $price * $qty;
+
+        $transaction = Transaction::create([
+            'receipt_no' => $receiptNo,
+            'user_id' => $user->id,
+            'total' => $subtotal,
+            'cash' => $subtotal,
+            'change' => 0,
+        ]);
+
+        $transaction->created_at = Carbon::parse($date);
+        $transaction->save();
+
+        $transaction->items()->create([
+            'product_id' => $product->id,
+            'product_name' => 'Kopi Susu',
+            'price' => $price,
+            'cost' => $cost,
+            'qty' => $qty,
+            'subtotal' => $subtotal,
+        ]);
+
+        return $transaction;
+    }
+
+    public function test_kasir_cannot_access_reports(): void
+    {
+        $kasir = User::factory()->create();
+
+        $this->actingAs($kasir)->get(route('reports.index'))->assertForbidden();
+        $this->actingAs($kasir)->get(route('reports.export'))->assertForbidden();
+    }
+
+    public function test_admin_sees_report_summary_for_period(): void
+    {
+        $admin = User::factory()->admin()->create(['name' => 'Admin Toko']);
+        $kasir = User::factory()->create(['name' => 'Kasir A']);
+
+        $this->makeTransaction($kasir, 'TRX-IN-0001', '2026-12-10 10:00:00', 18000, 9000, 2);
+        $this->makeTransaction($kasir, 'TRX-IN-0002', '2026-12-11 10:00:00', 10000, 4000, 1);
+        $this->makeTransaction($kasir, 'TRX-OUT-0001', '2026-10-01 10:00:00', 50000, 20000, 1);
+
+        $response = $this->actingAs($admin)->get(route('reports.index', [
+            'from' => '2026-12-01',
+            'to' => '2026-12-31',
+        ]));
+
+        $response->assertOk()
+            ->assertDontSee('Rp 96.000')
+            ->assertViewHas('summary', function (array $summary) {
+                // 36.000 + 10.000 = 46.000; modal 18.000 + 4.000 = 22.000; laba 24.000.
+                return $summary['revenue'] === 46000
+                    && $summary['count'] === 2
+                    && $summary['items_sold'] === 3
+                    && $summary['cost'] === 22000
+                    && $summary['profit'] === 24000
+                    && $summary['average'] === 23000;
+            })
+            ->assertViewHas('topProducts', fn ($products) => $products->first()->qty_sum === 3)
+            ->assertViewHas('byCashier', fn ($cashiers) => $cashiers->first()->cashier === 'Kasir A'
+                && (int) $cashiers->first()->trx_count === 2);
+    }
+
+    public function test_admin_can_export_report_csv(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $kasir = User::factory()->create(['name' => 'Kasir A']);
+
+        $this->makeTransaction($kasir, 'TRX-EXP-0001', '2026-12-10 10:00:00', 18000, 9000, 2);
+
+        $response = $this->actingAs($admin)->get(route('reports.export', [
+            'from' => '2026-12-01',
+            'to' => '2026-12-31',
+        ]));
+
+        $response->assertOk();
+        $response->assertHeader('content-type', 'text/csv; charset=UTF-8');
+
+        $content = $response->streamedContent();
+
+        $this->assertStringContainsString('"No. Struk",Tanggal,Kasir,Produk,Harga,Modal,Qty,Subtotal,Laba', $content);
+        $this->assertStringContainsString('TRX-EXP-0001', $content);
+        $this->assertStringContainsString('Kasir A', $content);
+        $this->assertStringContainsString('Kopi Susu', $content);
+
+        // Baris: 18000,9000,2,36000,18000
+        $this->assertStringContainsString('18000,9000,2,36000,18000', $content);
+    }
+
+    public function test_report_defaults_to_current_month_and_rejects_invalid_date(): void
+    {
+        $admin = User::factory()->admin()->create();
+        Carbon::setTestNow('2026-12-17 12:00:00');
+
+        try {
+            $this->actingAs($admin)->get(route('reports.index'))
+                ->assertOk()
+                ->assertViewHas('from', fn (Carbon $from) => $from->format('Y-m-d') === '2026-12-01')
+                ->assertViewHas('to', fn (Carbon $to) => $to->format('Y-m-d') === '2026-12-17');
+
+            $this->actingAs($admin)->get(route('reports.index', ['from' => 'bukan-tanggal']))
+                ->assertRedirect()
+                ->assertSessionHasErrors('from');
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+}

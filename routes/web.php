@@ -1,7 +1,55 @@
 <?php
 
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\KasirController;
+use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return view('welcome');
+    return auth()->check()
+        ? redirect()->route('dashboard')
+        : redirect()->route('login');
+})->name('home');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/dashboard', DashboardController::class)->name('dashboard');
+
+    Route::get('/kasir', [KasirController::class, 'index'])->name('kasir');
+    Route::post('/kasir', [KasirController::class, 'store'])->name('kasir.store');
+
+    Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
+    Route::get('/transactions/{transaction}/receipt', [TransactionController::class, 'receipt'])
+        ->whereNumber('transaction')
+        ->name('transactions.receipt');
+    Route::get('/transactions/{transaction}', [TransactionController::class, 'show'])
+        ->whereNumber('transaction')
+        ->name('transactions.show');
+
+    Route::middleware('admin')->group(function () {
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
+    });
+
+    Route::resource('products', ProductController::class)
+        ->only(['index'])
+        ->whereNumber('product');
+
+    Route::resource('products', ProductController::class)
+        ->except(['index', 'show'])
+        ->middleware('admin')
+        ->whereNumber('product');
 });
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'create'])->name('login');
+    Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+
+    Route::get('/register', [RegisterController::class, 'create'])->name('register');
+    Route::post('/register', [RegisterController::class, 'store'])->name('register.store');
+});
+
+Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');

@@ -7,3 +7,116 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
+
+@layer base {
+    ::-webkit-scrollbar {
+        width: 5px;
+        height: 5px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 9999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+
+    ::selection {
+        background: #cffafe;
+        color: #155e75;
+    }
+}
+
+@layer components {
+    .card {
+        @apply rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)];
+    }
+
+    .card-head {
+        @apply flex items-center justify-between gap-2 border-b border-slate-100 px-3.5 py-2.5;
+    }
+
+    .card-title {
+        @apply text-[13px] font-semibold text-slate-800;
+    }
+
+    .btn {
+        @apply inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[13px] font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/30 disabled:cursor-not-allowed disabled:opacity-50;
+    }
+
+    .btn-primary {
+        @apply bg-cyan-600 text-white hover:bg-cyan-700;
+    }
+
+    .btn-ghost {
+        @apply border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50;
+    }
+
+    .btn-sm {
+        @apply h-7 px-2 text-xs;
+    }
+
+    .input {
+        @apply h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15;
+    }
+
+    .label {
+        @apply mb-1 block text-xs font-medium text-slate-600;
+    }
+
+    .badge {
+        @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none;
+    }
+
+    .badge-emerald {
+        @apply bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 ring-inset;
+    }
+
+    .badge-amber {
+        @apply bg-amber-50 text-amber-700 ring-1 ring-amber-200 ring-inset;
+    }
+
+    .badge-cyan {
+        @apply bg-cyan-50 text-cyan-700 ring-1 ring-cyan-200 ring-inset;
+    }
+
+    .badge-slate {
+        @apply bg-slate-100 text-slate-600 ring-1 ring-slate-200 ring-inset;
+    }
+
+    .badge-rose {
+        @apply bg-rose-50 text-rose-700 ring-1 ring-rose-200 ring-inset;
+    }
+
+    .th {
+        @apply px-3.5 py-2 text-left text-[11px] font-medium uppercase tracking-wide text-slate-400;
+    }
+
+    .td {
+        @apply px-3.5 py-2 align-middle;
+    }
+}
+
+@keyframes fade-in {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@utility animate-fade-in {
+    animation: fade-in 0.2s ease both;
+}

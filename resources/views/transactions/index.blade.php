@@ -1,0 +1,101 @@
+<x-app-layout title="Riwayat Transaksi">
+    <div class="flex flex-wrap items-end justify-between gap-2.5">
+        <div>
+            <h2 class="text-[15px] font-semibold tracking-tight text-slate-900">Riwayat Transaksi</h2>
+            <p class="mt-0.5 text-xs text-slate-500">
+                @if (auth()->user()->isAdmin())
+                    Semua transaksi toko, terbaru di atas.
+                @else
+                    Transaksi yang kamu catat, terbaru di atas.
+                @endif
+            </p>
+        </div>
+
+        <div class="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-1">
+                <span class="h-1.5 w-1.5 rounded-full bg-cyan-500"></span>
+                {{ number_format($summary['count'], 0, ',', '.') }} transaksi
+            </span>
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-1">
+                <span class="h-1.5 w-1.5 rounded-full bg-slate-300"></span>
+                {{ number_format($summary['items'], 0, ',', '.') }} item
+            </span>
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-emerald-700">
+                Rp {{ number_format($summary['total'], 0, ',', '.') }}
+            </span>
+        </div>
+    </div>
+
+    <form method="GET" action="{{ route('transactions.index') }}" class="card mt-3 p-3">
+        <div class="flex flex-wrap items-end gap-2">
+            <div class="min-w-[180px] flex-1">
+                <label for="q" class="label">Cari nomor struk</label>
+                <input id="q" type="text" name="q" value="{{ request('q') }}" placeholder="mis. TRX-20261217" class="input" />
+            </div>
+            <div>
+                <label for="from" class="label">Dari tanggal</label>
+                <input id="from" type="date" name="from" value="{{ $from?->format('Y-m-d') }}" class="input tabular-nums" />
+            </div>
+            <div>
+                <label for="to" class="label">Sampai tanggal</label>
+                <input id="to" type="date" name="to" value="{{ $to?->format('Y-m-d') }}" class="input tabular-nums" />
+            </div>
+            <button type="submit" class="btn btn-primary">Filter</button>
+            @if (request()->hasAny(['q', 'from', 'to']))
+                <a href="{{ route('transactions.index') }}" class="btn btn-ghost">Reset</a>
+            @endif
+        </div>
+    </form>
+
+    <div class="card mt-2.5 overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="border-b border-slate-100 bg-slate-50/50">
+                    <tr>
+                        <th class="th">No. Struk</th>
+                        <th class="th">Waktu</th>
+                        <th class="th">Kasir</th>
+                        <th class="th text-center">Item</th>
+                        <th class="th text-right">Total</th>
+                        <th class="th text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-slate-600">
+                    @forelse ($transactions as $transaction)
+                        <tr class="transition hover:bg-slate-50/70">
+                            <td class="td font-mono text-[11px] font-medium text-slate-700">
+                                <a href="{{ route('transactions.show', $transaction) }}" class="hover:text-cyan-700">{{ $transaction->receipt_no }}</a>
+                            </td>
+                            <td class="td whitespace-nowrap tabular-nums">
+                                {{ $transaction->created_at->format('d/m/Y') }}
+                                <span class="text-slate-400">{{ $transaction->created_at->format('H:i') }}</span>
+                            </td>
+                            <td class="td">{{ $transaction->user->name ?? '—' }}</td>
+                            <td class="td text-center tabular-nums">{{ $transaction->items_qty ?? 0 }} item</td>
+                            <td class="td text-right font-semibold text-slate-800 tabular-nums">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td>
+                            <td class="td text-right whitespace-nowrap">
+                                <a href="{{ route('transactions.show', $transaction) }}" class="text-xs font-medium text-cyan-600 hover:text-cyan-700">Detail</a>
+                                <a href="{{ route('transactions.receipt', $transaction) }}" target="_blank" rel="noopener" class="ml-3 text-xs font-medium text-slate-500 hover:text-slate-700">Struk</a>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6" class="px-4 py-10 text-center text-xs text-slate-400">
+                                @if (request()->hasAny(['q', 'from', 'to']))
+                                    Tidak ada transaksi yang cocok dengan filter.
+                                @else
+                                    Belum ada transaksi. Mulai dari menu
+                                    <a href="{{ route('kasir') }}" class="font-semibold text-cyan-600 hover:text-cyan-700">Kasir</a>.
+                                @endif
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @if ($transactions->hasPages())
+        <div class="mt-3">{{ $transactions->links() }}</div>
+    @endif
+</x-app-layout>

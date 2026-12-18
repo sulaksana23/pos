@@ -1,0 +1,68 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class AuthTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_guest_is_redirected_to_login(): void
+    {
+        $this->get('/dashboard')->assertRedirect(route('login'));
+        $this->get('/kasir')->assertRedirect(route('login'));
+        $this->get('/products')->assertRedirect(route('login'));
+    }
+
+    public function test_user_can_register_and_is_logged_in_as_kasir(): void
+    {
+        $response = $this->post('/register', [
+            'name' => 'Kasir Baru',
+            'email' => 'kasir@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ]);
+
+        $response->assertRedirect(route('dashboard'));
+        $this->assertAuthenticated();
+
+        $user = User::where('email', 'kasir@example.com')->firstOrFail();
+        $this->assertSame(User::ROLE_KASIR, $user->role);
+    }
+
+    public function test_user_can_login_and_logout(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'kasir@example.com',
+            'password' => 'password123',
+        ]);
+
+        $this->post('/login', [
+            'email' => 'kasir@example.com',
+            'password' => 'password123',
+        ])->assertRedirect(route('dashboard'));
+
+        $this->assertAuthenticatedAs($user);
+
+        $this->post('/logout')->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
+
+    public function test_login_fails_with_wrong_password(): void
+    {
+        User::factory()->create([
+            'email' => 'kasir@example.com',
+            'password' => 'password123',
+        ]);
+
+        $this->post('/login', [
+            'email' => 'kasir@example.com',
+            'password' => 'salah-password',
+        ])->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+    }
+}

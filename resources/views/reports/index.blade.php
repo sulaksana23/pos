@@ -1,0 +1,230 @@
+<x-app-layout title="Laporan Penjualan">
+    @php
+        $maxDaily = max(1, collect($chartDays)->max('total') ?? 1);
+        $maxQty = max(1, (int) ($topProducts->max('qty_sum') ?? 0));
+        $maxCashier = max(1, (int) ($byCashier->max('total') ?? 0));
+        $presets = [
+            ['label' => 'Hari ini', 'from' => now()->format('Y-m-d'), 'to' => now()->format('Y-m-d')],
+            ['label' => '7 hari', 'from' => now()->subDays(6)->format('Y-m-d'), 'to' => now()->format('Y-m-d')],
+            ['label' => '30 hari', 'from' => now()->subDays(29)->format('Y-m-d'), 'to' => now()->format('Y-m-d')],
+            ['label' => 'Bulan ini', 'from' => now()->startOfMonth()->format('Y-m-d'), 'to' => now()->format('Y-m-d')],
+        ];
+    @endphp
+
+    <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div>
+            <h2 class="text-[15px] font-semibold tracking-tight text-slate-900">Laporan Penjualan</h2>
+            <p class="mt-0.5 text-xs text-slate-500">
+                Periode {{ $from->translatedFormat('d M Y') }} &ndash; {{ $to->translatedFormat('d M Y') }}
+            </p>
+        </div>
+
+        <a href="{{ route('reports.export', ['from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d')]) }}" class="btn btn-ghost">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="h-3.5 w-3.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            Ekspor CSV
+        </a>
+    </div>
+
+    <form method="GET" action="{{ route('reports.index') }}" class="card mt-3 p-3">
+        <div class="flex flex-wrap items-end gap-2">
+            <div>
+                <label for="from" class="label">Dari tanggal</label>
+                <input id="from" type="date" name="from" value="{{ $from->format('Y-m-d') }}" class="input tabular-nums" />
+            </div>
+            <div>
+                <label for="to" class="label">Sampai tanggal</label>
+                <input id="to" type="date" name="to" value="{{ $to->format('Y-m-d') }}" class="input tabular-nums" />
+            </div>
+            <button type="submit" class="btn btn-primary">Terapkan</button>
+
+            <div class="ml-auto flex flex-wrap items-center gap-1.5">
+                @foreach ($presets as $preset)
+                    @php($active = $from->format('Y-m-d') === $preset['from'] && $to->format('Y-m-d') === $preset['to'])
+                    <a href="{{ route('reports.index', ['from' => $preset['from'], 'to' => $preset['to']]) }}"
+                       class="rounded-full border px-2.5 py-1 text-[11px] font-medium transition {{ $active ? 'border-cyan-500 bg-cyan-50 text-cyan-700' : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-700' }}">
+                        {{ $preset['label'] }}
+                    </a>
+                @endforeach
+            </div>
+        </div>
+    </form>
+
+    {{-- Kartu ringkasan --}}
+    <div class="mt-2.5 grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+        <div class="card p-3">
+            <p class="text-[11px] font-medium text-slate-500">Omzet</p>
+            <p class="mt-1 text-lg font-semibold tracking-tight text-slate-900 tabular-nums">Rp {{ number_format($summary['revenue'], 0, ',', '.') }}</p>
+            <p class="mt-1 text-[11px] font-medium text-slate-400">{{ number_format($summary['count'], 0, ',', '.') }} transaksi</p>
+        </div>
+        <div class="card p-3">
+            <p class="text-[11px] font-medium text-slate-500">Laba kotor</p>
+            <p class="mt-1 text-lg font-semibold tracking-tight text-emerald-700 tabular-nums">Rp {{ number_format($summary['profit'], 0, ',', '.') }}</p>
+            <p class="mt-1 text-[11px] font-medium text-slate-400">Margin {{ number_format($summary['margin'], 1, ',', '.') }}%</p>
+        </div>
+        <div class="card p-3">
+            <p class="text-[11px] font-medium text-slate-500">Item terjual</p>
+            <p class="mt-1 text-lg font-semibold tracking-tight text-slate-900 tabular-nums">{{ number_format($summary['items_sold'], 0, ',', '.') }}</p>
+            <p class="mt-1 text-[11px] font-medium text-slate-400">Modal Rp {{ number_format($summary['cost'], 0, ',', '.') }}</p>
+        </div>
+        <div class="card p-3">
+            <p class="text-[11px] font-medium text-slate-500">Rata-rata / transaksi</p>
+            <p class="mt-1 text-lg font-semibold tracking-tight text-slate-900 tabular-nums">Rp {{ number_format($summary['average'], 0, ',', '.') }}</p>
+            <p class="mt-1 text-[11px] font-medium text-slate-400">{{ $daily[0]['date']->translatedFormat('d M') }} &ndash; {{ $to->translatedFormat('d M') }}</p>
+        </div>
+    </div>
+
+    @if ($summary['count'] === 0)
+        <div class="card mt-2.5 px-4 py-12 text-center text-xs text-slate-400">
+            Belum ada transaksi pada periode ini.
+        </div>
+    @else
+        <div class="mt-2.5 grid gap-2.5 lg:grid-cols-3">
+            {{-- Grafik harian --}}
+            <div class="card lg:col-span-2">
+                <div class="card-head">
+                    <h2 class="card-title">Penjualan harian</h2>
+                    <span class="text-[11px] text-slate-400">
+                        @if (count($daily) > 31)
+                            31 hari terakhir dari periode &middot;
+                        @endif
+                        Total <span class="font-semibold text-slate-700 tabular-nums">Rp {{ number_format($dailyTotal, 0, ',', '.') }}</span>
+                    </span>
+                </div>
+                <div class="overflow-x-auto p-3.5">
+                    @php($chartHeight = 110)
+                    <div class="flex min-w-[560px] gap-2">
+                        <div class="flex h-[138px] w-8 shrink-0 flex-col justify-between pb-4 text-right text-[10px] text-slate-400 tabular-nums">
+                            <span>{{ number_format($maxDaily / 1000, 0) }}k</span>
+                            <span>{{ number_format($maxDaily / 2000, 0) }}k</span>
+                            <span>0</span>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="relative h-[138px]">
+                                <div class="pointer-events-none absolute inset-x-0 bottom-4 top-0 flex flex-col justify-between">
+                                    <div class="border-t border-dashed border-slate-100"></div>
+                                    <div class="border-t border-dashed border-slate-100"></div>
+                                    <div class="border-t border-dashed border-slate-100"></div>
+                                </div>
+                                <div class="absolute inset-0 flex items-end gap-1">
+                                    @foreach ($chartDays as $day)
+                                        @php($barPx = $day['total'] > 0 ? max(4, (int) round($day['total'] / $maxDaily * $chartHeight)) : 2)
+                                        <div class="group flex h-full flex-1 flex-col items-center justify-end" title="{{ $day['date']->format('d/m/Y') }}: Rp {{ number_format($day['total'], 0, ',', '.') }} ({{ $day['count'] }} trx)">
+                                            <div class="w-full max-w-6 rounded-t-sm transition-all duration-300 {{ $day['total'] === 0 ? 'bg-slate-200' : 'bg-cyan-500 group-hover:bg-cyan-600' }}"
+                                                 style="height: {{ $barPx }}px"></div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                            <div class="mt-1 flex gap-1">
+                                @foreach ($chartDays as $day)
+                                    <span class="flex-1 text-center text-[9px] font-medium text-slate-400 tabular-nums">{{ $day['date']->format('d/m') }}</span>
+                                @endforeach
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Produk terlaris --}}
+            <div class="card">
+                <div class="card-head">
+                    <h2 class="card-title">Produk terlaris</h2>
+                    <span class="badge badge-slate">Periode</span>
+                </div>
+                <ul class="divide-y divide-slate-100">
+                    @forelse ($topProducts as $i => $item)
+                        <li class="flex items-center gap-2.5 px-3.5 py-2 transition hover:bg-slate-50/70">
+                            <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[10px] font-semibold {{ $i === 0 ? 'bg-cyan-600 text-white' : 'bg-slate-100 text-slate-500' }}">
+                                {{ $i + 1 }}
+                            </span>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center justify-between gap-2">
+                                    <p class="truncate text-xs font-medium text-slate-800">{{ $item->product_name }}</p>
+                                    <span class="shrink-0 text-xs font-semibold text-slate-700 tabular-nums">Rp {{ number_format($item->revenue, 0, ',', '.') }}</span>
+                                </div>
+                                <div class="mt-1 flex items-center gap-2">
+                                    <div class="h-1 flex-1 overflow-hidden rounded-full bg-slate-100">
+                                        <div class="h-1 rounded-full bg-cyan-500" style="width: {{ max(4, round($item->qty_sum / $maxQty * 100)) }}%"></div>
+                                    </div>
+                                    <span class="shrink-0 text-[10px] font-medium text-slate-400 tabular-nums">{{ number_format($item->qty_sum, 0, ',', '.') }}x</span>
+                                </div>
+                                <p class="mt-0.5 text-[10px] text-emerald-600 tabular-nums">Laba Rp {{ number_format($item->profit, 0, ',', '.') }}</p>
+                            </div>
+                        </li>
+                    @empty
+                        <li class="px-3.5 py-6 text-center text-xs text-slate-400">Tidak ada penjualan.</li>
+                    @endforelse
+                </ul>
+            </div>
+        </div>
+
+        <div class="mt-2.5 grid gap-2.5 lg:grid-cols-2">
+            {{-- Per kasir --}}
+            <div class="card overflow-hidden">
+                <div class="card-head">
+                    <h2 class="card-title">Penjualan per kasir</h2>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="border-b border-slate-100 bg-slate-50/50">
+                            <tr>
+                                <th class="th">Kasir</th>
+                                <th class="th text-center">Transaksi</th>
+                                <th class="th text-right">Omzet</th>
+                                <th class="th w-28">Porsi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-slate-600">
+                            @forelse ($byCashier as $row)
+                                <tr>
+                                    <td class="td font-medium text-slate-800">{{ $row->cashier }}</td>
+                                    <td class="td text-center tabular-nums">{{ number_format($row->trx_count, 0, ',', '.') }}</td>
+                                    <td class="td text-right font-semibold text-slate-800 tabular-nums">Rp {{ number_format($row->total, 0, ',', '.') }}</td>
+                                    <td class="td">
+                                        <div class="h-1.5 overflow-hidden rounded-full bg-slate-100">
+                                            <div class="h-1.5 rounded-full bg-cyan-500" style="width: {{ max(4, round($row->total / $maxCashier * 100)) }}%"></div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="4" class="px-4 py-8 text-center text-xs text-slate-400">Tidak ada data.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {{-- Rincian harian --}}
+            <div class="card overflow-hidden">
+                <div class="card-head">
+                    <h2 class="card-title">Rincian harian</h2>
+                    <span class="badge badge-slate">{{ count($daily) }} hari</span>
+                </div>
+                <div class="max-h-80 overflow-y-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="sticky top-0 border-b border-slate-100 bg-slate-50">
+                            <tr>
+                                <th class="th">Tanggal</th>
+                                <th class="th text-center">Transaksi</th>
+                                <th class="th text-right">Omzet</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-slate-600">
+                            @foreach (array_reverse($daily) as $day)
+                                <tr class="{{ $day['total'] === 0 ? 'text-slate-400' : '' }}">
+                                    <td class="td tabular-nums">{{ $day['date']->translatedFormat('D, d M Y') }}</td>
+                                    <td class="td text-center tabular-nums">{{ $day['count'] }}</td>
+                                    <td class="td text-right font-medium tabular-nums">Rp {{ number_format($day['total'], 0, ',', '.') }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    @endif
+</x-app-layout>
