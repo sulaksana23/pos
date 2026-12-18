@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Transaction;
 use App\Models\TransactionItem;
+use App\Models\TransactionReturn;
+use App\Models\TransactionReturnItem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
@@ -130,10 +132,19 @@ class ReportController extends Controller
 
         $transactions = Transaction::query()->completed()->whereBetween('created_at', [$start, $end]);
 
-        $revenue = (int) (clone $transactions)->sum('total');
-        $gross = (int) (clone $transactions)->sum('subtotal');
-        $discount = (int) (clone $transactions)->sum('discount');
-        $tax = (int) (clone $transactions)->sum('tax');
+        $returnsQuery = TransactionReturn::query()->whereBetween('created_at', [$start, $end]);
+        $returnStats = (clone $returnsQuery)
+            ->selectRaw('COALESCE(SUM(gross_amount), 0) as gross, COALESCE(SUM(discount_share), 0) as discount, COALESCE(SUM(tax_share), 0) as tax, COALESCE(SUM(refund_total), 0) as refund, COALESCE(SUM(cost_total), 0) as cost')
+            ->first();
+
+        $returnedQty = (int) TransactionReturnItem::query()
+            ->whereHas('transactionReturn', fn ($query) => $query->whereBetween('created_at', [$start, $end]))
+            ->sum('qty');
+
+        $revenue = (int) (clone $transactions)->sum('total') - (int) ($returnStats->refund ?? 0);
+        $gross = (int) (clone $transactions)->sum('subtotal') - (int) ($returnStats->gross ?? 0);
+        $discount = (int) (clone $transactions)->sum('discount') - (int) ($returnStats->discount ?? 0);
+        $tax = (int) (clone $transactions)->sum('tax') - (int) ($returnStats->tax ?? 0);
         $count = (clone $transactions)->count();
 
         $itemsQuery = TransactionItem::query()
@@ -141,10 +152,10 @@ class ReportController extends Controller
             ->where('transactions.status', Transaction::STATUS_COMPLETED)
             ->whereBetween('transactions.created_at', [$start, $end]);
 
-        $itemsSold = (int) (clone $itemsQuery)->sum('transaction_items.qty');
+        $itemsSold = (int) (clone $itemsQuery)->sum('transaction_items.qty') - $returnedQty;
         $cost = (int) (clone $itemsQuery)
             ->selectRaw('COALESCE(SUM(transaction_items.cost * transaction_items.qty), 0) as total_cost')
-            ->value('total_cost');
+            ->value('total_cost') - (int) ($returnStats->cost ?? 0);
         $netSales = $gross - $discount;
         $profit = $netSales - $cost;
 
@@ -153,6 +164,8 @@ class ReportController extends Controller
             'gross' => $gross,
             'discount' => $discount,
             'tax' => $tax,
+            'returns' => (int) ($returnStats->refund ?? 0),
+            'returns_count' => (clone $returnsQuery)->count(),
             'count' => $count,
             'items_sold' => $itemsSold,
             'cost' => $cost,
@@ -169,6 +182,12 @@ class ReportController extends Controller
             ->get()
             ->keyBy('date');
 
+        $dailyReturns = TransactionReturn::query()
+            ->whereBetween('created_at', [$start, $end])
+            ->selectRaw('DATE(created_at) as date, SUM(refund_total) as total')
+            ->groupBy('date')
+            ->pluck('total', 'date');
+
         $daily = [];
         $cursor = $from->copy();
 
@@ -178,7 +197,7 @@ class ReportController extends Controller
 
             $daily[] = [
                 'date' => $cursor->copy(),
-                'total' => (int) ($row->total ?? 0),
+                'total' => (int) ($row->total ?? 0) - (int) ($dailyReturns[$key] ?? 0),
                 'count' => (int) ($row->count ?? 0),
             ];
 
@@ -211,6 +230,19 @@ class ReportController extends Controller
             ->groupBy('payment_method')
             ->orderByDesc('total')
             ->get();
+
+        $returnsByMethod = TransactionReturn::query()
+            ->join('transactions', 'transactions.id', '=', 'transaction_returns.transaction_id')
+            ->whereBetween('transaction_returns.created_at', [$start, $end])
+            ->selectRaw('transactions.payment_method as method, SUM(transaction_returns.refund_total) as refund')
+            ->groupBy('transactions.payment_method')
+            ->pluck('refund', 'method');
+
+        $byPaymentMethod = $byPaymentMethod->map(function ($row) use ($returnsByMethod) {
+            $row->total = (int) $row->total - (int) ($returnsByMethod[$row->payment_method] ?? 0);
+
+            return $row;
+        })->values();
 
         return [
             'summary' => $summary,

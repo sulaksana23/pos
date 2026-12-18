@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class TransactionController extends Controller
@@ -64,9 +65,28 @@ class TransactionController extends Controller
     {
         $this->authorizeTransaction($request, $transaction);
 
-        $transaction->load(['items', 'user', 'voidedBy']);
+        $transaction->load(['items', 'user', 'voidedBy', 'returns.user', 'returns.items']);
 
-        return view('transactions.show', compact('transaction'));
+        $returnedQty = [];
+
+        foreach ($transaction->returns as $return) {
+            foreach ($return->items as $returnItem) {
+                $returnedQty[$returnItem->transaction_item_id] = ($returnedQty[$returnItem->transaction_item_id] ?? 0)
+                    + $returnItem->qty;
+            }
+        }
+
+        $returnedTotal = (int) $transaction->returns->sum('refund_total');
+        $returnedQtyTotal = (int) $transaction->returns->sum(fn ($return) => $return->items->sum('qty'));
+        $originalQtyTotal = (int) $transaction->items->sum('qty');
+        $isFullyReturned = $originalQtyTotal > 0 && $returnedQtyTotal >= $originalQtyTotal;
+
+        return view('transactions.show', compact(
+            'transaction',
+            'returnedQty',
+            'returnedTotal',
+            'isFullyReturned',
+        ));
     }
 
     /**
@@ -76,9 +96,11 @@ class TransactionController extends Controller
     {
         $this->authorizeTransaction($request, $transaction);
 
-        $transaction->load(['items', 'user']);
+        $transaction->load(['items', 'user', 'returns']);
 
-        return view('transactions.receipt', compact('transaction'));
+        $returnedTotal = (int) $transaction->returns->sum('refund_total');
+
+        return view('transactions.receipt', compact('transaction', 'returnedTotal'));
     }
 
     /**
@@ -90,11 +112,15 @@ class TransactionController extends Controller
             'reason' => ['required', 'string', 'max:255'],
         ]);
 
-        $voided = DB::transaction(function () use ($request, $transaction, $validated) {
+        $result = DB::transaction(function () use ($request, $transaction, $validated) {
             $locked = Transaction::query()->whereKey($transaction->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->isVoided()) {
-                return false;
+                return 'voided';
+            }
+
+            if ($locked->returns()->exists()) {
+                return 'returns';
             }
 
             foreach ($locked->items as $item) {
@@ -108,16 +134,174 @@ class TransactionController extends Controller
                 'voided_by' => $request->user()->id,
             ]);
 
-            return true;
+            return 'ok';
         });
 
-        if (! $voided) {
+        if ($result === 'voided') {
             return redirect()->route('transactions.show', $transaction)
                 ->with('error', 'Transaksi ini sudah dibatalkan sebelumnya.');
         }
 
+        if ($result === 'returns') {
+            return redirect()->route('transactions.show', $transaction)
+                ->with('error', 'Transaksi yang sudah punya retur tidak dapat dibatalkan. Retur sisa barangnya saja.');
+        }
+
         return redirect()->route('transactions.show', $transaction)
             ->with('success', 'Transaksi dibatalkan dan stok produk sudah dikembalikan.');
+    }
+
+    /**
+     * Catat retur sebagian barang (khusus admin) dan kembalikan stoknya.
+     */
+    public function storeReturn(Request $request, Transaction $transaction): RedirectResponse
+    {
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'max:255'],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*' => ['nullable', 'integer', 'min:0', 'max:999'],
+        ]);
+
+        $requested = [];
+
+        foreach ($validated['items'] as $itemId => $qty) {
+            $qty = (int) $qty;
+
+            if ($qty > 0) {
+                $requested[(int) $itemId] = $qty;
+            }
+        }
+
+        if ($requested === []) {
+            throw ValidationException::withMessages([
+                'items' => 'Pilih minimal satu barang dengan jumlah retur lebih dari 0.',
+            ]);
+        }
+
+        $error = DB::transaction(function () use ($request, $transaction, $validated, $requested) {
+            $locked = Transaction::query()->whereKey($transaction->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->isVoided()) {
+                return 'Transaksi yang sudah dibatalkan tidak dapat diretur.';
+            }
+
+            $items = $locked->items()->get()->keyBy('id');
+            $existingReturns = $locked->returns()->with('items')->get();
+
+            $returnedQty = [];
+            $returnedQtyTotal = 0;
+
+            foreach ($existingReturns as $existingReturn) {
+                foreach ($existingReturn->items as $returnItem) {
+                    $returnedQty[$returnItem->transaction_item_id] = ($returnedQty[$returnItem->transaction_item_id] ?? 0)
+                        + $returnItem->qty;
+                    $returnedQtyTotal += $returnItem->qty;
+                }
+            }
+
+            $returnedGross = (int) $existingReturns->sum('gross_amount');
+            $returnedDiscount = (int) $existingReturns->sum('discount_share');
+            $returnedTax = (int) $existingReturns->sum('tax_share');
+            $returnedRefund = (int) $existingReturns->sum('refund_total');
+            $returnedCost = (int) $existingReturns->sum('cost_total');
+
+            $grossReturn = 0;
+            $costReturn = 0;
+            $qtyReturnSum = 0;
+            $rows = [];
+
+            foreach ($requested as $itemId => $qty) {
+                $item = $items->get($itemId);
+
+                if (! $item) {
+                    throw ValidationException::withMessages([
+                        'items' => 'Ada barang yang tidak ditemukan pada transaksi ini.',
+                    ]);
+                }
+
+                $remaining = $item->qty - ($returnedQty[$itemId] ?? 0);
+
+                if ($qty > $remaining) {
+                    throw ValidationException::withMessages([
+                        'items' => "Jumlah retur {$item->product_name} melebihi sisa yang bisa diretur ({$remaining}).",
+                    ]);
+                }
+
+                $grossReturn += $item->price * $qty;
+                $costReturn += $item->cost * $qty;
+                $qtyReturnSum += $qty;
+
+                $rows[] = [
+                    'transaction_item_id' => $item->id,
+                    'product_id' => $item->product_id,
+                    'product_name' => $item->product_name,
+                    'price' => $item->price,
+                    'cost' => $item->cost,
+                    'qty' => $qty,
+                    'subtotal' => $item->price * $qty,
+                ];
+            }
+
+            $originalQtyTotal = (int) $items->sum('qty');
+            $remainingGross = max(0, $locked->subtotal - $returnedGross);
+            $remainingDiscount = max(0, $locked->discount - $returnedDiscount);
+            $remainingTax = max(0, $locked->tax - $returnedTax);
+            $remainingRefund = max(0, $locked->total - $returnedRefund);
+
+            $isFullReturn = ($returnedQtyTotal + $qtyReturnSum) >= $originalQtyTotal;
+
+            if ($isFullReturn) {
+                // Retur terakhir: habiskan sisa pembagian diskon/pajak agar totalnya pas.
+                $grossReturn = $remainingGross;
+                $discountShare = $remainingDiscount;
+                $taxShare = $remainingTax;
+                $refundTotal = $remainingRefund;
+            } else {
+                $discountShare = 0;
+                $taxShare = 0;
+
+                if ($locked->subtotal > 0) {
+                    $cumulativeGross = $returnedGross + $grossReturn;
+                    $cumulativeDiscount = (int) round($locked->discount * $cumulativeGross / $locked->subtotal);
+                    $discountShare = max(0, min($remainingDiscount, $cumulativeDiscount - $returnedDiscount));
+
+                    $netSales = $locked->subtotal - $locked->discount;
+
+                    if ($netSales > 0 && $locked->tax > 0) {
+                        $cumulativeNet = $cumulativeGross - $cumulativeDiscount;
+                        $cumulativeTax = (int) round($locked->tax * $cumulativeNet / $netSales);
+                        $taxShare = max(0, min($remainingTax, $cumulativeTax - $returnedTax));
+                    }
+                }
+
+                $refundTotal = max(0, $grossReturn - $discountShare + $taxShare);
+                $refundTotal = min($refundTotal, $remainingRefund);
+            }
+
+            $return = $locked->returns()->create([
+                'user_id' => $request->user()->id,
+                'reason' => trim($validated['reason']),
+                'gross_amount' => $grossReturn,
+                'discount_share' => $discountShare,
+                'tax_share' => $taxShare,
+                'refund_total' => $refundTotal,
+                'cost_total' => $costReturn,
+            ]);
+
+            foreach ($rows as $row) {
+                $return->items()->create($row);
+                Product::whereKey($row['product_id'])->increment('stock', $row['qty']);
+            }
+
+            return null;
+        });
+
+        if ($error) {
+            return redirect()->route('transactions.show', $transaction)->with('error', $error);
+        }
+
+        return redirect()->route('transactions.show', $transaction)
+            ->with('success', 'Retur berhasil dicatat dan stok produk sudah dikembalikan.');
     }
 
     /**
@@ -129,6 +313,7 @@ class TransactionController extends Controller
             ->with('user')
             ->withCount('items')
             ->withSum('items as items_qty', 'qty')
+            ->withSum('returns as refund_total', 'refund_total')
             ->when(
                 ! $request->user()->isAdmin(),
                 fn (Builder $query) => $query->where('user_id', $request->user()->id)

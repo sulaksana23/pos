@@ -38,6 +38,10 @@ Route::middleware('auth')->group(function () {
             ->whereNumber('transaction')
             ->name('transactions.void');
 
+        Route::post('/transactions/{transaction}/returns', [TransactionController::class, 'storeReturn'])
+            ->whereNumber('transaction')
+            ->name('transactions.returns.store');
+
         Route::resource('users', UserController::class)
             ->except(['show'])
             ->whereNumber('user');

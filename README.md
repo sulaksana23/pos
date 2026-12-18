@@ -7,7 +7,7 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker_Compose-ready-2496ED?logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-49_passed-16a34a)
+![Tests](https://img.shields.io/badge/tests-56_passed-16a34a)
 
 ![Dashboard POS](docs/screenshots/02-dashboard.png)
 
@@ -71,16 +71,17 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 - Kasir hanya melihat transaksinya sendiri; admin melihat seluruh transaksi.
 - Halaman detail transaksi: item, harga, qty, subtotal, diskon, PPN, metode pembayaran, kembalian; admin melihat laba per item.
 - **Pembatalan transaksi (void) khusus admin**: wajib alasan, mengembalikan stok produk secara atomik, tercatat siapa dan kapan, serta menampilkan banner pembatalan. Transaksi batal tidak dihitung di omzet, dashboard, maupun laporan.
+- **Retur sebagian (khusus admin)**: retur per item dengan jumlah sampai sisa yang belum diretur, wajib alasan, stok otomatis bertambah, alokasi diskon/PPN proporsional, dan riwayat retur lengkap. Bila seluruh barang diretur, total refund pas sama dengan total transaksi. Transaksi yang sudah punya retur tidak bisa di-void; transaksi batal tidak bisa diretur.
 - Struk siap cetak ukuran 80mm (`@media print`) dengan tombol cetak browser; transaksi batal diberi tanda **DIBATALKAN**.
 
 ### Laporan Penjualan (Admin)
 - Ringkasan omzet, laba kotor, margin, modal terjual, jumlah transaksi, item terjual, dan rata-rata nilai transaksi.
-- Rincian penjualan kotor, total diskon, dan total PPN; laba kotor dihitung dari penjualan bersih setelah diskon dikurangi modal (pajak tidak dihitung sebagai laba).
+- Rincian penjualan kotor, total diskon, total PPN, dan total retur; laba kotor dihitung dari penjualan bersih setelah diskon dan retur dikurangi modal (pajak tidak dihitung sebagai laba).
 - Grafik penjualan harian (hingga 31 hari terakhir dari periode).
 - Produk terlaris beserta laba, penjualan per kasir, rincian metode pembayaran, dan rincian harian.
 - Preset periode: Hari ini, 7 hari, 30 hari, Bulan ini, atau rentang tanggal bebas (maks. 1 tahun).
 - Ekspor rincian item terjual ke CSV (termasuk metode pembayaran, modal, dan laba; BOM UTF-8 agar rapi di Excel).
-- Transaksi yang dibatalkan tidak masuk ke perhitungan laporan.
+- Transaksi yang dibatalkan tidak masuk ke perhitungan laporan; retur mengurangi omzet, penjualan kotor, diskon, PPN, modal, item terjual, penjualan harian, dan angka dashboard.
 
 ### Demo Data
 - `ProductSeeder`: 8 produk contoh dari beberapa kategori.
@@ -138,12 +139,15 @@ Alur ringkas:
 | `products` | `sku` (unik), `name`, `category`, `price`, `cost`, `stock`, `stock_alert`, `is_active` | Katalog produk; harga dalam rupiah |
 | `transactions` | `receipt_no` (unik), `user_id`, `subtotal`, `discount`, `tax_rate`, `tax`, `total`, `cash`, `change`, `payment_method` (`cash`/`qris`/`transfer`/`card`), `status` (`completed`/`voided`), `voided_at`, `void_reason`, `voided_by` | Header transaksi/struk |
 | `transaction_items` | `transaction_id`, `product_id`, `product_name`, `price`, `cost`, `qty`, `subtotal` | Snapshot item saat transaksi (harga & modal tidak berubah walau produk diedit) |
+| `transaction_returns` | `transaction_id`, `user_id`, `reason`, `gross_amount`, `discount_share`, `tax_share`, `refund_total`, `cost_total` | Header retur sebagian per transaksi |
+| `transaction_return_items` | `transaction_return_id`, `transaction_item_id`, `product_id`, `product_name`, `price`, `cost`, `qty`, `subtotal` | Rincian barang yang diretur |
 
 Migrasi tambahan:
 - `add_role_to_users_table` — menambah kolom `role`, pengguna pertama dianggap admin.
 - `add_cost_to_transaction_items_table` — menambah snapshot modal dan mengisi data lama dari harga beli produk.
 - `add_users_active_and_transaction_extras` — menambah `users.active`, metode pembayaran, status transaksi, dan kolom pembatalan (`voided_at`, `void_reason`, `voided_by`).
 - `add_discount_and_tax_to_transactions_table` — menambah `subtotal`, `discount`, `tax_rate`, `tax`; transaksi lama diisi `subtotal = total`.
+- `create_transaction_returns_tables` — membuat tabel `transaction_returns` dan `transaction_return_items`.
 
 ## Peran & Hak Akses
 
@@ -158,6 +162,7 @@ Migrasi tambahan:
 | Lihat riwayat transaksi | semua | miliknya sendiri |
 | Lihat detail & cetak struk | semua | miliknya sendiri |
 | Batalkan transaksi (void) | ✅ | ❌ (403) |
+| Retur sebagian barang | ✅ | ❌ (403) |
 | Laporan penjualan & ekspor CSV | ✅ | ❌ (403) |
 
 ## Instalasi
@@ -321,7 +326,7 @@ Respons sukses berisi `id`, `receipt_no`, `date`, `items`, `subtotal`, `discount
 php artisan test
 ```
 
-Saat ini: **49 test lulus (245 assertion)**, memakai SQLite in-memory (`phpunit.xml`), mencakup:
+Saat ini: **56 test lulus (304 assertion)**, memakai SQLite in-memory (`phpunit.xml`), mencakup:
 
 - `tests/Feature/AuthTest.php` — proteksi guest, register/login/logout, kredensial salah.
 - `tests/Feature/ProductTest.php` — akses kasir vs admin, CRUD produk, proteksi hapus produk bertransaksi.
@@ -330,6 +335,7 @@ Saat ini: **49 test lulus (245 assertion)**, memakai SQLite in-memory (`phpunit.
 - `tests/Feature/ReportTest.php` — otorisasi laporan, ringkasan omzet/laba/margin, kotor/diskon/PPN, produk terlaris, per kasir, ekspor CSV, periode default & validasi tanggal.
 - `tests/Feature/UserManagementTest.php` — admin membuat/mengubah/menghapus pengguna, blokir login & sesi pengguna nonaktif, larangan kasir, larangan ubah/hapus akun sendiri, proteksi hapus pengguna bertransaksi, pencarian & filter.
 - `tests/Feature/VoidTransactionTest.php` — pembatalan transaksi mengembalikan stok, tidak dobel saat diulang, wajib alasan, khusus admin, pengeluaran dari laporan/dashboard, filter status, tanda DIBATALKAN di struk.
+- `tests/Feature/ReturnTransactionTest.php` — retur sebagian menambah stok, batas qty, wajib alasan & item, alokasi diskon/PPN proporsional dengan refund penuh yang pas, khusus admin, larangan retur/void bersilangan, pengurangan laporan & dashboard, struk menampilkan retur.
 
 Contoh perintah test tertentu:
 
@@ -353,7 +359,7 @@ pos/
 │   │   │   ├── ReportController.php
 │   │   │   └── UserController.php
 │   │   └── Middleware/{EnsureAdmin,EnsureActive}.php
-│   └── Models/{User,Product,Transaction,TransactionItem}.php
+│   └── Models/{User,Product,Transaction,TransactionItem,TransactionReturn,TransactionReturnItem}.php
 ├── database/
 │   ├── migrations/
 │   ├── factories/UserFactory.php
@@ -393,12 +399,14 @@ pos/
 - **Pembatalan atomik**: void mengunci baris transaksi dengan `lockForUpdate()`, menolak pembatalan kedua, mengembalikan stok tiap item, lalu mencatat `voided_at`, `void_reason`, dan `voided_by` dalam satu transaksi database.
 - **Akun nonaktif**: `EnsureActive` middleware web memeriksa status pengguna di setiap request; pengguna nonaktif langsung di-logout, dan `Auth::attempt` juga mensyaratkan `active=true`.
 - **Pembayaran non-tunai**: hanya `cash` yang memerlukan validasi tunai ≥ total; metode lain disimpan dengan `cash = total` dan `change = 0`.
+- **Retur sebagian**: qty retur divalidasi terhadap sisa yang belum diretur, stok produk ditambah dalam transaksi database yang sama, dan diskon/PPN dialokasikan proporsional terhadap nilai barang yang diretur. Retur terakhir yang menghabiskan sisa barang memakai sisa pembagian tepat agar total refund tidak meleset karena pembulatan.
+- **Retur vs void**: void ditolak bila transaksi sudah punya retur, dan retur ditolak bila transaksi sudah di-void, sehingga stok tidak pernah dikembalikan dua kali.
 - **Diskon & pajak**: dihitung di server dari `subtotal` item, bukan hanya dari tampilan kasir; `tax = round((subtotal - diskon) * tax_rate / 100)` dan `total = subtotal - diskon + tax`. Pajak default dapat diatur lewat `POS_TAX_RATE` di `.env`.
 
 ## Batasan & Rencana Lanjutan
 
 - Belum ada pembayaran gabungan (split payment) dan diskon per item.
-- Belum ada retur barang sebagian (saat ini pembatalan hanya penuh per transaksi).
+- Belum ada tukar barang (retur + transaksi baru dalam satu alur).
 - Belum ada multi-toko/multi-cabang atau sinkronisasi stok antar perangkat.
 - Laporan laba memakai snapshot modal; belum ada laporan arus kas atau neraca.
 - Belum ada uji browser end-to-end otomatis (saat ini feature test HTTP + verifikasi manual).

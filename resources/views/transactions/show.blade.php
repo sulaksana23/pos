@@ -1,4 +1,16 @@
 <x-app-layout :title="'Transaksi '.$transaction->receipt_no">
+    @php
+        $remainingQty = [];
+        $hasRemaining = false;
+        foreach ($transaction->items as $item) {
+            $remaining = $item->qty - ($returnedQty[$item->id] ?? 0);
+            $remainingQty[$item->id] = $remaining;
+            if ($remaining > 0) {
+                $hasRemaining = true;
+            }
+        }
+    @endphp
+
     <div class="flex flex-wrap items-center justify-between gap-2.5">
         <div class="flex items-center gap-2">
             <a href="{{ route('transactions.index') }}" class="btn btn-ghost btn-sm" title="Kembali">
@@ -44,6 +56,10 @@
                 <h2 class="card-title">Rincian Item</h2>
                 @if ($transaction->isVoided())
                     <span class="badge badge-rose">Dibatalkan</span>
+                @elseif ($isFullyReturned)
+                    <span class="badge badge-amber">Retur penuh</span>
+                @elseif ($returnedTotal > 0)
+                    <span class="badge badge-amber">Retur sebagian</span>
                 @else
                     <span class="badge badge-emerald">Lunas</span>
                 @endif
@@ -55,6 +71,7 @@
                             <th class="th">Produk</th>
                             <th class="th text-right">Harga</th>
                             <th class="th text-center">Qty</th>
+                            <th class="th text-center">Diretur</th>
                             <th class="th text-right">Subtotal</th>
                             @if (auth()->user()->isAdmin())
                                 <th class="th text-right">Laba</th>
@@ -67,6 +84,9 @@
                                 <td class="td font-medium text-slate-800">{{ $item->product_name }}</td>
                                 <td class="td text-right tabular-nums">Rp {{ number_format($item->price, 0, ',', '.') }}</td>
                                 <td class="td text-center tabular-nums">{{ $item->qty }}</td>
+                                <td class="td text-center tabular-nums {{ ($returnedQty[$item->id] ?? 0) > 0 ? 'font-semibold text-amber-600' : 'text-slate-300' }}">
+                                    {{ $returnedQty[$item->id] ?? 0 }}
+                                </td>
                                 <td class="td text-right font-semibold text-slate-800 tabular-nums">Rp {{ number_format($item->subtotal, 0, ',', '.') }}</td>
                                 @if (auth()->user()->isAdmin())
                                     <td class="td text-right tabular-nums text-emerald-700">Rp {{ number_format($item->subtotal - $item->cost * $item->qty, 0, ',', '.') }}</td>
@@ -125,24 +145,136 @@
                         <dt class="text-slate-500">Kembalian</dt>
                         <dd class="font-semibold text-emerald-700 tabular-nums">Rp {{ number_format($transaction->change, 0, ',', '.') }}</dd>
                     </div>
+                    @if ($returnedTotal > 0)
+                        <div class="border-t border-dashed border-slate-200 pt-1.5"></div>
+                        <div class="flex justify-between text-amber-700">
+                            <dt>Sudah diretur</dt>
+                            <dd class="font-semibold tabular-nums">- Rp {{ number_format($returnedTotal, 0, ',', '.') }}</dd>
+                        </div>
+                        <div class="flex justify-between">
+                            <dt class="text-slate-500">Sisa bersih</dt>
+                            <dd class="font-semibold text-slate-900 tabular-nums">Rp {{ number_format(max(0, $transaction->total - $returnedTotal), 0, ',', '.') }}</dd>
+                        </div>
+                    @endif
                 </dl>
             </div>
 
             @if (auth()->user()->isAdmin() && ! $transaction->isVoided())
-                <div class="card border-rose-200 p-3.5">
-                    <h2 class="text-[13px] font-semibold text-rose-700">Batalkan transaksi</h2>
-                    <p class="mt-1 text-[11px] text-slate-500">Stok produk akan dikembalikan dan transaksi dikeluarkan dari laporan.</p>
-                    <form method="POST" action="{{ route('transactions.void', $transaction) }}" class="mt-2 space-y-2"
-                          onsubmit="return confirm('Batalkan transaksi {{ $transaction->receipt_no }}? Stok produk akan dikembalikan.')">
-                        @csrf
-                        <input type="text" name="reason" required maxlength="255" placeholder="Alasan pembatalan, mis. salah input" class="input" />
-                        @error('reason')<p class="text-[11px] text-rose-600">{{ $message }}</p>@enderror
-                        <button type="submit" class="btn w-full border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100">
-                            Batalkan Transaksi
-                        </button>
-                    </form>
-                </div>
+                @if ($transaction->returns->isEmpty())
+                    <div class="card border-rose-200 p-3.5">
+                        <h2 class="text-[13px] font-semibold text-rose-700">Batalkan transaksi</h2>
+                        <p class="mt-1 text-[11px] text-slate-500">Stok produk akan dikembalikan dan transaksi dikeluarkan dari laporan.</p>
+                        <form method="POST" action="{{ route('transactions.void', $transaction) }}" class="mt-2 space-y-2"
+                              onsubmit="return confirm('Batalkan transaksi {{ $transaction->receipt_no }}? Stok produk akan dikembalikan.')">
+                            @csrf
+                            <input type="text" name="reason" required maxlength="255" placeholder="Alasan pembatalan, mis. salah input" class="input" />
+                            @error('reason')<p class="text-[11px] text-rose-600">{{ $message }}</p>@enderror
+                            <button type="submit" class="btn w-full border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100">
+                                Batalkan Transaksi
+                            </button>
+                        </form>
+                    </div>
+                @else
+                    <div class="card p-3.5">
+                        <h2 class="text-[13px] font-semibold text-slate-700">Sudah ada retur</h2>
+                        <p class="mt-1 text-[11px] text-slate-500">Transaksi yang sudah diretur tidak dapat dibatalkan. Retur sisa barangnya lewat form retur di bawah.</p>
+                    </div>
+                @endif
             @endif
         </div>
     </div>
+
+    {{-- Form retur sebagian (admin) --}}
+    @if (auth()->user()->isAdmin() && ! $transaction->isVoided() && $hasRemaining)
+        <div class="card mt-2.5 overflow-hidden">
+            <div class="card-head">
+                <h2 class="card-title">Retur Barang</h2>
+                <span class="badge badge-amber">Stok dikembalikan</span>
+            </div>
+            <form method="POST" action="{{ route('transactions.returns.store', $transaction) }}" class="p-3.5"
+                  onsubmit="return confirm('Proses retur barang terpilih? Stok produk akan dikembalikan.')">
+                @csrf
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="border-b border-slate-100 bg-slate-50/50">
+                            <tr>
+                                <th class="th">Produk</th>
+                                <th class="th text-right">Harga</th>
+                                <th class="th text-center">Dibeli</th>
+                                <th class="th text-center">Sudah diretur</th>
+                                <th class="th text-center">Sisa bisa diretur</th>
+                                <th class="th text-center w-28">Qty retur</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-slate-600">
+                            @foreach ($transaction->items as $item)
+                                @continue($remainingQty[$item->id] <= 0)
+                                <tr>
+                                    <td class="td font-medium text-slate-800">{{ $item->product_name }}</td>
+                                    <td class="td text-right tabular-nums">Rp {{ number_format($item->price, 0, ',', '.') }}</td>
+                                    <td class="td text-center tabular-nums">{{ $item->qty }}</td>
+                                    <td class="td text-center tabular-nums">{{ $returnedQty[$item->id] ?? 0 }}</td>
+                                    <td class="td text-center font-semibold text-slate-800 tabular-nums">{{ $remainingQty[$item->id] }}</td>
+                                    <td class="td text-center">
+                                        <input type="number" name="items[{{ $item->id }}]" min="0" max="{{ $remainingQty[$item->id] }}" step="1"
+                                               value="{{ old('items.'.$item->id, 0) }}"
+                                               class="input h-8 w-20 text-center tabular-nums" />
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="mt-3 flex flex-wrap items-end gap-2">
+                    <div class="min-w-[220px] flex-1">
+                        <label for="return-reason" class="label">Alasan retur <span class="text-rose-500">*</span></label>
+                        <input id="return-reason" type="text" name="reason" required maxlength="255" value="{{ old('reason') }}"
+                               placeholder="mis. barang rusak / pelanggan salah beli" class="input" />
+                    </div>
+                    <button type="submit" class="btn btn-primary">Proses Retur</button>
+                </div>
+                @error('items')<p class="mt-2 text-[11px] font-medium text-rose-600">{{ $message }}</p>@enderror
+                @error('reason')<p class="mt-2 text-[11px] font-medium text-rose-600">{{ $message }}</p>@enderror
+            </form>
+        </div>
+    @endif
+
+    {{-- Riwayat retur --}}
+    @if ($transaction->returns->isNotEmpty())
+        <div class="card mt-2.5 overflow-hidden">
+            <div class="card-head">
+                <h2 class="card-title">Riwayat Retur</h2>
+                <span class="badge badge-amber">{{ $transaction->returns->count() }} retur</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="border-b border-slate-100 bg-slate-50/50">
+                        <tr>
+                            <th class="th">Waktu</th>
+                            <th class="th">Petugas</th>
+                            <th class="th">Barang</th>
+                            <th class="th">Alasan</th>
+                            <th class="th text-right">Refund</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-slate-600">
+                        @foreach ($transaction->returns as $return)
+                            <tr>
+                                <td class="td whitespace-nowrap tabular-nums">{{ $return->created_at->format('d/m/Y H:i') }}</td>
+                                <td class="td">{{ $return->user->name ?? '—' }}</td>
+                                <td class="td">
+                                    @foreach ($return->items as $returnItem)
+                                        <span class="inline-block">{{ $returnItem->product_name }} &times;{{ $returnItem->qty }}</span>@if (! $loop->last)<span class="text-slate-300">, </span>@endif
+                                    @endforeach
+                                </td>
+                                <td class="td text-slate-500">{{ $return->reason }}</td>
+                                <td class="td text-right font-semibold text-amber-700 tabular-nums">Rp {{ number_format($return->refund_total, 0, ',', '.') }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    @endif
 </x-app-layout>

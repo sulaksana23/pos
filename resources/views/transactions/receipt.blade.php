@@ -136,6 +136,9 @@
                 <div class="row"><span>PPN {{ rtrim(rtrim(number_format($transaction->tax_rate, 2, ',', '.'), '0'), ',') }}%</span><span>Rp {{ number_format($transaction->tax, 0, ',', '.') }}</span></div>
             @endif
             <div class="row grand"><span>Total</span><span>Rp {{ number_format($transaction->total, 0, ',', '.') }}</span></div>
+            @if (($returnedTotal ?? 0) > 0)
+                <div class="row"><span>Retur</span><span>- Rp {{ number_format($returnedTotal, 0, ',', '.') }}</span></div>
+            @endif
             <div class="row"><span>{{ $transaction->payment_method === 'cash' ? 'Tunai' : 'Dibayar' }}</span><span>Rp {{ number_format($transaction->cash, 0, ',', '.') }}</span></div>
             @if ($transaction->payment_method === 'cash')
                 <div class="row change"><span>Kembalian</span><span>Rp {{ number_format($transaction->change, 0, ',', '.') }}</span></div>

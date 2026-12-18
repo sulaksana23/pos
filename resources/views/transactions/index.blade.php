@@ -91,6 +91,9 @@
                                     <span class="badge badge-rose">Dibatalkan</span>
                                 @else
                                     <span class="badge badge-emerald">Lunas</span>
+                                    @if (($transaction->refund_total ?? 0) > 0)
+                                        <span class="badge badge-amber ml-1">Retur</span>
+                                    @endif
                                 @endif
                             </td>
                             <td class="td text-right font-semibold tabular-nums {{ $transaction->isVoided() ? 'text-slate-400 line-through' : 'text-slate-800' }}">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td>

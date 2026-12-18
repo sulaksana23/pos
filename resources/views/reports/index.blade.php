@@ -76,7 +76,7 @@
         </div>
     </div>
 
-    <div class="mt-2.5 grid grid-cols-3 gap-2.5">
+    <div class="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <div class="card px-3 py-2">
             <p class="text-[10px] font-medium uppercase tracking-wide text-slate-400">Penjualan kotor</p>
             <p class="mt-0.5 text-[13px] font-semibold text-slate-800 tabular-nums">Rp {{ number_format($summary['gross'], 0, ',', '.') }}</p>
@@ -88,6 +88,10 @@
         <div class="card px-3 py-2">
             <p class="text-[10px] font-medium uppercase tracking-wide text-slate-400">Total PPN</p>
             <p class="mt-0.5 text-[13px] font-semibold text-slate-800 tabular-nums">Rp {{ number_format($summary['tax'], 0, ',', '.') }}</p>
+        </div>
+        <div class="card px-3 py-2">
+            <p class="text-[10px] font-medium uppercase tracking-wide text-slate-400">Total retur</p>
+            <p class="mt-0.5 text-[13px] font-semibold text-amber-700 tabular-nums">- Rp {{ number_format($summary['returns'], 0, ',', '.') }}</p>
         </div>
     </div>
 

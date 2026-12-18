@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Product;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
+use App\Models\TransactionReturn;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
@@ -18,8 +19,10 @@ class DashboardController extends Controller
         $today = today();
         $yesterday = $today->copy()->subDay();
 
-        $salesToday = (int) Transaction::completed()->whereDate('created_at', $today)->sum('total');
-        $salesYesterday = (int) Transaction::completed()->whereDate('created_at', $yesterday)->sum('total');
+        $salesToday = (int) Transaction::completed()->whereDate('created_at', $today)->sum('total')
+            - (int) TransactionReturn::whereDate('created_at', $today)->sum('refund_total');
+        $salesYesterday = (int) Transaction::completed()->whereDate('created_at', $yesterday)->sum('total')
+            - (int) TransactionReturn::whereDate('created_at', $yesterday)->sum('refund_total');
 
         $trxToday = Transaction::completed()->whereDate('created_at', $today)->count();
         $itemsSoldToday = (int) TransactionItem::whereHas(
@@ -76,12 +79,18 @@ class DashboardController extends Controller
             ->groupBy('date')
             ->pluck('total', 'date');
 
-        $weekly = collect(range(6, 0))->map(function ($ago) use ($today, $weeklyTotals) {
+        $weeklyReturns = TransactionReturn::whereBetween('created_at', [$today->copy()->subDays(6)->startOfDay(), $today->copy()->endOfDay()])
+            ->selectRaw('DATE(created_at) as date, SUM(refund_total) as total')
+            ->groupBy('date')
+            ->pluck('total', 'date');
+
+        $weekly = collect(range(6, 0))->map(function ($ago) use ($today, $weeklyTotals, $weeklyReturns) {
             $day = $today->copy()->subDays($ago);
+            $key = $day->format('Y-m-d');
 
             return [
                 'day' => $day->translatedFormat('D'),
-                'total' => (int) ($weeklyTotals[$day->format('Y-m-d')] ?? 0),
+                'total' => max(0, (int) ($weeklyTotals[$key] ?? 0) - (int) ($weeklyReturns[$key] ?? 0)),
                 'is_today' => $ago === 0,
             ];
         });

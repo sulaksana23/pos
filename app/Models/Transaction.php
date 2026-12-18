@@ -70,6 +70,11 @@ class Transaction extends Model
         return $this->belongsTo(User::class, 'voided_by');
     }
 
+    public function returns(): HasMany
+    {
+        return $this->hasMany(TransactionReturn::class);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
