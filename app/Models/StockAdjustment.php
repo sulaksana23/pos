@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class StockAdjustment extends Model
+{
+    public const REASONS = [
+        'stock_opname' => 'Stok opname',
+        'restock' => 'Barang masuk / restock',
+        'damaged' => 'Rusak',
+        'lost' => 'Hilang',
+        'return' => 'Retur pelanggan',
+        'other' => 'Lainnya',
+    ];
+
+    protected $fillable = [
+        'product_id',
+        'user_id',
+        'qty_before',
+        'qty_change',
+        'qty_after',
+        'reason',
+        'note',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'qty_before' => 'integer',
+            'qty_change' => 'integer',
+            'qty_after' => 'integer',
+        ];
+    }
+
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(Product::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function reasonLabel(): string
+    {
+        return self::REASONS[$this->reason] ?? ucfirst((string) $this->reason);
+    }
+}

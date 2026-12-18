@@ -1,0 +1,94 @@
+<x-app-layout title="Stok">
+    <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex flex-1 flex-wrap items-center gap-2">
+            <form method="GET" action="{{ route('stock-adjustments.index') }}" class="relative w-full sm:w-60">
+                <div class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-3.5 w-3.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                    </svg>
+                </div>
+                <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari nama atau SKU produk..." class="input pl-8" />
+            </form>
+
+            <div class="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-1">
+                    <span class="h-1.5 w-1.5 rounded-full bg-cyan-500"></span>
+                    {{ $summary['count'] }} penyesuaian
+                </span>
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-emerald-700">
+                    +{{ number_format($summary['in'], 0, ',', '.') }} masuk
+                </span>
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2 py-1 text-rose-700">
+                    -{{ number_format($summary['out'], 0, ',', '.') }} keluar
+                </span>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+            <a href="{{ route('products.index') }}" class="btn btn-ghost">Produk</a>
+            <a href="{{ route('stock-adjustments.create') }}" class="btn btn-primary">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-3.5 w-3.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+                Sesuaikan Stok
+            </a>
+        </div>
+    </div>
+
+    <div class="card mt-3 overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="border-b border-slate-100 bg-slate-50/50">
+                    <tr>
+                        <th class="th">Waktu</th>
+                        <th class="th">Produk</th>
+                        <th class="th text-center">Sebelum</th>
+                        <th class="th text-center">Perubahan</th>
+                        <th class="th text-center">Sesudah</th>
+                        <th class="th">Alasan</th>
+                        <th class="th">Petugas</th>
+                        <th class="th">Catatan</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-slate-600">
+                    @forelse ($adjustments as $adjustment)
+                        <tr class="transition hover:bg-slate-50/70">
+                            <td class="td whitespace-nowrap tabular-nums">
+                                {{ $adjustment->created_at->format('d/m/Y') }}
+                                <span class="text-slate-400">{{ $adjustment->created_at->format('H:i') }}</span>
+                            </td>
+                            <td class="td">
+                                <p class="font-medium text-slate-800">{{ $adjustment->product->name ?? '—' }}</p>
+                                <p class="font-mono text-[10px] text-slate-400">{{ $adjustment->product->sku ?? '' }}</p>
+                            </td>
+                            <td class="td text-center tabular-nums">{{ $adjustment->qty_before }}</td>
+                            <td class="td text-center font-semibold tabular-nums {{ $adjustment->qty_change > 0 ? 'text-emerald-600' : 'text-rose-600' }}">
+                                {{ $adjustment->qty_change > 0 ? '+' : '' }}{{ $adjustment->qty_change }}
+                            </td>
+                            <td class="td text-center font-semibold text-slate-800 tabular-nums">{{ $adjustment->qty_after }}</td>
+                            <td class="td">
+                                <span class="badge badge-slate">{{ $adjustment->reasonLabel() }}</span>
+                            </td>
+                            <td class="td">{{ $adjustment->user->name ?? '—' }}</td>
+                            <td class="td max-w-[220px] truncate text-slate-500" title="{{ $adjustment->note }}">{{ $adjustment->note ?: '—' }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="8" class="px-4 py-10 text-center text-xs text-slate-400">
+                                @if (request('q'))
+                                    Tidak ada penyesuaian stok untuk "{{ request('q') }}".
+                                @else
+                                    Belum ada penyesuaian stok. Klik "Sesuaikan Stok" untuk mulai.
+                                @endif
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @if ($adjustments->hasPages())
+        <div class="mt-3">{{ $adjustments->links() }}</div>
+    @endif
+</x-app-layout>

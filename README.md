@@ -7,7 +7,7 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker_Compose-ready-2496ED?logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-56_passed-16a34a)
+![Tests](https://img.shields.io/badge/tests-68_passed-16a34a)
 
 ![Dashboard POS](docs/screenshots/02-dashboard.png)
 
@@ -83,6 +83,18 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 - Ekspor rincian item terjual ke CSV (termasuk metode pembayaran, modal, dan laba; BOM UTF-8 agar rapi di Excel).
 - Transaksi yang dibatalkan tidak masuk ke perhitungan laporan; retur mengurangi omzet, penjualan kotor, diskon, PPN, modal, item terjual, penjualan harian, dan angka dashboard.
 
+### Pengaturan Toko (Admin)
+- Halaman **Pengaturan** untuk mengubah nama toko, alamat, nomor telepon, teks footer struk, dan **PPN default**.
+- Pengaturan langsung dipakai di struk cetak, halaman login, judul & nama toko di sidebar, serta nilai awal PPN di layar kasir.
+- Disertai pratinjau struk mini di halaman pengaturan.
+
+### Manajemen Stok (Admin)
+- Halaman **Stok** berisi riwayat penyesuaian stok dengan pencarian produk dan ringkasan total masuk/keluar.
+- Form penyesuaian: **Tambah stok** (restock), **Kurangi stok** (rusak/hilang), atau **Set stok** (stok opname), dengan alasan dan catatan.
+- Stok produk diperbarui secara atomik (`lockForUpdate`), perubahan tercatat lengkap: stok sebelum, perubahan (+/-), stok sesudah, alasan, petugas, dan waktu.
+- Validasi: pengurangan tidak boleh melebihi stok, penyesuaian tanpa perubahan ditolak.
+- Produk yang punya riwayat penyesuaian stok tidak dapat dihapus (nonaktifkan saja).
+
 ### Demo Data
 - `ProductSeeder`: 8 produk contoh dari beberapa kategori.
 - `DemoTransactionSeeder`: transaksi contoh 7 hari terakhir agar dashboard dan laporan langsung terisi.
@@ -105,6 +117,10 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 | Laporan Penjualan | Pengguna (Admin) |
 |---|---|
 | ![Laporan](docs/screenshots/08-laporan.png) | ![Pengguna](docs/screenshots/10-pengguna.png) |
+
+| Penyesuaian Stok | Pengaturan Toko |
+|---|---|
+| ![Stok](docs/screenshots/11-stok.png) | ![Pengaturan](docs/screenshots/12-pengaturan.png) |
 
 ![Kasir mobile](docs/screenshots/09-kasir-mobile.png)
 
@@ -141,6 +157,8 @@ Alur ringkas:
 | `transaction_items` | `transaction_id`, `product_id`, `product_name`, `price`, `cost`, `qty`, `subtotal` | Snapshot item saat transaksi (harga & modal tidak berubah walau produk diedit) |
 | `transaction_returns` | `transaction_id`, `user_id`, `reason`, `gross_amount`, `discount_share`, `tax_share`, `refund_total`, `cost_total` | Header retur sebagian per transaksi |
 | `transaction_return_items` | `transaction_return_id`, `transaction_item_id`, `product_id`, `product_name`, `price`, `cost`, `qty`, `subtotal` | Rincian barang yang diretur |
+| `settings` | `key` (unik), `value` | Pengaturan toko: nama, alamat, telepon, footer struk, PPN default |
+| `stock_adjustments` | `product_id`, `user_id`, `qty_before`, `qty_change`, `qty_after`, `reason`, `note` | Riwayat penyesuaian stok |
 
 Migrasi tambahan:
 - `add_role_to_users_table` — menambah kolom `role`, pengguna pertama dianggap admin.
@@ -148,6 +166,8 @@ Migrasi tambahan:
 - `add_users_active_and_transaction_extras` — menambah `users.active`, metode pembayaran, status transaksi, dan kolom pembatalan (`voided_at`, `void_reason`, `voided_by`).
 - `add_discount_and_tax_to_transactions_table` — menambah `subtotal`, `discount`, `tax_rate`, `tax`; transaksi lama diisi `subtotal = total`.
 - `create_transaction_returns_tables` — membuat tabel `transaction_returns` dan `transaction_return_items`.
+- `create_settings_table` — membuat tabel `settings`.
+- `create_stock_adjustments_table` — membuat tabel `stock_adjustments`.
 
 ## Peran & Hak Akses
 
@@ -163,6 +183,8 @@ Migrasi tambahan:
 | Lihat detail & cetak struk | semua | miliknya sendiri |
 | Batalkan transaksi (void) | ✅ | ❌ (403) |
 | Retur sebagian barang | ✅ | ❌ (403) |
+| Penyesuaian stok & riwayatnya | ✅ | ❌ (403) |
+| Pengaturan toko | ✅ | ❌ (403) |
 | Laporan penjualan & ekspor CSV | ✅ | ❌ (403) |
 
 ## Instalasi
@@ -326,7 +348,7 @@ Respons sukses berisi `id`, `receipt_no`, `date`, `items`, `subtotal`, `discount
 php artisan test
 ```
 
-Saat ini: **56 test lulus (304 assertion)**, memakai SQLite in-memory (`phpunit.xml`), mencakup:
+Saat ini: **68 test lulus (387 assertion)**, memakai SQLite in-memory (`phpunit.xml`), mencakup:
 
 - `tests/Feature/AuthTest.php` — proteksi guest, register/login/logout, kredensial salah.
 - `tests/Feature/ProductTest.php` — akses kasir vs admin, CRUD produk, proteksi hapus produk bertransaksi.
@@ -336,6 +358,8 @@ Saat ini: **56 test lulus (304 assertion)**, memakai SQLite in-memory (`phpunit.
 - `tests/Feature/UserManagementTest.php` — admin membuat/mengubah/menghapus pengguna, blokir login & sesi pengguna nonaktif, larangan kasir, larangan ubah/hapus akun sendiri, proteksi hapus pengguna bertransaksi, pencarian & filter.
 - `tests/Feature/VoidTransactionTest.php` — pembatalan transaksi mengembalikan stok, tidak dobel saat diulang, wajib alasan, khusus admin, pengeluaran dari laporan/dashboard, filter status, tanda DIBATALKAN di struk.
 - `tests/Feature/ReturnTransactionTest.php` — retur sebagian menambah stok, batas qty, wajib alasan & item, alokasi diskon/PPN proporsional dengan refund penuh yang pas, khusus admin, larangan retur/void bersilangan, pengurangan laporan & dashboard, struk menampilkan retur.
+- `tests/Feature/SettingTest.php` — admin mengubah pengaturan toko, validasi input, penerapan ke struk/login/PPN default kasir, larangan kasir.
+- `tests/Feature/StockAdjustmentTest.php` — tambah/kurangi/set stok, riwayat & ringkasan, validasi stok minus & no-op, khusus admin, produk berriwayat stok tidak bisa dihapus, pencarian riwayat.
 
 Contoh perintah test tertentu:
 
@@ -357,9 +381,11 @@ pos/
 │   │   │   ├── ProductController.php
 │   │   │   ├── TransactionController.php
 │   │   │   ├── ReportController.php
-│   │   │   └── UserController.php
+│   │   │   ├── UserController.php
+│   │   │   ├── SettingController.php
+│   │   │   └── StockAdjustmentController.php
 │   │   └── Middleware/{EnsureAdmin,EnsureActive}.php
-│   └── Models/{User,Product,Transaction,TransactionItem,TransactionReturn,TransactionReturnItem}.php
+│   └── Models/{User,Product,Transaction,TransactionItem,TransactionReturn,TransactionReturnItem,Setting,StockAdjustment}.php
 ├── database/
 │   ├── migrations/
 │   ├── factories/UserFactory.php
@@ -375,6 +401,8 @@ pos/
 │       ├── components/{app-layout,guest-layout,flash,spinner}.blade.php
 │       ├── products/
 │       ├── users/{index,create,edit,_fields}.blade.php
+│       ├── settings/edit.blade.php
+│       ├── stock-adjustments/{index,create}.blade.php
 │       ├── transactions/{index,show,receipt}.blade.php
 │       ├── reports/index.blade.php
 │       ├── dashboard.blade.php
@@ -401,12 +429,15 @@ pos/
 - **Pembayaran non-tunai**: hanya `cash` yang memerlukan validasi tunai ≥ total; metode lain disimpan dengan `cash = total` dan `change = 0`.
 - **Retur sebagian**: qty retur divalidasi terhadap sisa yang belum diretur, stok produk ditambah dalam transaksi database yang sama, dan diskon/PPN dialokasikan proporsional terhadap nilai barang yang diretur. Retur terakhir yang menghabiskan sisa barang memakai sisa pembagian tepat agar total refund tidak meleset karena pembulatan.
 - **Retur vs void**: void ditolak bila transaksi sudah punya retur, dan retur ditolak bila transaksi sudah di-void, sehingga stok tidak pernah dikembalikan dua kali.
+- **Penyesuaian stok atomik**: produk dikunci dengan `lockForUpdate()`, stok dihitung ulang di server dari mode (tambah/kurangi/set), lalu `qty_before`, `qty_change`, dan `qty_after` dicatat dalam satu transaksi database.
+- **Pengaturan toko** disimpan key-value di tabel `settings` dan dibaca sebagai default di struk, halaman login, sidebar, serta PPN awal kasir.
 - **Diskon & pajak**: dihitung di server dari `subtotal` item, bukan hanya dari tampilan kasir; `tax = round((subtotal - diskon) * tax_rate / 100)` dan `total = subtotal - diskon + tax`. Pajak default dapat diatur lewat `POS_TAX_RATE` di `.env`.
 
 ## Batasan & Rencana Lanjutan
 
 - Belum ada pembayaran gabungan (split payment) dan diskon per item.
 - Belum ada tukar barang (retur + transaksi baru dalam satu alur).
+- Belum ada impor/ekspor data stok massal (saat ini penyesuaian per produk).
 - Belum ada multi-toko/multi-cabang atau sinkronisasi stok antar perangkat.
 - Laporan laba memakai snapshot modal; belum ada laporan arus kas atau neraca.
 - Belum ada uji browser end-to-end otomatis (saat ini feature test HTTP + verifikasi manual).

@@ -37,6 +37,7 @@
         </div>
 
         @if (auth()->user()->isAdmin())
+            <a href="{{ route('stock-adjustments.index') }}" class="btn btn-ghost">Stok</a>
             <a href="{{ route('products.create') }}" class="btn btn-primary">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-3.5 w-3.5">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
@@ -80,8 +81,8 @@
                             <td class="td text-right whitespace-nowrap">
                                 @if (auth()->user()->isAdmin())
                                     <a href="{{ route('products.edit', $product) }}" class="text-xs font-medium text-cyan-600 hover:text-cyan-700">Edit</a>
-                                    @if ($product->transaction_items_exists)
-                                        <span class="ml-3 cursor-not-allowed text-xs font-medium text-slate-300" title="Sudah ada transaksi — nonaktifkan produk sebagai gantinya">Hapus</span>
+                                    @if ($product->transaction_items_exists || $product->stock_adjustments_exists)
+                                        <span class="ml-3 cursor-not-allowed text-xs font-medium text-slate-300" title="Sudah ada transaksi/stok — nonaktifkan produk sebagai gantinya">Hapus</span>
                                     @else
                                         <form method="POST" action="{{ route('products.destroy', $product) }}" class="ml-3 inline"
                                               onsubmit="return confirm('Hapus produk {{ $product->name }}?')">

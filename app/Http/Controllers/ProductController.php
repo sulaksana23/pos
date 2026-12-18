@@ -16,6 +16,7 @@ class ProductController extends Controller
     {
         $products = Product::query()
             ->withExists('transactionItems')
+            ->withExists('stockAdjustments')
             ->when($request->filled('q'), function ($query) use ($request) {
                 $term = '%'.$request->string('q').'%';
                 $query->where(fn ($q) => $q->where('name', 'like', $term)->orWhere('sku', 'like', $term));
@@ -104,10 +105,10 @@ class ProductController extends Controller
      */
     public function destroy(Product $product): RedirectResponse
     {
-        if ($product->transactionItems()->exists()) {
+        if ($product->transactionItems()->exists() || $product->stockAdjustments()->exists()) {
             return redirect()->route('products.index')->with(
                 'error',
-                "Produk {$product->name} sudah punya riwayat transaksi. Nonaktifkan saja agar tidak tampil di kasir."
+                "Produk {$product->name} sudah punya riwayat transaksi atau penyesuaian stok. Nonaktifkan saja agar tidak tampil di kasir."
             );
         }
 

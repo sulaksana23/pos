@@ -89,9 +89,21 @@
         <button type="button" class="primary" onclick="window.print()">Cetak Struk</button>
     </div>
 
+    @php
+        $storeName = \App\Models\Setting::storeName();
+        $storeAddress = (string) \App\Models\Setting::get('store_address', '');
+        $storePhone = (string) \App\Models\Setting::get('store_phone', '');
+        $receiptFooter = (string) \App\Models\Setting::get('receipt_footer', 'Terima kasih sudah berbelanja!');
+    @endphp
     <div class="paper">
         <div class="center">
-            <div class="store">{{ config('app.name', 'POS') }}</div>
+            <div class="store">{{ $storeName }}</div>
+            @if ($storeAddress !== '')
+                <div class="muted">{{ $storeAddress }}</div>
+            @endif
+            @if ($storePhone !== '')
+                <div class="muted">{{ $storePhone }}</div>
+            @endif
             <div class="muted">Struk Pembayaran</div>
         </div>
 
@@ -148,7 +160,7 @@
         <hr class="dashed">
 
         <div class="foot">
-            Terima kasih sudah berbelanja!<br>
+            {{ $receiptFooter !== '' ? $receiptFooter : 'Terima kasih sudah berbelanja!' }}<br>
             Barang yang sudah dibeli tidak dapat ditukar tanpa struk.
         </div>
     </div>

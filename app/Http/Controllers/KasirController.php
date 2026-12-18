@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Models\Setting;
 use App\Models\Transaction;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -24,7 +25,7 @@ class KasirController extends Controller
 
         return view('kasir', [
             'products' => $products,
-            'defaultTaxRate' => (float) config('pos.tax_rate', 0),
+            'defaultTaxRate' => Setting::defaultTaxRate(),
         ]);
     }
 
