@@ -8,6 +8,7 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker_Compose-ready-2496ED?logo=docker&logoColor=white)
 ![Tests](https://img.shields.io/badge/tests-74_passed-16a34a)
+![Trakteer](https://img.shields.io/badge/dukung-Trakteer-ff5c5c?logo=heart&logoColor=white)
 
 ![Dashboard POS](docs/screenshots/02-dashboard.png)
 
@@ -450,6 +451,16 @@ pos/
 - **Tutup kasir** hanya menghitung transaksi tunai selesai pada tanggal tersebut dikurangi retur dari transaksi tunai; transaksi non-tunai dan void tidak memengaruhi uang laci. Tanggal unik di database mencegah closing ganda, termasuk saat dua admin menyimpan bersamaan.
 - **Diskon & pajak**: dihitung di server dari `subtotal` item, bukan hanya dari tampilan kasir; `tax = round((subtotal - diskon) * tax_rate / 100)` dan `total = subtotal - diskon + tax`. Pajak default dapat diatur lewat `POS_TAX_RATE` di `.env`.
 
+## Dukung Pengembangan
+
+Jika aplikasi ini membantu usaha Anda, dukungan bisa dikirim lewat Trakteer:
+
+[![Dukung di Trakteer](https://img.shields.io/badge/Trakteer-bali__techsolution-ff5c5c?style=for-the-badge&logo=heart&logoColor=white)](https://trakteer.id/bali_techsolution)
+
+👉 **[https://trakteer.id/bali_techsolution](https://trakteer.id/bali_techsolution)**
+
+Dukungan dipakai untuk biaya server, domain, dan pengembangan fitur baru. Terima kasih!
+
 ## Batasan & Rencana Lanjutan
 
 - Belum ada pembayaran gabungan (split payment) dan diskon per item.
@@ -461,4 +472,6 @@ pos/
 
 ---
 
-Dibuat dengan ❤️ menggunakan Laravel 13, PostgreSQL 17, Tailwind CSS 4, dan Alpine.js.
+Dibuat dengan ❤️ oleh **Bali Tech Solution** — [dukung di Trakteer](https://trakteer.id/bali_techsolution).
+
+Stack: Laravel 13, PostgreSQL 17, Tailwind CSS 4, Alpine.js.

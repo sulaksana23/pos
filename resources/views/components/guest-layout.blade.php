@@ -77,6 +77,11 @@
                 </div>
 
                 <p class="relative text-[11px] text-slate-500">&copy; {{ date('Y') }} {{ \App\Models\Setting::storeName() }}</p>
+                <p class="relative mt-1 text-center text-[10px] text-slate-400">
+                    Dukung pengembangan aplikasi ini di
+                    <a href="https://trakteer.id/bali_techsolution" target="_blank" rel="noopener noreferrer"
+                       class="font-semibold text-cyan-600 hover:text-cyan-700 hover:underline">Trakteer</a>
+                </p>
             </div>
 
             {{-- Form --}}
