@@ -1,5 +1,5 @@
 <x-app-layout title="Kasir">
-    <div x-data="kasir()" x-cloak x-effect="syncPayment()" class="grid gap-3 lg:h-[calc(100vh-5.5rem)] lg:grid-cols-[1fr,336px]"
+    <div x-data="kasir()" x-cloak class="grid gap-3 lg:h-[calc(100vh-5.5rem)] lg:grid-cols-[1fr,336px]"
          @keydown.window="if ($event.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) { $event.preventDefault(); $refs.search.focus(); }"
          @keydown.escape.window="mobileCartOpen = false">
         {{-- Katalog produk --}}
@@ -186,54 +186,68 @@
                         <span class="text-base font-semibold text-slate-900 tabular-nums" x-text="priceFormat(grandTotal())"></span>
                     </div>
 
-                    <div class="mt-2 grid grid-cols-4 gap-1">
-                        <template x-for="method in paymentMethods" :key="method.value">
-                            <button type="button" @click="setPaymentMethod(method.value)"
-                                    class="h-7 rounded-md border px-1 text-[10px] font-semibold transition"
-                                    :class="paymentMethod === method.value ? 'border-cyan-600 bg-cyan-600 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-cyan-300 hover:text-cyan-700'"
-                                    x-text="method.label"></button>
-                        </template>
-                    </div>
+                    <div class="mt-2 space-y-1.5">
+                        <template x-for="(payment, index) in payments" :key="index">
+                            <div class="rounded-lg border border-slate-200 bg-slate-50/70 p-2">
+                                <div class="flex items-center gap-1.5">
+                                    <select x-model="payment.method"
+                                            class="h-7 min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-1.5 text-[11px] font-medium text-slate-700 outline-none focus:border-cyan-500">
+                                        <template x-for="method in paymentMethods" :key="method.value">
+                                            <option :value="method.value" x-text="method.label"></option>
+                                        </template>
+                                    </select>
+                                    <div class="flex items-center gap-1">
+                                        <span class="text-[10px] font-medium text-slate-400">Rp</span>
+                                        <input type="text" inputmode="numeric" placeholder="0"
+                                               :value="payment.amount || ''"
+                                               @input="payment.amount = parseNumber($event.target.value); $event.target.value = payment.amount || ''"
+                                               class="h-7 w-24 rounded-md border border-slate-200 bg-white px-2 text-right text-[12px] font-semibold text-slate-900 outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15 tabular-nums" />
+                                    </div>
+                                    <button type="button" x-show="payments.length > 1" @click="removePayment(index)"
+                                            title="Hapus metode pembayaran"
+                                            class="flex h-7 w-6 shrink-0 items-center justify-center rounded-md text-slate-400 transition hover:bg-white hover:text-rose-600">&times;</button>
+                                </div>
 
-                    <div x-show="isCash()" class="mt-2 rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Tunai</span>
-                            <div class="flex items-center gap-1">
-                                <span class="text-[11px] font-medium text-slate-400">Rp</span>
-                                <input
-                                    type="text"
-                                    inputmode="numeric"
-                                    x-model.number="cash"
-                                    @input="cash = parseNumber($event.target.value); $event.target.value = cash || ''"
-                                    class="h-8 w-24 rounded-md border border-slate-200 bg-white px-2 text-right text-[13px] font-semibold text-slate-900 outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15 tabular-nums"
-                                />
+                                <div x-show="payments.length === 1 && payment.method === 'cash'" class="mt-1.5 grid grid-cols-5 gap-1">
+                                    <button type="button" @click="payment.amount = grandTotal()" :disabled="cart.length === 0"
+                                            class="h-7 rounded-md border border-cyan-600 bg-cyan-600 px-0.5 text-[10px] font-semibold text-white transition hover:bg-cyan-700 disabled:cursor-not-allowed disabled:opacity-40">
+                                        Pas
+                                    </button>
+                                    <template x-for="money in [5000, 10000, 20000, 50000]" :key="money">
+                                        <button type="button" @click="payment.amount = (Number(payment.amount) || 0) + money"
+                                                class="h-7 rounded-md border border-slate-200 bg-white px-0.5 text-[10px] font-medium text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700"
+                                                x-text="'+' + numberFormat(money)"></button>
+                                    </template>
+                                </div>
+
+                                <div x-show="payments.length === 1 && payment.method !== 'cash'" class="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-slate-500">
+                                    <span>Non-tunai: uang pas.</span>
+                                    <button type="button" @click="payment.amount = grandTotal()"
+                                            class="font-semibold text-cyan-600 hover:text-cyan-700">
+                                        Isi pas Rp <span x-text="numberFormat(grandTotal())"></span>
+                                    </button>
+                                </div>
                             </div>
-                        </div>
-                        <div class="mt-2 grid grid-cols-5 gap-1">
-                            <button @click="cash = grandTotal()" :disabled="cart.length === 0"
-                                    class="h-7 rounded-md border border-cyan-600 bg-cyan-600 px-0.5 text-[10px] font-semibold text-white transition hover:bg-cyan-700 disabled:cursor-not-allowed disabled:opacity-40">
-                                Pas
-                            </button>
-                            <template x-for="money in [5000, 10000, 20000, 50000]" :key="money">
-                                <button @click="cash = (cash || 0) + money"
-                                        class="h-7 rounded-md border border-slate-200 bg-white px-0.5 text-[10px] font-medium text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700"
-                                        x-text="'+' + numberFormat(money)"></button>
-                            </template>
-                        </div>
+                        </template>
+
+                        <button type="button" @click="addPayment()"
+                                class="h-7 w-full rounded-md border border-dashed border-slate-300 bg-white text-[10px] font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700">
+                            + Tambah pembayaran (split)
+                        </button>
                     </div>
 
-                    <div x-show="!isCash()" class="mt-2 rounded-lg border border-cyan-200 bg-cyan-50 px-2.5 py-2 text-center text-[11px] font-medium text-cyan-800">
-                        Pembayaran non-tunai via <span class="font-semibold" x-text="paymentMethodLabel()"></span> — uang pas, kembalian Rp 0.
-                    </div>
-
-                    <div x-show="isCash() && cash >= grandTotal() && cart.length > 0"
+                    <div x-show="cart.length > 0 && paidTotal() >= grandTotal() && nonCashTotal() <= grandTotal()"
                          class="mt-2 flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2">
-                        <span class="text-[11px] font-semibold uppercase tracking-wide text-emerald-700">Kembalian</span>
+                        <span class="text-[11px] font-semibold uppercase tracking-wide text-emerald-700" x-text="change() > 0 ? 'Kembalian' : 'Uang pas'"></span>
                         <span class="text-[13px] font-semibold text-emerald-700 tabular-nums" x-text="priceFormat(change())"></span>
                     </div>
-                    <div x-show="isCash() && cash > 0 && cash < grandTotal()"
+                    <div x-show="cart.length > 0 && paidTotal() > 0 && paidTotal() < grandTotal()"
                          class="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-2 text-center text-[11px] font-semibold text-rose-700"
-                         x-text="'Kurang ' + priceFormat(grandTotal() - (cash || 0))"></div>
+                         x-text="'Kurang ' + priceFormat(grandTotal() - paidTotal())"></div>
+                    <div x-show="cart.length > 0 && nonCashTotal() > grandTotal()"
+                         class="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-2 text-center text-[11px] font-semibold text-rose-700">
+                        Pembayaran non-tunai melebihi total belanja.
+                    </div>
 
                     <button
                         @click="submit()"
@@ -302,8 +316,17 @@
                         <div x-show="(receipt?.discount || 0) > 0" class="flex justify-between text-rose-600"><span>Diskon</span><span class="tabular-nums" x-text="'- ' + priceFormat(receipt?.discount || 0)"></span></div>
                         <div x-show="(receipt?.tax || 0) > 0" class="flex justify-between"><span>PPN <span x-text="receipt?.tax_rate || 0"></span>%</span><span class="tabular-nums" x-text="priceFormat(receipt?.tax || 0)"></span></div>
                         <div class="flex justify-between border-t border-dashed border-slate-200 pt-1"><span>Total</span><span class="tabular-nums" x-text="priceFormat(receipt?.total || 0)"></span></div>
-                        <div class="flex justify-between"><span x-text="receipt?.payment_method_label || ''"></span><span class="tabular-nums" x-text="priceFormat(receipt?.cash || 0)"></span></div>
-                        <div x-show="receipt?.payment_method === 'cash'" class="flex justify-between text-xs font-semibold text-emerald-700"><span>Kembalian</span><span class="tabular-nums" x-text="priceFormat(receipt?.change || 0)"></span></div>
+                        <template x-if="(receipt?.payments?.length || 0) > 1">
+                            <div class="space-y-0.5">
+                                <template x-for="p in (receipt?.payments || [])" :key="p.method + '-' + p.amount">
+                                    <div class="flex justify-between"><span x-text="p.method_label"></span><span class="tabular-nums" x-text="priceFormat(p.amount)"></span></div>
+                                </template>
+                            </div>
+                        </template>
+                        <template x-if="(receipt?.payments?.length || 0) <= 1">
+                            <div class="flex justify-between"><span x-text="receipt?.payment_method_label || ''"></span><span class="tabular-nums" x-text="priceFormat(receipt?.cash || 0)"></span></div>
+                        </template>
+                        <div x-show="(receipt?.change || 0) > 0" class="flex justify-between text-xs font-semibold text-emerald-700"><span>Kembalian</span><span class="tabular-nums" x-text="priceFormat(receipt?.change || 0)"></span></div>
                     </div>
                 </div>
 
@@ -326,11 +349,10 @@
                 defaultTaxRate: @json($defaultTaxRate),
                 keyword: '',
                 cart: [],
-                cash: null,
                 discountValue: null,
                 discountMode: 'nominal',
                 taxRate: @json($defaultTaxRate),
-                paymentMethod: 'cash',
+                payments: [{ method: 'cash', amount: null }],
                 paymentMethods: [
                     { value: 'cash', label: 'Tunai' },
                     { value: 'qris', label: 'QRIS' },
@@ -369,7 +391,7 @@
 
                 clearCart() {
                     this.cart = [];
-                    this.cash = null;
+                    this.payments = [{ method: 'cash', amount: null }];
                     this.discountValue = null;
                 },
 
@@ -405,31 +427,33 @@
                     this.discountValue = null;
                 },
 
-                isCash() {
-                    return this.paymentMethod === 'cash';
+                paidTotal() {
+                    return this.payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
                 },
 
-                paymentMethodLabel() {
-                    return this.paymentMethods.find(m => m.value === this.paymentMethod)?.label || 'Tunai';
-                },
-
-                setPaymentMethod(method) {
-                    this.paymentMethod = method;
-                    this.syncPayment();
-                },
-
-                syncPayment() {
-                    if (!this.isCash()) {
-                        this.cash = this.cart.length > 0 ? this.grandTotal() : null;
-                    }
+                nonCashTotal() {
+                    return this.payments.reduce((sum, p) => sum + (p.method !== 'cash' ? (Number(p.amount) || 0) : 0), 0);
                 },
 
                 change() {
-                    return this.isCash() ? (this.cash || 0) - this.grandTotal() : 0;
+                    return Math.max(0, this.paidTotal() - this.grandTotal());
+                },
+
+                addPayment() {
+                    const remaining = Math.max(0, this.grandTotal() - this.paidTotal());
+                    this.payments.push({ method: 'qris', amount: remaining > 0 ? remaining : null });
+                },
+
+                removePayment(index) {
+                    if (this.payments.length > 1) this.payments.splice(index, 1);
                 },
 
                 canSubmit() {
-                    return this.cart.length > 0 && (this.isCash() ? (this.cash || 0) >= this.grandTotal() : true);
+                    return this.cart.length > 0
+                        && this.payments.length > 0
+                        && this.payments.every(p => Number(p.amount) > 0)
+                        && this.paidTotal() >= this.grandTotal()
+                        && this.nonCashTotal() <= this.grandTotal();
                 },
 
                 priceFormat(value) {
@@ -459,10 +483,9 @@
                             },
                             body: JSON.stringify({
                                 items: this.cart.map(i => ({ product_id: i.id, qty: i.qty })),
-                                cash: this.isCash() ? this.cash : this.grandTotal(),
+                                payments: this.payments.map(p => ({ method: p.method, amount: Number(p.amount) || 0 })),
                                 discount: this.discountAmount(),
                                 tax_rate: Number(this.taxRate) || 0,
-                                payment_method: this.paymentMethod,
                             }),
                         });
 
@@ -489,7 +512,6 @@
 
                 newSale() {
                     this.receipt = null;
-                    this.paymentMethod = 'cash';
                     this.taxRate = this.defaultTaxRate;
                     this.discountMode = 'nominal';
                     this.clearCart();

@@ -151,9 +151,18 @@
             @if (($returnedTotal ?? 0) > 0)
                 <div class="row"><span>Retur</span><span>- Rp {{ number_format($returnedTotal, 0, ',', '.') }}</span></div>
             @endif
-            <div class="row"><span>{{ $transaction->payment_method === 'cash' ? 'Tunai' : 'Dibayar' }}</span><span>Rp {{ number_format($transaction->cash, 0, ',', '.') }}</span></div>
-            @if ($transaction->payment_method === 'cash')
-                <div class="row change"><span>Kembalian</span><span>Rp {{ number_format($transaction->change, 0, ',', '.') }}</span></div>
+            @if ($transaction->payments->count() > 1)
+                @foreach ($transaction->payments as $payment)
+                    <div class="row"><span>{{ $payment->methodLabel() }}</span><span>Rp {{ number_format($payment->amount, 0, ',', '.') }}</span></div>
+                @endforeach
+                @if ($transaction->change > 0)
+                    <div class="row change"><span>Kembalian</span><span>Rp {{ number_format($transaction->change, 0, ',', '.') }}</span></div>
+                @endif
+            @else
+                <div class="row"><span>{{ $transaction->payment_method === 'cash' ? 'Tunai' : 'Dibayar' }}</span><span>Rp {{ number_format($transaction->cash, 0, ',', '.') }}</span></div>
+                @if ($transaction->payment_method === 'cash')
+                    <div class="row change"><span>Kembalian</span><span>Rp {{ number_format($transaction->change, 0, ',', '.') }}</span></div>
+                @endif
             @endif
         </div>
 

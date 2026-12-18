@@ -34,19 +34,33 @@ class KasirController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
+        $choices = array_keys(Transaction::PAYMENT_CHOICES);
+
         $validated = $request->validate([
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => ['required', 'integer', 'exists:products,id'],
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:999'],
-            'cash' => ['required', 'integer', 'min:0'],
+            'cash' => ['nullable', 'integer', 'min:0', 'required_without:payments'],
+            'payments' => ['nullable', 'array', 'min:1', 'required_without:cash'],
+            'payments.*.method' => ['required', 'string', Rule::in($choices)],
+            'payments.*.amount' => ['required', 'integer', 'min:1', 'max:1000000000'],
             'discount' => ['nullable', 'integer', 'min:0'],
             'tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'payment_method' => ['nullable', Rule::in(array_keys(Transaction::PAYMENT_METHODS))],
+            'payment_method' => ['nullable', Rule::in($choices)],
         ]);
 
         $paymentMethod = $validated['payment_method'] ?? 'cash';
         $discount = (int) ($validated['discount'] ?? 0);
         $taxRate = round((float) ($validated['tax_rate'] ?? 0), 2);
+
+        $payments = null;
+
+        if (isset($validated['payments'])) {
+            $payments = array_map(fn (array $payment) => [
+                'method' => $payment['method'],
+                'amount' => (int) $payment['amount'],
+            ], $validated['payments']);
+        }
 
         // Gabungkan baris dengan produk yang sama supaya cek stok tidak bisa diakali
         // dengan mengirim produk yang sama dua kali.
@@ -64,11 +78,12 @@ class KasirController extends Controller
                 $transaction = DB::transaction(
                     fn () => $this->createTransaction(
                         $quantities,
-                        (int) $validated['cash'],
+                        (int) ($validated['cash'] ?? 0),
                         (int) $request->user()->id,
                         $paymentMethod,
                         $discount,
                         $taxRate,
+                        $payments,
                     )
                 );
 
@@ -104,6 +119,11 @@ class KasirController extends Controller
             'change' => $transaction->change,
             'payment_method' => $transaction->payment_method,
             'payment_method_label' => $transaction->paymentMethodLabel(),
+            'payments' => $transaction->payments->map(fn ($payment) => [
+                'method' => $payment->method,
+                'method_label' => $payment->methodLabel(),
+                'amount' => $payment->amount,
+            ]),
         ]);
     }
 
@@ -111,14 +131,16 @@ class KasirController extends Controller
      * Buat transaksi dan potong stok dalam satu transaksi database.
      *
      * @param  array<int, int>  $quantities  product_id => total qty
+     * @param  array<int, array{method: string, amount: int}>|null  $payments
      */
     private function createTransaction(
         array $quantities,
-        int $cash,
+        int $cashInput,
         int $userId,
         string $paymentMethod = 'cash',
         int $discount = 0,
         float $taxRate = 0.0,
+        ?array $payments = null,
     ): Transaction {
         // Kunci baris produk agar stok aman dari transaksi bersamaan.
         $products = Product::whereIn('id', array_keys($quantities))
@@ -153,11 +175,45 @@ class KasirController extends Controller
         $tax = (int) round(($subtotal - $discount) * $taxRate / 100);
         $total = $subtotal - $discount + $tax;
 
-        if ($paymentMethod !== 'cash') {
+        if ($payments !== null) {
+            $nonCash = 0;
+            $paid = 0;
+
+            foreach ($payments as $payment) {
+                $paid += $payment['amount'];
+
+                if ($payment['method'] !== 'cash') {
+                    $nonCash += $payment['amount'];
+                }
+            }
+
+            if ($nonCash > $total) {
+                abort(422, 'Pembayaran non-tunai melebihi total belanja.');
+            }
+
+            if ($paid < $total) {
+                abort(422, 'Total pembayaran kurang dari total belanja.');
+            }
+
+            $change = $paid - $total;
+            $cashColumn = $paid;
+            $uniqueMethods = array_values(array_unique(array_column($payments, 'method')));
+            $primaryMethod = count($uniqueMethods) > 1 ? 'mixed' : $uniqueMethods[0];
+        } elseif ($paymentMethod !== 'cash') {
             // Pembayaran non-tunai selalu dianggap uang pas.
-            $cash = $total;
-        } elseif ($cash < $total) {
-            abort(422, 'Jumlah tunai kurang dari total belanja.');
+            $change = 0;
+            $cashColumn = $total;
+            $primaryMethod = $paymentMethod;
+            $payments = [['method' => $paymentMethod, 'amount' => $total]];
+        } else {
+            if ($cashInput < $total) {
+                abort(422, 'Jumlah tunai kurang dari total belanja.');
+            }
+
+            $change = $cashInput - $total;
+            $cashColumn = $cashInput;
+            $primaryMethod = 'cash';
+            $payments = [['method' => 'cash', 'amount' => $cashInput]];
         }
 
         $prefix = 'TRX-'.today()->format('Ymd').'-';
@@ -175,11 +231,13 @@ class KasirController extends Controller
             'tax_rate' => $taxRate,
             'tax' => $tax,
             'total' => $total,
-            'cash' => $cash,
-            'change' => $cash - $total,
-            'payment_method' => $paymentMethod,
+            'cash' => $cashColumn,
+            'change' => $change,
+            'payment_method' => $primaryMethod,
             'status' => Transaction::STATUS_COMPLETED,
         ]);
+
+        $transaction->payments()->createMany($payments);
 
         foreach ($quantities as $productId => $qty) {
             $product = $products->get($productId);
@@ -196,6 +254,6 @@ class KasirController extends Controller
             $product->decrement('stock', $qty);
         }
 
-        return $transaction->load('items');
+        return $transaction->load(['items', 'payments']);
     }
 }

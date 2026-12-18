@@ -264,6 +264,135 @@ class KasirTest extends TestCase
         $this->assertSame(0, Transaction::count());
     }
 
+    public function test_split_payment_between_cash_and_qris_is_saved(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->makeProduct();
+
+        $response = $this->actingAs($user)->postJson(route('kasir.store'), [
+            'items' => [['product_id' => $product->id, 'qty' => 2]],
+            'payments' => [
+                ['method' => 'cash', 'amount' => 20000],
+                ['method' => 'qris', 'amount' => 16000],
+            ],
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('total', 36000)
+            ->assertJsonPath('cash', 36000)
+            ->assertJsonPath('change', 0)
+            ->assertJsonPath('payment_method', 'mixed')
+            ->assertJsonPath('payment_method_label', 'Gabungan')
+            ->assertJsonPath('payments.0.method', 'cash')
+            ->assertJsonPath('payments.0.amount', 20000)
+            ->assertJsonPath('payments.1.method', 'qris')
+            ->assertJsonPath('payments.1.amount', 16000)
+            ->assertJsonPath('payments.1.method_label', 'QRIS');
+
+        $transaction = Transaction::firstOrFail();
+        $this->assertSame('mixed', $transaction->payment_method);
+        $this->assertSame(2, $transaction->payments()->count());
+        $this->assertDatabaseHas('transaction_payments', ['transaction_id' => $transaction->id, 'method' => 'cash', 'amount' => 20000]);
+        $this->assertDatabaseHas('transaction_payments', ['transaction_id' => $transaction->id, 'method' => 'qris', 'amount' => 16000]);
+
+        $this->actingAs($user)->get(route('transactions.receipt', $transaction))
+            ->assertOk()
+            ->assertSee('Tunai')
+            ->assertSee('QRIS')
+            ->assertSee('20.000')
+            ->assertSee('16.000');
+
+        $this->actingAs($user)->get(route('transactions.show', $transaction))
+            ->assertOk()
+            ->assertSee('Gabungan')
+            ->assertSee('QRIS');
+    }
+
+    public function test_split_payment_with_cash_overpay_returns_change(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->makeProduct();
+
+        $response = $this->actingAs($user)->postJson(route('kasir.store'), [
+            'items' => [['product_id' => $product->id, 'qty' => 2]],
+            'payments' => [
+                ['method' => 'cash', 'amount' => 30000],
+                ['method' => 'transfer', 'amount' => 10000],
+            ],
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('total', 36000)
+            ->assertJsonPath('cash', 40000)
+            ->assertJsonPath('change', 4000)
+            ->assertJsonPath('payment_method', 'mixed');
+
+        $this->assertDatabaseHas('transactions', [
+            'payment_method' => 'mixed',
+            'cash' => 40000,
+            'change' => 4000,
+        ]);
+    }
+
+    public function test_split_payment_rejects_insufficient_total(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->makeProduct();
+
+        $this->actingAs($user)->postJson(route('kasir.store'), [
+            'items' => [['product_id' => $product->id, 'qty' => 2]],
+            'payments' => [
+                ['method' => 'cash', 'amount' => 10000],
+                ['method' => 'qris', 'amount' => 15000],
+            ],
+        ])->assertStatus(422);
+
+        $this->assertSame(0, Transaction::count());
+        $this->assertDatabaseCount('transaction_payments', 0);
+    }
+
+    public function test_split_payment_rejects_non_cash_exceeding_total(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->makeProduct();
+
+        $this->actingAs($user)->postJson(route('kasir.store'), [
+            'items' => [['product_id' => $product->id, 'qty' => 2]],
+            'payments' => [
+                ['method' => 'qris', 'amount' => 40000],
+            ],
+        ])->assertStatus(422);
+
+        $this->assertSame(0, Transaction::count());
+    }
+
+    public function test_split_payment_validation_errors(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->makeProduct();
+
+        $this->actingAs($user)->postJson(route('kasir.store'), [
+            'items' => [['product_id' => $product->id, 'qty' => 1]],
+            'payments' => [],
+        ])->assertStatus(422)->assertJsonValidationErrors('payments');
+
+        $this->actingAs($user)->postJson(route('kasir.store'), [
+            'items' => [['product_id' => $product->id, 'qty' => 1]],
+            'payments' => [
+                ['method' => 'bitcoin', 'amount' => 18000],
+            ],
+        ])->assertStatus(422)->assertJsonValidationErrors('payments.0.method');
+
+        $this->actingAs($user)->postJson(route('kasir.store'), [
+            'items' => [['product_id' => $product->id, 'qty' => 1]],
+            'payments' => [
+                ['method' => 'cash', 'amount' => 0],
+            ],
+        ])->assertStatus(422)->assertJsonValidationErrors('payments.0.amount');
+
+        $this->assertSame(0, Transaction::count());
+    }
+
     public function test_invalid_payment_method_is_rejected(): void
     {
         $user = User::factory()->create();

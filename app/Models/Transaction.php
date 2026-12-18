@@ -12,11 +12,19 @@ class Transaction extends Model
 
     public const STATUS_VOID = 'voided';
 
+    public const PAYMENT_CHOICES = [
+        'cash' => 'Tunai',
+        'qris' => 'QRIS',
+        'transfer' => 'Transfer',
+        'card' => 'Kartu',
+    ];
+
     public const PAYMENT_METHODS = [
         'cash' => 'Tunai',
         'qris' => 'QRIS',
         'transfer' => 'Transfer',
         'card' => 'Kartu',
+        'mixed' => 'Gabungan',
     ];
 
     protected $fillable = [
@@ -73,6 +81,11 @@ class Transaction extends Model
     public function returns(): HasMany
     {
         return $this->hasMany(TransactionReturn::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(TransactionPayment::class);
     }
 
     public function user(): BelongsTo

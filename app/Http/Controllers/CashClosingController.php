@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CashClosing;
 use App\Models\Transaction;
+use App\Models\TransactionPayment;
 use App\Models\TransactionReturn;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -103,13 +104,20 @@ class CashClosingController extends Controller
             ->completed()
             ->whereDate('created_at', $date->toDateString());
 
-        $cashSales = (int) (clone $completed)->where('payment_method', 'cash')->sum('total');
-        $nonCashSales = (int) (clone $completed)->where('payment_method', '!=', 'cash')->sum('total');
+        $paymentsToday = TransactionPayment::query()
+            ->join('transactions', 'transactions.id', '=', 'transaction_payments.transaction_id')
+            ->where('transactions.status', Transaction::STATUS_COMPLETED)
+            ->whereDate('transactions.created_at', $date->toDateString());
+
+        $cashTendered = (int) (clone $paymentsToday)->where('transaction_payments.method', 'cash')->sum('transaction_payments.amount');
+        $cashChange = (int) (clone $completed)->sum('change');
+        $cashSales = $cashTendered - $cashChange;
+        $nonCashSales = (int) (clone $paymentsToday)->where('transaction_payments.method', '!=', 'cash')->sum('transaction_payments.amount');
         $transactionCount = (clone $completed)->count();
 
         $cashRefunds = (int) TransactionReturn::query()
             ->whereDate('created_at', $date->toDateString())
-            ->whereHas('transaction', fn ($query) => $query->where('payment_method', 'cash'))
+            ->whereHas('transaction', fn ($query) => $query->whereIn('payment_method', ['cash', 'mixed']))
             ->sum('refund_total');
 
         return [

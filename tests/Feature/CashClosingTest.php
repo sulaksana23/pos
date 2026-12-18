@@ -53,6 +53,11 @@ class CashClosingTest extends TestCase
             'subtotal' => $total,
         ]);
 
+        $transaction->payments()->create([
+            'method' => $method,
+            'amount' => $total,
+        ]);
+
         return $transaction;
     }
 
@@ -124,6 +129,50 @@ class CashClosingTest extends TestCase
             $this->assertSame(118000, $closing->counted_cash);
             $this->assertSame(0, $closing->difference);
             $this->assertSame('Pas', $closing->note);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_split_payment_cash_portion_counts_and_change_is_subtracted(): void
+    {
+        Carbon::setTestNow('2026-12-17 21:00:00');
+
+        try {
+            $admin = User::factory()->admin()->create();
+            $kasir = User::factory()->create();
+            $product = Product::create([
+                'sku' => 'SKU-SPLIT',
+                'name' => 'Kopi',
+                'price' => 18000,
+                'cost' => 9000,
+                'stock' => 10,
+            ]);
+
+            // Total 36.000; tunai 30.000 + QRIS 10.000, kembalian 4.000.
+            $transaction = Transaction::create([
+                'receipt_no' => 'TRX-SPLIT-0001',
+                'user_id' => $kasir->id,
+                'subtotal' => 36000,
+                'discount' => 0,
+                'tax_rate' => 0,
+                'tax' => 0,
+                'total' => 36000,
+                'cash' => 40000,
+                'change' => 4000,
+                'payment_method' => 'mixed',
+            ]);
+            $transaction->payments()->createMany([
+                ['method' => 'cash', 'amount' => 30000],
+                ['method' => 'qris', 'amount' => 10000],
+            ]);
+
+            $this->actingAs($admin)->get(route('cash-closings.index', ['date' => '2026-12-17']))
+                ->assertOk()
+                ->assertViewHas('summary', function (array $summary) {
+                    return $summary['cash_sales'] === 26000
+                        && $summary['non_cash_sales'] === 10000;
+                });
         } finally {
             Carbon::setTestNow();
         }

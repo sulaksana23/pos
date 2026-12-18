@@ -65,7 +65,7 @@ class TransactionController extends Controller
     {
         $this->authorizeTransaction($request, $transaction);
 
-        $transaction->load(['items', 'user', 'voidedBy', 'returns.user', 'returns.items']);
+        $transaction->load(['items', 'user', 'voidedBy', 'returns.user', 'returns.items', 'payments']);
 
         $returnedQty = [];
 
@@ -96,7 +96,7 @@ class TransactionController extends Controller
     {
         $this->authorizeTransaction($request, $transaction);
 
-        $transaction->load(['items', 'user', 'returns']);
+        $transaction->load(['items', 'user', 'returns', 'payments']);
 
         $returnedTotal = (int) $transaction->returns->sum('refund_total');
 

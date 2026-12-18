@@ -171,6 +171,58 @@ class ReportTest extends TestCase
         });
     }
 
+    public function test_payment_method_breakdown_uses_split_payments_and_subtracts_change_from_cash(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $kasir = User::factory()->create();
+        $product = Product::create([
+            'sku' => 'SKU-SPLIT',
+            'name' => 'Kopi',
+            'price' => 18000,
+            'cost' => 9000,
+            'stock' => 10,
+        ]);
+
+        // Total 36.000: tunai diterima 30.000, QRIS 10.000, kembalian 4.000.
+        $transaction = Transaction::create([
+            'receipt_no' => 'TRX-SPLIT-0001',
+            'user_id' => $kasir->id,
+            'subtotal' => 36000,
+            'discount' => 0,
+            'tax_rate' => 0,
+            'tax' => 0,
+            'total' => 36000,
+            'cash' => 40000,
+            'change' => 4000,
+            'payment_method' => 'mixed',
+        ]);
+        $transaction->created_at = Carbon::parse('2026-12-10 10:00:00');
+        $transaction->save();
+        $transaction->items()->create([
+            'product_id' => $product->id,
+            'product_name' => 'Kopi',
+            'price' => 18000,
+            'cost' => 9000,
+            'qty' => 2,
+            'subtotal' => 36000,
+        ]);
+        $transaction->payments()->createMany([
+            ['method' => 'cash', 'amount' => 30000],
+            ['method' => 'qris', 'amount' => 10000],
+        ]);
+
+        $this->actingAs($admin)->get(route('reports.index', [
+            'from' => '2026-12-01',
+            'to' => '2026-12-31',
+        ]))->assertOk()->assertViewHas('byPaymentMethod', function ($rows) {
+            $totals = $rows->pluck('total', 'payment_method');
+
+            // Kas tunai bersih = 30.000 - kembalian 4.000 = 26.000; QRIS 10.000.
+            return (int) $totals['cash'] === 26000
+                && (int) $totals['qris'] === 10000;
+        });
+    }
+
     public function test_report_defaults_to_current_month_and_rejects_invalid_date(): void
     {
         $admin = User::factory()->admin()->create();

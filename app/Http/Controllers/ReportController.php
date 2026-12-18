@@ -6,6 +6,7 @@ use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Models\TransactionReturn;
 use App\Models\TransactionReturnItem;
+use App\Models\TransactionPayment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
@@ -223,13 +224,20 @@ class ReportController extends Controller
             ->orderByDesc('total')
             ->get();
 
-        $byPaymentMethod = Transaction::query()
-            ->completed()
-            ->whereBetween('created_at', [$start, $end])
-            ->selectRaw('payment_method, COUNT(*) as trx_count, SUM(total) as total')
-            ->groupBy('payment_method')
+        $byPaymentMethod = TransactionPayment::query()
+            ->join('transactions', 'transactions.id', '=', 'transaction_payments.transaction_id')
+            ->where('transactions.status', Transaction::STATUS_COMPLETED)
+            ->whereBetween('transactions.created_at', [$start, $end])
+            ->selectRaw('transaction_payments.method as payment_method, COUNT(DISTINCT transaction_payments.transaction_id) as trx_count, SUM(transaction_payments.amount) as total')
+            ->groupBy('transaction_payments.method')
             ->orderByDesc('total')
             ->get();
+
+        // Kembalian hanya keluar dari uang tunai, jadi kurangi total tunai dengan kembalian.
+        $cashChange = (int) Transaction::query()
+            ->completed()
+            ->whereBetween('created_at', [$start, $end])
+            ->sum('change');
 
         $returnsByMethod = TransactionReturn::query()
             ->join('transactions', 'transactions.id', '=', 'transaction_returns.transaction_id')
@@ -238,8 +246,19 @@ class ReportController extends Controller
             ->groupBy('transactions.payment_method')
             ->pluck('refund', 'method');
 
-        $byPaymentMethod = $byPaymentMethod->map(function ($row) use ($returnsByMethod) {
-            $row->total = (int) $row->total - (int) ($returnsByMethod[$row->payment_method] ?? 0);
+        // Retur dari transaksi gabungan dianggap mengurangi kas tunai.
+        if (isset($returnsByMethod['mixed'])) {
+            $returnsByMethod['cash'] = (int) ($returnsByMethod['cash'] ?? 0) + (int) $returnsByMethod['mixed'];
+        }
+
+        $byPaymentMethod = $byPaymentMethod->map(function ($row) use ($returnsByMethod, $cashChange) {
+            $deduction = (int) ($returnsByMethod[$row->payment_method] ?? 0);
+
+            if ($row->payment_method === 'cash') {
+                $deduction += $cashChange;
+            }
+
+            $row->total = (int) $row->total - $deduction;
 
             return $row;
         })->values();

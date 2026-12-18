@@ -137,14 +137,31 @@
                         <dt class="text-slate-500">Total</dt>
                         <dd class="font-semibold text-slate-900 tabular-nums">Rp {{ number_format($transaction->total, 0, ',', '.') }}</dd>
                     </div>
-                    <div class="flex justify-between">
-                        <dt class="text-slate-500">{{ $transaction->payment_method === 'cash' ? 'Tunai' : 'Dibayar' }}</dt>
-                        <dd class="font-medium text-slate-800 tabular-nums">Rp {{ number_format($transaction->cash, 0, ',', '.') }}</dd>
-                    </div>
-                    <div class="flex justify-between">
-                        <dt class="text-slate-500">Kembalian</dt>
-                        <dd class="font-semibold text-emerald-700 tabular-nums">Rp {{ number_format($transaction->change, 0, ',', '.') }}</dd>
-                    </div>
+                    @if ($transaction->payments->count() > 1)
+                        @foreach ($transaction->payments as $payment)
+                            <div class="flex justify-between">
+                                <dt class="text-slate-500">{{ $payment->methodLabel() }}</dt>
+                                <dd class="font-medium text-slate-800 tabular-nums">Rp {{ number_format($payment->amount, 0, ',', '.') }}</dd>
+                            </div>
+                        @endforeach
+                        @if ($transaction->change > 0)
+                            <div class="flex justify-between">
+                                <dt class="text-slate-500">Kembalian</dt>
+                                <dd class="font-semibold text-emerald-700 tabular-nums">Rp {{ number_format($transaction->change, 0, ',', '.') }}</dd>
+                            </div>
+                        @endif
+                    @else
+                        <div class="flex justify-between">
+                            <dt class="text-slate-500">{{ $transaction->payment_method === 'cash' ? 'Tunai' : 'Dibayar' }}</dt>
+                            <dd class="font-medium text-slate-800 tabular-nums">Rp {{ number_format($transaction->cash, 0, ',', '.') }}</dd>
+                        </div>
+                        @if ($transaction->payment_method === 'cash')
+                            <div class="flex justify-between">
+                                <dt class="text-slate-500">Kembalian</dt>
+                                <dd class="font-semibold text-emerald-700 tabular-nums">Rp {{ number_format($transaction->change, 0, ',', '.') }}</dd>
+                            </div>
+                        @endif
+                    @endif
                     @if ($returnedTotal > 0)
                         <div class="border-t border-dashed border-slate-200 pt-1.5"></div>
                         <div class="flex justify-between text-amber-700">
