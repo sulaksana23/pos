@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\CashClosingController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\KasirController;
 use App\Http\Controllers\ProductController;
@@ -47,6 +48,9 @@ Route::middleware('auth')->group(function () {
         Route::resource('users', UserController::class)
             ->except(['show'])
             ->whereNumber('user');
+
+        Route::get('/cash-closings', [CashClosingController::class, 'index'])->name('cash-closings.index');
+        Route::post('/cash-closings', [CashClosingController::class, 'store'])->name('cash-closings.store');
 
         Route::get('/settings', [SettingController::class, 'edit'])->name('settings.edit');
         Route::put('/settings', [SettingController::class, 'update'])->name('settings.update');

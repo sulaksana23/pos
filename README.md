@@ -7,7 +7,7 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker_Compose-ready-2496ED?logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-68_passed-16a34a)
+![Tests](https://img.shields.io/badge/tests-74_passed-16a34a)
 
 ![Dashboard POS](docs/screenshots/02-dashboard.png)
 
@@ -95,6 +95,14 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 - Validasi: pengurangan tidak boleh melebihi stok, penyesuaian tanpa perubahan ditolak.
 - Produk yang punya riwayat penyesuaian stok tidak dapat dihapus (nonaktifkan saja).
 
+### Tutup Kasir / Cash Closing (Admin)
+- Halaman **Tutup Kasir** untuk mencocokkan uang fisik di laci dengan penjualan tunai dan retur pada tanggal terpilih.
+- Ringkasan otomatis: penjualan tunai, retur tunai (dari transaksi tunai), dan penjualan non-tunai (tidak masuk laci).
+- Form tutup kasir: kas awal, kas dihitung fisik, catatan; pratinjau kas seharusnya & selisih langsung (Alpine.js).
+- Server menghitung `kas seharusnya = kas awal + penjualan tunai - retur tunai` dan menyimpan selisih (sesuai/lebih/kurang).
+- Satu tanggal hanya bisa ditutup sekali; transaksi void tidak dihitung; riwayat tutup kasir dengan pencarian tanggal lewat pemilih tanggal.
+- Navigasi sidebar admin mendapat menu **Tutup Kasir**.
+
 ### Demo Data
 - `ProductSeeder`: 8 produk contoh dari beberapa kategori.
 - `DemoTransactionSeeder`: transaksi contoh 7 hari terakhir agar dashboard dan laporan langsung terisi.
@@ -121,6 +129,8 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 | Penyesuaian Stok | Pengaturan Toko |
 |---|---|
 | ![Stok](docs/screenshots/11-stok.png) | ![Pengaturan](docs/screenshots/12-pengaturan.png) |
+
+![Tutup Kasir](docs/screenshots/13-tutup-kasir.png)
 
 ![Kasir mobile](docs/screenshots/09-kasir-mobile.png)
 
@@ -159,6 +169,7 @@ Alur ringkas:
 | `transaction_return_items` | `transaction_return_id`, `transaction_item_id`, `product_id`, `product_name`, `price`, `cost`, `qty`, `subtotal` | Rincian barang yang diretur |
 | `settings` | `key` (unik), `value` | Pengaturan toko: nama, alamat, telepon, footer struk, PPN default |
 | `stock_adjustments` | `product_id`, `user_id`, `qty_before`, `qty_change`, `qty_after`, `reason`, `note` | Riwayat penyesuaian stok |
+| `cash_closings` | `date` (unik), `user_id`, `opening_cash`, `cash_sales`, `cash_refunds`, `expected_cash`, `counted_cash`, `difference`, `note` | Hasil tutup kasir per tanggal |
 
 Migrasi tambahan:
 - `add_role_to_users_table` — menambah kolom `role`, pengguna pertama dianggap admin.
@@ -168,6 +179,7 @@ Migrasi tambahan:
 - `create_transaction_returns_tables` — membuat tabel `transaction_returns` dan `transaction_return_items`.
 - `create_settings_table` — membuat tabel `settings`.
 - `create_stock_adjustments_table` — membuat tabel `stock_adjustments`.
+- `create_cash_closings_table` — membuat tabel `cash_closings`.
 
 ## Peran & Hak Akses
 
@@ -185,6 +197,7 @@ Migrasi tambahan:
 | Retur sebagian barang | ✅ | ❌ (403) |
 | Penyesuaian stok & riwayatnya | ✅ | ❌ (403) |
 | Pengaturan toko | ✅ | ❌ (403) |
+| Tutup kasir (cash closing) | ✅ | ❌ (403) |
 | Laporan penjualan & ekspor CSV | ✅ | ❌ (403) |
 
 ## Instalasi
@@ -348,7 +361,7 @@ Respons sukses berisi `id`, `receipt_no`, `date`, `items`, `subtotal`, `discount
 php artisan test
 ```
 
-Saat ini: **68 test lulus (387 assertion)**, memakai SQLite in-memory (`phpunit.xml`), mencakup:
+Saat ini: **74 test lulus (426 assertion)**, memakai SQLite in-memory (`phpunit.xml`), mencakup:
 
 - `tests/Feature/AuthTest.php` — proteksi guest, register/login/logout, kredensial salah.
 - `tests/Feature/ProductTest.php` — akses kasir vs admin, CRUD produk, proteksi hapus produk bertransaksi.
@@ -360,6 +373,7 @@ Saat ini: **68 test lulus (387 assertion)**, memakai SQLite in-memory (`phpunit.
 - `tests/Feature/ReturnTransactionTest.php` — retur sebagian menambah stok, batas qty, wajib alasan & item, alokasi diskon/PPN proporsional dengan refund penuh yang pas, khusus admin, larangan retur/void bersilangan, pengurangan laporan & dashboard, struk menampilkan retur.
 - `tests/Feature/SettingTest.php` — admin mengubah pengaturan toko, validasi input, penerapan ke struk/login/PPN default kasir, larangan kasir.
 - `tests/Feature/StockAdjustmentTest.php` — tambah/kurangi/set stok, riwayat & ringkasan, validasi stok minus & no-op, khusus admin, produk berriwayat stok tidak bisa dihapus, pencarian riwayat.
+- `tests/Feature/CashClosingTest.php` — perhitungan kas tunai (non-tunai & void dikecualikan, retur tunai dikurangi), selisih lebih/kurang, larangan tutup dua kali, validasi tanggal & nominal, khusus admin, ringkasan tanggal terpilih & riwayat.
 
 Contoh perintah test tertentu:
 
@@ -383,9 +397,10 @@ pos/
 │   │   │   ├── ReportController.php
 │   │   │   ├── UserController.php
 │   │   │   ├── SettingController.php
-│   │   │   └── StockAdjustmentController.php
+│   │   │   ├── StockAdjustmentController.php
+│   │   │   └── CashClosingController.php
 │   │   └── Middleware/{EnsureAdmin,EnsureActive}.php
-│   └── Models/{User,Product,Transaction,TransactionItem,TransactionReturn,TransactionReturnItem,Setting,StockAdjustment}.php
+│   └── Models/{User,Product,Transaction,TransactionItem,TransactionReturn,TransactionReturnItem,Setting,StockAdjustment,CashClosing}.php
 ├── database/
 │   ├── migrations/
 │   ├── factories/UserFactory.php
@@ -403,6 +418,7 @@ pos/
 │       ├── users/{index,create,edit,_fields}.blade.php
 │       ├── settings/edit.blade.php
 │       ├── stock-adjustments/{index,create}.blade.php
+│       ├── cash-closings/index.blade.php
 │       ├── transactions/{index,show,receipt}.blade.php
 │       ├── reports/index.blade.php
 │       ├── dashboard.blade.php
@@ -431,6 +447,7 @@ pos/
 - **Retur vs void**: void ditolak bila transaksi sudah punya retur, dan retur ditolak bila transaksi sudah di-void, sehingga stok tidak pernah dikembalikan dua kali.
 - **Penyesuaian stok atomik**: produk dikunci dengan `lockForUpdate()`, stok dihitung ulang di server dari mode (tambah/kurangi/set), lalu `qty_before`, `qty_change`, dan `qty_after` dicatat dalam satu transaksi database.
 - **Pengaturan toko** disimpan key-value di tabel `settings` dan dibaca sebagai default di struk, halaman login, sidebar, serta PPN awal kasir.
+- **Tutup kasir** hanya menghitung transaksi tunai selesai pada tanggal tersebut dikurangi retur dari transaksi tunai; transaksi non-tunai dan void tidak memengaruhi uang laci. Tanggal unik di database mencegah closing ganda, termasuk saat dua admin menyimpan bersamaan.
 - **Diskon & pajak**: dihitung di server dari `subtotal` item, bukan hanya dari tampilan kasir; `tax = round((subtotal - diskon) * tax_rate / 100)` dan `total = subtotal - diskon + tax`. Pajak default dapat diatur lewat `POS_TAX_RATE` di `.env`.
 
 ## Batasan & Rencana Lanjutan

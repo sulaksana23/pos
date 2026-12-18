@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class CashClosing extends Model
+{
+    protected $fillable = [
+        'date',
+        'user_id',
+        'opening_cash',
+        'cash_sales',
+        'cash_refunds',
+        'expected_cash',
+        'counted_cash',
+        'difference',
+        'note',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'date' => 'date',
+            'opening_cash' => 'integer',
+            'cash_sales' => 'integer',
+            'cash_refunds' => 'integer',
+            'expected_cash' => 'integer',
+            'counted_cash' => 'integer',
+            'difference' => 'integer',
+        ];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function differenceLabel(): string
+    {
+        if ($this->difference === 0) {
+            return 'Sesuai';
+        }
+
+        return $this->difference > 0 ? 'Lebih' : 'Kurang';
+    }
+}

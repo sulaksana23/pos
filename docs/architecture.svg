@@ -110,6 +110,6 @@
   <g>
     <rect x="48" y="454" width="1064" height="42" rx="12" fill="#0f172a" stroke="#334155"/>
     <circle cx="72" cy="475" r="5" fill="#22d3ee"/>
-    <text x="90" y="479" fill="#cbd5e1" font-size="11.5">Docker Compose: nginx :8081 → app (php-fpm) → db (PostgreSQL 17 :5433) · volume <tspan fill="#67e8f9" font-family="monospace">pgdata</tspan> · test: SQLite in-memory · 68 feature tests</text>
+    <text x="90" y="479" fill="#cbd5e1" font-size="11.5">Docker Compose: nginx :8081 → app (php-fpm) → db (PostgreSQL 17 :5433) · volume <tspan fill="#67e8f9" font-family="monospace">pgdata</tspan> · test: SQLite in-memory · 74 feature tests</text>
   </g>
 </svg>
