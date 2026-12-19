@@ -38,9 +38,20 @@
     </div>
 
     <div>
-        <label for="note" class="label">Catatan</label>
-        <input id="note" type="text" name="note" value="{{ old('note', $expense?->note) }}" maxlength="255"
-               placeholder="opsional" class="input" />
-        @error('note')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+        <label for="payment_method" class="label">Metode pembayaran <span class="text-rose-500">*</span></label>
+        <select id="payment_method" name="payment_method" class="input" required>
+            @foreach (\App\Models\Expense::PAYMENT_METHODS as $value => $label)
+                <option value="{{ $value }}" @selected(old('payment_method', $expense?->payment_method ?? 'cash') === $value)>{{ $label }}</option>
+            @endforeach
+        </select>
+        <p class="mt-1 text-[11px] text-slate-400">Hanya metode Tunai yang mengurangi kas di laci saat tutup kasir.</p>
+        @error('payment_method')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
     </div>
+</div>
+
+<div>
+    <label for="note" class="label">Catatan</label>
+    <input id="note" type="text" name="note" value="{{ old('note', $expense?->note) }}" maxlength="255"
+           placeholder="opsional" class="input" />
+    @error('note')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
 </div>

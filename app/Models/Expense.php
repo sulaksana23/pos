@@ -17,11 +17,19 @@ class Expense extends Model
         'lainnya' => 'Lainnya',
     ];
 
+    public const PAYMENT_METHODS = [
+        'cash' => 'Tunai',
+        'qris' => 'QRIS',
+        'transfer' => 'Transfer',
+        'card' => 'Kartu',
+    ];
+
     protected $fillable = [
         'date',
         'category',
         'description',
         'amount',
+        'payment_method',
         'note',
         'user_id',
     ];
@@ -42,5 +50,15 @@ class Expense extends Model
     public function categoryLabel(): string
     {
         return self::CATEGORIES[$this->category] ?? ucfirst((string) $this->category);
+    }
+
+    public function methodLabel(): string
+    {
+        return self::PAYMENT_METHODS[$this->payment_method] ?? ucfirst((string) $this->payment_method);
+    }
+
+    public function isCash(): bool
+    {
+        return $this->payment_method === 'cash';
     }
 }

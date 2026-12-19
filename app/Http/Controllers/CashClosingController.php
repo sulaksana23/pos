@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\CashClosing;
+use App\Models\Expense;
 use App\Models\Transaction;
 use App\Models\TransactionPayment;
 use App\Models\TransactionReturn;
@@ -66,7 +67,7 @@ class CashClosingController extends Controller
         }
 
         $summary = $this->summaryForDate($date);
-        $expected = (int) $validated['opening_cash'] + $summary['cash_sales'] - $summary['cash_refunds'];
+        $expected = (int) $validated['opening_cash'] + $summary['cash_sales'] - $summary['cash_refunds'] - $summary['cash_expenses'];
         $difference = (int) $validated['counted_cash'] - $expected;
 
         try {
@@ -76,6 +77,7 @@ class CashClosingController extends Controller
                 'opening_cash' => (int) $validated['opening_cash'],
                 'cash_sales' => $summary['cash_sales'],
                 'cash_refunds' => $summary['cash_refunds'],
+                'cash_expenses' => $summary['cash_expenses'],
                 'expected_cash' => $expected,
                 'counted_cash' => (int) $validated['counted_cash'],
                 'difference' => $difference,
@@ -120,10 +122,16 @@ class CashClosingController extends Controller
             ->whereHas('transaction', fn ($query) => $query->whereIn('payment_method', ['cash', 'mixed']))
             ->sum('refund_total');
 
+        $cashExpenses = (int) Expense::query()
+            ->where('payment_method', 'cash')
+            ->whereDate('date', $date->toDateString())
+            ->sum('amount');
+
         return [
             'cash_sales' => $cashSales,
             'non_cash_sales' => $nonCashSales,
             'cash_refunds' => $cashRefunds,
+            'cash_expenses' => $cashExpenses,
             'transaction_count' => $transactionCount,
         ];
     }

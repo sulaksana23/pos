@@ -22,14 +22,14 @@ class DemoExpenseSeeder extends Seeder
         $user = User::firstOrFail();
 
         $samples = [
-            [6, 'listrik', 'Token listrik', 200000],
-            [5, 'bahan', 'Belanja bahan baku', 350000],
-            [3, 'transport', 'Ongkos kirim supplier', 75000],
-            [1, 'perlengkapan', 'Gelas & sedotan', 120000],
-            [0, 'lainnya', 'Kebersihan toko', 50000],
+            [6, 'listrik', 'Token listrik', 200000, 'qris'],
+            [5, 'bahan', 'Belanja bahan baku', 350000, 'transfer'],
+            [3, 'transport', 'Ongkos kirim supplier', 75000, 'cash'],
+            [1, 'perlengkapan', 'Gelas & sedotan', 120000, 'cash'],
+            [0, 'lainnya', 'Kebersihan toko', 50000, 'cash'],
         ];
 
-        foreach ($samples as [$daysAgo, $category, $description, $amount]) {
+        foreach ($samples as [$daysAgo, $category, $description, $amount, $method]) {
             $date = Carbon::today()->subDays($daysAgo);
 
             Expense::create([
@@ -37,6 +37,7 @@ class DemoExpenseSeeder extends Seeder
                 'category' => $category,
                 'description' => $description,
                 'amount' => $amount,
+                'payment_method' => $method,
                 'note' => null,
                 'user_id' => $user->id,
             ]);

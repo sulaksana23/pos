@@ -2,7 +2,7 @@
     <div class="flex flex-wrap items-end justify-between gap-2.5">
         <div>
             <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900"><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600"><x-icon name="lock-closed" class="h-4 w-4" /></span> Tutup Kasir</h2>
-            <p class="mt-0.5 text-xs text-slate-500">Cocokkan uang tunai di laci dengan penjualan tunai dan retur pada tanggal terpilih.</p>
+            <p class="mt-0.5 text-xs text-slate-500">Cocokkan uang tunai di laci dengan penjualan tunai, retur, dan beban tunai pada tanggal terpilih.</p>
         </div>
 
         <form method="GET" action="{{ route('cash-closings.index') }}" class="flex items-end gap-2">
@@ -15,11 +15,16 @@
     </div>
 
     {{-- Ringkasan tanggal terpilih --}}
-    <div class="mt-3 grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+    <div class="mt-3 grid grid-cols-2 gap-2.5 xl:grid-cols-5">
         <div class="card p-3">
             <p class="text-[11px] font-medium text-slate-500">Penjualan tunai</p>
             <p class="mt-1 text-lg font-semibold tracking-tight text-slate-900 tabular-nums">Rp {{ number_format($summary['cash_sales'], 0, ',', '.') }}</p>
             <p class="mt-1 text-[11px] font-medium text-slate-400">{{ $summary['transaction_count'] }} transaksi selesai</p>
+        </div>
+        <div class="card p-3">
+            <p class="text-[11px] font-medium text-slate-500">Beban tunai</p>
+            <p class="mt-1 text-lg font-semibold tracking-tight text-rose-600 tabular-nums">- Rp {{ number_format($summary['cash_expenses'], 0, ',', '.') }}</p>
+            <p class="mt-1 text-[11px] font-medium text-slate-400">Beban operasional dibayar tunai</p>
         </div>
         <div class="card p-3">
             <p class="text-[11px] font-medium text-slate-500">Retur tunai</p>
@@ -61,6 +66,7 @@
                     <div class="flex justify-between"><dt class="text-slate-500">Kas awal</dt><dd class="font-medium text-slate-800 tabular-nums">Rp {{ number_format($closing->opening_cash, 0, ',', '.') }}</dd></div>
                     <div class="flex justify-between"><dt class="text-slate-500">Penjualan tunai</dt><dd class="font-medium text-slate-800 tabular-nums">Rp {{ number_format($closing->cash_sales, 0, ',', '.') }}</dd></div>
                     <div class="flex justify-between"><dt class="text-slate-500">Retur tunai</dt><dd class="font-medium text-amber-700 tabular-nums">- Rp {{ number_format($closing->cash_refunds, 0, ',', '.') }}</dd></div>
+                    <div class="flex justify-between"><dt class="text-slate-500">Beban tunai</dt><dd class="font-medium text-rose-600 tabular-nums">- Rp {{ number_format($closing->cash_expenses, 0, ',', '.') }}</dd></div>
                 </dl>
                 <dl class="space-y-1.5">
                     <div class="flex justify-between"><dt class="text-slate-500">Kas seharusnya</dt><dd class="font-semibold text-slate-900 tabular-nums">Rp {{ number_format($closing->expected_cash, 0, ',', '.') }}</dd></div>
@@ -83,20 +89,21 @@
             <div class="card p-3.5">
                 <h2 class="card-title flex items-center gap-1.5"><x-icon name="calendar-days" class="h-4 w-4 shrink-0 text-slate-400" /> Ringkasan Tanggal {{ $date->translatedFormat('d F Y') }}</h2>
                 <p class="mt-1 text-xs text-slate-500">
-                    Kas seharusnya = kas awal + penjualan tunai - retur tunai.
-                    Transaksi non-tunai tidak dihitung karena uangnya tidak masuk laci kas.
+                    Kas seharusnya = kas awal + penjualan tunai - retur tunai - beban tunai.
+                    Transaksi dan beban non-tunai tidak dihitung karena uangnya tidak masuk/keluar dari laci kas.
                 </p>
                 <div class="mt-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs">
                     <div class="flex justify-between py-0.5"><span class="text-slate-500">Penjualan tunai</span><span class="font-medium text-slate-800 tabular-nums">Rp {{ number_format($summary['cash_sales'], 0, ',', '.') }}</span></div>
                     <div class="flex justify-between py-0.5"><span class="text-slate-500">Retur tunai</span><span class="font-medium text-amber-700 tabular-nums">- Rp {{ number_format($summary['cash_refunds'], 0, ',', '.') }}</span></div>
-                    <div class="mt-1 flex justify-between border-t border-dashed border-slate-200 pt-1.5"><span class="font-semibold text-slate-700">Bersih tunai</span><span class="font-semibold text-slate-900 tabular-nums">Rp {{ number_format($summary['cash_sales'] - $summary['cash_refunds'], 0, ',', '.') }}</span></div>
+                    <div class="flex justify-between py-0.5"><span class="text-slate-500">Beban tunai</span><span class="font-medium text-rose-600 tabular-nums">- Rp {{ number_format($summary['cash_expenses'], 0, ',', '.') }}</span></div>
+                    <div class="mt-1 flex justify-between border-t border-dashed border-slate-200 pt-1.5"><span class="font-semibold text-slate-700">Bersih tunai</span><span class="font-semibold text-slate-900 tabular-nums">Rp {{ number_format($summary['cash_sales'] - $summary['cash_refunds'] - $summary['cash_expenses'], 0, ',', '.') }}</span></div>
                 </div>
             </div>
 
             <div class="card p-3.5">
                 <h2 class="card-title flex items-center gap-1.5"><x-icon name="lock-closed" class="h-4 w-4 shrink-0 text-slate-400" /> Tutup Kasir</h2>
                 <form method="POST" action="{{ route('cash-closings.store') }}" class="mt-3 space-y-3"
-                      x-data="{ opening: {{ (int) old('opening_cash', 0) }}, counted: {{ (int) old('counted_cash', 0) }}, sales: {{ $summary['cash_sales'] }}, refunds: {{ $summary['cash_refunds'] }}, get expected() { return Number(this.opening || 0) + this.sales - this.refunds }, get diff() { return Number(this.counted || 0) - this.expected } }">
+                      x-data="{ opening: {{ (int) old('opening_cash', 0) }}, counted: {{ (int) old('counted_cash', 0) }}, sales: {{ $summary['cash_sales'] }}, refunds: {{ $summary['cash_refunds'] }}, expenses: {{ $summary['cash_expenses'] }}, get expected() { return Number(this.opening || 0) + this.sales - this.refunds - this.expenses }, get diff() { return Number(this.counted || 0) - this.expected } }">
                     @csrf
                     <input type="hidden" name="date" value="{{ $date->format('Y-m-d') }}" />
 
@@ -153,6 +160,7 @@
                         <th class="th text-right">Kas awal</th>
                         <th class="th text-right">Tunai</th>
                         <th class="th text-right">Retur</th>
+                        <th class="th text-right">Beban</th>
                         <th class="th text-right">Seharusnya</th>
                         <th class="th text-right">Dihitung</th>
                         <th class="th text-right">Selisih</th>
@@ -169,6 +177,7 @@
                             <td class="td text-right tabular-nums">Rp {{ number_format($item->opening_cash, 0, ',', '.') }}</td>
                             <td class="td text-right tabular-nums">Rp {{ number_format($item->cash_sales, 0, ',', '.') }}</td>
                             <td class="td text-right tabular-nums text-amber-700">- Rp {{ number_format($item->cash_refunds, 0, ',', '.') }}</td>
+                            <td class="td text-right tabular-nums text-rose-600">- Rp {{ number_format($item->cash_expenses, 0, ',', '.') }}</td>
                             <td class="td text-right font-medium text-slate-800 tabular-nums">Rp {{ number_format($item->expected_cash, 0, ',', '.') }}</td>
                             <td class="td text-right font-medium text-slate-800 tabular-nums">Rp {{ number_format($item->counted_cash, 0, ',', '.') }}</td>
                             <td class="td text-right">
@@ -184,7 +193,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="px-4 py-10 text-center text-xs text-slate-400">
+                            <td colspan="10" class="px-4 py-10 text-center text-xs text-slate-400">
                                 <x-icon name="lock-closed" class="mx-auto mb-2 block h-6 w-6 text-slate-300" />
                                 Belum ada riwayat tutup kasir.
                             </td>

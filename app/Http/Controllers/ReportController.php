@@ -169,7 +169,7 @@ class ReportController extends Controller
         $expenses = Expense::query()
             ->whereDate('date', '>=', $from->toDateString())
             ->whereDate('date', '<=', $to->toDateString())
-            ->get(['date', 'category', 'amount']);
+            ->get(['date', 'category', 'amount', 'payment_method']);
 
         $dailyExpenses = $expenses->groupBy(fn (Expense $expense) => $expense->date->format('Y-m-d'));
 
@@ -179,6 +179,8 @@ class ReportController extends Controller
             'cash_refund' => 0,
             'non_cash_refund' => 0,
             'expenses' => (int) $expenses->sum('amount'),
+            'cash_expenses' => (int) $expenses->where('payment_method', 'cash')->sum('amount'),
+            'non_cash_expenses' => (int) $expenses->where('payment_method', '!=', 'cash')->sum('amount'),
             'net' => 0,
             'net_after_expenses' => 0,
             'sales_count' => 0,
@@ -198,7 +200,9 @@ class ReportController extends Controller
             $nonCashIn = (int) $dayPayments->where('method', '!=', 'cash')->sum('total');
             $cashRefund = (int) $dayReturns->where('method', 'cash')->sum('total');
             $nonCashRefund = (int) $dayReturns->where('method', '!=', 'cash')->sum('total');
-            $dayExpenses = (int) $dailyExpenses->get($key, collect())->sum('amount');
+            $dayExpenseRows = $dailyExpenses->get($key, collect());
+            $dayExpenses = (int) $dayExpenseRows->sum('amount');
+            $dayCashExpenses = (int) $dayExpenseRows->where('payment_method', 'cash')->sum('amount');
             $net = ($cashIn - $cashRefund) + ($nonCashIn - $nonCashRefund);
 
             $summary['cash_in'] += $cashIn;
@@ -219,6 +223,8 @@ class ReportController extends Controller
                 'cash_refund' => $cashRefund,
                 'non_cash_refund' => $nonCashRefund,
                 'expenses' => $dayExpenses,
+                'cash_expenses' => $dayCashExpenses,
+                'non_cash_expenses' => $dayExpenses - $dayCashExpenses,
                 'net' => $net,
                 'net_after_expenses' => $net - $dayExpenses,
             ];

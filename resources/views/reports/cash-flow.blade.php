@@ -78,7 +78,9 @@
             <p class="mt-1 text-lg font-semibold tracking-tight tabular-nums {{ $summary['expenses'] > 0 ? 'text-rose-600' : 'text-slate-400' }}">
                 {{ $summary['expenses'] > 0 ? '- ' : '' }}{{ $rupiah($summary['expenses']) }}
             </p>
-            <p class="mt-1 text-[11px] font-medium text-slate-400">Pengeluaran pada periode ini</p>
+            <p class="mt-1 text-[11px] font-medium text-slate-400">
+                Tunai Rp {{ number_format($summary['cash_expenses'], 0, ',', '.') }} &middot; non-tunai Rp {{ number_format($summary['non_cash_expenses'], 0, ',', '.') }}
+            </p>
         </div>
         <div class="card p-3.5">
             <p class="text-[11px] font-medium text-slate-500">Arus kas setelah beban</p>

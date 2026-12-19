@@ -28,8 +28,17 @@
                         @endforeach
                     </select>
                 </div>
+                <div>
+                    <label for="method" class="label">Metode</label>
+                    <select id="method" name="method" class="input w-28">
+                        <option value="">Semua</option>
+                        @foreach (\App\Models\Expense::PAYMENT_METHODS as $value => $label)
+                            <option value="{{ $value }}" @selected(request('method') === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
                 <button type="submit" class="btn btn-ghost btn-sm"><x-icon name="filter" /> Filter</button>
-                @if (request()->hasAny(['q', 'from', 'to', 'category']))
+                @if (request()->hasAny(['q', 'from', 'to', 'category', 'method']))
                     <a href="{{ route('expenses.index') }}" class="btn btn-ghost btn-sm"><x-icon name="refresh" /> Reset</a>
                 @endif
             </form>
@@ -41,6 +50,9 @@
                 </span>
                 <span class="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2 py-1 text-rose-700">
                     Total Rp {{ number_format($summary['total'], 0, ',', '.') }}
+                </span>
+                <span class="hidden items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-1 text-slate-500 sm:inline-flex">
+                    Tunai Rp {{ number_format($summary['cash'], 0, ',', '.') }} &middot; non-tunai Rp {{ number_format($summary['non_cash'], 0, ',', '.') }}
                 </span>
             </div>
         </div>
@@ -60,6 +72,7 @@
                     <tr>
                         <th class="th">Tanggal</th>
                         <th class="th">Kategori</th>
+                        <th class="th">Metode</th>
                         <th class="th">Deskripsi</th>
                         <th class="th">Petugas</th>
                         <th class="th text-right">Jumlah</th>
@@ -71,6 +84,12 @@
                         <tr class="transition hover:bg-slate-50/70">
                             <td class="td whitespace-nowrap tabular-nums">{{ $expense->date->format('d/m/Y') }}</td>
                             <td class="td"><span class="badge badge-slate">{{ $expense->categoryLabel() }}</span></td>
+                            <td class="td">
+                                @php($methodIcon = ['cash' => 'banknotes', 'qris' => 'qr-code', 'transfer' => 'arrows-right-left', 'card' => 'credit-card'][$expense->payment_method] ?? 'wallet')
+                                <span class="inline-flex items-center gap-1 text-[11px] font-medium {{ $expense->isCash() ? 'text-slate-700' : 'text-slate-500' }}">
+                                    <x-icon name="{{ $methodIcon }}" class="h-3.5 w-3.5 text-slate-400" /> {{ $expense->methodLabel() }}
+                                </span>
+                            </td>
                             <td class="td">
                                 <p class="font-medium text-slate-800">{{ $expense->description }}</p>
                                 @if ($expense->note)
@@ -94,7 +113,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-4 py-10 text-center text-xs text-slate-400">
+                            <td colspan="7" class="px-4 py-10 text-center text-xs text-slate-400">
                                 <x-icon name="banknotes" class="mx-auto mb-2 block h-6 w-6 text-slate-300" />
                                 Belum ada beban operasional. Klik "Catat Beban" untuk menambah.
                             </td>

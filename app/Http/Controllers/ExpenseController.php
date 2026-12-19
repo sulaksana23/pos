@@ -21,6 +21,7 @@ class ExpenseController extends Controller
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date'],
             'category' => ['nullable', Rule::in(array_keys(Expense::CATEGORIES))],
+            'method' => ['nullable', Rule::in(array_keys(Expense::PAYMENT_METHODS))],
         ]);
 
         $from = ! empty($validated['from']) ? Carbon::parse($validated['from'])->startOfDay() : null;
@@ -34,12 +35,15 @@ class ExpenseController extends Controller
             ->when(! empty($validated['q']), fn ($query) => $query->where('description', 'like', '%'.$validated['q'].'%'))
             ->when($from, fn ($query) => $query->whereDate('date', '>=', $from->toDateString()))
             ->when($to, fn ($query) => $query->whereDate('date', '<=', $to->toDateString()))
-            ->when(! empty($validated['category']), fn ($query) => $query->where('category', $validated['category']));
+            ->when(! empty($validated['category']), fn ($query) => $query->where('category', $validated['category']))
+            ->when(! empty($validated['method']), fn ($query) => $query->where('payment_method', $validated['method']));
 
         $summary = [
             'count' => (clone $base)->count(),
             'total' => (int) (clone $base)->sum('amount'),
+            'cash' => (int) (clone $base)->where('payment_method', 'cash')->sum('amount'),
         ];
+        $summary['non_cash'] = $summary['total'] - $summary['cash'];
 
         $expenses = $base->with('user')->orderByDesc('date')->orderByDesc('id')->paginate(15)->withQueryString();
 
@@ -100,7 +104,7 @@ class ExpenseController extends Controller
     }
 
     /**
-     * @return array{date: string, category: string, description: string, amount: int, note: ?string}
+     * @return array{date: string, category: string, description: string, amount: int, payment_method: string, note: ?string}
      */
     private function validated(Request $request): array
     {
@@ -109,6 +113,7 @@ class ExpenseController extends Controller
             'category' => ['required', Rule::in(array_keys(Expense::CATEGORIES))],
             'description' => ['required', 'string', 'max:255'],
             'amount' => ['required', 'integer', 'min:1', 'max:1000000000'],
+            'payment_method' => ['nullable', Rule::in(array_keys(Expense::PAYMENT_METHODS))],
             'note' => ['nullable', 'string', 'max:255'],
         ]);
 
@@ -117,6 +122,7 @@ class ExpenseController extends Controller
             'category' => $validated['category'],
             'description' => trim($validated['description']),
             'amount' => (int) $validated['amount'],
+            'payment_method' => $validated['payment_method'] ?? 'cash',
             'note' => filled($validated['note'] ?? null) ? trim($validated['note']) : null,
         ];
     }
