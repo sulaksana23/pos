@@ -77,21 +77,25 @@
     </div>
 
     <div class="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        <div class="card px-3 py-2">
-            <p class="text-[10px] font-medium uppercase tracking-wide text-slate-400">Penjualan kotor</p>
-            <p class="mt-0.5 text-[13px] font-semibold text-slate-800 tabular-nums">Rp {{ number_format($summary['gross'], 0, ',', '.') }}</p>
+        <div class="card px-3.5 py-2.5">
+            <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Penjualan kotor</p>
+            <p class="mt-1 text-[13px] font-semibold text-slate-800 tabular-nums">Rp {{ number_format($summary['gross'], 0, ',', '.') }}</p>
         </div>
-        <div class="card px-3 py-2">
-            <p class="text-[10px] font-medium uppercase tracking-wide text-slate-400">Total diskon</p>
-            <p class="mt-0.5 text-[13px] font-semibold text-rose-600 tabular-nums">- Rp {{ number_format($summary['discount'], 0, ',', '.') }}</p>
+        <div class="card px-3.5 py-2.5">
+            <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Total diskon</p>
+            <p class="mt-1 text-[13px] font-semibold tabular-nums {{ $summary['discount'] > 0 ? 'text-rose-600' : 'text-slate-400' }}">
+                {{ $summary['discount'] > 0 ? '- ' : '' }}Rp {{ number_format($summary['discount'], 0, ',', '.') }}
+            </p>
         </div>
-        <div class="card px-3 py-2">
-            <p class="text-[10px] font-medium uppercase tracking-wide text-slate-400">Total PPN</p>
-            <p class="mt-0.5 text-[13px] font-semibold text-slate-800 tabular-nums">Rp {{ number_format($summary['tax'], 0, ',', '.') }}</p>
+        <div class="card px-3.5 py-2.5">
+            <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Total PPN</p>
+            <p class="mt-1 text-[13px] font-semibold tabular-nums {{ $summary['tax'] > 0 ? 'text-slate-800' : 'text-slate-400' }}">Rp {{ number_format($summary['tax'], 0, ',', '.') }}</p>
         </div>
-        <div class="card px-3 py-2">
-            <p class="text-[10px] font-medium uppercase tracking-wide text-slate-400">Total retur</p>
-            <p class="mt-0.5 text-[13px] font-semibold text-amber-700 tabular-nums">- Rp {{ number_format($summary['returns'], 0, ',', '.') }}</p>
+        <div class="card px-3.5 py-2.5">
+            <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Total retur</p>
+            <p class="mt-1 text-[13px] font-semibold tabular-nums {{ $summary['returns'] > 0 ? 'text-amber-700' : 'text-slate-400' }}">
+                {{ $summary['returns'] > 0 ? '- ' : '' }}Rp {{ number_format($summary['returns'], 0, ',', '.') }}
+            </p>
         </div>
     </div>
 
@@ -100,7 +104,7 @@
             Belum ada transaksi pada periode ini.
         </div>
     @else
-        <div class="mt-2.5 grid gap-2.5 lg:grid-cols-3">
+        <div class="mt-2.5 grid items-start gap-2.5 lg:grid-cols-3">
             {{-- Grafik harian --}}
             <div class="card lg:col-span-2">
                 <div class="card-head">
@@ -115,31 +119,31 @@
                 <div class="overflow-x-auto p-3.5">
                     @php($chartHeight = 110)
                     <div class="flex min-w-[560px] gap-2">
-                        <div class="flex h-[138px] w-8 shrink-0 flex-col justify-between pb-4 text-right text-[10px] text-slate-400 tabular-nums">
-                            <span>{{ number_format($maxDaily / 1000, 0) }}k</span>
-                            <span>{{ number_format($maxDaily / 2000, 0) }}k</span>
+                        <div class="flex h-[138px] w-9 shrink-0 flex-col justify-between pb-5 text-right text-[10px] font-medium text-slate-400 tabular-nums">
+                            <span>{{ number_format($maxDaily / 1000, 0) }} rb</span>
+                            <span>{{ number_format($maxDaily / 2000, 0) }} rb</span>
                             <span>0</span>
                         </div>
                         <div class="min-w-0 flex-1">
                             <div class="relative h-[138px]">
-                                <div class="pointer-events-none absolute inset-x-0 bottom-4 top-0 flex flex-col justify-between">
-                                    <div class="border-t border-dashed border-slate-100"></div>
-                                    <div class="border-t border-dashed border-slate-100"></div>
-                                    <div class="border-t border-dashed border-slate-100"></div>
+                                <div class="pointer-events-none absolute inset-x-0 bottom-5 top-0 flex flex-col justify-between">
+                                    <div class="border-t border-dashed border-slate-200/80"></div>
+                                    <div class="border-t border-dashed border-slate-200/80"></div>
+                                    <div class="border-t border-dashed border-slate-200/80"></div>
                                 </div>
                                 <div class="absolute inset-0 flex items-end gap-1">
                                     @foreach ($chartDays as $day)
-                                        @php($barPx = $day['total'] > 0 ? max(4, (int) round($day['total'] / $maxDaily * $chartHeight)) : 2)
+                                        @php($barPx = $day['total'] > 0 ? max(5, (int) round($day['total'] / $maxDaily * $chartHeight)) : 2)
                                         <div class="group flex h-full flex-1 flex-col items-center justify-end" title="{{ $day['date']->format('d/m/Y') }}: Rp {{ number_format($day['total'], 0, ',', '.') }} ({{ $day['count'] }} trx)">
-                                            <div class="w-full max-w-6 rounded-t-sm transition-all duration-300 {{ $day['total'] === 0 ? 'bg-slate-200' : 'bg-cyan-500 group-hover:bg-cyan-600' }}"
+                                            <div class="w-full max-w-6 rounded-t-md transition-all duration-300 {{ $day['total'] === 0 ? 'bg-slate-200/80' : 'bg-gradient-to-t from-cyan-600 to-cyan-400 group-hover:from-cyan-700 group-hover:to-cyan-500' }}"
                                                  style="height: {{ $barPx }}px"></div>
                                         </div>
                                     @endforeach
                                 </div>
                             </div>
-                            <div class="mt-1 flex gap-1">
+                            <div class="mt-1.5 flex gap-1">
                                 @foreach ($chartDays as $day)
-                                    <span class="flex-1 text-center text-[9px] font-medium text-slate-400 tabular-nums">{{ $day['date']->format('d/m') }}</span>
+                                    <span class="flex-1 text-center text-[10px] font-medium text-slate-400 tabular-nums">{{ $day['date']->format('d/m') }}</span>
                                 @endforeach
                             </div>
                         </div>
@@ -151,7 +155,7 @@
             <div class="card">
                 <div class="card-head">
                     <h2 class="card-title">Produk terlaris</h2>
-                    <span class="badge badge-slate">Periode</span>
+                    <span class="badge badge-slate">Urut jumlah terjual</span>
                 </div>
                 <ul class="divide-y divide-slate-100">
                     @forelse ($topProducts as $i => $item)

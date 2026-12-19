@@ -6,7 +6,7 @@
         </div>
     </div>
 
-    <form method="POST" action="{{ route('settings.update') }}" class="mt-3 grid gap-2.5 lg:grid-cols-[1fr,320px]">
+    <form method="POST" action="{{ route('settings.update') }}" class="mt-3 grid items-start gap-2.5 lg:grid-cols-[minmax(0,1fr)_320px]">
         @csrf
         @method('PUT')
 

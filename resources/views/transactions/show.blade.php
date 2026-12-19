@@ -50,7 +50,7 @@
         </div>
     @endif
 
-    <div class="mt-3 grid gap-2.5 lg:grid-cols-[1fr,300px]">
+    <div class="mt-3 grid items-start gap-2.5 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div class="card overflow-hidden">
             <div class="card-head">
                 <h2 class="card-title">Rincian Item</h2>

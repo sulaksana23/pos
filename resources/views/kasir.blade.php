@@ -1,5 +1,5 @@
 <x-app-layout title="Kasir">
-    <div x-data="kasir()" x-cloak class="grid gap-3 lg:h-[calc(100vh-5.5rem)] lg:grid-cols-[1fr,336px]"
+    <div x-data="kasir()" x-cloak class="grid gap-3 lg:h-[calc(100vh-5.5rem)] lg:grid-cols-[minmax(0,1fr)_336px]"
          @keydown.window="if ($event.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) { $event.preventDefault(); $refs.search.focus(); }"
          @keydown.escape.window="mobileCartOpen = false">
         {{-- Katalog produk --}}
@@ -21,6 +21,21 @@
                 <kbd class="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-400 sm:block">/</kbd>
             </div>
 
+            {{-- Filter kategori --}}
+            <div class="mt-2 flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                <button type="button" @click="activeCategory = 'all'"
+                        class="shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium transition"
+                        :class="activeCategory === 'all' ? 'border-cyan-500 bg-cyan-50 text-cyan-700' : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-700'">
+                    Semua
+                </button>
+                <template x-for="category in categories()" :key="category">
+                    <button type="button" @click="activeCategory = category"
+                            class="shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium transition"
+                            :class="activeCategory === category ? 'border-cyan-500 bg-cyan-50 text-cyan-700' : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-700'"
+                            x-text="category"></button>
+                </template>
+            </div>
+
             <div class="mt-2.5 min-h-0 flex-1 overflow-y-auto pr-0.5">
                 @if ($products->isEmpty())
                     <div class="flex h-full items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white/60 p-8">
@@ -37,28 +52,34 @@
                         </div>
                     </div>
                 @else
-                    <div class="grid grid-cols-2 gap-2 pb-1 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+                    <div class="grid grid-cols-2 gap-2.5 pb-1 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
                         <template x-for="product in filteredProducts()" :key="product.id">
                             <div
                                 role="button"
                                 tabindex="0"
                                 @keydown.enter="product.stock > 0 && addToCart(product)"
-                                class="card group relative cursor-pointer select-none p-2.5 transition duration-150 hover:border-cyan-300 hover:shadow-sm"
-                                :class="product.stock === 0 ? 'cursor-not-allowed opacity-45 hover:border-slate-200 hover:shadow-none' : ''"
+                                class="card group relative cursor-pointer select-none p-3 transition duration-150 hover:-translate-y-0.5 hover:border-cyan-300 hover:shadow-[0_2px_4px_rgba(15,23,42,0.04),0_16px_30px_-18px_rgba(8,145,178,0.35)]"
+                                :class="product.stock === 0 ? 'cursor-not-allowed border-dashed bg-slate-50/70 opacity-70 hover:translate-y-0 hover:border-slate-200 hover:shadow-none' : ''"
                                 @click="product.stock > 0 && addToCart(product)"
                             >
-                                <span class="absolute right-2 top-2 rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none"
-                                      :class="product.stock <= 5 ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200' : 'bg-slate-100 text-slate-500'"
+                                <span class="absolute right-2.5 top-2.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none"
+                                      :class="product.stock <= 0 ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200' : (product.stock <= 5 ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200' : 'bg-slate-100 text-slate-500')"
                                       x-text="product.stock > 0 ? 'Stok ' + product.stock : 'Habis'"></span>
 
-                                <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-50 text-xs font-semibold text-cyan-700"
+                                <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-50 to-cyan-100 text-sm font-semibold text-cyan-700"
                                      x-text="product.name.charAt(0).toUpperCase()"></div>
 
-                                <p class="mt-2 truncate text-xs font-medium text-slate-800" x-text="product.name" :title="product.name"></p>
+                                <p class="mt-2.5 truncate text-[13px] font-medium text-slate-800" x-text="product.name" :title="product.name"></p>
                                 <p class="truncate text-[10px] text-slate-400" x-text="product.category || product.sku"></p>
-                                <p class="mt-0.5 text-xs font-semibold text-slate-900 tabular-nums" x-text="priceFormat(product.price)"></p>
 
-                                <span class="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 rounded-b-xl bg-cyan-500 opacity-0 transition group-hover:opacity-100"></span>
+                                <div class="mt-1.5 flex items-center justify-between gap-2">
+                                    <p class="text-sm font-semibold text-slate-900 tabular-nums" x-text="priceFormat(product.price)"></p>
+                                    <span class="flex h-6 min-w-6 items-center justify-center rounded-lg px-1 text-[11px] font-bold transition"
+                                          :class="cartQty(product.id) > 0
+                                              ? 'bg-cyan-600 text-white shadow-[0_4px_10px_-4px_rgba(8,145,178,0.8)]'
+                                              : (product.stock === 0 ? 'border border-slate-200 bg-white text-slate-300' : 'border border-slate-200 bg-white text-slate-400 group-hover:border-cyan-400 group-hover:text-cyan-600')"
+                                          x-text="cartQty(product.id) > 0 ? cartQty(product.id) : '+'"></span>
+                                </div>
                             </div>
                         </template>
                     </div>
@@ -173,7 +194,7 @@
                             <span class="text-[11px] font-semibold text-slate-600 tabular-nums" x-text="priceFormat(netSubtotalPrice())"></span>
                         </div>
 
-                        <div class="grid grid-cols-2 gap-2 pt-1">
+                        <div class="grid grid-cols-2 gap-2 pt-1 transition" :class="cart.length === 0 ? 'pointer-events-none opacity-50' : ''">
                             <div>
                                 <label class="mb-0.5 block text-[10px] font-medium text-slate-500">Diskon transaksi</label>
                                 <div class="flex gap-1">
@@ -211,7 +232,7 @@
                         <span class="text-base font-semibold text-slate-900 tabular-nums" x-text="priceFormat(grandTotal())"></span>
                     </div>
 
-                    <div class="mt-2 space-y-1.5">
+                    <div class="mt-2 space-y-1.5 transition" :class="cart.length === 0 ? 'pointer-events-none opacity-50' : ''">
                         <template x-for="(payment, index) in payments" :key="index">
                             <div class="rounded-lg border border-slate-200 bg-slate-50/70 p-2">
                                 <div class="flex items-center gap-1.5">
@@ -277,8 +298,8 @@
                     <button
                         @click="submit()"
                         :disabled="!canSubmit() || submitting"
-                        class="mt-2.5 flex h-9 w-full items-center justify-center gap-2 rounded-lg text-[13px] font-semibold text-white transition"
-                        :class="canSubmit() && !submitting ? 'bg-cyan-600 hover:bg-cyan-700' : 'cursor-not-allowed bg-slate-200 text-slate-400'">
+                        class="mt-2.5 flex h-10 w-full items-center justify-center gap-2 rounded-xl text-[13px] font-semibold text-white transition"
+                        :class="canSubmit() && !submitting ? 'bg-cyan-600 shadow-[0_2px_4px_rgba(8,145,178,0.25),0_12px_20px_-12px_rgba(8,145,178,0.6)] hover:bg-cyan-700' : 'cursor-not-allowed bg-slate-200 text-slate-400'">
                         <span x-show="!submitting">Bayar</span>
                         <span x-show="submitting" class="inline-flex items-center gap-2">
                             <x-spinner class="h-3.5 w-3.5" light />
@@ -378,6 +399,7 @@
                 products: @json($products),
                 defaultTaxRate: @json($defaultTaxRate),
                 keyword: '',
+                activeCategory: 'all',
                 cart: [],
                 discountValue: null,
                 discountMode: 'nominal',
@@ -395,12 +417,23 @@
 
                 filteredProducts() {
                     const q = this.keyword.toLowerCase().trim();
-                    if (!q) return this.products;
+                    const category = this.activeCategory;
                     return this.products.filter(p =>
-                        p.name.toLowerCase().includes(q) ||
-                        (p.category || '').toLowerCase().includes(q) ||
-                        p.sku.toLowerCase().includes(q)
+                        (category === 'all' || (p.category || '') === category) &&
+                        (!q ||
+                            p.name.toLowerCase().includes(q) ||
+                            (p.category || '').toLowerCase().includes(q) ||
+                            p.sku.toLowerCase().includes(q))
                     );
+                },
+
+                categories() {
+                    return [...new Set(this.products.map(p => (p.category || '').trim()).filter(Boolean))].sort();
+                },
+
+                cartQty(productId) {
+                    const item = this.cart.find(i => i.id === productId);
+                    return item ? item.qty : 0;
                 },
 
                 addToCart(product) {

@@ -23,7 +23,7 @@
                     <select id="product_id" name="product_id" required class="input">
                         <option value="">— Pilih produk —</option>
                         @foreach ($products as $product)
-                            <option value="{{ $product->id }}" @selected((string) old('product_id') === (string) $product->id)>
+                            <option value="{{ $product->id }}" @selected((string) old('product_id', request('product')) === (string) $product->id)>
                                 {{ $product->name }} — {{ $product->sku }} (stok {{ $product->stock }})
                             </option>
                         @endforeach

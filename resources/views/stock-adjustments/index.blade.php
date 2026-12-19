@@ -89,6 +89,6 @@
     </div>
 
     @if ($adjustments->hasPages())
-        <div class="mt-3">{{ $adjustments->links() }}</div>
+        <div class="mt-3">{{ $adjustments->links('components.pagination') }}</div>
     @endif
 </x-app-layout>

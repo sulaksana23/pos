@@ -79,7 +79,7 @@
             </div>
         </div>
     @else
-        <div class="mt-2.5 grid gap-2.5 lg:grid-cols-[1fr,380px]">
+        <div class="mt-2.5 grid items-start gap-2.5 lg:grid-cols-[minmax(0,1fr)_380px]">
             <div class="card p-3.5">
                 <h2 class="card-title">Ringkasan Tanggal {{ $date->translatedFormat('d F Y') }}</h2>
                 <p class="mt-1 text-xs text-slate-500">
@@ -195,6 +195,6 @@
     </div>
 
     @if ($history->hasPages())
-        <div class="mt-3">{{ $history->links() }}</div>
+        <div class="mt-3">{{ $history->links('components.pagination') }}</div>
     @endif
 </x-app-layout>

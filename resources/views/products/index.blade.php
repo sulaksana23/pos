@@ -64,12 +64,25 @@
                 <tbody class="divide-y divide-slate-100 text-slate-600">
                     @forelse ($products as $product)
                         <tr class="transition hover:bg-slate-50/70">
-                            <td class="td font-mono text-[11px] text-slate-400">{{ $product->sku }}</td>
-                            <td class="td font-medium text-slate-800">{{ $product->name }}</td>
+                            <td class="td font-mono text-[11px] text-slate-500">{{ $product->sku }}</td>
+                            <td class="td">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-50 to-cyan-100 text-[11px] font-semibold text-cyan-700">
+                                        {{ strtoupper(substr($product->name, 0, 1)) }}
+                                    </span>
+                                    <span class="font-medium text-slate-800">{{ $product->name }}</span>
+                                </div>
+                            </td>
                             <td class="td text-slate-500">{{ $product->category ?? '—' }}</td>
                             <td class="td text-right font-semibold text-slate-800 tabular-nums">Rp {{ number_format($product->price, 0, ',', '.') }}</td>
                             <td class="td text-center">
-                                <span class="tabular-nums {{ $product->isLowStock() ? 'font-semibold text-amber-600' : '' }}">{{ $product->stock }}</span>
+                                @if ($product->is_active && $product->stock <= 0)
+                                    <span class="badge badge-rose tabular-nums">Habis</span>
+                                @elseif ($product->isLowStock())
+                                    <span class="badge badge-amber tabular-nums">{{ $product->stock }}</span>
+                                @else
+                                    <span class="tabular-nums {{ $product->is_active ? 'text-slate-700' : 'text-slate-400' }}">{{ $product->stock }}</span>
+                                @endif
                             </td>
                             <td class="td text-center">
                                 @if ($product->is_active)
@@ -113,6 +126,6 @@
     </div>
 
     @if ($products->hasPages())
-        <div class="mt-3">{{ $products->links() }}</div>
+        <div class="mt-3">{{ $products->links('components.pagination') }}</div>
     @endif
 </x-app-layout>

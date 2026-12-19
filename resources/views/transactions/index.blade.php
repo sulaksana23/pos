@@ -98,8 +98,11 @@
                             </td>
                             <td class="td text-right font-semibold tabular-nums {{ $transaction->isVoided() ? 'text-slate-400 line-through' : 'text-slate-800' }}">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td>
                             <td class="td text-right whitespace-nowrap">
-                                <a href="{{ route('transactions.show', $transaction) }}" class="text-xs font-medium text-cyan-600 hover:text-cyan-700">Detail</a>
-                                <a href="{{ route('transactions.receipt', $transaction) }}" target="_blank" rel="noopener" class="ml-3 text-xs font-medium text-slate-500 hover:text-slate-700">Struk</a>
+                                <div class="inline-flex items-center overflow-hidden rounded-lg border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+                                    <a href="{{ route('transactions.show', $transaction) }}" class="px-2.5 py-1 text-[11px] font-semibold text-cyan-700 transition hover:bg-cyan-50">Detail</a>
+                                    <span class="h-4 w-px bg-slate-200"></span>
+                                    <a href="{{ route('transactions.receipt', $transaction) }}" target="_blank" rel="noopener" class="px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-50">Struk</a>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -120,6 +123,6 @@
     </div>
 
     @if ($transactions->hasPages())
-        <div class="mt-3">{{ $transactions->links() }}</div>
+        <div class="mt-3">{{ $transactions->links('components.pagination') }}</div>
     @endif
 </x-app-layout>

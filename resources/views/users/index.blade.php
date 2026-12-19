@@ -115,6 +115,6 @@
     </div>
 
     @if ($users->hasPages())
-        <div class="mt-3">{{ $users->links() }}</div>
+        <div class="mt-3">{{ $users->links('components.pagination') }}</div>
     @endif
 </x-app-layout>
