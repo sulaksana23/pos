@@ -35,6 +35,34 @@
         </div>
     </div>
 
+    <div class="card mt-3 p-3.5">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+                <h2 class="text-[13px] font-semibold text-slate-800">Impor / Ekspor Stok Massal</h2>
+                <p class="mt-0.5 text-[11px] text-slate-500">
+                    Unduh CSV berisi SKU &amp; stok saat ini, ubah kolom <span class="font-mono">stok</span>, lalu impor kembali untuk memperbarui banyak produk sekaligus.
+                </p>
+            </div>
+            <a href="{{ route('stock-adjustments.export') }}" class="btn btn-ghost">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="h-3.5 w-3.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                </svg>
+                Ekspor CSV
+            </a>
+        </div>
+
+        <form method="POST" action="{{ route('stock-adjustments.import') }}" enctype="multipart/form-data" class="mt-3 flex flex-wrap items-end gap-2">
+            @csrf
+            <div class="min-w-[220px] flex-1">
+                <label for="import-file" class="label">File CSV (kolom <span class="font-mono">sku, stok</span>)</label>
+                <input id="import-file" type="file" name="file" accept=".csv,text/csv,text/plain" required
+                       class="input h-auto py-1.5 text-xs" />
+            </div>
+            <button type="submit" class="btn btn-primary">Impor Stok</button>
+        </form>
+        @error('file')<p class="mt-2 text-[11px] font-medium text-rose-600">{{ $message }}</p>@enderror
+    </div>
+
     <div class="card mt-3 overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">

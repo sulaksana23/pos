@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Models\Transaction;
+use App\Services\ReturnService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -65,7 +66,7 @@ class TransactionController extends Controller
     {
         $this->authorizeTransaction($request, $transaction);
 
-        $transaction->load(['items', 'user', 'voidedBy', 'returns.user', 'returns.items', 'payments']);
+        $transaction->load(['items', 'user', 'voidedBy', 'returns.user', 'returns.items', 'payments', 'exchangeOf', 'exchanges']);
 
         $returnedQty = [];
 
@@ -81,11 +82,16 @@ class TransactionController extends Controller
         $originalQtyTotal = (int) $transaction->items->sum('qty');
         $isFullyReturned = $originalQtyTotal > 0 && $returnedQtyTotal >= $originalQtyTotal;
 
+        $exchangeProducts = auth()->user()->isAdmin()
+            ? Product::where('is_active', true)->where('stock', '>', 0)->orderBy('name')->get(['id', 'sku', 'name', 'price', 'stock'])
+            : collect();
+
         return view('transactions.show', compact(
             'transaction',
             'returnedQty',
             'returnedTotal',
             'isFullyReturned',
+            'exchangeProducts',
         ));
     }
 
@@ -96,7 +102,7 @@ class TransactionController extends Controller
     {
         $this->authorizeTransaction($request, $transaction);
 
-        $transaction->load(['items', 'user', 'returns', 'payments']);
+        $transaction->load(['items', 'user', 'returns', 'payments', 'exchangeOf']);
 
         $returnedTotal = (int) $transaction->returns->sum('refund_total');
 
@@ -154,7 +160,7 @@ class TransactionController extends Controller
     /**
      * Catat retur sebagian barang (khusus admin) dan kembalikan stoknya.
      */
-    public function storeReturn(Request $request, Transaction $transaction): RedirectResponse
+    public function storeReturn(Request $request, Transaction $transaction, ReturnService $returns): RedirectResponse
     {
         $validated = $request->validate([
             'reason' => ['required', 'string', 'max:255'],
@@ -178,144 +184,14 @@ class TransactionController extends Controller
             ]);
         }
 
-        $error = DB::transaction(function () use ($request, $transaction, $validated, $requested) {
+        $error = DB::transaction(function () use ($request, $transaction, $validated, $requested, $returns) {
             $locked = Transaction::query()->whereKey($transaction->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->isVoided()) {
                 return 'Transaksi yang sudah dibatalkan tidak dapat diretur.';
             }
 
-            $items = $locked->items()->get()->keyBy('id');
-            $existingReturns = $locked->returns()->with('items')->get();
-
-            $returnedQty = [];
-            $returnedQtyTotal = 0;
-            $returnedItemDiscountByItem = [];
-
-            foreach ($existingReturns as $existingReturn) {
-                foreach ($existingReturn->items as $returnItem) {
-                    $returnedQty[$returnItem->transaction_item_id] = ($returnedQty[$returnItem->transaction_item_id] ?? 0)
-                        + $returnItem->qty;
-                    $returnedQtyTotal += $returnItem->qty;
-                    $returnedItemDiscountByItem[$returnItem->transaction_item_id] =
-                        ($returnedItemDiscountByItem[$returnItem->transaction_item_id] ?? 0) + $returnItem->discount_share;
-                }
-            }
-
-            $returnedGross = (int) $existingReturns->sum('gross_amount');
-            $returnedDiscount = (int) $existingReturns->sum('discount_share');
-            $returnedTax = (int) $existingReturns->sum('tax_share');
-            $returnedRefund = (int) $existingReturns->sum('refund_total');
-            $returnedCost = (int) $existingReturns->sum('cost_total');
-            $returnedItemDiscount = (int) array_sum($returnedItemDiscountByItem);
-
-            $itemDiscountTotal = (int) $items->sum('discount');
-            $orderDiscount = max(0, (int) $locked->discount - $itemDiscountTotal);
-
-            $grossReturn = 0;
-            $costReturn = 0;
-            $qtyReturnSum = 0;
-            $itemDiscountReturn = 0;
-            $rows = [];
-
-            foreach ($requested as $itemId => $qty) {
-                $item = $items->get($itemId);
-
-                if (! $item) {
-                    throw ValidationException::withMessages([
-                        'items' => 'Ada barang yang tidak ditemukan pada transaksi ini.',
-                    ]);
-                }
-
-                $returnedBefore = $returnedQty[$itemId] ?? 0;
-                $remaining = $item->qty - $returnedBefore;
-
-                if ($qty > $remaining) {
-                    throw ValidationException::withMessages([
-                        'items' => "Jumlah retur {$item->product_name} melebihi sisa yang bisa diretur ({$remaining}).",
-                    ]);
-                }
-
-                // Porsi diskon item yang diretur proporsional terhadap qty.
-                // Retur yang menghabiskan sisa item mengambil sisa diskon itemnya.
-                $alreadyShared = $returnedItemDiscountByItem[$itemId] ?? 0;
-                $remainingItemDiscount = max(0, (int) $item->discount - $alreadyShared);
-                $returnedAfter = $returnedBefore + $qty;
-                $lineDiscountShare = $returnedAfter >= $item->qty
-                    ? $remainingItemDiscount
-                    : max(0, min($remainingItemDiscount, (int) round($item->discount * $returnedAfter / $item->qty) - $alreadyShared));
-
-                $grossReturn += $item->price * $qty;
-                $costReturn += $item->cost * $qty;
-                $qtyReturnSum += $qty;
-                $itemDiscountReturn += $lineDiscountShare;
-
-                $rows[] = [
-                    'transaction_item_id' => $item->id,
-                    'product_id' => $item->product_id,
-                    'product_name' => $item->product_name,
-                    'price' => $item->price,
-                    'cost' => $item->cost,
-                    'qty' => $qty,
-                    'subtotal' => $item->price * $qty,
-                    'discount_share' => $lineDiscountShare,
-                ];
-            }
-
-            $originalQtyTotal = (int) $items->sum('qty');
-            $remainingGross = max(0, $locked->subtotal - $returnedGross);
-            $remainingDiscount = max(0, $locked->discount - $returnedDiscount);
-            $remainingTax = max(0, $locked->tax - $returnedTax);
-            $remainingRefund = max(0, $locked->total - $returnedRefund);
-
-            $isFullReturn = ($returnedQtyTotal + $qtyReturnSum) >= $originalQtyTotal;
-
-            if ($isFullReturn) {
-                // Retur terakhir: habiskan sisa pembagian diskon/pajak agar totalnya pas.
-                $grossReturn = $remainingGross;
-                $discountShare = $remainingDiscount;
-                $taxShare = $remainingTax;
-                $refundTotal = $remainingRefund;
-            } else {
-                $returnedOrderDiscount = max(0, $returnedDiscount - $returnedItemDiscount);
-                $remainingOrderDiscount = max(0, $orderDiscount - $returnedOrderDiscount);
-                $orderDiscountShare = 0;
-                $taxShare = 0;
-
-                if ($locked->subtotal > 0) {
-                    $cumulativeGross = $returnedGross + $grossReturn;
-                    $cumulativeOrderDiscount = (int) round($orderDiscount * $cumulativeGross / $locked->subtotal);
-                    $orderDiscountShare = max(0, min($remainingOrderDiscount, $cumulativeOrderDiscount - $returnedOrderDiscount));
-                }
-
-                $discountShare = $itemDiscountReturn + $orderDiscountShare;
-
-                $netSales = $locked->subtotal - $locked->discount;
-
-                if ($netSales > 0 && $locked->tax > 0) {
-                    $cumulativeNet = ($returnedGross + $grossReturn) - ($returnedDiscount + $discountShare);
-                    $cumulativeTax = (int) round($locked->tax * $cumulativeNet / $netSales);
-                    $taxShare = max(0, min($remainingTax, $cumulativeTax - $returnedTax));
-                }
-
-                $refundTotal = max(0, $grossReturn - $discountShare + $taxShare);
-                $refundTotal = min($refundTotal, $remainingRefund);
-            }
-
-            $return = $locked->returns()->create([
-                'user_id' => $request->user()->id,
-                'reason' => trim($validated['reason']),
-                'gross_amount' => $grossReturn,
-                'discount_share' => $discountShare,
-                'tax_share' => $taxShare,
-                'refund_total' => $refundTotal,
-                'cost_total' => $costReturn,
-            ]);
-
-            foreach ($rows as $row) {
-                $return->items()->create($row);
-                Product::whereKey($row['product_id'])->increment('stock', $row['qty']);
-            }
+            $returns->record($locked, $requested, trim($validated['reason']), (int) $request->user()->id);
 
             return null;
         });

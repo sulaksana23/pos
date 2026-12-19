@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CashClosingController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ExchangeController;
 use App\Http\Controllers\KasirController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReportController;
@@ -36,6 +37,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('admin')->group(function () {
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
+        Route::get('/reports/cash-flow', [ReportController::class, 'cashFlow'])->name('reports.cash-flow');
 
         Route::post('/transactions/{transaction}/void', [TransactionController::class, 'void'])
             ->whereNumber('transaction')
@@ -44,6 +46,10 @@ Route::middleware('auth')->group(function () {
         Route::post('/transactions/{transaction}/returns', [TransactionController::class, 'storeReturn'])
             ->whereNumber('transaction')
             ->name('transactions.returns.store');
+
+        Route::post('/transactions/{transaction}/exchange', [ExchangeController::class, 'store'])
+            ->whereNumber('transaction')
+            ->name('transactions.exchange');
 
         Route::resource('users', UserController::class)
             ->except(['show'])
@@ -58,6 +64,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/stock-adjustments', [StockAdjustmentController::class, 'index'])->name('stock-adjustments.index');
         Route::get('/stock-adjustments/create', [StockAdjustmentController::class, 'create'])->name('stock-adjustments.create');
         Route::post('/stock-adjustments', [StockAdjustmentController::class, 'store'])->name('stock-adjustments.store');
+        Route::get('/stock-adjustments/export', [StockAdjustmentController::class, 'export'])->name('stock-adjustments.export');
+        Route::post('/stock-adjustments/import', [StockAdjustmentController::class, 'import'])->name('stock-adjustments.import');
     });
 
     Route::resource('products', ProductController::class)

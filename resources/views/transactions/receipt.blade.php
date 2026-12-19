@@ -113,6 +113,9 @@
         <div class="meta"><span>Tanggal</span><span>{{ $transaction->created_at->format('d/m/Y H:i') }}</span></div>
         <div class="meta"><span>Kasir</span><span>{{ $transaction->user->name ?? '—' }}</span></div>
         <div class="meta"><span>Metode</span><span>{{ $transaction->paymentMethodLabel() }}</span></div>
+        @if ($transaction->exchangeOf)
+            <div class="meta"><span>Tukar dari</span><span>{{ $transaction->exchangeOf->receipt_no }}</span></div>
+        @endif
 
         @if ($transaction->isVoided())
             <div class="void-mark">DIBATALKAN</div>

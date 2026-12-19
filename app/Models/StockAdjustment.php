@@ -13,6 +13,7 @@ class StockAdjustment extends Model
         'damaged' => 'Rusak',
         'lost' => 'Hilang',
         'return' => 'Retur pelanggan',
+        'import' => 'Impor massal',
         'other' => 'Lainnya',
     ];
 

@@ -79,6 +79,11 @@ class DemoTransactionSeeder extends Seeder
                 $transaction->updated_at = $createdAt;
                 $transaction->save();
 
+                $transaction->payments()->create([
+                    'method' => $paymentMethod,
+                    'amount' => $cash,
+                ]);
+
                 foreach ($items as $item) {
                     $transaction->items()->create([
                         'product_id' => $item['product']->id,

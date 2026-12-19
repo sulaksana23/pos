@@ -38,6 +38,7 @@ class Transaction extends Model
         'cash',
         'change',
         'payment_method',
+        'exchange_of_transaction_id',
         'status',
         'voided_at',
         'void_reason',
@@ -76,6 +77,16 @@ class Transaction extends Model
     public function voidedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'voided_by');
+    }
+
+    public function exchangeOf(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'exchange_of_transaction_id');
+    }
+
+    public function exchanges(): HasMany
+    {
+        return $this->hasMany(self::class, 'exchange_of_transaction_id');
     }
 
     public function returns(): HasMany

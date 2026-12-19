@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Models\StockAdjustment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class ProductController extends Controller
@@ -95,7 +97,25 @@ class ProductController extends Controller
         $validated['stock_alert'] ??= 5;
         $validated['is_active'] = $request->boolean('is_active');
 
-        $product->update($validated);
+        DB::transaction(function () use ($product, $validated, $request) {
+            $locked = Product::query()->whereKey($product->id)->lockForUpdate()->firstOrFail();
+            $before = (int) $locked->stock;
+
+            $locked->update($validated);
+
+            // Perubahan stok lewat form produk ikut tercatat di riwayat penyesuaian stok.
+            if ((int) $validated['stock'] !== $before) {
+                StockAdjustment::create([
+                    'product_id' => $locked->id,
+                    'user_id' => $request->user()->id,
+                    'qty_before' => $before,
+                    'qty_change' => (int) $validated['stock'] - $before,
+                    'qty_after' => (int) $validated['stock'],
+                    'reason' => 'other',
+                    'note' => 'Diubah lewat form edit produk',
+                ]);
+            }
+        });
 
         return redirect()->route('products.index')->with('success', 'Produk berhasil diperbarui.');
     }

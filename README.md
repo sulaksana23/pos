@@ -7,7 +7,7 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker_Compose-ready-2496ED?logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-89_passed-16a34a)
+![Tests](https://img.shields.io/badge/tests-107_passed-16a34a)
 ![Trakteer](https://img.shields.io/badge/dukung-Trakteer-ff5c5c?logo=heart&logoColor=white)
 
 ![Dashboard POS](docs/screenshots/02-dashboard.png)
@@ -74,6 +74,7 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 - Halaman detail transaksi: item, harga, qty, diskon item, subtotal, diskon total, PPN, rincian metode pembayaran (termasuk gabungan), kembalian; admin melihat laba per item (setelah diskon item).
 - **Pembatalan transaksi (void) khusus admin**: wajib alasan, mengembalikan stok produk secara atomik, tercatat siapa dan kapan, serta menampilkan banner pembatalan. Transaksi batal tidak dihitung di omzet, dashboard, maupun laporan.
 - **Retur sebagian (khusus admin)**: retur per item dengan jumlah sampai sisa yang belum diretur, wajib alasan, stok otomatis bertambah, alokasi diskon/PPN proporsional, dan riwayat retur lengkap. Bila seluruh barang diretur, total refund pas sama dengan total transaksi. Transaksi yang sudah punya retur tidak bisa di-void; transaksi batal tidak bisa diretur.
+- **Tukar barang (khusus admin)**: form **Tukar Barang** di detail transaksi mencatat retur barang lama + membuat transaksi pengganti dalam satu transaksi database. Barang lama dipilih per qty (dibatasi sisa yang bisa diretur) dan barang pengganti dipilih dari produk aktif dengan harga saat ini. Transaksi pengganti ditautkan lewat `transactions.exchange_of_transaction_id`, dibayar dengan metode Tunai/QRIS/Transfer/Kartu (tunai divalidasi ≥ total pengganti), dan ditampilkan sebagai tautan "Tukar dari / Sudah ditukar ke" di detail transaksi serta struk. Bila salah satu langkah gagal, seluruh perubahan (retur, stok, transaksi baru) dibatalkan.
 - Struk siap cetak ukuran 80mm (`@media print`) dengan tombol cetak browser; transaksi batal diberi tanda **DIBATALKAN**.
 
 ### Laporan Penjualan (Admin)
@@ -82,7 +83,8 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 - Grafik penjualan harian (hingga 31 hari terakhir dari periode).
 - Produk terlaris beserta laba, penjualan per kasir, rincian metode pembayaran (dihitung dari `transaction_payments`, kas tunai dikurangi kembalian, retur mengurangi metode terkait), dan rincian harian.
 - Preset periode: Hari ini, 7 hari, 30 hari, Bulan ini, atau rentang tanggal bebas (maks. 1 tahun).
-- Ekspor rincian item terjual ke CSV (termasuk metode pembayaran, diskon item, modal, dan laba; BOM UTF-8 agar rapi di Excel).
+- Ekspor rincian item terjual ke CSV (termasuk metode pembayaran, diskon item, modal, dan laba; BOM UTF-8 agar rapi di Excel). Baris yang diretur dikurangi qty, diskon, subtotal, dan labanya; barang yang diretur penuh tidak muncul.
+- **Laporan Arus Kas (menu Arus Kas)**: ringkasan kas masuk tunai (tunai diterima − kembalian), kas masuk non-tunai, refund tunai vs non-tunai, dan arus kas bersih; rincian per hari (31 hari terakhir bila periode lebih panjang) dan penerimaan per metode untuk periode yang sama. Retur dari transaksi tunai/gabungan mengurangi kas tunai, retur non-tunai mengurangi metode asalnya; transaksi void tidak dihitung.
 - Transaksi yang dibatalkan tidak masuk ke perhitungan laporan; retur mengurangi omzet, penjualan kotor, diskon, PPN, modal, item terjual, penjualan harian, dan angka dashboard.
 
 ### Pengaturan Toko (Admin)
@@ -93,7 +95,8 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 ### Manajemen Stok (Admin)
 - Halaman **Stok** berisi riwayat penyesuaian stok dengan pencarian produk dan ringkasan total masuk/keluar.
 - Form penyesuaian: **Tambah stok** (restock), **Kurangi stok** (rusak/hilang), atau **Set stok** (stok opname), dengan alasan dan catatan.
-- Stok produk diperbarui secara atomik (`lockForUpdate`), perubahan tercatat lengkap: stok sebelum, perubahan (+/-), stok sesudah, alasan, petugas, dan waktu.
+- Stok produk diperbarui secara atomik (`lockForUpdate`), perubahan tercatat lengkap: stok sebelum, perubahan (+/-), stok sesudah, alasan, petugas, dan waktu. Perubahan stok lewat form edit produk juga dicatat otomatis di riwayat penyesuaian stok (alasan "Lainnya").
+- **Impor / ekspor stok massal (CSV)**: tombol **Ekspor CSV** mengunduh semua produk (`sku, nama, stok, stok_minimum`) dan file yang sama bisa dipakai sebagai template impor. Impor mencocokkan produk berdasarkan `sku` dan menetapkan `stok` baru; semua baris divalidasi lebih dulu (SKU dikenal, stok bilangan bulat 0–1.000.000, tanpa SKU ganda/kosong, header wajib `sku` & `stok`) sehingga bila ada satu baris salah tidak ada stok yang berubah. Setiap stok yang berubah dicatat sebagai penyesuaian stok beralasan **Impor massal**, baris yang stoknya sama dilewati.
 - Validasi: pengurangan tidak boleh melebihi stok, penyesuaian tanpa perubahan ditolak.
 - Produk yang punya riwayat penyesuaian stok tidak dapat dihapus (nonaktifkan saja).
 
@@ -165,7 +168,7 @@ Alur ringkas:
 |---|---|---|
 | `users` | `name`, `email`, `password`, `role` (`admin` / `kasir`), `active` | Akun pengguna aplikasi; `active=false` tidak bisa login |
 | `products` | `sku` (unik), `name`, `category`, `price`, `cost`, `stock`, `stock_alert`, `is_active` | Katalog produk; harga dalam rupiah |
-| `transactions` | `receipt_no` (unik), `user_id`, `subtotal`, `discount`, `tax_rate`, `tax`, `total`, `cash`, `change`, `payment_method` (`cash`/`qris`/`transfer`/`card`/`mixed`), `status` (`completed`/`voided`), `voided_at`, `void_reason`, `voided_by` | Header transaksi/struk; `discount` = total diskon (diskon item + diskon transaksi) |
+| `transactions` | `receipt_no` (unik), `user_id`, `subtotal`, `discount`, `tax_rate`, `tax`, `total`, `cash`, `change`, `payment_method` (`cash`/`qris`/`transfer`/`card`/`mixed`), `exchange_of_transaction_id` (nullable), `status` (`completed`/`voided`), `voided_at`, `void_reason`, `voided_by` | Header transaksi/struk; `discount` = total diskon (diskon item + diskon transaksi); `exchange_of_transaction_id` menautkan transaksi pengganti ke transaksi asal pada tukar barang |
 | `transaction_payments` | `transaction_id`, `method`, `amount` | Rincian pembayaran per metode (satu atau beberapa baris untuk split payment) |
 | `transaction_items` | `transaction_id`, `product_id`, `product_name`, `price`, `cost`, `qty`, `subtotal`, `discount` | Snapshot item saat transaksi (harga & modal tidak berubah walau produk diedit); `subtotal` bruto, `discount` diskon nominal baris |
 | `transaction_returns` | `transaction_id`, `user_id`, `reason`, `gross_amount`, `discount_share`, `tax_share`, `refund_total`, `cost_total` | Header retur sebagian per transaksi |
@@ -185,6 +188,7 @@ Migrasi tambahan:
 - `create_cash_closings_table` — membuat tabel `cash_closings`.
 - `create_transaction_payments_table` — membuat tabel `transaction_payments` dan mengisi data lama dari kolom `payment_method`/`cash`.
 - `add_discount_to_transaction_items_table` — menambah `transaction_items.discount` dan `transaction_return_items.discount_share` untuk diskon per item.
+- `add_exchange_of_to_transactions_table` — menambah `transactions.exchange_of_transaction_id` (self-reference nullable) untuk tautan tukar barang.
 
 ## Peran & Hak Akses
 
@@ -200,10 +204,11 @@ Migrasi tambahan:
 | Lihat detail & cetak struk | semua | miliknya sendiri |
 | Batalkan transaksi (void) | ✅ | ❌ (403) |
 | Retur sebagian barang | ✅ | ❌ (403) |
-| Penyesuaian stok & riwayatnya | ✅ | ❌ (403) |
+| Tukar barang (retur + transaksi pengganti) | ✅ | ❌ (403) |
+| Penyesuaian stok, riwayat, impor/ekspor CSV | ✅ | ❌ (403) |
 | Pengaturan toko | ✅ | ❌ (403) |
 | Tutup kasir (cash closing) | ✅ | ❌ (403) |
-| Laporan penjualan & ekspor CSV | ✅ | ❌ (403) |
+| Laporan penjualan, arus kas & ekspor CSV | ✅ | ❌ (403) |
 
 ## Instalasi
 
@@ -336,8 +341,17 @@ Setelah `php artisan migrate --seed` (atau `db:seed`):
 | GET | `/transactions` | `transactions.index` | auth (kasir: milik sendiri) |
 | GET | `/transactions/{transaction}` | `transactions.show` | auth (kasir: milik sendiri) |
 | GET | `/transactions/{transaction}/receipt` | `transactions.receipt` | auth (kasir: milik sendiri) |
+| POST | `/transactions/{transaction}/void` | `transactions.void` | admin |
+| POST | `/transactions/{transaction}/returns` | `transactions.returns.store` | admin |
+| POST | `/transactions/{transaction}/exchange` | `transactions.exchange` | admin |
+| GET | `/stock-adjustments` | `stock-adjustments.index` | admin |
+| GET | `/stock-adjustments/create` | `stock-adjustments.create` | admin |
+| POST | `/stock-adjustments` | `stock-adjustments.store` | admin |
+| GET | `/stock-adjustments/export` | `stock-adjustments.export` | admin |
+| POST | `/stock-adjustments/import` | `stock-adjustments.import` | admin |
 | GET | `/reports` | `reports.index` | admin |
 | GET | `/reports/export` | `reports.export` | admin |
+| GET | `/reports/cash-flow` | `reports.cash-flow` | admin |
 | GET | `/up` | – | health check |
 
 `POST /kasir` menerima JSON:
@@ -383,20 +397,23 @@ Respons sukses berisi `id`, `receipt_no`, `date`, `items` (termasuk `discount` d
 php artisan test
 ```
 
-Saat ini: **89 test lulus (532 assertion)**, memakai SQLite in-memory (`phpunit.xml`), mencakup:
+Saat ini: **107 test lulus (674 assertion)**, memakai SQLite in-memory (`phpunit.xml`), mencakup:
 
 - `tests/Feature/AuthTest.php` — proteksi guest, register/login/logout, kredensial salah.
 - `tests/Feature/ProductTest.php` — akses kasir vs admin, CRUD produk, proteksi hapus produk bertransaksi.
 - `tests/Feature/KasirTest.php` — halaman kasir, transaksi + potong stok, nomor struk berurutan, stok kurang, item duplikat, tunai kurang, produk nonaktif, metode pembayaran, split payment (validasi total/kembalian/non-tunai), diskon & PPN, validasi.
 - `tests/Feature/TransactionHistoryTest.php` — isolasi transaksi per kasir, akses admin, filter tanggal/struk, ringkasan filter.
-- `tests/Feature/ReportTest.php` — otorisasi laporan, ringkasan omzet/laba/margin, kotor/diskon/PPN, produk terlaris, per kasir, rincian metode pembayaran termasuk split payment & kembalian, ekspor CSV, periode default & validasi tanggal.
+- `tests/Feature/ReportTest.php` — otorisasi laporan, ringkasan omzet/laba/margin, kotor/diskon/PPN, produk terlaris, per kasir, rincian metode pembayaran termasuk split payment & kembalian, ekspor CSV (termasuk pengurangan barang yang diretur), periode default & validasi tanggal.
 - `tests/Feature/UserManagementTest.php` — admin membuat/mengubah/menghapus pengguna, blokir login & sesi pengguna nonaktif, larangan kasir, larangan ubah/hapus akun sendiri, proteksi hapus pengguna bertransaksi, pencarian & filter.
 - `tests/Feature/VoidTransactionTest.php` — pembatalan transaksi mengembalikan stok, tidak dobel saat diulang, wajib alasan, khusus admin, pengeluaran dari laporan/dashboard, filter status, tanda DIBATALKAN di struk.
 - `tests/Feature/ReturnTransactionTest.php` — retur sebagian menambah stok, batas qty, wajib alasan & item, alokasi diskon/PPN proporsional dengan refund penuh yang pas, khusus admin, larangan retur/void bersilangan, pengurangan laporan & dashboard, struk menampilkan retur.
 - `tests/Feature/SettingTest.php` — admin mengubah pengaturan toko, validasi input, penerapan ke struk/login/PPN default kasir, larangan kasir.
-- `tests/Feature/StockAdjustmentTest.php` — tambah/kurangi/set stok, riwayat & ringkasan, validasi stok minus & no-op, khusus admin, produk berriwayat stok tidak bisa dihapus, pencarian riwayat.
+- `tests/Feature/StockAdjustmentTest.php` — tambah/kurangi/set stok, riwayat & ringkasan, validasi stok minus & no-op, khusus admin, produk berriwayat stok tidak bisa dihapus, pencarian riwayat, perubahan stok lewat form produk tercatat sebagai penyesuaian.
 - `tests/Feature/CashClosingTest.php` — perhitungan kas tunai (non-tunai & void dikecualikan, retur tunai dikurangi, porsi tunai split payment dihitung & kembalian dikurangkan), selisih lebih/kurang, larangan tutup dua kali, validasi tanggal & nominal, khusus admin, ringkasan tanggal terpilih & riwayat.
 - `tests/Feature/ItemDiscountTest.php` — diskon per item (nominal), gabungan diskon item + transaksi, validasi batas diskon, penggabungan baris duplikat, alokasi diskon item saat retur sebagian & refund penuh yang pas, laporan/CSV, tampilan struk & detail transaksi.
+- `tests/Feature/ExchangeTransactionTest.php` — tukar barang (retur + transaksi pengganti tertaut), stok lama kembali & stok pengganti berkurang, pembayaran non-tunai, validasi item/pengganti/tunai kurang/qty melebihi sisa, khusus admin, transaksi void & produk nonaktif/stok kurang ditolak, tampilan tautan di detail & struk.
+- `tests/Feature/BulkStockTest.php` — ekspor CSV stok, impor massal (stok berubah + riwayat "Impor massal", baris tetap dilewati), stok bisa jadi 0, penolakan SKU tak dikenal/negatif/duplikat/header salah/file kosong tanpa mengubah stok, khusus admin.
+- `tests/Feature/CashFlowReportTest.php` — otorisasi laporan arus kas, ringkasan tunai/non-tunai/refund/bersih dengan transaksi void dikecualikan, rincian harian & per metode, default periode bulan berjalan & validasi tanggal.
 
 Contoh perintah test tertentu:
 
@@ -417,12 +434,14 @@ pos/
 │   │   │   ├── KasirController.php
 │   │   │   ├── ProductController.php
 │   │   │   ├── TransactionController.php
+│   │   │   ├── ExchangeController.php
 │   │   │   ├── ReportController.php
 │   │   │   ├── UserController.php
 │   │   │   ├── SettingController.php
 │   │   │   ├── StockAdjustmentController.php
 │   │   │   └── CashClosingController.php
 │   │   └── Middleware/{EnsureAdmin,EnsureActive}.php
+│   ├── Services/{SaleService,ReturnService}.php
 │   └── Models/{User,Product,Transaction,TransactionPayment,TransactionItem,TransactionReturn,TransactionReturnItem,Setting,StockAdjustment,CashClosing}.php
 ├── database/
 │   ├── migrations/
@@ -436,14 +455,14 @@ pos/
 │   ├── js/app.js
 │   └── views/
 │       ├── auth/
-│       ├── components/{app-layout,guest-layout,flash,spinner}.blade.php
+│       ├── components/{app-layout,guest-layout,flash,spinner,pagination}.blade.php
 │       ├── products/
 │       ├── users/{index,create,edit,_fields}.blade.php
 │       ├── settings/edit.blade.php
 │       ├── stock-adjustments/{index,create}.blade.php
 │       ├── cash-closings/index.blade.php
 │       ├── transactions/{index,show,receipt}.blade.php
-│       ├── reports/index.blade.php
+│       ├── reports/{index,cash-flow}.blade.php
 │       ├── dashboard.blade.php
 │       └── kasir.blade.php
 ├── config/pos.php
@@ -473,6 +492,11 @@ pos/
 - **Tutup kasir** hanya menghitung transaksi tunai selesai pada tanggal tersebut dikurangi retur dari transaksi tunai; transaksi non-tunai dan void tidak memengaruhi uang laci. Tanggal unik di database mencegah closing ganda, termasuk saat dua admin menyimpan bersamaan.
 - **Split payment**: setiap pembayaran disimpan di `transaction_payments`; `transaction_payments.amount` adalah jumlah yang diserahkan pelanggan per metode. Penjualan tunai bersih di laporan/closing = total tunai - `transactions.change` (kembalian hanya keluar dari tunai). `payment_method` transaksi bernilai `mixed` bila lebih dari satu metode.
 - **Diskon & pajak**: dihitung di server dari `subtotal` item, bukan hanya dari tampilan kasir. `transaction_items.discount` menyimpan diskon nominal per baris; `transactions.discount` menyimpan total diskon (item + transaksi). Pajak dihitung dari subtotal setelah semua diskon: `tax = round((subtotal - discount) * tax_rate / 100)` dan `total = subtotal - discount + tax`. Pajak default dapat diatur lewat `POS_TAX_RATE` di `.env`.
+- **Layanan transaksi**: pembuatan penjualan (`SaleService`) dan pencatatan retur (`ReturnService`) dipisah ke `app/Services` agar dipakai bersama oleh kasir, retur, dan tukar barang. `SaleService` mengunci baris produk, menghitung diskon/PPN/pembayaran, dan mencoba ulang nomor struk hingga 5 kali saat bentrok; `ReturnService` mengalokasikan diskon item/transaksi/PPN proporsional dan mengembalikan stok.
+- **Tukar barang atomik**: `ExchangeController` mengunci transaksi asal, mencatat retur lewat `ReturnService`, lalu membuat transaksi pengganti lewat `SaleService` di dalam satu `DB::transaction`; transaksi pengganti menyimpan `exchange_of_transaction_id`. Error validasi stok/tunai dari layanan dikonversi menjadi pesan validasi form, dan semua perubahan di-rollback bila salah satu langkah gagal.
+- **Impor stok massal**: `StockAdjustmentController::import` memvalidasi seluruh baris CSV lebih dulu (header `sku` & `stok`, SKU dikenal, bilangan bulat 0–1.000.000, tanpa duplikat), lalu dalam satu transaksi database mengunci produk (`lockForUpdate`), memperbarui stok, dan mencatat `stock_adjustments` beralasan `import`. Ekspor CSV menyertakan BOM UTF-8 dan bisa dipakai ulang sebagai template.
+- **Ekspor CSV laporan**: selain diskon item, baris ekspor dikurangi qty/diskon/subtotal barang yang diretur (berdasarkan `transaction_return_items` pada periode yang sama); barang yang diretur penuh dilewati.
+- **Arus kas**: dihitung dari `transaction_payments` (tunai − kembalian; non-tunai), dikurangi `transaction_returns.refund_total` per metode asal (transaksi `cash`/`mixed` → tunai), dan tidak memasukkan transaksi void. Angka tunai bersih selaras dengan perhitungan tutup kasir.
 
 ## Dukung Pengembangan
 
@@ -486,11 +510,10 @@ Dukungan dipakai untuk biaya server, domain, dan pengembangan fitur baru. Terima
 
 ## Batasan & Rencana Lanjutan
 
-- Belum ada tukar barang (retur + transaksi baru dalam satu alur).
-- Belum ada impor/ekspor data stok massal (saat ini penyesuaian per produk).
 - Belum ada multi-toko/multi-cabang atau sinkronisasi stok antar perangkat.
-- Laporan laba memakai snapshot modal; belum ada laporan arus kas atau neraca.
+- Laporan laba memakai snapshot modal; belum ada neraca (butuh pencatatan aset/liabilitas).
 - Belum ada uji browser end-to-end otomatis (saat ini feature test HTTP + verifikasi manual).
+- Neraca dan pencatatan beban operasional (listrik, gaji, sewa) belum ada, sehingga arus kas baru mencakup penerimaan penjualan dan refund.
 
 ---
 

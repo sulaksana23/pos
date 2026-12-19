@@ -50,6 +50,25 @@
         </div>
     @endif
 
+    @if ($transaction->exchangeOf)
+        <div class="mt-3 rounded-xl border border-cyan-200 bg-cyan-50 px-3.5 py-2.5 text-xs text-cyan-800">
+            <p class="font-semibold">Transaksi tukar barang</p>
+            <p class="mt-0.5 text-cyan-700">
+                Transaksi pengganti dari
+                <a href="{{ route('transactions.show', $transaction->exchangeOf) }}" class="font-mono font-semibold underline decoration-cyan-300 underline-offset-2 hover:text-cyan-900">{{ $transaction->exchangeOf->receipt_no }}</a>.
+            </p>
+        </div>
+    @endif
+
+    @if ($transaction->exchanges->isNotEmpty())
+        <div class="mt-3 flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-600">
+            <span class="font-semibold text-slate-700">Sudah ditukar ke:</span>
+            @foreach ($transaction->exchanges as $exchange)
+                <a href="{{ route('transactions.show', $exchange) }}" class="rounded-full border border-cyan-200 bg-cyan-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-cyan-700 hover:bg-cyan-100">{{ $exchange->receipt_no }}</a>
+            @endforeach
+        </div>
+    @endif
+
     <div class="mt-3 grid items-start gap-2.5 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div class="card overflow-hidden">
             <div class="card-head">
@@ -260,6 +279,146 @@
                 @error('reason')<p class="mt-2 text-[11px] font-medium text-rose-600">{{ $message }}</p>@enderror
             </form>
         </div>
+    @endif
+
+    {{-- Form tukar barang (admin) --}}
+    @if (auth()->user()->isAdmin() && ! $transaction->isVoided() && $hasRemaining && $exchangeProducts->isNotEmpty())
+        <div class="card mt-2.5 overflow-hidden" x-data="exchangeForm()">
+            <div class="card-head">
+                <h2 class="card-title">Tukar Barang</h2>
+                <span class="badge badge-cyan">Retur + transaksi baru</span>
+            </div>
+            <form method="POST" action="{{ route('transactions.exchange', $transaction) }}" class="p-3.5"
+                  onsubmit="return confirm('Proses tukar barang? Barang lama diretur dan transaksi pengganti dibuat.')">
+                @csrf
+
+                <p class="text-[11px] text-slate-500">
+                    Pilih barang lama yang dikembalikan, lalu tambahkan barang pengganti. Retur dicatat dan transaksi pengganti dibuat sekaligus.
+                </p>
+
+                <div class="mt-2 overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="border-b border-slate-100 bg-slate-50/50">
+                            <tr>
+                                <th class="th">Barang dikembalikan</th>
+                                <th class="th text-right">Harga</th>
+                                <th class="th text-center">Sisa bisa diretur</th>
+                                <th class="th w-28 text-center">Qty tukar</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-slate-600">
+                            @foreach ($transaction->items as $item)
+                                @continue($remainingQty[$item->id] <= 0)
+                                <tr>
+                                    <td class="td font-medium text-slate-800">{{ $item->product_name }}</td>
+                                    <td class="td text-right tabular-nums">Rp {{ number_format($item->price, 0, ',', '.') }}</td>
+                                    <td class="td text-center font-semibold text-slate-800 tabular-nums">{{ $remainingQty[$item->id] }}</td>
+                                    <td class="td text-center">
+                                        <input type="number" name="items[{{ $item->id }}]" min="0" max="{{ $remainingQty[$item->id] }}" step="1"
+                                               value="{{ old('items.'.$item->id, 0) }}"
+                                               class="input h-8 w-20 text-center tabular-nums" />
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="mt-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Barang pengganti</p>
+                        <button type="button" @click="addRow()" class="btn btn-ghost btn-sm">+ Baris</button>
+                    </div>
+                    <div class="mt-1.5 space-y-1.5">
+                        <template x-for="(row, index) in rows" :key="index">
+                            <div class="flex items-center gap-1.5">
+                                <select x-model="row.product_id" :name="`replacement[${index}][product_id]`" required
+                                        class="input h-8 min-w-0 flex-1 text-xs">
+                                    <option value="">— Pilih produk pengganti —</option>
+                                    <template x-for="product in products" :key="product.id">
+                                        <option :value="product.id" x-text="`${product.name} — Rp ${numberFormat(product.price)} (stok ${product.stock})`"></option>
+                                    </template>
+                                </select>
+                                <input type="number" x-model.number="row.qty" :name="`replacement[${index}][qty]`" min="1" max="999" step="1" required
+                                       class="input h-8 w-16 text-center tabular-nums" />
+                                <button type="button" @click="removeRow(index)" x-show="rows.length > 1"
+                                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600">&times;</button>
+                            </div>
+                        </template>
+                    </div>
+                    <p class="mt-1.5 text-right text-[11px] text-slate-500">
+                        Total pengganti: <span class="font-semibold text-slate-800 tabular-nums" x-text="'Rp ' + numberFormat(total())"></span>
+                    </p>
+                </div>
+
+                <div class="mt-2 grid gap-2 sm:grid-cols-3">
+                    <div class="sm:col-span-2">
+                        <label for="exchange-reason" class="label">Alasan tukar <span class="text-rose-500">*</span></label>
+                        <input id="exchange-reason" type="text" name="reason" required maxlength="255" value="{{ old('reason') }}"
+                               placeholder="mis. pelanggan tukar ukuran / varian" class="input" />
+                    </div>
+                    <div>
+                        <label for="exchange-method" class="label">Pembayaran pengganti</label>
+                        <select id="exchange-method" name="payment_method" x-model="paymentMethod" class="input">
+                            <option value="cash">Tunai</option>
+                            <option value="qris">QRIS</option>
+                            <option value="transfer">Transfer</option>
+                            <option value="card">Kartu</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mt-2 flex flex-wrap items-end gap-2" x-show="paymentMethod === 'cash'">
+                    <div class="w-56">
+                        <label for="exchange-cash" class="label">Uang tunai diterima (Rp)</label>
+                        <input id="exchange-cash" type="number" name="cash" min="0" step="1" x-model.number="cashInput"
+                               class="input tabular-nums" />
+                    </div>
+                    <button type="button" @click="cashInput = total()" class="btn btn-ghost btn-sm">Isi pas</button>
+                </div>
+
+                <div class="mt-3 flex flex-wrap items-center justify-end gap-2">
+                    <button type="submit" class="btn btn-primary">Proses Tukar Barang</button>
+                </div>
+
+                @error('items')<p class="mt-2 text-[11px] font-medium text-rose-600">{{ $message }}</p>@enderror
+                @error('reason')<p class="mt-2 text-[11px] font-medium text-rose-600">{{ $message }}</p>@enderror
+                @error('cash')<p class="mt-2 text-[11px] font-medium text-rose-600">{{ $message }}</p>@enderror
+                @error('exchange')<p class="mt-2 text-[11px] font-medium text-rose-600">{{ $message }}</p>@enderror
+                @error('replacement')<p class="mt-2 text-[11px] font-medium text-rose-600">{{ $message }}</p>@enderror
+                @error('replacement.*')<p class="mt-2 text-[11px] font-medium text-rose-600">{{ $message }}</p>@enderror
+            </form>
+        </div>
+
+        <script>
+            function exchangeForm() {
+                return {
+                    products: @json($exchangeProducts),
+                    rows: [{ product_id: '', qty: 1 }],
+                    paymentMethod: 'cash',
+                    cashInput: {{ (int) old('cash', 0) }},
+
+                    addRow() {
+                        this.rows.push({ product_id: '', qty: 1 });
+                    },
+
+                    removeRow(index) {
+                        if (this.rows.length > 1) this.rows.splice(index, 1);
+                    },
+
+                    total() {
+                        return this.rows.reduce((sum, row) => {
+                            const product = this.products.find(p => p.id === Number(row.product_id));
+                            return sum + (product ? product.price * (Number(row.qty) || 0) : 0);
+                        }, 0);
+                    },
+
+                    numberFormat(value) {
+                        return Number(value || 0).toLocaleString('id-ID');
+                    },
+                };
+            }
+        </script>
     @endif
 
     {{-- Riwayat retur --}}

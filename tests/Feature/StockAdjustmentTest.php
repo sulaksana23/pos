@@ -194,4 +194,39 @@ class StockAdjustmentTest extends TestCase
             ->assertSee('Kopi Susu')
             ->assertDontSee('Teh Manis');
     }
+
+    public function test_editing_product_stock_from_product_form_is_recorded_as_adjustment(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $product = $this->makeProduct(['stock' => 10]);
+
+        $payload = [
+            'sku' => 'KP-001',
+            'name' => 'Kopi Susu',
+            'price' => 18000,
+            'cost' => 9000,
+            'stock' => 15,
+            'stock_alert' => 3,
+            'is_active' => 1,
+        ];
+
+        $this->actingAs($admin)->put(route('products.update', $product), $payload)
+            ->assertRedirect(route('products.index'));
+
+        $this->assertSame(15, $product->fresh()->stock);
+        $this->assertSame(1, StockAdjustment::count());
+
+        $adjustment = StockAdjustment::firstOrFail();
+        $this->assertSame(10, $adjustment->qty_before);
+        $this->assertSame(5, $adjustment->qty_change);
+        $this->assertSame(15, $adjustment->qty_after);
+        $this->assertSame('other', $adjustment->reason);
+        $this->assertSame('Diubah lewat form edit produk', $adjustment->note);
+
+        // Simpan ulang tanpa perubahan stok tidak menambah riwayat.
+        $this->actingAs($admin)->put(route('products.update', $product), $payload)
+            ->assertRedirect(route('products.index'));
+
+        $this->assertSame(1, StockAdjustment::count());
+    }
 }

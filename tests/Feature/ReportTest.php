@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Product;
 use App\Models\Transaction;
+use App\Models\TransactionReturn;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -118,6 +119,71 @@ class ReportTest extends TestCase
 
         // Baris: 18000,9000,2,0,36000,18000
         $this->assertStringContainsString('18000,9000,2,0,36000,18000', $content);
+    }
+
+    public function test_export_subtracts_returned_quantities(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $kasir = User::factory()->create(['name' => 'Kasir A']);
+
+        $transaction = $this->makeTransaction($kasir, 'TRX-RET-0001', '2026-12-10 10:00:00', 18000, 9000, 3);
+        $item = $transaction->items()->firstOrFail();
+
+        // Retur 1 dari 3 -> sisa 2 terjual, subtotal 36.000, laba 18.000.
+        $return = TransactionReturn::create([
+            'transaction_id' => $transaction->id,
+            'user_id' => $admin->id,
+            'reason' => 'Retur satu',
+            'gross_amount' => 18000,
+            'discount_share' => 0,
+            'tax_share' => 0,
+            'refund_total' => 18000,
+            'cost_total' => 9000,
+        ]);
+        $return->created_at = Carbon::parse('2026-12-11 10:00:00');
+        $return->save();
+        $return->items()->create([
+            'transaction_item_id' => $item->id,
+            'product_id' => $item->product_id,
+            'product_name' => $item->product_name,
+            'price' => 18000,
+            'cost' => 9000,
+            'qty' => 1,
+            'subtotal' => 18000,
+        ]);
+
+        // Transaksi yang seluruh barangnya diretur tidak muncul di ekspor.
+        $full = $this->makeTransaction($kasir, 'TRX-FULL-0001', '2026-12-10 11:00:00', 10000, 4000, 1);
+        $fullItem = $full->items()->firstOrFail();
+        $fullReturn = TransactionReturn::create([
+            'transaction_id' => $full->id,
+            'user_id' => $admin->id,
+            'reason' => 'Retur penuh',
+            'gross_amount' => 10000,
+            'discount_share' => 0,
+            'tax_share' => 0,
+            'refund_total' => 10000,
+            'cost_total' => 4000,
+        ]);
+        $fullReturn->created_at = Carbon::parse('2026-12-11 11:00:00');
+        $fullReturn->save();
+        $fullReturn->items()->create([
+            'transaction_item_id' => $fullItem->id,
+            'product_id' => $fullItem->product_id,
+            'product_name' => $fullItem->product_name,
+            'price' => 10000,
+            'cost' => 4000,
+            'qty' => 1,
+            'subtotal' => 10000,
+        ]);
+
+        $content = $this->actingAs($admin)->get(route('reports.export', [
+            'from' => '2026-12-01',
+            'to' => '2026-12-31',
+        ]))->streamedContent();
+
+        $this->assertStringContainsString('18000,9000,2,0,36000,18000', $content);
+        $this->assertStringNotContainsString('TRX-FULL-0001', $content);
     }
 
     public function test_report_counts_discount_and_tax_and_profit_uses_net_sales(): void
