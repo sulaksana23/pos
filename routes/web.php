@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CashClosingController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExchangeController;
+use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\KasirController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReportController;
@@ -66,6 +67,10 @@ Route::middleware('auth')->group(function () {
         Route::post('/stock-adjustments', [StockAdjustmentController::class, 'store'])->name('stock-adjustments.store');
         Route::get('/stock-adjustments/export', [StockAdjustmentController::class, 'export'])->name('stock-adjustments.export');
         Route::post('/stock-adjustments/import', [StockAdjustmentController::class, 'import'])->name('stock-adjustments.import');
+
+        Route::resource('expenses', ExpenseController::class)
+            ->except(['show'])
+            ->whereNumber('expense');
     });
 
     Route::resource('products', ProductController::class)

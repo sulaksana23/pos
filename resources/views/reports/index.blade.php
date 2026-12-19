@@ -65,7 +65,7 @@
         <div class="card p-3">
             <p class="text-[11px] font-medium text-slate-500">Omzet</p>
             <p class="mt-1 text-lg font-semibold tracking-tight text-slate-900 tabular-nums">Rp {{ number_format($summary['revenue'], 0, ',', '.') }}</p>
-            <p class="mt-1 text-[11px] font-medium text-slate-400">{{ number_format($summary['count'], 0, ',', '.') }} transaksi</p>
+            <p class="mt-1 text-[11px] font-medium text-slate-400">{{ number_format($summary['count'], 0, ',', '.') }} transaksi &middot; {{ number_format($summary['items_sold'], 0, ',', '.') }} item</p>
         </div>
         <div class="card p-3">
             <p class="text-[11px] font-medium text-slate-500">Laba kotor</p>
@@ -73,18 +73,20 @@
             <p class="mt-1 text-[11px] font-medium text-slate-400">Margin {{ number_format($summary['margin'], 1, ',', '.') }}%</p>
         </div>
         <div class="card p-3">
-            <p class="text-[11px] font-medium text-slate-500">Item terjual</p>
-            <p class="mt-1 text-lg font-semibold tracking-tight text-slate-900 tabular-nums">{{ number_format($summary['items_sold'], 0, ',', '.') }}</p>
-            <p class="mt-1 text-[11px] font-medium text-slate-400">Modal Rp {{ number_format($summary['cost'], 0, ',', '.') }}</p>
+            <p class="text-[11px] font-medium text-slate-500">Beban operasional</p>
+            <p class="mt-1 text-lg font-semibold tracking-tight tabular-nums {{ $summary['expenses'] > 0 ? 'text-rose-600' : 'text-slate-400' }}">
+                {{ $summary['expenses'] > 0 ? '- ' : '' }}Rp {{ number_format($summary['expenses'], 0, ',', '.') }}
+            </p>
+            <p class="mt-1 text-[11px] font-medium text-slate-400">Listrik, sewa, gaji, dll.</p>
         </div>
         <div class="card p-3">
-            <p class="text-[11px] font-medium text-slate-500">Rata-rata / transaksi</p>
-            <p class="mt-1 text-lg font-semibold tracking-tight text-slate-900 tabular-nums">Rp {{ number_format($summary['average'], 0, ',', '.') }}</p>
-            <p class="mt-1 text-[11px] font-medium text-slate-400">{{ $daily[0]['date']->translatedFormat('d M') }} &ndash; {{ $to->translatedFormat('d M') }}</p>
+            <p class="text-[11px] font-medium text-slate-500">Laba bersih</p>
+            <p class="mt-1 text-lg font-semibold tracking-tight tabular-nums {{ $summary['net_profit'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">Rp {{ number_format($summary['net_profit'], 0, ',', '.') }}</p>
+            <p class="mt-1 text-[11px] font-medium text-slate-400">Laba kotor &minus; beban operasional</p>
         </div>
     </div>
 
-    <div class="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+    <div class="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
         <div class="card px-3.5 py-2.5">
             <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Penjualan kotor</p>
             <p class="mt-1 text-[13px] font-semibold text-slate-800 tabular-nums">Rp {{ number_format($summary['gross'], 0, ',', '.') }}</p>
@@ -105,7 +107,32 @@
                 {{ $summary['returns'] > 0 ? '- ' : '' }}Rp {{ number_format($summary['returns'], 0, ',', '.') }}
             </p>
         </div>
+        <div class="card px-3.5 py-2.5">
+            <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Modal terjual</p>
+            <p class="mt-1 text-[13px] font-semibold text-slate-800 tabular-nums">Rp {{ number_format($summary['cost'], 0, ',', '.') }}</p>
+        </div>
+        <div class="card px-3.5 py-2.5">
+            <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Rata-rata / transaksi</p>
+            <p class="mt-1 text-[13px] font-semibold text-slate-800 tabular-nums">Rp {{ number_format($summary['average'], 0, ',', '.') }}</p>
+        </div>
     </div>
+
+    @if ($expensesByCategory->isNotEmpty())
+        <div class="card mt-2.5">
+            <div class="card-head">
+                <h2 class="card-title">Beban operasional per kategori</h2>
+                <a href="{{ route('expenses.index', ['from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d')]) }}" class="text-[11px] font-semibold text-cyan-600 hover:text-cyan-700">Kelola beban &rarr;</a>
+            </div>
+            <div class="grid gap-2 p-3.5 sm:grid-cols-2 lg:grid-cols-4">
+                @foreach ($expensesByCategory as $row)
+                    <div class="rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2">
+                        <p class="text-[11px] font-medium text-slate-500">{{ \App\Models\Expense::CATEGORIES[$row->category] ?? ucfirst((string) $row->category) }}</p>
+                        <p class="mt-0.5 text-[13px] font-semibold text-slate-800 tabular-nums">Rp {{ number_format($row->total, 0, ',', '.') }}</p>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @endif
 
     @if ($summary['count'] === 0)
         <div class="card mt-2.5 px-4 py-12 text-center text-xs text-slate-400">

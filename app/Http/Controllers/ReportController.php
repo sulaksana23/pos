@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Expense;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Models\TransactionReturn;
@@ -165,12 +166,21 @@ class ReportController extends Controller
         $dailyPayments = $payments->groupBy('date');
         $dailyReturns = $returns->groupBy('date');
 
+        $expenses = Expense::query()
+            ->whereDate('date', '>=', $from->toDateString())
+            ->whereDate('date', '<=', $to->toDateString())
+            ->get(['date', 'category', 'amount']);
+
+        $dailyExpenses = $expenses->groupBy(fn (Expense $expense) => $expense->date->format('Y-m-d'));
+
         $summary = [
             'cash_in' => 0,
             'non_cash_in' => 0,
             'cash_refund' => 0,
             'non_cash_refund' => 0,
+            'expenses' => (int) $expenses->sum('amount'),
             'net' => 0,
+            'net_after_expenses' => 0,
             'sales_count' => 0,
         ];
 
@@ -188,6 +198,7 @@ class ReportController extends Controller
             $nonCashIn = (int) $dayPayments->where('method', '!=', 'cash')->sum('total');
             $cashRefund = (int) $dayReturns->where('method', 'cash')->sum('total');
             $nonCashRefund = (int) $dayReturns->where('method', '!=', 'cash')->sum('total');
+            $dayExpenses = (int) $dailyExpenses->get($key, collect())->sum('amount');
             $net = ($cashIn - $cashRefund) + ($nonCashIn - $nonCashRefund);
 
             $summary['cash_in'] += $cashIn;
@@ -195,6 +206,7 @@ class ReportController extends Controller
             $summary['cash_refund'] += $cashRefund;
             $summary['non_cash_refund'] += $nonCashRefund;
             $summary['net'] += $net;
+            $summary['net_after_expenses'] += $net - $dayExpenses;
 
             foreach ($dayPayments as $payment) {
                 $byMethod[$payment->method] = ($byMethod[$payment->method] ?? 0) + (int) $payment->total;
@@ -206,7 +218,9 @@ class ReportController extends Controller
                 'non_cash_in' => $nonCashIn,
                 'cash_refund' => $cashRefund,
                 'non_cash_refund' => $nonCashRefund,
+                'expenses' => $dayExpenses,
                 'net' => $net,
+                'net_after_expenses' => $net - $dayExpenses,
             ];
 
             $cursor->addDay();
@@ -223,6 +237,11 @@ class ReportController extends Controller
             'summary' => $summary,
             'daily' => $daily,
             'byMethod' => $methodRows,
+            'byCategory' => $expenses
+                ->groupBy('category')
+                ->map(fn ($rows, $category) => (object) ['category' => $category, 'total' => (int) $rows->sum('amount')])
+                ->sortByDesc('total')
+                ->values(),
         ];
     }
 
@@ -295,6 +314,11 @@ class ReportController extends Controller
         $netSales = $gross - $discount;
         $profit = $netSales - $cost;
 
+        $expensesQuery = Expense::query()
+            ->whereDate('date', '>=', $from->toDateString())
+            ->whereDate('date', '<=', $to->toDateString());
+        $expensesTotal = (int) (clone $expensesQuery)->sum('amount');
+
         $summary = [
             'revenue' => $revenue,
             'gross' => $gross,
@@ -306,6 +330,8 @@ class ReportController extends Controller
             'items_sold' => $itemsSold,
             'cost' => $cost,
             'profit' => $profit,
+            'expenses' => $expensesTotal,
+            'net_profit' => $profit - $expensesTotal,
             'average' => $count > 0 ? (int) round($revenue / $count) : 0,
             'margin' => $netSales > 0 ? round($profit / $netSales * 100, 1) : 0.0,
         ];
@@ -317,6 +343,13 @@ class ReportController extends Controller
             ->groupBy('date')
             ->get()
             ->keyBy('date');
+
+        $dailyExpenses = Expense::query()
+            ->whereDate('date', '>=', $from->toDateString())
+            ->whereDate('date', '<=', $to->toDateString())
+            ->selectRaw('DATE(date) as day, SUM(amount) as total')
+            ->groupBy('day')
+            ->pluck('total', 'day');
 
         $dailyReturns = TransactionReturn::query()
             ->whereBetween('created_at', [$start, $end])
@@ -334,6 +367,7 @@ class ReportController extends Controller
             $daily[] = [
                 'date' => $cursor->copy(),
                 'total' => (int) ($row->total ?? 0) - (int) ($dailyReturns[$key] ?? 0),
+                'expenses' => (int) ($dailyExpenses[$key] ?? 0),
                 'count' => (int) ($row->count ?? 0),
             ];
 
@@ -406,6 +440,11 @@ class ReportController extends Controller
             'topProducts' => $topProducts,
             'byCashier' => $byCashier,
             'byPaymentMethod' => $byPaymentMethod,
+            'expensesByCategory' => (clone $expensesQuery)
+                ->selectRaw('category, SUM(amount) as total')
+                ->groupBy('category')
+                ->orderByDesc('total')
+                ->get(),
         ];
     }
 }

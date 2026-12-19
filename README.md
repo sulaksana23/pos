@@ -7,7 +7,7 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker_Compose-ready-2496ED?logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-107_passed-16a34a)
+![Tests](https://img.shields.io/badge/tests-113_passed-16a34a)
 ![Trakteer](https://img.shields.io/badge/dukung-Trakteer-ff5c5c?logo=heart&logoColor=white)
 
 ![Dashboard POS](docs/screenshots/02-dashboard.png)
@@ -78,13 +78,14 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 - Struk siap cetak ukuran 80mm (`@media print`) dengan tombol cetak browser; transaksi batal diberi tanda **DIBATALKAN**.
 
 ### Laporan Penjualan (Admin)
-- Ringkasan omzet, laba kotor, margin, modal terjual, jumlah transaksi, item terjual, dan rata-rata nilai transaksi.
-- Rincian penjualan kotor, total diskon, total PPN, dan total retur; laba kotor dihitung dari penjualan bersih setelah diskon dan retur dikurangi modal (pajak tidak dihitung sebagai laba).
+- Ringkasan omzet, laba kotor, margin, **beban operasional**, **laba bersih** (laba kotor − beban), jumlah transaksi, item terjual, modal terjual, dan rata-rata nilai transaksi.
+- Rincian penjualan kotor, total diskon, total PPN, total retur, dan modal terjual; laba kotor dihitung dari penjualan bersih setelah diskon dan retur dikurangi modal (pajak tidak dihitung sebagai laba).
+- Rincian **beban operasional per kategori** pada periode terpilih (dengan tautan ke halaman Beban).
 - Grafik penjualan harian (hingga 31 hari terakhir dari periode).
 - Produk terlaris beserta laba, penjualan per kasir, rincian metode pembayaran (dihitung dari `transaction_payments`, kas tunai dikurangi kembalian, retur mengurangi metode terkait), dan rincian harian.
 - Preset periode: Hari ini, 7 hari, 30 hari, Bulan ini, atau rentang tanggal bebas (maks. 1 tahun).
 - Ekspor rincian item terjual ke CSV (termasuk metode pembayaran, diskon item, modal, dan laba; BOM UTF-8 agar rapi di Excel). Baris yang diretur dikurangi qty, diskon, subtotal, dan labanya; barang yang diretur penuh tidak muncul.
-- **Laporan Arus Kas (menu Arus Kas)**: ringkasan kas masuk tunai (tunai diterima − kembalian), kas masuk non-tunai, refund tunai vs non-tunai, dan arus kas bersih; rincian per hari (31 hari terakhir bila periode lebih panjang) dan penerimaan per metode untuk periode yang sama. Retur dari transaksi tunai/gabungan mengurangi kas tunai, retur non-tunai mengurangi metode asalnya; transaksi void tidak dihitung.
+- **Laporan Arus Kas (menu Arus Kas)**: ringkasan kas masuk tunai (tunai diterima − kembalian), kas masuk non-tunai, refund tunai vs non-tunai, beban operasional, dan arus kas setelah beban; rincian per hari (31 hari terakhir bila periode lebih panjang), penerimaan per metode, dan beban per kategori untuk periode yang sama. Retur dari transaksi tunai/gabungan mengurangi kas tunai, retur non-tunai mengurangi metode asalnya; transaksi void tidak dihitung.
 - Transaksi yang dibatalkan tidak masuk ke perhitungan laporan; retur mengurangi omzet, penjualan kotor, diskon, PPN, modal, item terjual, penjualan harian, dan angka dashboard.
 
 ### Pengaturan Toko (Admin)
@@ -108,10 +109,17 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 - Satu tanggal hanya bisa ditutup sekali; transaksi void tidak dihitung; riwayat tutup kasir dengan pencarian tanggal lewat pemilih tanggal.
 - Navigasi sidebar admin mendapat menu **Tutup Kasir**.
 
+### Beban Operasional (Admin)
+- Halaman **Beban** (sidebar admin) untuk mencatat pengeluaran operasional: tanggal, kategori (**Listrik**, **Sewa tempat**, **Gaji karyawan**, **Bahan baku**, **Transportasi**, **Perlengkapan**, **Lainnya**), deskripsi, jumlah, dan catatan opsional.
+- Daftar beban dengan pencarian deskripsi, filter kategori dan rentang tanggal, ringkasan jumlah catatan & total rupiah, pagination; tambah, edit, dan hapus beban.
+- Total beban pada periode yang sama dipakai di **Laporan Penjualan** (mengurangi laba kotor menjadi **laba bersih**) dan di **Laporan Arus Kas** (beban per hari & per kategori, arus kas setelah beban).
+- Navigasi sidebar admin mendapat menu **Beban**.
+
 ### Demo Data
 - `ProductSeeder`: 8 produk contoh dari beberapa kategori.
 - `DemoTransactionSeeder`: transaksi contoh 7 hari terakhir agar dashboard dan laporan langsung terisi.
-- `DatabaseSeeder`: membuat akun admin demo lalu menjalankan kedua seeder di atas.
+- `DemoExpenseSeeder`: 5 contoh beban operasional (listrik, bahan, transport, perlengkapan, lainnya) agar laba bersih dan arus kas langsung terisi.
+- `DatabaseSeeder`: membuat akun admin demo lalu menjalankan ketiga seeder di atas.
 
 ## Tangkapan Layar
 
@@ -176,6 +184,7 @@ Alur ringkas:
 | `settings` | `key` (unik), `value` | Pengaturan toko: nama, alamat, telepon, footer struk, PPN default |
 | `stock_adjustments` | `product_id`, `user_id`, `qty_before`, `qty_change`, `qty_after`, `reason`, `note` | Riwayat penyesuaian stok |
 | `cash_closings` | `date` (unik), `user_id`, `opening_cash`, `cash_sales`, `cash_refunds`, `expected_cash`, `counted_cash`, `difference`, `note` | Hasil tutup kasir per tanggal |
+| `expenses` | `date` (index), `category`, `description`, `amount`, `note`, `user_id` | Beban operasional toko (listrik, sewa, gaji, bahan, dll.) |
 
 Migrasi tambahan:
 - `add_role_to_users_table` — menambah kolom `role`, pengguna pertama dianggap admin.
@@ -189,6 +198,7 @@ Migrasi tambahan:
 - `create_transaction_payments_table` — membuat tabel `transaction_payments` dan mengisi data lama dari kolom `payment_method`/`cash`.
 - `add_discount_to_transaction_items_table` — menambah `transaction_items.discount` dan `transaction_return_items.discount_share` untuk diskon per item.
 - `add_exchange_of_to_transactions_table` — menambah `transactions.exchange_of_transaction_id` (self-reference nullable) untuk tautan tukar barang.
+- `create_expenses_table` — membuat tabel `expenses` untuk beban operasional.
 
 ## Peran & Hak Akses
 
@@ -206,6 +216,7 @@ Migrasi tambahan:
 | Retur sebagian barang | ✅ | ❌ (403) |
 | Tukar barang (retur + transaksi pengganti) | ✅ | ❌ (403) |
 | Penyesuaian stok, riwayat, impor/ekspor CSV | ✅ | ❌ (403) |
+| Beban operasional (tambah/edit/hapus/filter) | ✅ | ❌ (403) |
 | Pengaturan toko | ✅ | ❌ (403) |
 | Tutup kasir (cash closing) | ✅ | ❌ (403) |
 | Laporan penjualan, arus kas & ekspor CSV | ✅ | ❌ (403) |
@@ -315,6 +326,7 @@ Setelah `php artisan migrate --seed` (atau `db:seed`):
 - Daftar lewat `/register` untuk membuat akun **kasir** baru.
 - Seeder produk: `php artisan db:seed --class=ProductSeeder`
 - Seeder transaksi contoh 7 hari: `php artisan db:seed --class=DemoTransactionSeeder`
+- Seeder beban contoh: `php artisan db:seed --class=DemoExpenseSeeder`
 - Semua seeder sekaligus: `php artisan db:seed`
 
 > Ganti password akun demo sebelum dipakai di lingkungan nyata.
@@ -352,6 +364,12 @@ Setelah `php artisan migrate --seed` (atau `db:seed`):
 | GET | `/reports` | `reports.index` | admin |
 | GET | `/reports/export` | `reports.export` | admin |
 | GET | `/reports/cash-flow` | `reports.cash-flow` | admin |
+| GET | `/expenses` | `expenses.index` | admin |
+| GET | `/expenses/create` | `expenses.create` | admin |
+| POST | `/expenses` | `expenses.store` | admin |
+| GET | `/expenses/{expense}/edit` | `expenses.edit` | admin |
+| PUT/PATCH | `/expenses/{expense}` | `expenses.update` | admin |
+| DELETE | `/expenses/{expense}` | `expenses.destroy` | admin |
 | GET | `/up` | – | health check |
 
 `POST /kasir` menerima JSON:
@@ -397,7 +415,7 @@ Respons sukses berisi `id`, `receipt_no`, `date`, `items` (termasuk `discount` d
 php artisan test
 ```
 
-Saat ini: **107 test lulus (674 assertion)**, memakai SQLite in-memory (`phpunit.xml`), mencakup:
+Saat ini: **113 test lulus (737 assertion)**, memakai SQLite in-memory (`phpunit.xml`), mencakup:
 
 - `tests/Feature/AuthTest.php` — proteksi guest, register/login/logout, kredensial salah.
 - `tests/Feature/ProductTest.php` — akses kasir vs admin, CRUD produk, proteksi hapus produk bertransaksi.
@@ -414,6 +432,7 @@ Saat ini: **107 test lulus (674 assertion)**, memakai SQLite in-memory (`phpunit
 - `tests/Feature/ExchangeTransactionTest.php` — tukar barang (retur + transaksi pengganti tertaut), stok lama kembali & stok pengganti berkurang, pembayaran non-tunai, validasi item/pengganti/tunai kurang/qty melebihi sisa, khusus admin, transaksi void & produk nonaktif/stok kurang ditolak, tampilan tautan di detail & struk.
 - `tests/Feature/BulkStockTest.php` — ekspor CSV stok, impor massal (stok berubah + riwayat "Impor massal", baris tetap dilewati), stok bisa jadi 0, penolakan SKU tak dikenal/negatif/duplikat/header salah/file kosong tanpa mengubah stok, khusus admin.
 - `tests/Feature/CashFlowReportTest.php` — otorisasi laporan arus kas, ringkasan tunai/non-tunai/refund/bersih dengan transaksi void dikecualikan, rincian harian & per metode, default periode bulan berjalan & validasi tanggal.
+- `tests/Feature/ExpenseTest.php` — CRUD beban (trim input, validasi, khusus admin), filter pencarian/kategori/tanggal (termasuk tanggal terbalik) & ringkasan, integrasi ke Laporan Penjualan (beban, laba bersih, beban per kategori) dan Laporan Arus Kas (beban harian, arus kas setelah beban).
 
 Contoh perintah test tertentu:
 
@@ -435,6 +454,7 @@ pos/
 │   │   │   ├── ProductController.php
 │   │   │   ├── TransactionController.php
 │   │   │   ├── ExchangeController.php
+│   │   │   ├── ExpenseController.php
 │   │   │   ├── ReportController.php
 │   │   │   ├── UserController.php
 │   │   │   ├── SettingController.php
@@ -442,11 +462,11 @@ pos/
 │   │   │   └── CashClosingController.php
 │   │   └── Middleware/{EnsureAdmin,EnsureActive}.php
 │   ├── Services/{SaleService,ReturnService}.php
-│   └── Models/{User,Product,Transaction,TransactionPayment,TransactionItem,TransactionReturn,TransactionReturnItem,Setting,StockAdjustment,CashClosing}.php
+│   └── Models/{User,Product,Transaction,TransactionPayment,TransactionItem,TransactionReturn,TransactionReturnItem,Setting,StockAdjustment,CashClosing,Expense}.php
 ├── database/
 │   ├── migrations/
 │   ├── factories/UserFactory.php
-│   └── seeders/{DatabaseSeeder,ProductSeeder,DemoTransactionSeeder}.php
+│   └── seeders/{DatabaseSeeder,ProductSeeder,DemoTransactionSeeder,DemoExpenseSeeder}.php
 ├── docs/
 │   ├── architecture.svg
 │   └── screenshots/
@@ -461,6 +481,7 @@ pos/
 │       ├── settings/edit.blade.php
 │       ├── stock-adjustments/{index,create}.blade.php
 │       ├── cash-closings/index.blade.php
+│       ├── expenses/{index,create,edit,_fields}.blade.php
 │       ├── transactions/{index,show,receipt}.blade.php
 │       ├── reports/{index,cash-flow}.blade.php
 │       ├── dashboard.blade.php
@@ -497,6 +518,8 @@ pos/
 - **Impor stok massal**: `StockAdjustmentController::import` memvalidasi seluruh baris CSV lebih dulu (header `sku` & `stok`, SKU dikenal, bilangan bulat 0–1.000.000, tanpa duplikat), lalu dalam satu transaksi database mengunci produk (`lockForUpdate`), memperbarui stok, dan mencatat `stock_adjustments` beralasan `import`. Ekspor CSV menyertakan BOM UTF-8 dan bisa dipakai ulang sebagai template.
 - **Ekspor CSV laporan**: selain diskon item, baris ekspor dikurangi qty/diskon/subtotal barang yang diretur (berdasarkan `transaction_return_items` pada periode yang sama); barang yang diretur penuh dilewati.
 - **Arus kas**: dihitung dari `transaction_payments` (tunai − kembalian; non-tunai), dikurangi `transaction_returns.refund_total` per metode asal (transaksi `cash`/`mixed` → tunai), dan tidak memasukkan transaksi void. Angka tunai bersih selaras dengan perhitungan tutup kasir.
+- **Beban operasional**: disimpan di tabel `expenses`; totalnya pada rentang tanggal laporan mengurangi laba kotor menjadi `laba bersih = laba kotor - beban` dan mengurangi arus kas menjadi `setelah beban = penerimaan - refund - beban`. Kolom `date` di-cast `date` (Eloquent menyimpan `Y-m-d 00:00:00` di SQLite), jadi seluruh query filter memakai `whereDate()` agar batas tanggal pertama/terakhir tetap ikut terhitung di SQLite maupun PostgreSQL. Beban tidak dihitung untuk tanggal di luar periode laporan.
+- **Demo beban**: `DemoExpenseSeeder` menambah contoh beban beberapa hari terakhir; hanya berjalan bila tabel `expenses` masih kosong.
 
 ## Dukung Pengembangan
 
@@ -513,7 +536,7 @@ Dukungan dipakai untuk biaya server, domain, dan pengembangan fitur baru. Terima
 - Belum ada multi-toko/multi-cabang atau sinkronisasi stok antar perangkat.
 - Laporan laba memakai snapshot modal; belum ada neraca (butuh pencatatan aset/liabilitas).
 - Belum ada uji browser end-to-end otomatis (saat ini feature test HTTP + verifikasi manual).
-- Neraca dan pencatatan beban operasional (listrik, gaji, sewa) belum ada, sehingga arus kas baru mencakup penerimaan penjualan dan refund.
+- Beban operasional belum dibayar per metode pembayaran (selalu dianggap keluar dari kas) dan belum ada pencatatan aset/liabilitas untuk neraca.
 
 ---
 

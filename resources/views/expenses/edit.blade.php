@@ -1,0 +1,25 @@
+<x-app-layout title="Edit Beban">
+    <div class="mx-auto max-w-xl">
+        <a href="{{ route('expenses.index') }}" class="inline-flex items-center gap-1 text-xs font-medium text-slate-500 transition hover:text-slate-800">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-3.5 w-3.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
+            </svg>
+            Kembali ke daftar beban
+        </a>
+
+        <form method="POST" action="{{ route('expenses.update', $expense) }}" class="card mt-2.5">
+            <div class="card-head">
+                <h2 class="card-title">Edit Beban Operasional</h2>
+            </div>
+            <div class="space-y-3 p-4">
+                @csrf
+                @method('PUT')
+                @include('expenses._fields', ['expense' => $expense])
+            </div>
+            <div class="flex items-center gap-2 border-t border-slate-100 px-4 py-3">
+                <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+                <a href="{{ route('expenses.index') }}" class="btn btn-ghost">Batal</a>
+            </div>
+        </form>
+    </div>
+</x-app-layout>

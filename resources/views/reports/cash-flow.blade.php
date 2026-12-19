@@ -53,7 +53,7 @@
         </div>
     </form>
 
-    <div class="mt-2.5 grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+    <div class="mt-2.5 grid grid-cols-2 gap-2.5 xl:grid-cols-5">
         <div class="card p-3.5">
             <p class="text-[11px] font-medium text-slate-500">Kas masuk tunai</p>
             <p class="mt-1 text-lg font-semibold tracking-tight text-slate-900 tabular-nums">Rp {{ number_format($summary['cash_in'], 0, ',', '.') }}</p>
@@ -74,11 +74,18 @@
             </p>
         </div>
         <div class="card p-3.5">
-            <p class="text-[11px] font-medium text-slate-500">Arus kas bersih</p>
-            <p class="mt-1 text-lg font-semibold tracking-tight tabular-nums {{ $summary['net'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">
-                {{ $rupiah($summary['net']) }}
+            <p class="text-[11px] font-medium text-slate-500">Beban operasional</p>
+            <p class="mt-1 text-lg font-semibold tracking-tight tabular-nums {{ $summary['expenses'] > 0 ? 'text-rose-600' : 'text-slate-400' }}">
+                {{ $summary['expenses'] > 0 ? '- ' : '' }}{{ $rupiah($summary['expenses']) }}
             </p>
-            <p class="mt-1 text-[11px] font-medium text-slate-400">Penerimaan &minus; refund periode</p>
+            <p class="mt-1 text-[11px] font-medium text-slate-400">Pengeluaran pada periode ini</p>
+        </div>
+        <div class="card p-3.5">
+            <p class="text-[11px] font-medium text-slate-500">Arus kas setelah beban</p>
+            <p class="mt-1 text-lg font-semibold tracking-tight tabular-nums {{ $summary['net_after_expenses'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">
+                {{ $rupiah($summary['net_after_expenses']) }}
+            </p>
+            <p class="mt-1 text-[11px] font-medium text-slate-400">Penerimaan &minus; refund &minus; beban</p>
         </div>
     </div>
 
@@ -98,20 +105,21 @@
                             <th class="th">Tanggal</th>
                             <th class="th text-right">Tunai masuk</th>
                             <th class="th text-right">Non-tunai masuk</th>
-                            <th class="th text-right">Refund tunai</th>
-                            <th class="th text-right">Refund non-tunai</th>
+                            <th class="th text-right">Refund</th>
+                            <th class="th text-right">Beban</th>
                             <th class="th text-right">Bersih</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 text-slate-600">
                         @foreach (array_reverse($dailyRows) as $day)
-                            <tr class="{{ $day['net'] === 0 && $day['cash_in'] === 0 && $day['non_cash_in'] === 0 && $day['cash_refund'] === 0 && $day['non_cash_refund'] === 0 ? 'text-slate-400' : '' }}">
+                            <tr class="{{ $day['net_after_expenses'] === 0 && $day['cash_in'] === 0 && $day['non_cash_in'] === 0 && $day['cash_refund'] === 0 && $day['non_cash_refund'] === 0 && $day['expenses'] === 0 ? 'text-slate-400' : '' }}">
                                 <td class="td whitespace-nowrap tabular-nums">{{ $day['date']->translatedFormat('D, d M Y') }}</td>
-                                <td class="td text-right tabular-nums">Rp {{ number_format($day['cash_in'], 0, ',', '.') }}</td>
-                                <td class="td text-right tabular-nums">Rp {{ number_format($day['non_cash_in'], 0, ',', '.') }}</td>
-                                <td class="td text-right tabular-nums {{ $day['cash_refund'] > 0 ? 'text-amber-700' : '' }}">{{ $day['cash_refund'] > 0 ? '- ' : '' }}Rp {{ number_format($day['cash_refund'], 0, ',', '.') }}</td>
-                                <td class="td text-right tabular-nums {{ $day['non_cash_refund'] > 0 ? 'text-amber-700' : '' }}">{{ $day['non_cash_refund'] > 0 ? '- ' : '' }}Rp {{ number_format($day['non_cash_refund'], 0, ',', '.') }}</td>
-                                <td class="td text-right font-semibold tabular-nums {{ $day['net'] < 0 ? 'text-rose-700' : ($day['net'] > 0 ? 'text-slate-800' : '') }}">{{ $rupiah($day['net']) }}</td>
+                                <td class="td text-right tabular-nums">{{ $rupiah($day['cash_in']) }}</td>
+                                <td class="td text-right tabular-nums">{{ $rupiah($day['non_cash_in']) }}</td>
+                                @php($dayRefund = $day['cash_refund'] + $day['non_cash_refund'])
+                                <td class="td text-right tabular-nums {{ $dayRefund > 0 ? 'text-amber-700' : '' }}">{{ $dayRefund > 0 ? '- ' : '' }}{{ $rupiah($dayRefund) }}</td>
+                                <td class="td text-right tabular-nums {{ $day['expenses'] > 0 ? 'text-rose-600' : '' }}">{{ $day['expenses'] > 0 ? '- ' : '' }}{{ $rupiah($day['expenses']) }}</td>
+                                <td class="td text-right font-semibold tabular-nums {{ $day['net_after_expenses'] < 0 ? 'text-rose-700' : ($day['net_after_expenses'] > 0 ? 'text-slate-800' : '') }}">{{ $rupiah($day['net_after_expenses']) }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -119,29 +127,57 @@
             </div>
         </div>
 
-        <div class="card">
-            <div class="card-head">
-                <h2 class="card-title">Penerimaan per metode</h2>
-            </div>
-            <div class="p-3.5">
-                @forelse ($byMethod as $row)
-                    @php($label = \App\Models\Transaction::PAYMENT_METHODS[$row->method] ?? ucfirst((string) $row->method))
-                    <div class="mb-3 last:mb-0">
-                        <div class="flex items-center justify-between gap-2 text-xs">
-                            <span class="font-medium text-slate-800">{{ $label }}</span>
-                            <span class="font-semibold text-slate-800 tabular-nums">Rp {{ number_format($row->total, 0, ',', '.') }}</span>
-                        </div>
-                        <div class="mt-1.5 flex items-center gap-2">
-                            <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
-                                <div class="h-1.5 rounded-full bg-cyan-500" style="width: {{ max(4, round($row->total / $maxMethod * 100)) }}%"></div>
+        <div class="flex flex-col gap-2.5">
+            <div class="card">
+                <div class="card-head">
+                    <h2 class="card-title">Penerimaan per metode</h2>
+                </div>
+                <div class="p-3.5">
+                    @forelse ($byMethod as $row)
+                        @php($label = \App\Models\Transaction::PAYMENT_METHODS[$row->method] ?? ucfirst((string) $row->method))
+                        <div class="mb-3 last:mb-0">
+                            <div class="flex items-center justify-between gap-2 text-xs">
+                                <span class="font-medium text-slate-800">{{ $label }}</span>
+                                <span class="font-semibold text-slate-800 tabular-nums">Rp {{ number_format($row->total, 0, ',', '.') }}</span>
                             </div>
-                            <span class="shrink-0 text-[10px] font-medium text-slate-400 tabular-nums">{{ number_format($row->total, 0, ',', '.') }}</span>
+                            <div class="mt-1.5 flex items-center gap-2">
+                                <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                                    <div class="h-1.5 rounded-full bg-cyan-500" style="width: {{ max(4, round($row->total / $maxMethod * 100)) }}%"></div>
+                                </div>
+                                <span class="shrink-0 text-[10px] font-medium text-slate-400 tabular-nums">{{ number_format($row->total, 0, ',', '.') }}</span>
+                            </div>
                         </div>
-                    </div>
-                @empty
-                    <p class="py-6 text-center text-xs text-slate-400">Belum ada penerimaan pada periode ini.</p>
-                @endforelse
+                    @empty
+                        <p class="py-6 text-center text-xs text-slate-400">Belum ada penerimaan pada periode ini.</p>
+                    @endforelse
+                </div>
             </div>
+
+            @if ($byCategory->isNotEmpty())
+                <div class="card">
+                    <div class="card-head">
+                        <h2 class="card-title">Beban per kategori</h2>
+                        <a href="{{ route('expenses.index', ['from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d')]) }}" class="text-[11px] font-semibold text-cyan-600 hover:text-cyan-700">Kelola &rarr;</a>
+                    </div>
+                    <div class="p-3.5">
+                        @foreach ($byCategory as $row)
+                            @php($maxCategory = max(1, (int) ($byCategory->max('total') ?? 0)))
+                            <div class="mb-3 last:mb-0">
+                                <div class="flex items-center justify-between gap-2 text-xs">
+                                    <span class="font-medium text-slate-800">{{ \App\Models\Expense::CATEGORIES[$row->category] ?? ucfirst((string) $row->category) }}</span>
+                                    <span class="font-semibold text-slate-800 tabular-nums">Rp {{ number_format($row->total, 0, ',', '.') }}</span>
+                                </div>
+                                <div class="mt-1.5 flex items-center gap-2">
+                                    <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                                        <div class="h-1.5 rounded-full bg-rose-400" style="width: {{ max(4, round($row->total / $maxCategory * 100)) }}%"></div>
+                                    </div>
+                                    <span class="shrink-0 text-[10px] font-medium text-slate-400 tabular-nums">{{ number_format($row->total, 0, ',', '.') }}</span>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
         </div>
     </div>
 </x-app-layout>
