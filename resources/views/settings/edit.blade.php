@@ -1,7 +1,7 @@
 <x-app-layout title="Pengaturan Toko">
     <div class="flex flex-wrap items-center justify-between gap-2.5">
         <div>
-            <h2 class="text-[15px] font-semibold tracking-tight text-slate-900">Pengaturan Toko</h2>
+            <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900"><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600"><x-icon name="cog" class="h-4 w-4" /></span> Pengaturan Toko</h2>
             <p class="mt-0.5 text-xs text-slate-500">Identitas toko, teks struk, dan pajak default.</p>
         </div>
     </div>
@@ -13,7 +13,7 @@
         <div class="space-y-2.5">
             <div class="card">
                 <div class="card-head">
-                    <h2 class="card-title">Identitas Toko</h2>
+                    <h2 class="card-title flex items-center gap-1.5"><x-icon name="building-storefront" class="h-4 w-4 shrink-0 text-slate-400" /> Identitas Toko</h2>
                 </div>
                 <div class="space-y-3 p-3.5">
                     <div>
@@ -41,7 +41,7 @@
 
             <div class="card">
                 <div class="card-head">
-                    <h2 class="card-title">Struk &amp; Pajak</h2>
+                    <h2 class="card-title flex items-center gap-1.5"><x-icon name="receipt" class="h-4 w-4 shrink-0 text-slate-400" /> Struk &amp; Pajak</h2>
                 </div>
                 <div class="space-y-3 p-3.5">
                     <div>
@@ -65,7 +65,7 @@
 
         <div class="space-y-2.5">
             <div class="card p-3.5">
-                <h2 class="card-title">Pratinjau Struk</h2>
+                <h2 class="card-title flex items-center gap-1.5"><x-icon name="eye" class="h-4 w-4 shrink-0 text-slate-400" /> Pratinjau Struk</h2>
                 <div class="mx-auto mt-3 w-full max-w-[230px] rounded-lg border border-dashed border-slate-300 bg-slate-50/60 p-3 text-center font-mono text-[10px] leading-relaxed text-slate-600">
                     <p class="text-[12px] font-bold text-slate-900">{{ $settings['store_name'] }}</p>
                     @if ($settings['store_address'])
@@ -85,7 +85,7 @@
             </div>
 
             <div class="card p-3.5">
-                <button type="submit" class="btn btn-primary w-full">Simpan Pengaturan</button>
+                <button type="submit" class="btn btn-primary w-full"><x-icon name="check" /> Simpan Pengaturan</button>
                 <p class="mt-2 text-[11px] text-slate-400">Perubahan langsung berlaku untuk struk, halaman login, dan nama toko di sidebar.</p>
             </div>
 
@@ -97,13 +97,13 @@
                         </svg>
                     </span>
                     <div class="min-w-0">
-                        <h2 class="card-title">Dukung Pengembangan</h2>
+                        <h2 class="card-title flex items-center gap-1.5"><x-icon name="sparkles" class="h-4 w-4 shrink-0 text-slate-400" /> Dukung Pengembangan</h2>
                         <p class="mt-0.5 text-[11px] text-slate-400">Bantu biaya server &amp; pengembangan fitur baru.</p>
                     </div>
                 </div>
                 <a href="https://trakteer.id/bali_techsolution" target="_blank" rel="noopener noreferrer"
                    class="btn mt-3 w-full border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100">
-                    Trakteer Bali Tech Solution
+                    <x-icon name="sparkles" /> Trakteer Bali Tech Solution
                 </a>
             </div>
         </div>

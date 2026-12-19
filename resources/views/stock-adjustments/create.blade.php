@@ -10,7 +10,7 @@
         <div class="card mt-2.5">
             <div class="card-head">
                 <div>
-                    <h2 class="card-title">Penyesuaian Stok</h2>
+                    <h2 class="card-title flex items-center gap-1.5"><x-icon name="adjustments-horizontal" class="h-4 w-4 shrink-0 text-slate-400" /> Penyesuaian Stok</h2>
                     <p class="mt-0.5 text-[11px] text-slate-400">Catat barang masuk, rusak, opname, atau koreksi stok.</p>
                 </div>
             </div>
@@ -71,8 +71,8 @@
                 </div>
 
                 <div class="flex items-center gap-2 pt-1">
-                    <button type="submit" class="btn btn-primary">Simpan Penyesuaian</button>
-                    <a href="{{ route('stock-adjustments.index') }}" class="btn btn-ghost">Batal</a>
+                    <button type="submit" class="btn btn-primary"><x-icon name="check" /> Simpan Penyesuaian</button>
+                    <a href="{{ route('stock-adjustments.index') }}" class="btn btn-ghost"><x-icon name="x-mark" /> Batal</a>
                 </div>
             </form>
         </div>

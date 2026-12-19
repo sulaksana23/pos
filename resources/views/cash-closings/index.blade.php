@@ -1,7 +1,7 @@
 <x-app-layout title="Tutup Kasir">
     <div class="flex flex-wrap items-end justify-between gap-2.5">
         <div>
-            <h2 class="text-[15px] font-semibold tracking-tight text-slate-900">Tutup Kasir</h2>
+            <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900"><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600"><x-icon name="lock-closed" class="h-4 w-4" /></span> Tutup Kasir</h2>
             <p class="mt-0.5 text-xs text-slate-500">Cocokkan uang tunai di laci dengan penjualan tunai dan retur pada tanggal terpilih.</p>
         </div>
 
@@ -10,7 +10,7 @@
                 <label for="date" class="label">Tanggal</label>
                 <input id="date" type="date" name="date" value="{{ $date->format('Y-m-d') }}" max="{{ today()->format('Y-m-d') }}" class="input tabular-nums" />
             </div>
-            <button type="submit" class="btn btn-ghost">Tampilkan</button>
+            <button type="submit" class="btn btn-ghost"><x-icon name="eye" /> Tampilkan</button>
         </form>
     </div>
 
@@ -47,7 +47,7 @@
     @if ($closing)
         <div class="card mt-2.5">
             <div class="card-head">
-                <h2 class="card-title">Hasil Tutup Kasir &middot; {{ $closing->date->format('d/m/Y') }}</h2>
+                <h2 class="card-title flex items-center gap-1.5"><x-icon name="check-badge" class="h-4 w-4 shrink-0 text-slate-400" /> Hasil Tutup Kasir &middot; {{ $closing->date->format('d/m/Y') }}</h2>
                 @if ($closing->difference === 0)
                     <span class="badge badge-emerald">Sesuai</span>
                 @elseif ($closing->difference > 0)
@@ -81,7 +81,7 @@
     @else
         <div class="mt-2.5 grid items-start gap-2.5 lg:grid-cols-[minmax(0,1fr)_380px]">
             <div class="card p-3.5">
-                <h2 class="card-title">Ringkasan Tanggal {{ $date->translatedFormat('d F Y') }}</h2>
+                <h2 class="card-title flex items-center gap-1.5"><x-icon name="calendar-days" class="h-4 w-4 shrink-0 text-slate-400" /> Ringkasan Tanggal {{ $date->translatedFormat('d F Y') }}</h2>
                 <p class="mt-1 text-xs text-slate-500">
                     Kas seharusnya = kas awal + penjualan tunai - retur tunai.
                     Transaksi non-tunai tidak dihitung karena uangnya tidak masuk laci kas.
@@ -94,7 +94,7 @@
             </div>
 
             <div class="card p-3.5">
-                <h2 class="card-title">Tutup Kasir</h2>
+                <h2 class="card-title flex items-center gap-1.5"><x-icon name="lock-closed" class="h-4 w-4 shrink-0 text-slate-400" /> Tutup Kasir</h2>
                 <form method="POST" action="{{ route('cash-closings.store') }}" class="mt-3 space-y-3"
                       x-data="{ opening: {{ (int) old('opening_cash', 0) }}, counted: {{ (int) old('counted_cash', 0) }}, sales: {{ $summary['cash_sales'] }}, refunds: {{ $summary['cash_refunds'] }}, get expected() { return Number(this.opening || 0) + this.sales - this.refunds }, get diff() { return Number(this.counted || 0) - this.expected } }">
                     @csrf
@@ -132,7 +132,7 @@
 
                     @error('date')<p class="text-[11px] font-medium text-rose-600">{{ $message }}</p>@enderror
 
-                    <button type="submit" class="btn btn-primary w-full">Simpan Tutup Kasir</button>
+                    <button type="submit" class="btn btn-primary w-full"><x-icon name="check" /> Simpan Tutup Kasir</button>
                 </form>
             </div>
         </div>
@@ -141,7 +141,7 @@
     {{-- Riwayat tutup kasir --}}
     <div class="card mt-2.5 overflow-hidden">
         <div class="card-head">
-            <h2 class="card-title">Riwayat Tutup Kasir</h2>
+            <h2 class="card-title flex items-center gap-1.5"><x-icon name="clock" class="h-4 w-4 shrink-0 text-slate-400" /> Riwayat Tutup Kasir</h2>
             <span class="badge badge-slate">{{ $history->total() }} hari</span>
         </div>
         <div class="overflow-x-auto">
@@ -185,6 +185,7 @@
                     @empty
                         <tr>
                             <td colspan="9" class="px-4 py-10 text-center text-xs text-slate-400">
+                                <x-icon name="lock-closed" class="mx-auto mb-2 block h-6 w-6 text-slate-300" />
                                 Belum ada riwayat tutup kasir.
                             </td>
                         </tr>

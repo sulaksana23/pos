@@ -37,7 +37,7 @@
                     Produk
                 </a>
             @else
-                <a href="{{ route('products.index') }}" class="btn btn-ghost">Produk</a>
+                <a href="{{ route('products.index') }}" class="btn btn-ghost"><x-icon name="archive-box" /> Produk</a>
             @endif
             <a href="{{ route('kasir') }}" class="btn btn-primary">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-3.5 w-3.5">
@@ -78,7 +78,7 @@
         {{-- Grafik penjualan 7 hari --}}
         <div class="card lg:col-span-2">
             <div class="card-head">
-                <h2 class="card-title">Penjualan 7 hari terakhir</h2>
+                <h2 class="card-title flex items-center gap-1.5"><x-icon name="chart-bar" class="h-4 w-4 shrink-0 text-slate-400" /> Penjualan 7 hari terakhir</h2>
                 <span class="rounded-full bg-slate-50 px-2 py-0.5 text-[11px] text-slate-500">
                     Total <span class="font-semibold text-slate-800 tabular-nums">Rp {{ number_format($weeklyTotal, 0, ',', '.') }}</span>
                 </span>
@@ -130,7 +130,7 @@
         {{-- Produk terlaris --}}
         <div class="card">
             <div class="card-head">
-                <h2 class="card-title">Produk terlaris</h2>
+                <h2 class="card-title flex items-center gap-1.5"><x-icon name="cube" class="h-4 w-4 shrink-0 text-slate-400" /> Produk terlaris</h2>
                 <span class="badge badge-slate">7 hari</span>
             </div>
             <ul class="divide-y divide-slate-100">
@@ -153,7 +153,7 @@
                         </div>
                     </li>
                 @empty
-                    <li class="px-4 py-8 text-center text-xs text-slate-400">Belum ada penjualan minggu ini.</li>
+                    <li class="px-4 py-8 text-center text-xs text-slate-400"><x-icon name="chart-bar" class="mx-auto mb-1.5 block h-5 w-5 text-slate-300" />Belum ada penjualan minggu ini.</li>
                 @endforelse
             </ul>
         </div>
@@ -163,7 +163,7 @@
         {{-- Stok menipis --}}
         <div class="card">
             <div class="card-head">
-                <h2 class="card-title">Stok menipis</h2>
+                <h2 class="card-title flex items-center gap-1.5"><x-icon name="exclamation-triangle" class="h-4 w-4 shrink-0 text-slate-400" /> Stok menipis</h2>
                 <span class="badge badge-amber">{{ $lowStockProducts->count() }}</span>
             </div>
             <ul class="divide-y divide-slate-100">
@@ -193,8 +193,8 @@
         {{-- Transaksi terakhir --}}
         <div class="card overflow-hidden lg:col-span-2">
             <div class="card-head">
-                <h2 class="card-title">Transaksi terakhir</h2>
-                <a href="{{ route('transactions.index') }}" class="text-[11px] font-semibold text-cyan-600 hover:text-cyan-700">Lihat semua &rarr;</a>
+                <h2 class="card-title flex items-center gap-1.5"><x-icon name="receipt" class="h-4 w-4 shrink-0 text-slate-400" /> Transaksi terakhir</h2>
+                <a href="{{ route('transactions.index') }}" class="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-600 hover:text-cyan-700">Lihat semua <x-icon name="arrow-right" class="h-3 w-3" /></a>
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs">
@@ -229,6 +229,7 @@
                         @empty
                             <tr>
                                 <td colspan="6" class="px-4 py-10 text-center text-xs text-slate-400">
+                                    <x-icon name="receipt" class="mx-auto mb-2 block h-6 w-6 text-slate-300" />
                                     Belum ada transaksi. Mulai dari menu
                                     <a href="{{ route('kasir') }}" class="font-semibold text-cyan-600 hover:text-cyan-700">Kasir</a>.
                                 </td>

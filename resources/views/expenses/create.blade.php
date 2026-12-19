@@ -10,7 +10,7 @@
         <form method="POST" action="{{ route('expenses.store') }}" class="card mt-2.5">
             <div class="card-head">
                 <div>
-                    <h2 class="card-title">Catat Beban Operasional</h2>
+                    <h2 class="card-title flex items-center gap-1.5"><x-icon name="plus-circle" class="h-4 w-4 shrink-0 text-slate-400" /> Catat Beban Operasional</h2>
                     <p class="mt-0.5 text-[11px] text-slate-400">Listrik, sewa, gaji, bahan baku, dan pengeluaran operasional lain.</p>
                 </div>
             </div>
@@ -19,8 +19,8 @@
                 @include('expenses._fields')
             </div>
             <div class="flex items-center gap-2 border-t border-slate-100 px-4 py-3">
-                <button type="submit" class="btn btn-primary">Simpan Beban</button>
-                <a href="{{ route('expenses.index') }}" class="btn btn-ghost">Batal</a>
+                <button type="submit" class="btn btn-primary"><x-icon name="check" /> Simpan Beban</button>
+                <a href="{{ route('expenses.index') }}" class="btn btn-ghost"><x-icon name="x-mark" /> Batal</a>
             </div>
         </form>
     </div>

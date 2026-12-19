@@ -16,7 +16,7 @@
                 />
                 @if (request('q'))
                     <a href="{{ route('products.index') }}" title="Hapus pencarian"
-                       class="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded text-slate-400 transition hover:bg-slate-100 hover:text-slate-600">&times;</a>
+                       class="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"><x-icon name="x-mark" class="h-3 w-3" /></a>
                 @endif
             </form>
 
@@ -37,7 +37,7 @@
         </div>
 
         @if (auth()->user()->isAdmin())
-            <a href="{{ route('stock-adjustments.index') }}" class="btn btn-ghost">Stok</a>
+            <a href="{{ route('stock-adjustments.index') }}" class="btn btn-ghost"><x-icon name="archive-box" /> Stok</a>
             <a href="{{ route('products.create') }}" class="btn btn-primary">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-3.5 w-3.5">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
@@ -93,15 +93,15 @@
                             </td>
                             <td class="td text-right whitespace-nowrap">
                                 @if (auth()->user()->isAdmin())
-                                    <a href="{{ route('products.edit', $product) }}" class="text-xs font-medium text-cyan-600 hover:text-cyan-700">Edit</a>
+                                    <a href="{{ route('products.edit', $product) }}" class="inline-flex items-center gap-1 text-xs font-medium text-cyan-600 hover:text-cyan-700"><x-icon name="pencil" class="h-3.5 w-3.5" /> Edit</a>
                                     @if ($product->transaction_items_exists || $product->stock_adjustments_exists)
-                                        <span class="ml-3 cursor-not-allowed text-xs font-medium text-slate-300" title="Sudah ada transaksi/stok — nonaktifkan produk sebagai gantinya">Hapus</span>
+                                        <span class="ml-3 inline-flex cursor-not-allowed items-center gap-1 text-xs font-medium text-slate-300" title="Sudah ada transaksi/stok — nonaktifkan produk sebagai gantinya"><x-icon name="trash" class="h-3.5 w-3.5" /> Hapus</span>
                                     @else
                                         <form method="POST" action="{{ route('products.destroy', $product) }}" class="ml-3 inline"
                                               onsubmit="return confirm('Hapus produk {{ $product->name }}?')">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="text-xs font-medium text-rose-600 hover:text-rose-700">Hapus</button>
+                                            <button type="submit" class="inline-flex items-center gap-1 text-xs font-medium text-rose-600 hover:text-rose-700"><x-icon name="trash" class="h-3.5 w-3.5" /> Hapus</button>
                                         </form>
                                     @endif
                                 @else
@@ -112,6 +112,7 @@
                     @empty
                         <tr>
                             <td colspan="7" class="px-4 py-10 text-center text-xs text-slate-400">
+                                <x-icon name="archive-box" class="mx-auto mb-2 block h-6 w-6 text-slate-300" />
                                 @if (request('q'))
                                     Tidak ada produk yang cocok dengan "{{ request('q') }}".
                                 @else

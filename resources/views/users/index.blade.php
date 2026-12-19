@@ -15,9 +15,9 @@
                     <option value="admin" @selected(request('role') === 'admin')>Admin</option>
                     <option value="kasir" @selected(request('role') === 'kasir')>Kasir</option>
                 </select>
-                <button type="submit" class="btn btn-ghost btn-sm">Cari</button>
+                <button type="submit" class="btn btn-ghost btn-sm"><x-icon name="search" /> Cari</button>
                 @if (request()->hasAny(['q', 'role']))
-                    <a href="{{ route('users.index') }}" class="btn btn-ghost btn-sm">Reset</a>
+                    <a href="{{ route('users.index') }}" class="btn btn-ghost btn-sm"><x-icon name="refresh" /> Reset</a>
                 @endif
             </form>
 
@@ -87,16 +87,16 @@
                             </td>
                             <td class="td text-center tabular-nums">{{ $user->transactions_count }}</td>
                             <td class="td text-right whitespace-nowrap">
-                                <a href="{{ route('users.edit', $user) }}" class="text-xs font-medium text-cyan-600 hover:text-cyan-700">Edit</a>
+                                <a href="{{ route('users.edit', $user) }}" class="inline-flex items-center gap-1 text-xs font-medium text-cyan-600 hover:text-cyan-700"><x-icon name="pencil" class="h-3.5 w-3.5" /> Edit</a>
                                 @if ($user->id !== auth()->id())
                                     @if ($user->transactions_count > 0)
-                                        <span class="ml-3 cursor-not-allowed text-xs font-medium text-slate-300" title="Sudah ada transaksi — nonaktifkan sebagai gantinya">Hapus</span>
+                                        <span class="ml-3 inline-flex cursor-not-allowed items-center gap-1 text-xs font-medium text-slate-300" title="Sudah ada transaksi — nonaktifkan sebagai gantinya"><x-icon name="trash" class="h-3.5 w-3.5" /> Hapus</span>
                                     @else
                                         <form method="POST" action="{{ route('users.destroy', $user) }}" class="ml-3 inline"
                                               onsubmit="return confirm('Hapus pengguna {{ $user->name }}?')">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="text-xs font-medium text-rose-600 hover:text-rose-700">Hapus</button>
+                                            <button type="submit" class="inline-flex items-center gap-1 text-xs font-medium text-rose-600 hover:text-rose-700"><x-icon name="trash" class="h-3.5 w-3.5" /> Hapus</button>
                                         </form>
                                     @endif
                                 @endif
@@ -105,6 +105,7 @@
                     @empty
                         <tr>
                             <td colspan="6" class="px-4 py-10 text-center text-xs text-slate-400">
+                                <x-icon name="users" class="mx-auto mb-2 block h-6 w-6 text-slate-300" />
                                 Tidak ada pengguna yang cocok.
                             </td>
                         </tr>

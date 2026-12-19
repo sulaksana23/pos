@@ -9,7 +9,7 @@
 
         <form method="POST" action="{{ route('expenses.update', $expense) }}" class="card mt-2.5">
             <div class="card-head">
-                <h2 class="card-title">Edit Beban Operasional</h2>
+                <h2 class="card-title flex items-center gap-1.5"><x-icon name="pencil" class="h-4 w-4 shrink-0 text-slate-400" /> Edit Beban Operasional</h2>
             </div>
             <div class="space-y-3 p-4">
                 @csrf
@@ -17,8 +17,8 @@
                 @include('expenses._fields', ['expense' => $expense])
             </div>
             <div class="flex items-center gap-2 border-t border-slate-100 px-4 py-3">
-                <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
-                <a href="{{ route('expenses.index') }}" class="btn btn-ghost">Batal</a>
+                <button type="submit" class="btn btn-primary"><x-icon name="check" /> Simpan Perubahan</button>
+                <a href="{{ route('expenses.index') }}" class="btn btn-ghost"><x-icon name="x-mark" /> Batal</a>
             </div>
         </form>
     </div>

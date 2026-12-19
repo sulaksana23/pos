@@ -25,7 +25,7 @@
         </div>
 
         <div class="flex items-center gap-1.5">
-            <a href="{{ route('products.index') }}" class="btn btn-ghost">Produk</a>
+            <a href="{{ route('products.index') }}" class="btn btn-ghost"><x-icon name="archive-box" /> Produk</a>
             <a href="{{ route('stock-adjustments.create') }}" class="btn btn-primary">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-3.5 w-3.5">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
@@ -38,7 +38,7 @@
     <div class="card mt-3 p-3.5">
         <div class="flex flex-wrap items-start justify-between gap-2">
             <div>
-                <h2 class="text-[13px] font-semibold text-slate-800">Impor / Ekspor Stok Massal</h2>
+                <h2 class="flex items-center gap-1.5 text-[13px] font-semibold text-slate-800"><x-icon name="arrows-right-left" class="h-4 w-4 text-slate-400" /> Impor / Ekspor Stok Massal</h2>
                 <p class="mt-0.5 text-[11px] text-slate-500">
                     Unduh CSV berisi SKU &amp; stok saat ini, ubah kolom <span class="font-mono">stok</span>, lalu impor kembali untuk memperbarui banyak produk sekaligus.
                 </p>
@@ -58,7 +58,7 @@
                 <input id="import-file" type="file" name="file" accept=".csv,text/csv,text/plain" required
                        class="input h-auto py-1.5 text-xs" />
             </div>
-            <button type="submit" class="btn btn-primary">Impor Stok</button>
+            <button type="submit" class="btn btn-primary"><x-icon name="upload" /> Impor Stok</button>
         </form>
         @error('file')<p class="mt-2 text-[11px] font-medium text-rose-600">{{ $message }}</p>@enderror
     </div>
@@ -103,6 +103,7 @@
                     @empty
                         <tr>
                             <td colspan="8" class="px-4 py-10 text-center text-xs text-slate-400">
+                                <x-icon name="archive-box" class="mx-auto mb-2 block h-6 w-6 text-slate-300" />
                                 @if (request('q'))
                                     Tidak ada penyesuaian stok untuk "{{ request('q') }}".
                                 @else

@@ -43,7 +43,7 @@
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="mx-auto h-10 w-10 text-slate-300">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
                             </svg>
-                            <p class="mt-2 text-xs font-medium text-slate-600">Belum ada produk aktif</p>
+                            <x-icon name="archive-box" class="mx-auto mb-2 block h-7 w-7 text-slate-300" /><p class="mt-2 text-xs font-medium text-slate-600">Belum ada produk aktif</p>
                             @if (auth()->user()->isAdmin())
                                 <a href="{{ route('products.create') }}" class="mt-1 inline-block text-xs font-semibold text-cyan-600 hover:text-cyan-700">Tambah produk &rarr;</a>
                             @else
@@ -89,7 +89,7 @@
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="mx-auto h-8 w-8 text-slate-300">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
                             </svg>
-                            <p class="mt-2 text-xs font-medium text-slate-600">Tidak ada produk yang cocok</p>
+                            <x-icon name="search" class="mx-auto mb-2 block h-7 w-7 text-slate-300" /><p class="mt-2 text-xs font-medium text-slate-600">Tidak ada produk yang cocok</p>
                             <p class="mt-0.5 text-[11px] text-slate-400">Coba kata kunci lain, mis. "<span x-text="keyword"></span>"</p>
                         </div>
                     </div>

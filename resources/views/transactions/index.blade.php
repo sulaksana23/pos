@@ -1,7 +1,7 @@
 <x-app-layout title="Riwayat Transaksi">
     <div class="flex flex-wrap items-end justify-between gap-2.5">
         <div>
-            <h2 class="text-[15px] font-semibold tracking-tight text-slate-900">Riwayat Transaksi</h2>
+            <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900"><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600"><x-icon name="receipt" class="h-4 w-4" /></span> Riwayat Transaksi</h2>
             <p class="mt-0.5 text-xs text-slate-500">
                 @if (auth()->user()->isAdmin())
                     Semua transaksi toko, terbaru di atas.
@@ -53,9 +53,9 @@
                     <option value="voided" @selected(request('status') === 'voided')>Dibatalkan</option>
                 </select>
             </div>
-            <button type="submit" class="btn btn-primary">Filter</button>
+            <button type="submit" class="btn btn-primary"><x-icon name="filter" /> Filter</button>
             @if (request()->hasAny(['q', 'from', 'to', 'status']))
-                <a href="{{ route('transactions.index') }}" class="btn btn-ghost">Reset</a>
+                <a href="{{ route('transactions.index') }}" class="btn btn-ghost"><x-icon name="refresh" /> Reset</a>
             @endif
         </div>
     </form>
@@ -99,15 +99,16 @@
                             <td class="td text-right font-semibold tabular-nums {{ $transaction->isVoided() ? 'text-slate-400 line-through' : 'text-slate-800' }}">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td>
                             <td class="td text-right whitespace-nowrap">
                                 <div class="inline-flex items-center overflow-hidden rounded-lg border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-                                    <a href="{{ route('transactions.show', $transaction) }}" class="px-2.5 py-1 text-[11px] font-semibold text-cyan-700 transition hover:bg-cyan-50">Detail</a>
+                                    <a href="{{ route('transactions.show', $transaction) }}" class="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-cyan-700 transition hover:bg-cyan-50"><x-icon name="document-text" class="h-3 w-3" /> Detail</a>
                                     <span class="h-4 w-px bg-slate-200"></span>
-                                    <a href="{{ route('transactions.receipt', $transaction) }}" target="_blank" rel="noopener" class="px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-50">Struk</a>
+                                    <a href="{{ route('transactions.receipt', $transaction) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-50"><x-icon name="printer" class="h-3 w-3" /> Struk</a>
                                 </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
                             <td colspan="7" class="px-4 py-10 text-center text-xs text-slate-400">
+                                <x-icon name="search" class="mx-auto mb-2 block h-6 w-6 text-slate-300" />
                                 @if (request()->hasAny(['q', 'from', 'to', 'status']))
                                     Tidak ada transaksi yang cocok dengan filter.
                                 @else

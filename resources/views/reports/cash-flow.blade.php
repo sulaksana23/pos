@@ -39,7 +39,7 @@
                 <label for="to" class="label">Sampai tanggal</label>
                 <input id="to" type="date" name="to" value="{{ $to->format('Y-m-d') }}" class="input tabular-nums" />
             </div>
-            <button type="submit" class="btn btn-primary">Terapkan</button>
+            <button type="submit" class="btn btn-primary"><x-icon name="filter" /> Terapkan</button>
 
             <div class="ml-auto flex flex-wrap items-center gap-1.5">
                 @foreach ($presets as $preset)
@@ -92,7 +92,7 @@
     <div class="mt-2.5 grid items-start gap-2.5 lg:grid-cols-3">
         <div class="card overflow-hidden lg:col-span-2">
             <div class="card-head">
-                <h2 class="card-title">Arus kas harian</h2>
+                <h2 class="card-title flex items-center gap-1.5"><x-icon name="calendar-days" class="h-4 w-4 shrink-0 text-slate-400" /> Arus kas harian</h2>
                 @if (count($daily) > 31)
                     <span class="badge badge-slate">31 hari terakhir dari periode</span>
                 @endif
@@ -130,7 +130,7 @@
         <div class="flex flex-col gap-2.5">
             <div class="card">
                 <div class="card-head">
-                    <h2 class="card-title">Penerimaan per metode</h2>
+                    <h2 class="card-title flex items-center gap-1.5"><x-icon name="wallet" class="h-4 w-4 shrink-0 text-slate-400" /> Penerimaan per metode</h2>
                 </div>
                 <div class="p-3.5">
                     @forelse ($byMethod as $row)
@@ -148,7 +148,7 @@
                             </div>
                         </div>
                     @empty
-                        <p class="py-6 text-center text-xs text-slate-400">Belum ada penerimaan pada periode ini.</p>
+                        <p class="py-6 text-center text-xs text-slate-400"><x-icon name="inbox" class="mx-auto mb-1.5 block h-5 w-5 text-slate-300" />Belum ada penerimaan pada periode ini.</p>
                     @endforelse
                 </div>
             </div>
@@ -156,7 +156,7 @@
             @if ($byCategory->isNotEmpty())
                 <div class="card">
                     <div class="card-head">
-                        <h2 class="card-title">Beban per kategori</h2>
+                        <h2 class="card-title flex items-center gap-1.5"><x-icon name="tag" class="h-4 w-4 shrink-0 text-slate-400" /> Beban per kategori</h2>
                         <a href="{{ route('expenses.index', ['from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d')]) }}" class="text-[11px] font-semibold text-cyan-600 hover:text-cyan-700">Kelola &rarr;</a>
                     </div>
                     <div class="p-3.5">

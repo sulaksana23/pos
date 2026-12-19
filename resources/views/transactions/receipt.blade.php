@@ -85,8 +85,8 @@
 </head>
 <body>
     <div class="toolbar">
-        <a href="{{ route('transactions.show', $transaction) }}">&larr; Kembali</a>
-        <button type="button" class="primary" onclick="window.print()">Cetak Struk</button>
+        <a href="{{ route('transactions.show', $transaction) }}"><x-icon name="arrow-left" class="inline h-3 w-3" /> Kembali</a>
+        <button type="button" class="primary" onclick="window.print()"><x-icon name="printer" class="inline h-3 w-3" /> Cetak Struk</button>
     </div>
 
     @php

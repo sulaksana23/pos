@@ -72,7 +72,7 @@
     <div class="mt-3 grid items-start gap-2.5 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div class="card overflow-hidden">
             <div class="card-head">
-                <h2 class="card-title">Rincian Item</h2>
+                <h2 class="card-title flex items-center gap-1.5"><x-icon name="shopping-cart" class="h-4 w-4 shrink-0 text-slate-400" /> Rincian Item</h2>
                 @if ($transaction->isVoided())
                     <span class="badge badge-rose">Dibatalkan</span>
                 @elseif ($isFullyReturned)
@@ -125,7 +125,7 @@
         <div class="flex flex-col gap-2.5">
             <div class="card">
                 <div class="card-head">
-                    <h2 class="card-title">Pembayaran</h2>
+                    <h2 class="card-title flex items-center gap-1.5"><x-icon name="banknotes" class="h-4 w-4 shrink-0 text-slate-400" /> Pembayaran</h2>
                 </div>
                 <dl class="space-y-1.5 p-3.5 text-xs">
                     <div class="flex justify-between">
@@ -211,7 +211,7 @@
                             <input type="text" name="reason" required maxlength="255" placeholder="Alasan pembatalan, mis. salah input" class="input" />
                             @error('reason')<p class="text-[11px] text-rose-600">{{ $message }}</p>@enderror
                             <button type="submit" class="btn w-full border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100">
-                                Batalkan Transaksi
+                                <x-icon name="trash" /> Batalkan Transaksi
                             </button>
                         </form>
                     </div>
@@ -229,7 +229,7 @@
     @if (auth()->user()->isAdmin() && ! $transaction->isVoided() && $hasRemaining)
         <div class="card mt-2.5 overflow-hidden">
             <div class="card-head">
-                <h2 class="card-title">Retur Barang</h2>
+                <h2 class="card-title flex items-center gap-1.5"><x-icon name="arrow-uturn-left" class="h-4 w-4 shrink-0 text-slate-400" /> Retur Barang</h2>
                 <span class="badge badge-amber">Stok dikembalikan</span>
             </div>
             <form method="POST" action="{{ route('transactions.returns.store', $transaction) }}" class="p-3.5"
@@ -273,7 +273,7 @@
                         <input id="return-reason" type="text" name="reason" required maxlength="255" value="{{ old('reason') }}"
                                placeholder="mis. barang rusak / pelanggan salah beli" class="input" />
                     </div>
-                    <button type="submit" class="btn btn-primary">Proses Retur</button>
+                    <button type="submit" class="btn btn-primary"><x-icon name="arrow-uturn-left" /> Proses Retur</button>
                 </div>
                 @error('items')<p class="mt-2 text-[11px] font-medium text-rose-600">{{ $message }}</p>@enderror
                 @error('reason')<p class="mt-2 text-[11px] font-medium text-rose-600">{{ $message }}</p>@enderror
@@ -285,7 +285,7 @@
     @if (auth()->user()->isAdmin() && ! $transaction->isVoided() && $hasRemaining && $exchangeProducts->isNotEmpty())
         <div class="card mt-2.5 overflow-hidden" x-data="exchangeForm()">
             <div class="card-head">
-                <h2 class="card-title">Tukar Barang</h2>
+                <h2 class="card-title flex items-center gap-1.5"><x-icon name="arrows-right-left" class="h-4 w-4 shrink-0 text-slate-400" /> Tukar Barang</h2>
                 <span class="badge badge-cyan">Retur + transaksi baru</span>
             </div>
             <form method="POST" action="{{ route('transactions.exchange', $transaction) }}" class="p-3.5"
@@ -327,7 +327,7 @@
                 <div class="mt-3">
                     <div class="flex items-center justify-between gap-2">
                         <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Barang pengganti</p>
-                        <button type="button" @click="addRow()" class="btn btn-ghost btn-sm">+ Baris</button>
+                        <button type="button" @click="addRow()" class="btn btn-ghost btn-sm"><x-icon name="plus" /> Baris</button>
                     </div>
                     <div class="mt-1.5 space-y-1.5">
                         <template x-for="(row, index) in rows" :key="index">
@@ -342,7 +342,7 @@
                                 <input type="number" x-model.number="row.qty" :name="`replacement[${index}][qty]`" min="1" max="999" step="1" required
                                        class="input h-8 w-16 text-center tabular-nums" />
                                 <button type="button" @click="removeRow(index)" x-show="rows.length > 1"
-                                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600">&times;</button>
+                                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"><x-icon name="x-mark" class="h-4 w-4" /></button>
                             </div>
                         </template>
                     </div>
@@ -374,11 +374,11 @@
                         <input id="exchange-cash" type="number" name="cash" min="0" step="1" x-model.number="cashInput"
                                class="input tabular-nums" />
                     </div>
-                    <button type="button" @click="cashInput = total()" class="btn btn-ghost btn-sm">Isi pas</button>
+                    <button type="button" @click="cashInput = total()" class="btn btn-ghost btn-sm"><x-icon name="banknotes" /> Isi pas</button>
                 </div>
 
                 <div class="mt-3 flex flex-wrap items-center justify-end gap-2">
-                    <button type="submit" class="btn btn-primary">Proses Tukar Barang</button>
+                    <button type="submit" class="btn btn-primary"><x-icon name="arrows-right-left" /> Proses Tukar Barang</button>
                 </div>
 
                 @error('items')<p class="mt-2 text-[11px] font-medium text-rose-600">{{ $message }}</p>@enderror
@@ -425,7 +425,7 @@
     @if ($transaction->returns->isNotEmpty())
         <div class="card mt-2.5 overflow-hidden">
             <div class="card-head">
-                <h2 class="card-title">Riwayat Retur</h2>
+                <h2 class="card-title flex items-center gap-1.5"><x-icon name="clipboard" class="h-4 w-4 shrink-0 text-slate-400" /> Riwayat Retur</h2>
                 <span class="badge badge-amber">{{ $transaction->returns->count() }} retur</span>
             </div>
             <div class="overflow-x-auto">

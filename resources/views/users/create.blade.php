@@ -7,7 +7,7 @@
             Kembali
         </a>
         <div>
-            <h2 class="text-[15px] font-semibold tracking-tight text-slate-900">Tambah Pengguna</h2>
+            <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900"><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600"><x-icon name="plus-circle" class="h-4 w-4" /></span> Tambah Pengguna</h2>
             <p class="mt-0.5 text-xs text-slate-500">Buat akun admin atau kasir baru.</p>
         </div>
     </div>
@@ -18,8 +18,8 @@
             @include('users._fields')
         </div>
         <div class="mt-4 flex items-center gap-2 border-t border-slate-100 pt-3">
-            <button type="submit" class="btn btn-primary">Simpan Pengguna</button>
-            <a href="{{ route('users.index') }}" class="btn btn-ghost">Batal</a>
+            <button type="submit" class="btn btn-primary"><x-icon name="check" /> Simpan Pengguna</button>
+            <a href="{{ route('users.index') }}" class="btn btn-ghost"><x-icon name="x-mark" /> Batal</a>
         </div>
     </form>
 </x-app-layout>

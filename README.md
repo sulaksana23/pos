@@ -475,7 +475,7 @@ pos/
 │   ├── js/app.js
 │   └── views/
 │       ├── auth/
-│       ├── components/{app-layout,guest-layout,flash,spinner,pagination}.blade.php
+│       ├── components/{app-layout,guest-layout,flash,spinner,pagination,icon}.blade.php
 │       ├── products/
 │       ├── users/{index,create,edit,_fields}.blade.php
 │       ├── settings/edit.blade.php

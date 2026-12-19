@@ -8,10 +8,10 @@
 
         <div class="flex items-center gap-1">
             @if ($paginator->onFirstPage())
-                <span class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-300">&lsaquo;</span>
+                <span class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-300"><x-icon name="chevron-left" class="h-4 w-4" /></span>
             @else
                 <a href="{{ $paginator->previousPageUrl() }}" rel="prev" aria-label="Sebelumnya"
-                   class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-slate-300 hover:bg-slate-50">&lsaquo;</a>
+                   class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-slate-300 hover:bg-slate-50"><x-icon name="chevron-left" class="h-4 w-4" /></a>
             @endif
 
             @foreach ($elements as $element)
@@ -33,9 +33,9 @@
 
             @if ($paginator->hasMorePages())
                 <a href="{{ $paginator->nextPageUrl() }}" rel="next" aria-label="Berikutnya"
-                   class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-slate-300 hover:bg-slate-50">&rsaquo;</a>
+                   class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-slate-300 hover:bg-slate-50"><x-icon name="chevron-right" class="h-4 w-4" /></a>
             @else
-                <span class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-300">&rsaquo;</span>
+                <span class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-300"><x-icon name="chevron-right" class="h-4 w-4" /></span>
             @endif
         </div>
     </div>

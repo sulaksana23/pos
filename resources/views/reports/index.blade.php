@@ -14,7 +14,7 @@
 
     <div class="flex flex-wrap items-center justify-between gap-2.5">
         <div>
-            <h2 class="text-[15px] font-semibold tracking-tight text-slate-900">Laporan Penjualan</h2>
+            <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900"><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600"><x-icon name="presentation-chart" class="h-4 w-4" /></span> Laporan Penjualan</h2>
             <p class="mt-0.5 text-xs text-slate-500">
                 Periode {{ $from->translatedFormat('d M Y') }} &ndash; {{ $to->translatedFormat('d M Y') }}
             </p>
@@ -46,7 +46,7 @@
                 <label for="to" class="label">Sampai tanggal</label>
                 <input id="to" type="date" name="to" value="{{ $to->format('Y-m-d') }}" class="input tabular-nums" />
             </div>
-            <button type="submit" class="btn btn-primary">Terapkan</button>
+            <button type="submit" class="btn btn-primary"><x-icon name="filter" /> Terapkan</button>
 
             <div class="ml-auto flex flex-wrap items-center gap-1.5">
                 @foreach ($presets as $preset)
@@ -120,7 +120,7 @@
     @if ($expensesByCategory->isNotEmpty())
         <div class="card mt-2.5">
             <div class="card-head">
-                <h2 class="card-title">Beban operasional per kategori</h2>
+                <h2 class="card-title flex items-center gap-1.5"><x-icon name="tag" class="h-4 w-4 shrink-0 text-slate-400" /> Beban operasional per kategori</h2>
                 <a href="{{ route('expenses.index', ['from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d')]) }}" class="text-[11px] font-semibold text-cyan-600 hover:text-cyan-700">Kelola beban &rarr;</a>
             </div>
             <div class="grid gap-2 p-3.5 sm:grid-cols-2 lg:grid-cols-4">
@@ -136,6 +136,7 @@
 
     @if ($summary['count'] === 0)
         <div class="card mt-2.5 px-4 py-12 text-center text-xs text-slate-400">
+            <x-icon name="chart-bar" class="mx-auto mb-2 block h-7 w-7 text-slate-300" />
             Belum ada transaksi pada periode ini.
         </div>
     @else
@@ -143,7 +144,7 @@
             {{-- Grafik harian --}}
             <div class="card lg:col-span-2">
                 <div class="card-head">
-                    <h2 class="card-title">Penjualan harian</h2>
+                    <h2 class="card-title flex items-center gap-1.5"><x-icon name="calendar-days" class="h-4 w-4 shrink-0 text-slate-400" /> Penjualan harian</h2>
                     <span class="text-[11px] text-slate-400">
                         @if (count($daily) > 31)
                             31 hari terakhir dari periode &middot;
@@ -189,7 +190,7 @@
             {{-- Produk terlaris --}}
             <div class="card">
                 <div class="card-head">
-                    <h2 class="card-title">Produk terlaris</h2>
+                    <h2 class="card-title flex items-center gap-1.5"><x-icon name="cube" class="h-4 w-4 shrink-0 text-slate-400" /> Produk terlaris</h2>
                     <span class="badge badge-slate">Urut jumlah terjual</span>
                 </div>
                 <ul class="divide-y divide-slate-100">
@@ -213,7 +214,7 @@
                             </div>
                         </li>
                     @empty
-                        <li class="px-3.5 py-6 text-center text-xs text-slate-400">Tidak ada penjualan.</li>
+                        <li class="px-3.5 py-6 text-center text-xs text-slate-400"><x-icon name="inbox" class="mx-auto mb-1.5 block h-5 w-5 text-slate-300" />Tidak ada penjualan.</li>
                     @endforelse
                 </ul>
             </div>
@@ -223,7 +224,7 @@
             {{-- Per kasir --}}
             <div class="card overflow-hidden">
                 <div class="card-head">
-                    <h2 class="card-title">Penjualan per kasir</h2>
+                    <h2 class="card-title flex items-center gap-1.5"><x-icon name="users" class="h-4 w-4 shrink-0 text-slate-400" /> Penjualan per kasir</h2>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs">
@@ -249,7 +250,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="4" class="px-4 py-8 text-center text-xs text-slate-400">Tidak ada data.</td>
+                                    <td colspan="4" class="px-4 py-8 text-center text-xs text-slate-400"><x-icon name="inbox" class="mx-auto mb-1.5 block h-5 w-5 text-slate-300" />Tidak ada data.</td>
                                 </tr>
                             @endforelse
                         </tbody>
@@ -260,7 +261,7 @@
             {{-- Per metode pembayaran --}}
             <div class="card overflow-hidden">
                 <div class="card-head">
-                    <h2 class="card-title">Metode pembayaran</h2>
+                    <h2 class="card-title flex items-center gap-1.5"><x-icon name="credit-card" class="h-4 w-4 shrink-0 text-slate-400" /> Metode pembayaran</h2>
                 </div>
                 <div class="p-3.5">
                     @forelse ($byPaymentMethod as $row)
@@ -278,7 +279,7 @@
                             </div>
                         </div>
                     @empty
-                        <p class="py-6 text-center text-xs text-slate-400">Tidak ada data.</p>
+                        <p class="py-6 text-center text-xs text-slate-400"><x-icon name="inbox" class="mx-auto mb-1.5 block h-5 w-5 text-slate-300" />Tidak ada data.</p>
                     @endforelse
                 </div>
             </div>
@@ -286,7 +287,7 @@
             {{-- Rincian harian --}}
             <div class="card overflow-hidden">
                 <div class="card-head">
-                    <h2 class="card-title">Rincian harian</h2>
+                    <h2 class="card-title flex items-center gap-1.5"><x-icon name="document-text" class="h-4 w-4 shrink-0 text-slate-400" /> Rincian harian</h2>
                     <span class="badge badge-slate">{{ count($daily) }} hari</span>
                 </div>
                 <div class="max-h-80 overflow-y-auto">

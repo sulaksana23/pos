@@ -28,9 +28,9 @@
                         @endforeach
                     </select>
                 </div>
-                <button type="submit" class="btn btn-ghost btn-sm">Filter</button>
+                <button type="submit" class="btn btn-ghost btn-sm"><x-icon name="filter" /> Filter</button>
                 @if (request()->hasAny(['q', 'from', 'to', 'category']))
-                    <a href="{{ route('expenses.index') }}" class="btn btn-ghost btn-sm">Reset</a>
+                    <a href="{{ route('expenses.index') }}" class="btn btn-ghost btn-sm"><x-icon name="refresh" /> Reset</a>
                 @endif
             </form>
 
@@ -81,13 +81,13 @@
                             <td class="td text-right font-semibold text-slate-800 tabular-nums">Rp {{ number_format($expense->amount, 0, ',', '.') }}</td>
                             <td class="td text-right whitespace-nowrap">
                                 <div class="inline-flex items-center overflow-hidden rounded-lg border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-                                    <a href="{{ route('expenses.edit', $expense) }}" class="px-2.5 py-1 text-[11px] font-semibold text-cyan-700 transition hover:bg-cyan-50">Edit</a>
+                                    <a href="{{ route('expenses.edit', $expense) }}" class="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-cyan-700 transition hover:bg-cyan-50"><x-icon name="pencil" class="h-3 w-3" /> Edit</a>
                                     <span class="h-4 w-px bg-slate-200"></span>
                                     <form method="POST" action="{{ route('expenses.destroy', $expense) }}" class="inline"
                                           onsubmit="return confirm('Hapus beban {{ $expense->description }}?')">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="px-2.5 py-1 text-[11px] font-semibold text-rose-600 transition hover:bg-rose-50">Hapus</button>
+                                        <button type="submit" class="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-rose-600 transition hover:bg-rose-50"><x-icon name="trash" class="h-3 w-3" /> Hapus</button>
                                     </form>
                                 </div>
                             </td>
@@ -95,6 +95,7 @@
                     @empty
                         <tr>
                             <td colspan="6" class="px-4 py-10 text-center text-xs text-slate-400">
+                                <x-icon name="banknotes" class="mx-auto mb-2 block h-6 w-6 text-slate-300" />
                                 Belum ada beban operasional. Klik "Catat Beban" untuk menambah.
                             </td>
                         </tr>
