@@ -124,21 +124,38 @@
                 {{-- Item keranjang --}}
                 <div x-show="cart.length > 0" class="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-2.5 py-2">
                     <template x-for="item in cart" :key="item.id">
-                        <div class="flex items-center gap-2 rounded-lg border border-slate-100 bg-slate-50/70 p-1.5">
-                            <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-[11px] font-semibold text-slate-600"
-                                 x-text="item.name.charAt(0).toUpperCase()"></div>
-                            <div class="min-w-0 flex-1 leading-tight">
-                                <p class="truncate text-xs font-medium text-slate-800" x-text="item.name"></p>
-                                <p class="text-[10px] text-slate-400 tabular-nums" x-text="priceFormat(item.price)"></p>
+                        <div class="rounded-lg border border-slate-100 bg-slate-50/70 p-1.5">
+                            <div class="flex items-center gap-2">
+                                <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-[11px] font-semibold text-slate-600"
+                                     x-text="item.name.charAt(0).toUpperCase()"></div>
+                                <div class="min-w-0 flex-1 leading-tight">
+                                    <p class="truncate text-xs font-medium text-slate-800" x-text="item.name"></p>
+                                    <p class="text-[10px] text-slate-400 tabular-nums" x-text="priceFormat(item.price)"></p>
+                                </div>
+                                <div class="flex shrink-0 items-center gap-1">
+                                    <button @click="changeQty(item, -1)" class="flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-100 hover:text-slate-700">
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor" class="h-3 w-3"><path stroke-linecap="round" d="M5 12h14"/></svg>
+                                    </button>
+                                    <span class="w-5 text-center text-xs font-semibold text-slate-800 tabular-nums" x-text="item.qty"></span>
+                                    <button @click="changeQty(item, 1)" class="flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-100 hover:text-slate-700">
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor" class="h-3 w-3"><path stroke-linecap="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                                    </button>
+                                </div>
                             </div>
-                            <div class="flex shrink-0 items-center gap-1">
-                                <button @click="changeQty(item, -1)" class="flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-100 hover:text-slate-700">
-                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor" class="h-3 w-3"><path stroke-linecap="round" d="M5 12h14"/></svg>
-                                </button>
-                                <span class="w-5 text-center text-xs font-semibold text-slate-800 tabular-nums" x-text="item.qty"></span>
-                                <button @click="changeQty(item, 1)" class="flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-100 hover:text-slate-700">
-                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor" class="h-3 w-3"><path stroke-linecap="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
-                                </button>
+                            <div class="mt-1 flex items-center justify-between gap-1.5 pl-9">
+                                <span class="text-[10px] text-slate-400 tabular-nums">
+                                    Netto <span class="font-medium text-slate-600" x-text="priceFormat(itemNet(item))"></span>
+                                </span>
+                                <div class="flex items-center gap-1">
+                                    <span class="text-[10px] text-slate-400">Diskon</span>
+                                    <input type="text" inputmode="numeric" placeholder="0"
+                                           :value="item.discountValue || ''"
+                                           @input="item.discountValue = parseNumber($event.target.value); $event.target.value = item.discountValue || ''"
+                                           class="h-6 w-12 rounded-md border border-slate-200 bg-white px-1 text-right text-[10px] font-medium text-slate-700 outline-none focus:border-cyan-500 tabular-nums" />
+                                    <button type="button" @click="toggleItemDiscount(item)" title="Ganti mode diskon item (Rp / %)"
+                                            class="h-6 min-w-6 rounded-md border border-slate-200 bg-slate-50 px-1 text-[9px] font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700"
+                                            x-text="item.discountMode === 'nominal' ? 'Rp' : '%'"></button>
+                                </div>
                             </div>
                         </div>
                     </template>
@@ -151,10 +168,14 @@
                             <span class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Subtotal</span>
                             <span class="text-xs font-semibold text-slate-700 tabular-nums" x-text="priceFormat(subtotalPrice())"></span>
                         </div>
+                        <div x-show="itemDiscountTotal() > 0" class="flex items-center justify-between">
+                            <span class="text-[10px] font-medium text-slate-400">Setelah diskon item</span>
+                            <span class="text-[11px] font-semibold text-slate-600 tabular-nums" x-text="priceFormat(netSubtotalPrice())"></span>
+                        </div>
 
                         <div class="grid grid-cols-2 gap-2 pt-1">
                             <div>
-                                <label class="mb-0.5 block text-[10px] font-medium text-slate-500">Diskon</label>
+                                <label class="mb-0.5 block text-[10px] font-medium text-slate-500">Diskon transaksi</label>
                                 <div class="flex gap-1">
                                     <input type="text" inputmode="numeric" placeholder="0" x-model.number="discountValue"
                                            @input="discountValue = parseNumber($event.target.value); $event.target.value = discountValue || ''"
@@ -171,6 +192,10 @@
                             </div>
                         </div>
 
+                        <div x-show="itemDiscountTotal() > 0" class="flex justify-between text-[11px] font-medium text-rose-600">
+                            <span>Diskon item</span>
+                            <span class="tabular-nums" x-text="'- ' + priceFormat(itemDiscountTotal())"></span>
+                        </div>
                         <div x-show="discountAmount() > 0" class="flex justify-between text-[11px] font-medium text-rose-600">
                             <span>Diskon<span x-show="discountMode === 'percent'"> (<span x-text="discountValue || 0"></span>%)</span></span>
                             <span class="tabular-nums" x-text="'- ' + priceFormat(discountAmount())"></span>
@@ -303,8 +328,13 @@
                                     <td class="py-1">
                                         <span class="font-medium text-slate-800" x-text="item.name"></span><br>
                                         <small class="text-slate-400 tabular-nums" x-text="priceFormat(item.price) + ' x ' + item.qty"></small>
+                                        <template x-if="(item.discount || 0) > 0">
+                                            <div>
+                                                <small class="text-rose-500 tabular-nums" x-text="'Diskon - ' + priceFormat(item.discount)"></small>
+                                            </div>
+                                        </template>
                                     </td>
-                                    <td class="whitespace-nowrap py-1 text-right tabular-nums" x-text="priceFormat(item.subtotal)"></td>
+                                    <td class="whitespace-nowrap py-1 text-right tabular-nums" x-text="priceFormat(item.net_subtotal ?? item.subtotal)"></td>
                                 </tr>
                             </template>
                         </tbody>
@@ -313,7 +343,7 @@
 
                     <div class="space-y-1 text-[11px] font-medium text-slate-600">
                         <div class="flex justify-between"><span>Subtotal</span><span class="tabular-nums" x-text="priceFormat(receipt?.subtotal || 0)"></span></div>
-                        <div x-show="(receipt?.discount || 0) > 0" class="flex justify-between text-rose-600"><span>Diskon</span><span class="tabular-nums" x-text="'- ' + priceFormat(receipt?.discount || 0)"></span></div>
+                        <div x-show="(receipt?.discount || 0) > 0" class="flex justify-between text-rose-600"><span>Total diskon</span><span class="tabular-nums" x-text="'- ' + priceFormat(receipt?.discount || 0)"></span></div>
                         <div x-show="(receipt?.tax || 0) > 0" class="flex justify-between"><span>PPN <span x-text="receipt?.tax_rate || 0"></span>%</span><span class="tabular-nums" x-text="priceFormat(receipt?.tax || 0)"></span></div>
                         <div class="flex justify-between border-t border-dashed border-slate-200 pt-1"><span>Total</span><span class="tabular-nums" x-text="priceFormat(receipt?.total || 0)"></span></div>
                         <template x-if="(receipt?.payments?.length || 0) > 1">
@@ -379,7 +409,10 @@
                         if (item.qty >= product.stock) return;
                         item.qty++;
                     } else {
-                        this.cart.push({ id: product.id, name: product.name, price: product.price, stock: product.stock, qty: 1 });
+                        this.cart.push({
+                            id: product.id, name: product.name, price: product.price, stock: product.stock, qty: 1,
+                            discountValue: null, discountMode: 'nominal',
+                        });
                     }
                 },
 
@@ -403,8 +436,31 @@
                     return this.cart.reduce((sum, i) => sum + i.price * i.qty, 0);
                 },
 
+                // Diskon nominal satu baris keranjang (mode Rp atau %).
+                itemDiscountAmount(item) {
+                    const gross = item.price * item.qty;
+                    const value = Number(item.discountValue) || 0;
+                    if (value <= 0 || gross <= 0) return 0;
+                    const amount = item.discountMode === 'percent'
+                        ? Math.round(gross * Math.min(value, 100) / 100)
+                        : Math.round(value);
+                    return Math.min(gross, Math.max(0, amount));
+                },
+
+                itemDiscountTotal() {
+                    return this.cart.reduce((sum, item) => sum + this.itemDiscountAmount(item), 0);
+                },
+
+                itemNet(item) {
+                    return item.price * item.qty - this.itemDiscountAmount(item);
+                },
+
+                netSubtotalPrice() {
+                    return this.subtotalPrice() - this.itemDiscountTotal();
+                },
+
                 discountAmount() {
-                    const subtotal = this.subtotalPrice();
+                    const subtotal = this.netSubtotalPrice();
                     const value = Number(this.discountValue) || 0;
                     if (value <= 0 || subtotal <= 0) return 0;
                     const amount = this.discountMode === 'percent'
@@ -415,16 +471,21 @@
 
                 taxAmount() {
                     const rate = Math.max(0, Math.min(100, Number(this.taxRate) || 0));
-                    return Math.round((this.subtotalPrice() - this.discountAmount()) * rate / 100);
+                    return Math.round((this.netSubtotalPrice() - this.discountAmount()) * rate / 100);
                 },
 
                 grandTotal() {
-                    return this.subtotalPrice() - this.discountAmount() + this.taxAmount();
+                    return this.netSubtotalPrice() - this.discountAmount() + this.taxAmount();
                 },
 
                 toggleDiscountMode() {
                     this.discountMode = this.discountMode === 'nominal' ? 'percent' : 'nominal';
                     this.discountValue = null;
+                },
+
+                toggleItemDiscount(item) {
+                    item.discountMode = item.discountMode === 'nominal' ? 'percent' : 'nominal';
+                    item.discountValue = null;
                 },
 
                 paidTotal() {
@@ -482,7 +543,11 @@
                                 'Accept': 'application/json',
                             },
                             body: JSON.stringify({
-                                items: this.cart.map(i => ({ product_id: i.id, qty: i.qty })),
+                                items: this.cart.map(i => ({
+                                    product_id: i.id,
+                                    qty: i.qty,
+                                    discount: this.itemDiscountAmount(i),
+                                })),
                                 payments: this.payments.map(p => ({ method: p.method, amount: Number(p.amount) || 0 })),
                                 discount: this.discountAmount(),
                                 tax_rate: Number(this.taxRate) || 0,

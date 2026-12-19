@@ -81,7 +81,12 @@
                     <tbody class="divide-y divide-slate-100 text-slate-600">
                         @foreach ($transaction->items as $item)
                             <tr>
-                                <td class="td font-medium text-slate-800">{{ $item->product_name }}</td>
+                                <td class="td font-medium text-slate-800">
+                                    {{ $item->product_name }}
+                                    @if ($item->discount > 0)
+                                        <span class="mt-0.5 block text-[10px] font-normal text-rose-500 tabular-nums">Diskon item - Rp {{ number_format($item->discount, 0, ',', '.') }}</span>
+                                    @endif
+                                </td>
                                 <td class="td text-right tabular-nums">Rp {{ number_format($item->price, 0, ',', '.') }}</td>
                                 <td class="td text-center tabular-nums">{{ $item->qty }}</td>
                                 <td class="td text-center tabular-nums {{ ($returnedQty[$item->id] ?? 0) > 0 ? 'font-semibold text-amber-600' : 'text-slate-300' }}">
@@ -89,7 +94,7 @@
                                 </td>
                                 <td class="td text-right font-semibold text-slate-800 tabular-nums">Rp {{ number_format($item->subtotal, 0, ',', '.') }}</td>
                                 @if (auth()->user()->isAdmin())
-                                    <td class="td text-right tabular-nums text-emerald-700">Rp {{ number_format($item->subtotal - $item->cost * $item->qty, 0, ',', '.') }}</td>
+                                    <td class="td text-right tabular-nums text-emerald-700">Rp {{ number_format($item->netSubtotal() - $item->cost * $item->qty, 0, ',', '.') }}</td>
                                 @endif
                             </tr>
                         @endforeach

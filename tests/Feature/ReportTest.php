@@ -110,14 +110,14 @@ class ReportTest extends TestCase
 
         $content = $response->streamedContent();
 
-        $this->assertStringContainsString('"No. Struk",Tanggal,Kasir,Metode,Produk,Harga,Modal,Qty,Subtotal,Laba', $content);
+        $this->assertStringContainsString('"No. Struk",Tanggal,Kasir,Metode,Produk,Harga,Modal,Qty,"Diskon Item",Subtotal,Laba', $content);
         $this->assertStringContainsString('Tunai', $content);
         $this->assertStringContainsString('TRX-EXP-0001', $content);
         $this->assertStringContainsString('Kasir A', $content);
         $this->assertStringContainsString('Kopi Susu', $content);
 
-        // Baris: 18000,9000,2,36000,18000
-        $this->assertStringContainsString('18000,9000,2,36000,18000', $content);
+        // Baris: 18000,9000,2,0,36000,18000
+        $this->assertStringContainsString('18000,9000,2,0,36000,18000', $content);
     }
 
     public function test_report_counts_discount_and_tax_and_profit_uses_net_sales(): void

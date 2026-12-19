@@ -16,6 +16,7 @@ class TransactionReturnItem extends Model
         'cost',
         'qty',
         'subtotal',
+        'discount_share',
     ];
 
     protected function casts(): array
@@ -25,6 +26,7 @@ class TransactionReturnItem extends Model
             'cost' => 'integer',
             'qty' => 'integer',
             'subtotal' => 'integer',
+            'discount_share' => 'integer',
         ];
     }
 

@@ -55,6 +55,7 @@ class ReportController extends Controller
                 'transaction_items.cost',
                 'transaction_items.qty',
                 'transaction_items.subtotal',
+                'transaction_items.discount',
             ]);
 
         $filename = 'laporan-penjualan-'.$from->format('Ymd').'-'.$to->format('Ymd').'.csv';
@@ -67,7 +68,7 @@ class ReportController extends Controller
 
             fputcsv($out, [
                 'No. Struk', 'Tanggal', 'Kasir', 'Metode', 'Produk',
-                'Harga', 'Modal', 'Qty', 'Subtotal', 'Laba',
+                'Harga', 'Modal', 'Qty', 'Diskon Item', 'Subtotal', 'Laba',
             ]);
 
             foreach ($rows as $row) {
@@ -80,8 +81,9 @@ class ReportController extends Controller
                     $row->price,
                     $row->cost,
                     $row->qty,
+                    $row->discount,
                     $row->subtotal,
-                    $row->subtotal - ($row->cost * $row->qty),
+                    $row->subtotal - $row->discount - ($row->cost * $row->qty),
                 ]);
             }
 
@@ -209,7 +211,7 @@ class ReportController extends Controller
         $chartDays = array_slice($daily, -31);
 
         $topProducts = (clone $itemsQuery)
-            ->selectRaw('transaction_items.product_name as product_name, SUM(transaction_items.qty) as qty_sum, SUM(transaction_items.subtotal) as revenue, SUM(transaction_items.subtotal - transaction_items.cost * transaction_items.qty) as profit')
+            ->selectRaw('transaction_items.product_name as product_name, SUM(transaction_items.qty) as qty_sum, SUM(transaction_items.subtotal - transaction_items.discount) as revenue, SUM(transaction_items.subtotal - transaction_items.discount - transaction_items.cost * transaction_items.qty) as profit')
             ->groupBy('transaction_items.product_name')
             ->orderByDesc('qty_sum')
             ->limit(8)

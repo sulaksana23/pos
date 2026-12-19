@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Models\TransactionReturn;
+use App\Models\TransactionReturnItem;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
@@ -25,10 +26,13 @@ class DashboardController extends Controller
             - (int) TransactionReturn::whereDate('created_at', $yesterday)->sum('refund_total');
 
         $trxToday = Transaction::completed()->whereDate('created_at', $today)->count();
-        $itemsSoldToday = (int) TransactionItem::whereHas(
+        $returnedItemsToday = (int) TransactionReturnItem::query()
+            ->whereHas('transactionReturn', fn ($q) => $q->whereDate('created_at', $today))
+            ->sum('qty');
+        $itemsSoldToday = max(0, (int) TransactionItem::whereHas(
             'transaction',
             fn ($q) => $q->completed()->whereDate('created_at', $today)
-        )->sum('qty');
+        )->sum('qty') - $returnedItemsToday);
 
         $lowStock = Product::where('is_active', true)
             ->whereColumn('stock', '<=', 'stock_alert')
@@ -100,7 +104,7 @@ class DashboardController extends Controller
                 'transaction',
                 fn ($q) => $q->completed()->where('created_at', '>=', $today->copy()->subDays(6)->startOfDay())
             )
-            ->selectRaw('product_name, SUM(qty) as qty_sum, SUM(subtotal) as revenue')
+            ->selectRaw('product_name, SUM(qty) as qty_sum, SUM(subtotal - discount) as revenue')
             ->groupBy('product_name')
             ->orderByDesc('qty_sum')
             ->limit(4)

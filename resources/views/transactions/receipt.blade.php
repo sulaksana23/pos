@@ -130,6 +130,9 @@
                         <td>
                             <div class="item-name">{{ $item->product_name }}</div>
                             <div class="item-detail">{{ $item->qty }} x Rp {{ number_format($item->price, 0, ',', '.') }}</div>
+                            @if ($item->discount > 0)
+                                <div class="item-detail">Diskon item - Rp {{ number_format($item->discount, 0, ',', '.') }}</div>
+                            @endif
                         </td>
                         <td class="right">Rp {{ number_format($item->subtotal, 0, ',', '.') }}</td>
                     </tr>

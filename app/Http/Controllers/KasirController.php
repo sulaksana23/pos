@@ -40,6 +40,7 @@ class KasirController extends Controller
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => ['required', 'integer', 'exists:products,id'],
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:999'],
+            'items.*.discount' => ['nullable', 'integer', 'min:0'],
             'cash' => ['nullable', 'integer', 'min:0', 'required_without:payments'],
             'payments' => ['nullable', 'array', 'min:1', 'required_without:cash'],
             'payments.*.method' => ['required', 'string', Rule::in($choices)],
@@ -63,12 +64,14 @@ class KasirController extends Controller
         }
 
         // Gabungkan baris dengan produk yang sama supaya cek stok tidak bisa diakali
-        // dengan mengirim produk yang sama dua kali.
-        $quantities = [];
+        // dengan mengirim produk yang sama dua kali. Diskon per baris ikut dijumlahkan.
+        $lines = [];
 
         foreach ($validated['items'] as $item) {
             $productId = (int) $item['product_id'];
-            $quantities[$productId] = ($quantities[$productId] ?? 0) + (int) $item['qty'];
+            $lines[$productId] ??= ['qty' => 0, 'discount' => 0];
+            $lines[$productId]['qty'] += (int) $item['qty'];
+            $lines[$productId]['discount'] += (int) ($item['discount'] ?? 0);
         }
 
         $attempt = 0;
@@ -77,7 +80,7 @@ class KasirController extends Controller
             try {
                 $transaction = DB::transaction(
                     fn () => $this->createTransaction(
-                        $quantities,
+                        $lines,
                         (int) ($validated['cash'] ?? 0),
                         (int) $request->user()->id,
                         $paymentMethod,
@@ -109,6 +112,8 @@ class KasirController extends Controller
                 'price' => $item->price,
                 'qty' => $item->qty,
                 'subtotal' => $item->subtotal,
+                'discount' => $item->discount,
+                'net_subtotal' => $item->netSubtotal(),
             ]),
             'subtotal' => $transaction->subtotal,
             'discount' => $transaction->discount,
@@ -130,11 +135,11 @@ class KasirController extends Controller
     /**
      * Buat transaksi dan potong stok dalam satu transaksi database.
      *
-     * @param  array<int, int>  $quantities  product_id => total qty
+     * @param  array<int, array{qty: int, discount: int}>  $lines  product_id => qty & diskon per item
      * @param  array<int, array{method: string, amount: int}>|null  $payments
      */
     private function createTransaction(
-        array $quantities,
+        array $lines,
         int $cashInput,
         int $userId,
         string $paymentMethod = 'cash',
@@ -143,14 +148,18 @@ class KasirController extends Controller
         ?array $payments = null,
     ): Transaction {
         // Kunci baris produk agar stok aman dari transaksi bersamaan.
-        $products = Product::whereIn('id', array_keys($quantities))
+        $products = Product::whereIn('id', array_keys($lines))
             ->lockForUpdate()
             ->get()
             ->keyBy('id');
 
         $subtotal = 0;
+        $itemDiscountTotal = 0;
+        $itemRows = [];
 
-        foreach ($quantities as $productId => $qty) {
+        foreach ($lines as $productId => $line) {
+            $qty = (int) $line['qty'];
+            $lineDiscount = (int) $line['discount'];
             $product = $products->get($productId);
 
             if (! $product) {
@@ -165,15 +174,31 @@ class KasirController extends Controller
                 abort(422, "Stok {$product->name} tidak cukup (tersisa {$product->stock}).");
             }
 
-            $subtotal += $product->price * $qty;
+            $lineSubtotal = $product->price * $qty;
+
+            if ($lineDiscount > $lineSubtotal) {
+                abort(422, "Diskon item {$product->name} melebihi subtotal baris.");
+            }
+
+            $subtotal += $lineSubtotal;
+            $itemDiscountTotal += $lineDiscount;
+            $itemRows[$productId] = [
+                'product' => $product,
+                'qty' => $qty,
+                'subtotal' => $lineSubtotal,
+                'discount' => $lineDiscount,
+            ];
         }
 
-        if ($discount > $subtotal) {
-            abort(422, 'Diskon tidak boleh melebihi subtotal belanja.');
+        if ($discount > $subtotal - $itemDiscountTotal) {
+            abort(422, 'Diskon transaksi tidak boleh melebihi subtotal setelah diskon item.');
         }
 
-        $tax = (int) round(($subtotal - $discount) * $taxRate / 100);
-        $total = $subtotal - $discount + $tax;
+        // Kolom transactions.discount menyimpan total diskon (item + transaksi)
+        // agar rumus total = subtotal - discount + tax tetap konsisten.
+        $totalDiscount = $itemDiscountTotal + $discount;
+        $tax = (int) round(($subtotal - $totalDiscount) * $taxRate / 100);
+        $total = $subtotal - $totalDiscount + $tax;
 
         if ($payments !== null) {
             $nonCash = 0;
@@ -227,7 +252,7 @@ class KasirController extends Controller
             'receipt_no' => $prefix.str_pad((string) ($lastSequence + 1), 4, '0', STR_PAD_LEFT),
             'user_id' => $userId,
             'subtotal' => $subtotal,
-            'discount' => $discount,
+            'discount' => $totalDiscount,
             'tax_rate' => $taxRate,
             'tax' => $tax,
             'total' => $total,
@@ -239,19 +264,20 @@ class KasirController extends Controller
 
         $transaction->payments()->createMany($payments);
 
-        foreach ($quantities as $productId => $qty) {
-            $product = $products->get($productId);
+        foreach ($itemRows as $row) {
+            $product = $row['product'];
 
             $transaction->items()->create([
                 'product_id' => $product->id,
                 'product_name' => $product->name,
                 'price' => $product->price,
                 'cost' => $product->cost,
-                'qty' => $qty,
-                'subtotal' => $product->price * $qty,
+                'qty' => $row['qty'],
+                'subtotal' => $row['subtotal'],
+                'discount' => $row['discount'],
             ]);
 
-            $product->decrement('stock', $qty);
+            $product->decrement('stock', $row['qty']);
         }
 
         return $transaction->load(['items', 'payments']);

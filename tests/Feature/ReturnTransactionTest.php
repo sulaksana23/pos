@@ -279,7 +279,8 @@ class ReturnTransactionTest extends TestCase
             });
 
             $this->actingAs($admin)->get(route('dashboard'))->assertOk()
-                ->assertViewHas('stats', fn (array $stats) => $stats[0]['value'] === 'Rp 18.000');
+                ->assertViewHas('stats', fn (array $stats) => $stats[0]['value'] === 'Rp 18.000'
+                    && $stats[2]['value'] === '1');
 
             $this->actingAs($admin)->get(route('transactions.receipt', $transaction))
                 ->assertOk()

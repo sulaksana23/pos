@@ -7,7 +7,7 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker_Compose-ready-2496ED?logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-81_passed-16a34a)
+![Tests](https://img.shields.io/badge/tests-89_passed-16a34a)
 ![Trakteer](https://img.shields.io/badge/dukung-Trakteer-ff5c5c?logo=heart&logoColor=white)
 
 ![Dashboard POS](docs/screenshots/02-dashboard.png)
@@ -55,8 +55,8 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 - Transaksi disimpan dalam satu transaksi database dengan `lockForUpdate` pada baris produk.
 - Item dengan produk sama digabung otomatis sebelum cek stok agar tidak bisa oversell.
 - Nomor struk berurutan per hari (`TRX-YYYYMMDD-0001`) dengan retry saat bentrok.
-- **Diskon** per transaksi dalam mode nominal (Rp) atau persen (%), serta **PPN** (%) yang bisa diubah per transaksi (default dari `POS_TAX_RATE`).
-- Perhitungan server: `total = subtotal - diskon + PPN`, dengan validasi diskon tidak melebihi subtotal dan tarif pajak 0–100%.
+- **Diskon** per transaksi dalam mode nominal (Rp) atau persen (%), **diskon per item** (nominal Rp atau % pada tiap baris keranjang), serta **PPN** (%) yang bisa diubah per transaksi (default dari `POS_TAX_RATE`).
+- Perhitungan server: diskon item dibatasi maksimal subtotal baris, diskon transaksi dibatasi sisa subtotal setelah diskon item, lalu `total = subtotal - (diskon item + diskon transaksi) + PPN`, dengan tarif pajak 0–100%.
 - Metode pembayaran: **Tunai**, **QRIS**, **Transfer**, dan **Kartu**. Non-tunai otomatis uang pas (kembalian Rp 0).
 - **Pembayaran gabungan (split payment)**: tambah beberapa baris pembayaran dalam satu transaksi (mis. Tunai + QRIS). Total pembayaran harus menutup total belanja, non-tunai tidak boleh melebihi total, dan kelebihan hanya bisa berasal dari tunai (menjadi kembalian).
 - Modal sukses menampilkan ringkasan struk (subtotal, diskon, PPN, total, rincian pembayaran, kembalian), tombol **Cetak Struk**, dan **Transaksi Baru**.
@@ -71,7 +71,7 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 ### Riwayat Transaksi & Struk
 - Daftar transaksi dengan filter nomor struk, tanggal mulai/akhir, dan status (Lunas/Dibatalkan), plus ringkasan jumlah transaksi/item/omzet sesuai filter.
 - Kasir hanya melihat transaksinya sendiri; admin melihat seluruh transaksi.
-- Halaman detail transaksi: item, harga, qty, subtotal, diskon, PPN, rincian metode pembayaran (termasuk gabungan), kembalian; admin melihat laba per item.
+- Halaman detail transaksi: item, harga, qty, diskon item, subtotal, diskon total, PPN, rincian metode pembayaran (termasuk gabungan), kembalian; admin melihat laba per item (setelah diskon item).
 - **Pembatalan transaksi (void) khusus admin**: wajib alasan, mengembalikan stok produk secara atomik, tercatat siapa dan kapan, serta menampilkan banner pembatalan. Transaksi batal tidak dihitung di omzet, dashboard, maupun laporan.
 - **Retur sebagian (khusus admin)**: retur per item dengan jumlah sampai sisa yang belum diretur, wajib alasan, stok otomatis bertambah, alokasi diskon/PPN proporsional, dan riwayat retur lengkap. Bila seluruh barang diretur, total refund pas sama dengan total transaksi. Transaksi yang sudah punya retur tidak bisa di-void; transaksi batal tidak bisa diretur.
 - Struk siap cetak ukuran 80mm (`@media print`) dengan tombol cetak browser; transaksi batal diberi tanda **DIBATALKAN**.
@@ -82,7 +82,7 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 - Grafik penjualan harian (hingga 31 hari terakhir dari periode).
 - Produk terlaris beserta laba, penjualan per kasir, rincian metode pembayaran (dihitung dari `transaction_payments`, kas tunai dikurangi kembalian, retur mengurangi metode terkait), dan rincian harian.
 - Preset periode: Hari ini, 7 hari, 30 hari, Bulan ini, atau rentang tanggal bebas (maks. 1 tahun).
-- Ekspor rincian item terjual ke CSV (termasuk metode pembayaran, modal, dan laba; BOM UTF-8 agar rapi di Excel).
+- Ekspor rincian item terjual ke CSV (termasuk metode pembayaran, diskon item, modal, dan laba; BOM UTF-8 agar rapi di Excel).
 - Transaksi yang dibatalkan tidak masuk ke perhitungan laporan; retur mengurangi omzet, penjualan kotor, diskon, PPN, modal, item terjual, penjualan harian, dan angka dashboard.
 
 ### Pengaturan Toko (Admin)
@@ -165,11 +165,11 @@ Alur ringkas:
 |---|---|---|
 | `users` | `name`, `email`, `password`, `role` (`admin` / `kasir`), `active` | Akun pengguna aplikasi; `active=false` tidak bisa login |
 | `products` | `sku` (unik), `name`, `category`, `price`, `cost`, `stock`, `stock_alert`, `is_active` | Katalog produk; harga dalam rupiah |
-| `transactions` | `receipt_no` (unik), `user_id`, `subtotal`, `discount`, `tax_rate`, `tax`, `total`, `cash`, `change`, `payment_method` (`cash`/`qris`/`transfer`/`card`/`mixed`), `status` (`completed`/`voided`), `voided_at`, `void_reason`, `voided_by` | Header transaksi/struk |
+| `transactions` | `receipt_no` (unik), `user_id`, `subtotal`, `discount`, `tax_rate`, `tax`, `total`, `cash`, `change`, `payment_method` (`cash`/`qris`/`transfer`/`card`/`mixed`), `status` (`completed`/`voided`), `voided_at`, `void_reason`, `voided_by` | Header transaksi/struk; `discount` = total diskon (diskon item + diskon transaksi) |
 | `transaction_payments` | `transaction_id`, `method`, `amount` | Rincian pembayaran per metode (satu atau beberapa baris untuk split payment) |
-| `transaction_items` | `transaction_id`, `product_id`, `product_name`, `price`, `cost`, `qty`, `subtotal` | Snapshot item saat transaksi (harga & modal tidak berubah walau produk diedit) |
+| `transaction_items` | `transaction_id`, `product_id`, `product_name`, `price`, `cost`, `qty`, `subtotal`, `discount` | Snapshot item saat transaksi (harga & modal tidak berubah walau produk diedit); `subtotal` bruto, `discount` diskon nominal baris |
 | `transaction_returns` | `transaction_id`, `user_id`, `reason`, `gross_amount`, `discount_share`, `tax_share`, `refund_total`, `cost_total` | Header retur sebagian per transaksi |
-| `transaction_return_items` | `transaction_return_id`, `transaction_item_id`, `product_id`, `product_name`, `price`, `cost`, `qty`, `subtotal` | Rincian barang yang diretur |
+| `transaction_return_items` | `transaction_return_id`, `transaction_item_id`, `product_id`, `product_name`, `price`, `cost`, `qty`, `subtotal`, `discount_share` | Rincian barang yang diretur beserta porsi diskon itemnya |
 | `settings` | `key` (unik), `value` | Pengaturan toko: nama, alamat, telepon, footer struk, PPN default |
 | `stock_adjustments` | `product_id`, `user_id`, `qty_before`, `qty_change`, `qty_after`, `reason`, `note` | Riwayat penyesuaian stok |
 | `cash_closings` | `date` (unik), `user_id`, `opening_cash`, `cash_sales`, `cash_refunds`, `expected_cash`, `counted_cash`, `difference`, `note` | Hasil tutup kasir per tanggal |
@@ -184,6 +184,7 @@ Migrasi tambahan:
 - `create_stock_adjustments_table` — membuat tabel `stock_adjustments`.
 - `create_cash_closings_table` — membuat tabel `cash_closings`.
 - `create_transaction_payments_table` — membuat tabel `transaction_payments` dan mengisi data lama dari kolom `payment_method`/`cash`.
+- `add_discount_to_transaction_items_table` — menambah `transaction_items.discount` dan `transaction_return_items.discount_share` untuk diskon per item.
 
 ## Peran & Hak Akses
 
@@ -344,7 +345,7 @@ Setelah `php artisan migrate --seed` (atau `db:seed`):
 ```json
 {
   "items": [
-    { "product_id": 1, "qty": 2 },
+    { "product_id": 1, "qty": 2, "discount": 3000 },
     { "product_id": 3, "qty": 1 }
   ],
   "cash": 100000,
@@ -371,9 +372,10 @@ Mode **split payment** (tanpa `cash`/`payment_method`):
 - Mode lama tetap didukung: `payment_method` (`cash` default, `qris`, `transfer`, `card`) + `cash`. Untuk non-tunai, `cash` di server otomatis disamakan dengan total dan `change` menjadi 0.
 - `payments` berisi satu atau lebih `{ method, amount }` (min. 1). Total pembayaran harus ≥ total belanja; total non-tunai tidak boleh > total; kelebihan menjadi `change` dan hanya boleh berasal dari tunai.
 - `transactions.payment_method` bernilai `mixed` (`Gabungan`) bila ada lebih dari satu metode pembayaran.
-- `discount` opsional (nominal rupiah, tidak boleh melebihi subtotal); `tax_rate` opsional 0–100 (persen PPN dari subtotal setelah diskon).
+- `discount` opsional (nominal rupiah, tidak boleh melebihi subtotal setelah diskon item); `tax_rate` opsional 0–100 (persen PPN dari subtotal setelah diskon item dan diskon transaksi).
+- `items[].discount` opsional (nominal rupiah per baris item, tidak boleh melebihi `price × qty` baris tersebut). Bila produk yang sama dikirim beberapa kali, qty dan diskonnya digabung. Kolom `transactions.discount` menyimpan total diskon (diskon item + diskon transaksi).
 
-Respons sukses berisi `id`, `receipt_no`, `date`, `items`, `subtotal`, `discount`, `tax_rate`, `tax`, `total`, `cash`, `change`, `payment_method`, `payment_method_label`, `payments` (daftar `method`, `method_label`, `amount`), dan `receipt_url`.
+Respons sukses berisi `id`, `receipt_no`, `date`, `items` (termasuk `discount` dan `net_subtotal`), `subtotal`, `discount`, `tax_rate`, `tax`, `total`, `cash`, `change`, `payment_method`, `payment_method_label`, `payments` (daftar `method`, `method_label`, `amount`), dan `receipt_url`.
 
 ## Pengujian
 
@@ -381,7 +383,7 @@ Respons sukses berisi `id`, `receipt_no`, `date`, `items`, `subtotal`, `discount
 php artisan test
 ```
 
-Saat ini: **81 test lulus (474 assertion)**, memakai SQLite in-memory (`phpunit.xml`), mencakup:
+Saat ini: **89 test lulus (532 assertion)**, memakai SQLite in-memory (`phpunit.xml`), mencakup:
 
 - `tests/Feature/AuthTest.php` — proteksi guest, register/login/logout, kredensial salah.
 - `tests/Feature/ProductTest.php` — akses kasir vs admin, CRUD produk, proteksi hapus produk bertransaksi.
@@ -394,6 +396,7 @@ Saat ini: **81 test lulus (474 assertion)**, memakai SQLite in-memory (`phpunit.
 - `tests/Feature/SettingTest.php` — admin mengubah pengaturan toko, validasi input, penerapan ke struk/login/PPN default kasir, larangan kasir.
 - `tests/Feature/StockAdjustmentTest.php` — tambah/kurangi/set stok, riwayat & ringkasan, validasi stok minus & no-op, khusus admin, produk berriwayat stok tidak bisa dihapus, pencarian riwayat.
 - `tests/Feature/CashClosingTest.php` — perhitungan kas tunai (non-tunai & void dikecualikan, retur tunai dikurangi, porsi tunai split payment dihitung & kembalian dikurangkan), selisih lebih/kurang, larangan tutup dua kali, validasi tanggal & nominal, khusus admin, ringkasan tanggal terpilih & riwayat.
+- `tests/Feature/ItemDiscountTest.php` — diskon per item (nominal), gabungan diskon item + transaksi, validasi batas diskon, penggabungan baris duplikat, alokasi diskon item saat retur sebagian & refund penuh yang pas, laporan/CSV, tampilan struk & detail transaksi.
 
 Contoh perintah test tertentu:
 
@@ -463,13 +466,13 @@ pos/
 - **Pembatalan atomik**: void mengunci baris transaksi dengan `lockForUpdate()`, menolak pembatalan kedua, mengembalikan stok tiap item, lalu mencatat `voided_at`, `void_reason`, dan `voided_by` dalam satu transaksi database.
 - **Akun nonaktif**: `EnsureActive` middleware web memeriksa status pengguna di setiap request; pengguna nonaktif langsung di-logout, dan `Auth::attempt` juga mensyaratkan `active=true`.
 - **Pembayaran non-tunai**: hanya `cash` yang memerlukan validasi tunai ≥ total; metode lain disimpan dengan `cash = total` dan `change = 0`.
-- **Retur sebagian**: qty retur divalidasi terhadap sisa yang belum diretur, stok produk ditambah dalam transaksi database yang sama, dan diskon/PPN dialokasikan proporsional terhadap nilai barang yang diretur. Retur terakhir yang menghabiskan sisa barang memakai sisa pembagian tepat agar total refund tidak meleset karena pembulatan.
+- **Retur sebagian**: qty retur divalidasi terhadap sisa yang belum diretur, stok produk ditambah dalam transaksi database yang sama, dan diskon/PPN dialokasikan proporsional terhadap nilai barang yang diretur. Diskon item dialokasikan proporsional terhadap qty item yang diretur (porsinya disimpan di `transaction_return_items.discount_share`), sedangkan diskon transaksi dialokasikan proporsional terhadap nilai barang. Retur terakhir yang menghabiskan sisa barang memakai sisa pembagian tepat agar total refund tidak meleset karena pembulatan.
 - **Retur vs void**: void ditolak bila transaksi sudah punya retur, dan retur ditolak bila transaksi sudah di-void, sehingga stok tidak pernah dikembalikan dua kali.
 - **Penyesuaian stok atomik**: produk dikunci dengan `lockForUpdate()`, stok dihitung ulang di server dari mode (tambah/kurangi/set), lalu `qty_before`, `qty_change`, dan `qty_after` dicatat dalam satu transaksi database.
 - **Pengaturan toko** disimpan key-value di tabel `settings` dan dibaca sebagai default di struk, halaman login, sidebar, serta PPN awal kasir.
 - **Tutup kasir** hanya menghitung transaksi tunai selesai pada tanggal tersebut dikurangi retur dari transaksi tunai; transaksi non-tunai dan void tidak memengaruhi uang laci. Tanggal unik di database mencegah closing ganda, termasuk saat dua admin menyimpan bersamaan.
 - **Split payment**: setiap pembayaran disimpan di `transaction_payments`; `transaction_payments.amount` adalah jumlah yang diserahkan pelanggan per metode. Penjualan tunai bersih di laporan/closing = total tunai - `transactions.change` (kembalian hanya keluar dari tunai). `payment_method` transaksi bernilai `mixed` bila lebih dari satu metode.
-- **Diskon & pajak**: dihitung di server dari `subtotal` item, bukan hanya dari tampilan kasir; `tax = round((subtotal - diskon) * tax_rate / 100)` dan `total = subtotal - diskon + tax`. Pajak default dapat diatur lewat `POS_TAX_RATE` di `.env`.
+- **Diskon & pajak**: dihitung di server dari `subtotal` item, bukan hanya dari tampilan kasir. `transaction_items.discount` menyimpan diskon nominal per baris; `transactions.discount` menyimpan total diskon (item + transaksi). Pajak dihitung dari subtotal setelah semua diskon: `tax = round((subtotal - discount) * tax_rate / 100)` dan `total = subtotal - discount + tax`. Pajak default dapat diatur lewat `POS_TAX_RATE` di `.env`.
 
 ## Dukung Pengembangan
 
@@ -483,7 +486,6 @@ Dukungan dipakai untuk biaya server, domain, dan pengembangan fitur baru. Terima
 
 ## Batasan & Rencana Lanjutan
 
-- Belum ada diskon per item (diskon masih tingkat transaksi).
 - Belum ada tukar barang (retur + transaksi baru dalam satu alur).
 - Belum ada impor/ekspor data stok massal (saat ini penyesuaian per produk).
 - Belum ada multi-toko/multi-cabang atau sinkronisasi stok antar perangkat.

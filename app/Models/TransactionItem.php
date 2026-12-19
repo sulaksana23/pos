@@ -16,6 +16,7 @@ class TransactionItem extends Model
         'cost',
         'qty',
         'subtotal',
+        'discount',
     ];
 
     protected function casts(): array
@@ -25,7 +26,16 @@ class TransactionItem extends Model
             'cost' => 'integer',
             'qty' => 'integer',
             'subtotal' => 'integer',
+            'discount' => 'integer',
         ];
+    }
+
+    /**
+     * Subtotal bersih baris setelah diskon item.
+     */
+    public function netSubtotal(): int
+    {
+        return max(0, $this->subtotal - $this->discount);
     }
 
     public function transaction(): BelongsTo
