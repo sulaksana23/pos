@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Product;
 use App\Models\Transaction;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 
@@ -22,7 +23,7 @@ class DemoTransactionSeeder extends Seeder
             return;
         }
 
-        $user = \App\Models\User::firstOrFail();
+        $user = User::firstOrFail();
 
         foreach (range(6, 0) as $daysAgo) {
             $date = Carbon::today()->subDays($daysAgo);
@@ -54,6 +55,7 @@ class DemoTransactionSeeder extends Seeder
                     continue;
                 }
 
+                $orderType = ['dine_in', 'dine_in', 'dine_in', 'takeaway', 'delivery'][rand(0, 4)];
                 $paymentMethod = ['cash', 'cash', 'qris', 'transfer', 'card'][rand(0, 4)];
                 $cash = $paymentMethod === 'cash'
                     ? (int) (ceil($total / 5000) * 5000) + [0, 0, 5000, 10000][rand(0, 3)]
@@ -72,6 +74,10 @@ class DemoTransactionSeeder extends Seeder
                     'cash' => $cash,
                     'change' => $cash - $total,
                     'payment_method' => $paymentMethod,
+                    'order_type' => $orderType,
+                    'table_number' => $orderType === 'dine_in' ? (string) rand(1, 12) : null,
+                    'customer_name' => $orderType === 'delivery' ? ['Budi', 'Sari', 'Made', 'Ketut', 'Ayu'][rand(0, 4)] : null,
+                    'order_note' => rand(0, 5) === 0 ? 'Tanpa sambal' : null,
                     'status' => Transaction::STATUS_COMPLETED,
                 ]);
 

@@ -27,6 +27,12 @@ class Transaction extends Model
         'mixed' => 'Gabungan',
     ];
 
+    public const ORDER_TYPES = [
+        'dine_in' => 'Dine-in',
+        'takeaway' => 'Takeaway',
+        'delivery' => 'Delivery',
+    ];
+
     protected $fillable = [
         'receipt_no',
         'user_id',
@@ -38,6 +44,10 @@ class Transaction extends Model
         'cash',
         'change',
         'payment_method',
+        'order_type',
+        'table_number',
+        'customer_name',
+        'order_note',
         'exchange_of_transaction_id',
         'status',
         'voided_at',
@@ -72,6 +82,29 @@ class Transaction extends Model
     public function paymentMethodLabel(): string
     {
         return self::PAYMENT_METHODS[$this->payment_method] ?? ucfirst((string) $this->payment_method);
+    }
+
+    public function orderTypeLabel(): string
+    {
+        return self::ORDER_TYPES[$this->order_type] ?? ucfirst((string) ($this->order_type ?: 'dine_in'));
+    }
+
+    /**
+     * Label singkat untuk tampilan, mis. "Dine-in · Meja 5" atau "Takeaway".
+     */
+    public function orderLabel(): string
+    {
+        $parts = [$this->orderTypeLabel()];
+
+        if (($this->order_type ?: 'dine_in') === 'dine_in' && filled($this->table_number)) {
+            $parts[] = 'Meja '.$this->table_number;
+        }
+
+        if (filled($this->customer_name)) {
+            $parts[] = $this->customer_name;
+        }
+
+        return implode(' · ', $parts);
     }
 
     public function voidedBy(): BelongsTo

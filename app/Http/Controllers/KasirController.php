@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\OpenBill;
 use App\Models\Product;
 use App\Models\Setting;
 use App\Models\Transaction;
@@ -22,9 +23,17 @@ class KasirController extends Controller
             ->orderBy('name')
             ->get(['id', 'sku', 'name', 'category', 'price', 'stock']);
 
+        $openBills = OpenBill::with('items')
+            ->orderByDesc('updated_at')
+            ->get()
+            ->map(fn ($bill) => $bill->toPayload())
+            ->values();
+
         return view('kasir', [
             'products' => $products,
             'defaultTaxRate' => Setting::defaultTaxRate(),
+            'openBills' => $openBills,
+            'orderTypes' => Transaction::ORDER_TYPES,
         ]);
     }
 
@@ -40,6 +49,7 @@ class KasirController extends Controller
             'items.*.product_id' => ['required', 'integer', 'exists:products,id'],
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:999'],
             'items.*.discount' => ['nullable', 'integer', 'min:0'],
+            'items.*.note' => ['nullable', 'string', 'max:255'],
             'cash' => ['nullable', 'integer', 'min:0', 'required_without:payments'],
             'payments' => ['nullable', 'array', 'min:1', 'required_without:cash'],
             'payments.*.method' => ['required', 'string', Rule::in($choices)],
@@ -47,6 +57,11 @@ class KasirController extends Controller
             'discount' => ['nullable', 'integer', 'min:0'],
             'tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'payment_method' => ['nullable', Rule::in($choices)],
+            'order_type' => ['nullable', Rule::in(array_keys(Transaction::ORDER_TYPES))],
+            'table_number' => ['nullable', 'string', 'max:20'],
+            'customer_name' => ['nullable', 'string', 'max:100'],
+            'order_note' => ['nullable', 'string', 'max:255'],
+            'open_bill_id' => ['nullable', 'integer', 'exists:open_bills,id'],
         ]);
 
         $paymentMethod = $validated['payment_method'] ?? 'cash';
@@ -62,16 +77,19 @@ class KasirController extends Controller
             ], $validated['payments']);
         }
 
-        // Gabungkan baris dengan produk yang sama supaya cek stok tidak bisa diakali
-        // dengan mengirim produk yang sama dua kali. Diskon per baris ikut dijumlahkan.
+        // Baris dengan produk & catatan sama digabung (diskon dijumlahkan);
+        // produk sama dengan catatan berbeda tetap jadi baris terpisah.
         $lines = [];
 
         foreach ($validated['items'] as $item) {
-            $productId = (int) $item['product_id'];
-            $lines[$productId] ??= ['qty' => 0, 'discount' => 0];
-            $lines[$productId]['qty'] += (int) $item['qty'];
-            $lines[$productId]['discount'] += (int) ($item['discount'] ?? 0);
+            $note = filled($item['note'] ?? null) ? trim((string) $item['note']) : null;
+            $key = $item['product_id'].'|'.($note ?? '');
+            $lines[$key] ??= ['product_id' => (int) $item['product_id'], 'qty' => 0, 'discount' => 0, 'note' => $note];
+            $lines[$key]['qty'] += (int) $item['qty'];
+            $lines[$key]['discount'] += (int) ($item['discount'] ?? 0);
         }
+
+        $lines = array_values($lines);
 
         $transaction = $sales->createWithRetry(
             $lines,
@@ -81,19 +99,37 @@ class KasirController extends Controller
             $discount,
             $taxRate,
             $payments,
+            null,
+            [
+                'order_type' => $validated['order_type'] ?? 'dine_in',
+                'table_number' => $validated['table_number'] ?? null,
+                'customer_name' => $validated['customer_name'] ?? null,
+                'order_note' => $validated['order_note'] ?? null,
+            ],
         );
+
+        // Pesanan terbuka yang dilunasi dihapus setelah penjualan tersimpan.
+        if (! empty($validated['open_bill_id'])) {
+            OpenBill::whereKey($validated['open_bill_id'])->delete();
+        }
 
         return response()->json([
             'id' => $transaction->id,
             'receipt_no' => $transaction->receipt_no,
             'receipt_url' => route('transactions.receipt', $transaction),
             'date' => $transaction->created_at->format('d/m/Y H:i'),
+            'order_type' => $transaction->order_type,
+            'order_label' => $transaction->orderLabel(),
+            'table_number' => $transaction->table_number,
+            'customer_name' => $transaction->customer_name,
+            'order_note' => $transaction->order_note,
             'items' => $transaction->items->map(fn ($item) => [
                 'name' => $item->product_name,
                 'price' => $item->price,
                 'qty' => $item->qty,
                 'subtotal' => $item->subtotal,
                 'discount' => $item->discount,
+                'note' => $item->note,
                 'net_subtotal' => $item->netSubtotal(),
             ]),
             'subtotal' => $transaction->subtotal,

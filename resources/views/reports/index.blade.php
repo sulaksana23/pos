@@ -3,6 +3,7 @@
         $maxDaily = max(1, collect($chartDays)->max('total') ?? 1);
         $maxQty = max(1, (int) ($topProducts->max('qty_sum') ?? 0));
         $maxCashier = max(1, (int) ($byCashier->max('total') ?? 0));
+        $maxOrderType = max(1, (int) ($byOrderType->max('total') ?? 0));
         $maxPayment = max(1, (int) ($byPaymentMethod->max('total') ?? 0));
         $presets = [
             ['label' => 'Hari ini', 'from' => now()->format('Y-m-d'), 'to' => now()->format('Y-m-d')],
@@ -248,6 +249,31 @@
                 </div>
             @endif
         </div>
+
+        {{-- Tipe pesanan --}}
+        @if ($byOrderType->isNotEmpty())
+            <div class="card mt-2.5">
+                <div class="card-head">
+                    <h2 class="card-title flex items-center gap-1.5"><x-icon name="shopping-cart" class="h-4 w-4 shrink-0 text-slate-400" /> Tipe pesanan</h2>
+                    <span class="badge badge-slate">{{ $byOrderType->count() }} tipe</span>
+                </div>
+                <div class="grid gap-2.5 p-3.5 sm:grid-cols-3">
+                    @foreach ($byOrderType as $row)
+                        @php($label = \App\Models\Transaction::ORDER_TYPES[$row->order_type] ?? ucfirst((string) $row->order_type))
+                        <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <p class="text-xs font-semibold text-slate-800">{{ $label }}</p>
+                                <span class="text-[11px] font-medium text-slate-500 tabular-nums">{{ number_format($row->trx_count, 0, ',', '.') }} trx</span>
+                            </div>
+                            <p class="mt-1 text-[15px] font-semibold tracking-tight text-slate-900 tabular-nums">Rp {{ number_format($row->total, 0, ',', '.') }}</p>
+                            <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200/70">
+                                <div class="h-1.5 rounded-full bg-gradient-to-r from-cyan-600 to-cyan-400" style="width: {{ max(4, round($row->total / $maxOrderType * 100)) }}%"></div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
 
         <div class="mt-2.5 grid gap-2.5 lg:grid-cols-3">
             {{-- Per kasir --}}

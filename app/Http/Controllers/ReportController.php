@@ -502,6 +502,14 @@ class ReportController extends Controller
             return $row;
         })->values();
 
+        $byOrderType = Transaction::query()
+            ->completed()
+            ->whereBetween('created_at', [$start, $end])
+            ->selectRaw('order_type, COUNT(*) as trx_count, SUM(total) as total')
+            ->groupBy('order_type')
+            ->orderByDesc('total')
+            ->get();
+
         return [
             'summary' => $summary,
             'daily' => $daily,
@@ -509,6 +517,7 @@ class ReportController extends Controller
             'dailyTotal' => $dailyTotal,
             'topProducts' => $topProducts,
             'byCategory' => $byCategory,
+            'byOrderType' => $byOrderType,
             'byCashier' => $byCashier,
             'byPaymentMethod' => $byPaymentMethod,
             'expensesByCategory' => (clone $expensesQuery)

@@ -29,6 +29,7 @@ class DatabaseSeeder extends Seeder
             ProductSeeder::class,
             DemoTransactionSeeder::class,
             DemoExpenseSeeder::class,
+            DemoOpenBillSeeder::class,
         ]);
     }
 }

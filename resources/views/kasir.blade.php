@@ -120,6 +120,12 @@
                     </div>
 
                     <div class="flex items-center gap-1">
+                        <button type="button" @click="billModalOpen = true" title="Pesanan terbuka"
+                                class="flex h-7 items-center gap-1 rounded-md border border-slate-200 bg-white px-2 text-[10px] font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700">
+                            <x-icon name="clipboard" class="h-3 w-3" />
+                            <span>Pesanan</span>
+                            <span class="rounded-full bg-cyan-600 px-1.5 text-[9px] font-bold leading-4 text-white" x-text="openBills.length"></span>
+                        </button>
                         <button x-show="cart.length > 0" @click="clearCart()" title="Kosongkan keranjang"
                                 class="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-rose-600">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="h-3.5 w-3.5">
@@ -134,6 +140,35 @@
                     </div>
                 </div>
 
+                {{-- Tipe pesanan & identitas pelanggan --}}
+                <div class="border-b border-slate-100 px-3.5 py-2.5">
+                    <div class="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1">
+                        <template x-for="type in orderTypeList" :key="type.value">
+                            <button type="button" @click="orderType = type.value"
+                                    class="rounded-md px-1 py-1 text-[10px] font-semibold transition"
+                                    :class="orderType === type.value ? 'bg-white text-cyan-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'"
+                                    x-text="type.label"></button>
+                        </template>
+                    </div>
+                    <div class="mt-1.5 grid gap-1.5" :class="orderType === 'dine_in' ? 'grid-cols-2' : 'grid-cols-1'">
+                        <input x-show="orderType === 'dine_in'" type="text" x-model="tableNumber" maxlength="20"
+                               placeholder="No. meja"
+                               class="h-7 w-full rounded-md border border-slate-200 bg-white px-2 text-[11px] text-slate-700 outline-none focus:border-cyan-500" />
+                        <input type="text" x-model="customerName" maxlength="100"
+                               :placeholder="orderType === 'delivery' ? 'Nama penerima' : 'Nama pelanggan'"
+                               class="h-7 w-full rounded-md border border-slate-200 bg-white px-2 text-[11px] text-slate-700 outline-none focus:border-cyan-500" />
+                    </div>
+                    <input type="text" x-model="orderNote" maxlength="255" placeholder="Catatan pesanan (mis. tanpa sambal)"
+                           class="mt-1.5 h-7 w-full rounded-md border border-slate-200 bg-white px-2 text-[11px] text-slate-700 outline-none focus:border-cyan-500" />
+                    <p x-show="activeBill" x-cloak
+                       class="mt-1.5 flex items-center justify-between rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[10px] font-medium text-amber-800">
+                        <span>Mengedit pesanan <span class="font-mono" x-text="activeBill?.code"></span></span>
+                        <button type="button" @click="releaseBill()" class="font-semibold text-amber-700 underline hover:text-amber-900">Lepas</button>
+                    </p>
+                    <p x-show="flash" x-cloak x-text="flash"
+                       class="mt-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-medium text-emerald-700"></p>
+                </div>
+
                 {{-- Keranjang kosong --}}
                 <div x-show="cart.length === 0" class="flex flex-1 flex-col items-center justify-center gap-1.5 p-6 text-center">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.3" stroke="currentColor" class="h-8 w-8 text-slate-300">
@@ -144,7 +179,7 @@
 
                 {{-- Item keranjang --}}
                 <div x-show="cart.length > 0" class="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-2.5 py-2">
-                    <template x-for="item in cart" :key="item.id">
+                    <template x-for="item in cart" :key="item.lineId">
                         <div class="rounded-lg border border-slate-100 bg-slate-50/70 p-1.5">
                             <div class="flex items-center gap-2">
                                 <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-[11px] font-semibold text-slate-600"
@@ -177,6 +212,11 @@
                                             class="h-6 min-w-6 rounded-md border border-slate-200 bg-slate-50 px-1 text-[9px] font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700"
                                             x-text="item.discountMode === 'nominal' ? 'Rp' : '%'"></button>
                                 </div>
+                            </div>
+                            <div class="mt-1 pl-9">
+                                <input type="text" :value="item.note" @input="item.note = $event.target.value" maxlength="255"
+                                       placeholder="Catatan item (mis. tanpa es)"
+                                       class="h-6 w-full rounded-md border border-slate-200 bg-white px-1.5 text-[10px] text-slate-600 outline-none focus:border-cyan-500" />
                             </div>
                         </div>
                     </template>
@@ -295,6 +335,13 @@
                         Pembayaran non-tunai melebihi total belanja.
                     </div>
 
+                    <button type="button" x-show="cart.length > 0" @click="saveBill()" :disabled="savingBill"
+                            class="mt-2.5 flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white text-[12px] font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700 disabled:opacity-50">
+                        <x-icon name="clipboard" class="h-3.5 w-3.5" />
+                        <span x-show="!savingBill">Simpan Pesanan (belum bayar)</span>
+                        <span x-show="savingBill">Menyimpan...</span>
+                    </button>
+
                     <button
                         @click="submit()"
                         :disabled="!canSubmit() || submitting"
@@ -322,6 +369,56 @@
             </span>
         </button>
 
+        {{-- Modal pesanan terbuka --}}
+        <div x-show="billModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm"
+             @click.self="billModalOpen = false">
+            <div class="w-full max-w-lg overflow-hidden rounded-xl bg-white shadow-xl">
+                <div class="flex items-start justify-between gap-2 border-b border-slate-100 px-4 py-3">
+                    <div>
+                        <h2 class="text-[13px] font-semibold text-slate-900">Pesanan terbuka</h2>
+                        <p class="mt-0.5 text-[11px] text-slate-400">Pesanan yang belum dibayar. Buka untuk menambah item atau melunasi.</p>
+                    </div>
+                    <button type="button" @click="billModalOpen = false" title="Tutup"
+                            class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-600">
+                        <x-icon name="x-mark" class="h-4 w-4" />
+                    </button>
+                </div>
+                <div class="max-h-[60vh] overflow-y-auto p-3">
+                    <p x-show="openBills.length === 0" class="py-8 text-center text-xs text-slate-400">
+                        <x-icon name="inbox" class="mx-auto mb-1.5 block h-6 w-6 text-slate-300" />
+                        Belum ada pesanan terbuka.
+                    </p>
+                    <div class="space-y-2">
+                        <template x-for="bill in openBills" :key="bill.id">
+                            <div class="rounded-xl border border-slate-200 p-2.5">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-semibold text-slate-800">
+                                            <span class="font-mono text-[11px] text-slate-500" x-text="bill.code"></span>
+                                            <span> · </span>
+                                            <span x-text="bill.label"></span>
+                                        </p>
+                                        <p class="mt-0.5 text-[11px] text-slate-500"
+                                           x-text="bill.items_count + ' item · ' + priceFormat(bill.total) + (bill.updated_at ? ' · ' + bill.updated_at : '')"></p>
+                                    </div>
+                                    <div class="flex shrink-0 items-center gap-1">
+                                        <button type="button" @click="openBill(bill)"
+                                                class="h-7 rounded-md bg-cyan-600 px-2.5 text-[11px] font-semibold text-white transition hover:bg-cyan-700">Buka</button>
+                                        <button type="button" @click="deleteBill(bill)" title="Hapus pesanan"
+                                                class="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-rose-50 hover:text-rose-600">
+                                            <x-icon name="trash" class="h-3.5 w-3.5" />
+                                        </button>
+                                    </div>
+                                </div>
+                                <p class="mt-1 truncate text-[10px] text-slate-400"
+                                   x-text="bill.items.map(i => i.qty + 'x ' + i.name + (i.note ? ' (' + i.note + ')' : '')).join(', ')"></p>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         {{-- Modal struk --}}
         <div x-show="receipt" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
             <div class="w-full max-w-[320px] overflow-hidden rounded-xl bg-white shadow-xl">
@@ -340,6 +437,8 @@
                         <span x-text="'No: ' + (receipt?.receipt_no || '')"></span>
                         <span x-text="receipt?.date || ''"></span>
                     </div>
+                    <div x-show="receipt?.order_label" class="mt-1 font-mono text-[10px] text-slate-500" x-text="receipt?.order_label"></div>
+                    <div x-show="receipt?.order_note" class="mt-0.5 font-mono text-[10px] text-slate-400" x-text="'Catatan: ' + (receipt?.order_note || '')"></div>
                     <hr class="my-2 border-dashed border-slate-200">
 
                     <table class="w-full text-[11px]">
@@ -353,6 +452,9 @@
                                             <div>
                                                 <small class="text-rose-500 tabular-nums" x-text="'Diskon - ' + priceFormat(item.discount)"></small>
                                             </div>
+                                        </template>
+                                        <template x-if="item.note">
+                                            <div><small class="text-slate-400" x-text="'Catatan: ' + item.note"></small></div>
                                         </template>
                                     </td>
                                     <td class="whitespace-nowrap py-1 text-right tabular-nums" x-text="priceFormat(item.net_subtotal ?? item.subtotal)"></td>
@@ -401,6 +503,7 @@
                 keyword: '',
                 activeCategory: 'all',
                 cart: [],
+                lineSeq: 0,
                 discountValue: null,
                 discountMode: 'nominal',
                 taxRate: @json($defaultTaxRate),
@@ -411,6 +514,16 @@
                     { value: 'transfer', label: 'Transfer' },
                     { value: 'card', label: 'Kartu' },
                 ],
+                orderType: 'dine_in',
+                orderTypeList: @json(collect($orderTypes)->map(fn ($label, $value) => ['value' => $value, 'label' => $label])->values()),
+                tableNumber: '',
+                customerName: '',
+                orderNote: '',
+                openBills: @json($openBills),
+                activeBill: null,
+                billModalOpen: false,
+                savingBill: false,
+                flash: null,
                 submitting: false,
                 receipt: null,
                 mobileCartOpen: false,
@@ -432,33 +545,153 @@
                 },
 
                 cartQty(productId) {
-                    const item = this.cart.find(i => i.id === productId);
-                    return item ? item.qty : 0;
+                    return this.cart.filter(i => i.id === productId).reduce((sum, i) => sum + i.qty, 0);
                 },
 
                 addToCart(product) {
-                    const item = this.cart.find(i => i.id === product.id);
+                    if (this.cartQty(product.id) >= product.stock) return;
+                    // Produk sama tanpa catatan digabung ke baris yang ada.
+                    const item = this.cart.find(i => i.id === product.id && !i.note);
                     if (item) {
-                        if (item.qty >= product.stock) return;
                         item.qty++;
-                    } else {
-                        this.cart.push({
-                            id: product.id, name: product.name, price: product.price, stock: product.stock, qty: 1,
-                            discountValue: null, discountMode: 'nominal',
-                        });
+                        return;
                     }
+                    this.cart.push({
+                        lineId: ++this.lineSeq, id: product.id, name: product.name, price: product.price,
+                        stock: product.stock, qty: 1, discountValue: null, discountMode: 'nominal', note: '',
+                    });
                 },
 
                 changeQty(item, delta) {
-                    item.qty += delta;
+                    const others = this.cart.filter(i => i.id === item.id && i !== item).reduce((sum, i) => sum + i.qty, 0);
+                    const max = Math.max(0, item.stock - others);
+                    item.qty = Math.min(max, item.qty + delta);
                     if (item.qty <= 0) this.cart = this.cart.filter(i => i !== item);
-                    if (item.qty > item.stock) item.qty = item.stock;
                 },
 
                 clearCart() {
                     this.cart = [];
                     this.payments = [{ method: 'cash', amount: null }];
                     this.discountValue = null;
+                },
+
+                resetOrderFields() {
+                    this.orderType = 'dine_in';
+                    this.tableNumber = '';
+                    this.customerName = '';
+                    this.orderNote = '';
+                },
+
+                orderPayload() {
+                    return {
+                        order_type: this.orderType,
+                        table_number: this.orderType === 'dine_in' ? (this.tableNumber || null) : null,
+                        customer_name: this.customerName || null,
+                        order_note: this.orderNote || null,
+                    };
+                },
+
+                async saveBill() {
+                    if (this.cart.length === 0 || this.savingBill) return;
+                    this.savingBill = true;
+
+                    try {
+                        const response = await fetch('{{ route('kasir.open-bills.store') }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                                'Accept': 'application/json',
+                            },
+                            body: JSON.stringify({
+                                open_bill_id: this.activeBill?.id || null,
+                                ...this.orderPayload(),
+                                note: this.orderNote || null,
+                                items: this.cart.map(i => ({
+                                    product_id: i.id,
+                                    qty: i.qty,
+                                    discount: this.itemDiscountAmount(i),
+                                    note: i.note || null,
+                                })),
+                            }),
+                        });
+
+                        const data = await response.json();
+
+                        if (!response.ok) {
+                            alert(data.message || 'Terjadi kesalahan.');
+                            return;
+                        }
+
+                        const bill = data.open_bill;
+                        const index = this.openBills.findIndex(b => b.id === bill.id);
+                        if (index >= 0) this.openBills.splice(index, 1, bill);
+                        else this.openBills.unshift(bill);
+
+                        this.activeBill = null;
+                        this.resetOrderFields();
+                        this.clearCart();
+                        this.flash = 'Pesanan ' + bill.code + ' disimpan (belum dibayar).';
+                        setTimeout(() => { this.flash = null; }, 4000);
+                    } catch (error) {
+                        alert('Tidak dapat terhubung ke server.');
+                    } finally {
+                        this.savingBill = false;
+                    }
+                },
+
+                openBill(bill) {
+                    this.cart = bill.items.map(item => {
+                        const product = this.products.find(p => p.id === item.product_id);
+
+                        return {
+                            lineId: ++this.lineSeq,
+                            id: item.product_id,
+                            name: product?.name || item.name,
+                            price: product?.price ?? item.price,
+                            stock: product?.stock ?? item.qty,
+                            qty: item.qty,
+                            discountValue: item.discount || null,
+                            discountMode: 'nominal',
+                            note: item.note || '',
+                        };
+                    });
+                    this.orderType = bill.order_type || 'dine_in';
+                    this.tableNumber = bill.table_number || '';
+                    this.customerName = bill.customer_name || '';
+                    this.orderNote = bill.note || '';
+                    this.activeBill = { id: bill.id, code: bill.code };
+                    this.billModalOpen = false;
+                    this.payments = [{ method: 'cash', amount: null }];
+                    this.discountValue = null;
+                },
+
+                releaseBill() {
+                    this.activeBill = null;
+                },
+
+                async deleteBill(bill) {
+                    if (!confirm('Hapus pesanan ' + bill.code + '?')) return;
+
+                    try {
+                        const response = await fetch(@json(route('kasir.open-bills.destroy', ['openBill' => 'ID'])).replace('ID', bill.id), {
+                            method: 'DELETE',
+                            headers: {
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                                'Accept': 'application/json',
+                            },
+                        });
+
+                        if (!response.ok) {
+                            alert('Gagal menghapus pesanan.');
+                            return;
+                        }
+
+                        this.openBills = this.openBills.filter(b => b.id !== bill.id);
+                        if (this.activeBill?.id === bill.id) this.activeBill = null;
+                    } catch (error) {
+                        alert('Tidak dapat terhubung ke server.');
+                    }
                 },
 
                 itemsCount() {
@@ -580,10 +813,13 @@
                                     product_id: i.id,
                                     qty: i.qty,
                                     discount: this.itemDiscountAmount(i),
+                                    note: i.note || null,
                                 })),
                                 payments: this.payments.map(p => ({ method: p.method, amount: Number(p.amount) || 0 })),
                                 discount: this.discountAmount(),
                                 tax_rate: Number(this.taxRate) || 0,
+                                ...this.orderPayload(),
+                                open_bill_id: this.activeBill?.id || null,
                             }),
                         });
 
@@ -600,6 +836,11 @@
                             if (product) product.stock -= item.qty;
                         });
 
+                        if (this.activeBill) {
+                            this.openBills = this.openBills.filter(b => b.id !== this.activeBill.id);
+                            this.activeBill = null;
+                        }
+
                         this.receipt = data;
                     } catch (error) {
                         alert('Tidak dapat terhubung ke server.');
@@ -612,6 +853,9 @@
                     this.receipt = null;
                     this.taxRate = this.defaultTaxRate;
                     this.discountMode = 'nominal';
+                    this.activeBill = null;
+                    this.flash = null;
+                    this.resetOrderFields();
                     this.clearCart();
                 },
             };

@@ -18,6 +18,7 @@ class TransactionItem extends Model
         'qty',
         'subtotal',
         'discount',
+        'note',
     ];
 
     protected function casts(): array

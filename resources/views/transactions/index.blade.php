@@ -79,6 +79,7 @@
                         <tr class="transition hover:bg-slate-50/70">
                             <td class="td font-mono text-[11px] font-medium text-slate-700">
                                 <a href="{{ route('transactions.show', $transaction) }}" class="hover:text-cyan-700">{{ $transaction->receipt_no }}</a>
+                                <span class="mt-0.5 block font-sans text-[10px] font-normal text-slate-400">{{ $transaction->orderLabel() }}</span>
                             </td>
                             <td class="td whitespace-nowrap tabular-nums">
                                 {{ $transaction->created_at->format('d/m/Y') }}

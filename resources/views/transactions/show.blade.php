@@ -21,7 +21,15 @@
             </a>
             <div>
                 <h2 class="font-mono text-[14px] font-semibold tracking-tight text-slate-900">{{ $transaction->receipt_no }}</h2>
-                <p class="mt-0.5 text-xs text-slate-500">{{ $transaction->created_at->translatedFormat('l, d F Y · H:i') }}</p>
+                <p class="mt-0.5 text-xs text-slate-500">
+                    {{ $transaction->created_at->translatedFormat('l, d F Y · H:i') }}
+                    <span class="text-slate-300">·</span>
+                    <span class="font-medium text-slate-600">{{ $transaction->orderLabel() }}</span>
+                    @if (filled($transaction->order_note))
+                        <span class="text-slate-300">·</span>
+                        <span>{{ $transaction->order_note }}</span>
+                    @endif
+                </p>
             </div>
         </div>
 
@@ -104,6 +112,9 @@
                                     {{ $item->product_name }}
                                     @if ($item->discount > 0)
                                         <span class="mt-0.5 block text-[10px] font-normal text-rose-500 tabular-nums">Diskon item - Rp {{ number_format($item->discount, 0, ',', '.') }}</span>
+                                    @endif
+                                    @if (filled($item->note))
+                                        <span class="mt-0.5 block text-[10px] font-normal text-slate-500">Catatan: {{ $item->note }}</span>
                                     @endif
                                 </td>
                                 <td class="td text-right tabular-nums">Rp {{ number_format($item->price, 0, ',', '.') }}</td>

@@ -13,8 +13,9 @@ class SaleService
      * Buat transaksi penjualan dalam transaksi database baru, dengan retry
      * bila nomor struk bentrok karena transaksi bersamaan.
      *
-     * @param  array<int, array{qty: int, discount: int}>  $lines
+     * @param  array<int, array{product_id: int, qty: int, discount: int, note?: ?string}>  $lines
      * @param  array<int, array{method: string, amount: int}>|null  $payments
+     * @param  array{order_type?: string, table_number?: ?string, customer_name?: ?string, order_note?: ?string}  $order
      */
     public function createWithRetry(
         array $lines,
@@ -25,6 +26,7 @@ class SaleService
         float $taxRate = 0.0,
         ?array $payments = null,
         ?int $exchangeOfTransactionId = null,
+        array $order = [],
     ): Transaction {
         $attempt = 0;
 
@@ -39,6 +41,7 @@ class SaleService
                     $taxRate,
                     $payments,
                     $exchangeOfTransactionId,
+                    $order,
                 ));
             } catch (UniqueConstraintViolationException $exception) {
                 if (++$attempt >= 5) {
@@ -53,8 +56,9 @@ class SaleService
     /**
      * Buat transaksi dan potong stok. Harus dipanggil di dalam DB::transaction.
      *
-     * @param  array<int, array{qty: int, discount: int}>  $lines  product_id => qty & diskon per item
+     * @param  array<int, array{product_id: int, qty: int, discount: int, note?: ?string}>  $lines  baris item (produk sama dengan catatan berbeda tetap baris terpisah)
      * @param  array<int, array{method: string, amount: int}>|null  $payments
+     * @param  array{order_type?: string, table_number?: ?string, customer_name?: ?string, order_note?: ?string}  $order
      */
     public function create(
         array $lines,
@@ -65,20 +69,25 @@ class SaleService
         float $taxRate = 0.0,
         ?array $payments = null,
         ?int $exchangeOfTransactionId = null,
+        array $order = [],
     ): Transaction {
+        $lines = array_values($lines);
+
+        // Total qty per produk untuk cek stok (produk sama bisa muncul di beberapa baris).
+        $qtyByProduct = [];
+
+        foreach ($lines as $line) {
+            $productId = (int) $line['product_id'];
+            $qtyByProduct[$productId] = ($qtyByProduct[$productId] ?? 0) + (int) $line['qty'];
+        }
+
         // Kunci baris produk agar stok aman dari transaksi bersamaan.
-        $products = Product::whereIn('id', array_keys($lines))
+        $products = Product::whereIn('id', array_keys($qtyByProduct))
             ->lockForUpdate()
             ->get()
             ->keyBy('id');
 
-        $subtotal = 0;
-        $itemDiscountTotal = 0;
-        $itemRows = [];
-
-        foreach ($lines as $productId => $line) {
-            $qty = (int) $line['qty'];
-            $lineDiscount = (int) $line['discount'];
+        foreach ($qtyByProduct as $productId => $qty) {
             $product = $products->get($productId);
 
             if (! $product) {
@@ -92,7 +101,16 @@ class SaleService
             if ($product->stock < $qty) {
                 abort(422, "Stok {$product->name} tidak cukup (tersisa {$product->stock}).");
             }
+        }
 
+        $subtotal = 0;
+        $itemDiscountTotal = 0;
+        $itemRows = [];
+
+        foreach ($lines as $line) {
+            $qty = (int) $line['qty'];
+            $lineDiscount = (int) ($line['discount'] ?? 0);
+            $product = $products->get((int) $line['product_id']);
             $lineSubtotal = $product->price * $qty;
 
             if ($lineDiscount > $lineSubtotal) {
@@ -101,11 +119,12 @@ class SaleService
 
             $subtotal += $lineSubtotal;
             $itemDiscountTotal += $lineDiscount;
-            $itemRows[$productId] = [
+            $itemRows[] = [
                 'product' => $product,
                 'qty' => $qty,
                 'subtotal' => $lineSubtotal,
                 'discount' => $lineDiscount,
+                'note' => filled($line['note'] ?? null) ? trim((string) $line['note']) : null,
             ];
         }
 
@@ -178,6 +197,10 @@ class SaleService
             'cash' => $cashColumn,
             'change' => $change,
             'payment_method' => $primaryMethod,
+            'order_type' => $order['order_type'] ?? 'dine_in',
+            'table_number' => filled($order['table_number'] ?? null) ? trim((string) $order['table_number']) : null,
+            'customer_name' => filled($order['customer_name'] ?? null) ? trim((string) $order['customer_name']) : null,
+            'order_note' => filled($order['order_note'] ?? null) ? trim((string) $order['order_note']) : null,
             'status' => Transaction::STATUS_COMPLETED,
             'exchange_of_transaction_id' => $exchangeOfTransactionId,
         ]);
@@ -196,6 +219,7 @@ class SaleService
                 'qty' => $row['qty'],
                 'subtotal' => $row['subtotal'],
                 'discount' => $row['discount'],
+                'note' => $row['note'],
             ]);
 
             $product->decrement('stock', $row['qty']);

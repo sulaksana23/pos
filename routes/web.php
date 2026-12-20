@@ -7,6 +7,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExchangeController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\KasirController;
+use App\Http\Controllers\OpenBillController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingController;
@@ -26,6 +27,10 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/kasir', [KasirController::class, 'index'])->name('kasir');
     Route::post('/kasir', [KasirController::class, 'store'])->name('kasir.store');
+    Route::post('/kasir/open-bills', [OpenBillController::class, 'store'])->name('kasir.open-bills.store');
+    Route::delete('/kasir/open-bills/{openBill}', [OpenBillController::class, 'destroy'])
+        ->whereNumber('openBill')
+        ->name('kasir.open-bills.destroy');
 
     Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
     Route::get('/transactions/{transaction}/receipt', [TransactionController::class, 'receipt'])

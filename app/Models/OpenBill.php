@@ -1,0 +1,108 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class OpenBill extends Model
+{
+    protected $fillable = [
+        'code',
+        'order_type',
+        'table_number',
+        'customer_name',
+        'note',
+        'user_id',
+    ];
+
+    /**
+     * Kode pesanan terbuka berikutnya untuk hari ini (OB-YYYYMMDD-0001).
+     */
+    public static function nextCode(): string
+    {
+        $prefix = 'OB-'.today()->format('Ymd').'-';
+
+        $last = self::where('code', 'like', $prefix.'%')
+            ->pluck('code')
+            ->map(fn (string $code) => (int) substr($code, strlen($prefix)))
+            ->max() ?? 0;
+
+        return $prefix.str_pad((string) ($last + 1), 4, '0', STR_PAD_LEFT);
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(OpenBillItem::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function orderTypeLabel(): string
+    {
+        return Transaction::ORDER_TYPES[$this->order_type] ?? ucfirst((string) $this->order_type);
+    }
+
+    /**
+     * Label singkat untuk tampilan, mis. "Dine-in · Meja 5" atau "Takeaway".
+     */
+    public function label(): string
+    {
+        $parts = [$this->orderTypeLabel()];
+
+        if ($this->order_type === 'dine_in' && filled($this->table_number)) {
+            $parts[] = 'Meja '.$this->table_number;
+        }
+
+        if (filled($this->customer_name)) {
+            $parts[] = $this->customer_name;
+        }
+
+        return implode(' · ', $parts);
+    }
+
+    public function total(): int
+    {
+        return (int) $this->items->sum(fn (OpenBillItem $item) => max(0, $item->price * $item->qty - $item->discount));
+    }
+
+    public function itemsCount(): int
+    {
+        return (int) $this->items->sum('qty');
+    }
+
+    /**
+     * Bentuk data untuk layar kasir (JSON).
+     *
+     * @return array<string, mixed>
+     */
+    public function toPayload(): array
+    {
+        $this->loadMissing('items');
+
+        return [
+            'id' => $this->id,
+            'code' => $this->code,
+            'order_type' => $this->order_type,
+            'table_number' => $this->table_number,
+            'customer_name' => $this->customer_name,
+            'note' => $this->note,
+            'label' => $this->label(),
+            'total' => $this->total(),
+            'items_count' => $this->itemsCount(),
+            'updated_at' => $this->updated_at?->format('d/m H:i'),
+            'items' => $this->items->map(fn (OpenBillItem $item) => [
+                'product_id' => $item->product_id,
+                'name' => $item->product_name,
+                'price' => $item->price,
+                'qty' => $item->qty,
+                'discount' => $item->discount,
+                'note' => $item->note,
+            ])->values(),
+        ];
+    }
+}

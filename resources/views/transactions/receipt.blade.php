@@ -113,6 +113,10 @@
         <div class="meta"><span>Tanggal</span><span>{{ $transaction->created_at->format('d/m/Y H:i') }}</span></div>
         <div class="meta"><span>Kasir</span><span>{{ $transaction->user->name ?? '—' }}</span></div>
         <div class="meta"><span>Metode</span><span>{{ $transaction->paymentMethodLabel() }}</span></div>
+        <div class="meta"><span>Tipe</span><span>{{ $transaction->orderLabel() }}</span></div>
+        @if (filled($transaction->order_note))
+            <div class="meta"><span>Catatan</span><span>{{ $transaction->order_note }}</span></div>
+        @endif
         @if ($transaction->exchangeOf)
             <div class="meta"><span>Tukar dari</span><span>{{ $transaction->exchangeOf->receipt_no }}</span></div>
         @endif
@@ -135,6 +139,9 @@
                             <div class="item-detail">{{ $item->qty }} x Rp {{ number_format($item->price, 0, ',', '.') }}</div>
                             @if ($item->discount > 0)
                                 <div class="item-detail">Diskon item - Rp {{ number_format($item->discount, 0, ',', '.') }}</div>
+                            @endif
+                            @if (filled($item->note))
+                                <div class="item-detail">Catatan: {{ $item->note }}</div>
                             @endif
                         </td>
                         <td class="right">Rp {{ number_format($item->subtotal, 0, ',', '.') }}</td>
