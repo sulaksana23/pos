@@ -1,22 +1,32 @@
 <x-app-layout title="Produk">
     <div class="flex flex-wrap items-center justify-between gap-2.5">
         <div class="flex flex-1 flex-wrap items-center gap-2">
-            <form method="GET" action="{{ route('products.index') }}" class="relative w-full sm:w-60">
-                <div class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-3.5 w-3.5">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-                    </svg>
+            <form method="GET" action="{{ route('products.index') }}" class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                <div class="relative w-full sm:w-60">
+                    <div class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-3.5 w-3.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                        </svg>
+                    </div>
+                    <input
+                        type="text"
+                        name="q"
+                        value="{{ request('q') }}"
+                        placeholder="Cari nama atau SKU..."
+                        class="input pl-8 {{ request('q') ? 'pr-8' : '' }}"
+                    />
+                    @if (request('q'))
+                        <a href="{{ route('products.index', array_filter(['category' => request('category')])) }}" title="Hapus pencarian"
+                           class="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"><x-icon name="x-mark" class="h-3 w-3" /></a>
+                    @endif
                 </div>
-                <input
-                    type="text"
-                    name="q"
-                    value="{{ request('q') }}"
-                    placeholder="Cari nama atau SKU..."
-                    class="input pl-8 {{ request('q') ? 'pr-8' : '' }}"
-                />
-                @if (request('q'))
-                    <a href="{{ route('products.index') }}" title="Hapus pencarian"
-                       class="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"><x-icon name="x-mark" class="h-3 w-3" /></a>
+                @if ($categories->isNotEmpty())
+                    <select name="category" onchange="this.form.submit()" aria-label="Filter kategori" class="input w-36">
+                        <option value="">Semua kategori</option>
+                        @foreach ($categories as $category)
+                            <option value="{{ $category }}" @selected(request('category') === $category)>{{ $category }}</option>
+                        @endforeach
+                    </select>
                 @endif
             </form>
 

@@ -190,6 +190,7 @@ class SaleService
             $transaction->items()->create([
                 'product_id' => $product->id,
                 'product_name' => $product->name,
+                'product_category' => $product->category,
                 'price' => $product->price,
                 'cost' => $product->cost,
                 'qty' => $row['qty'],

@@ -12,6 +12,7 @@ class TransactionItem extends Model
         'transaction_id',
         'product_id',
         'product_name',
+        'product_category',
         'price',
         'cost',
         'qty',

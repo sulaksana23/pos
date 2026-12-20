@@ -220,6 +220,35 @@
             </div>
         </div>
 
+        {{-- Per kategori produk --}}
+        <div class="card mt-2.5">
+            <div class="card-head">
+                <h2 class="card-title flex items-center gap-1.5"><x-icon name="tag" class="h-4 w-4 shrink-0 text-slate-400" /> Penjualan per kategori produk</h2>
+                <span class="badge badge-slate">{{ $byCategory->count() }} kategori</span>
+            </div>
+            @if ($byCategory->isEmpty())
+                <p class="py-6 text-center text-xs text-slate-400"><x-icon name="inbox" class="mx-auto mb-1.5 block h-5 w-5 text-slate-300" />Tidak ada data.</p>
+            @else
+                <div class="grid gap-2.5 p-3.5 sm:grid-cols-2 xl:grid-cols-3">
+                    @foreach ($byCategory as $row)
+                        <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <p class="truncate text-xs font-semibold text-slate-800">{{ $row->category }}</p>
+                                <span class="shrink-0 text-[11px] font-semibold text-cyan-700 tabular-nums">{{ number_format($row->share, 1, ',', '.') }}%</span>
+                            </div>
+                            <p class="mt-1 text-[15px] font-semibold tracking-tight text-slate-900 tabular-nums">Rp {{ number_format($row->revenue, 0, ',', '.') }}</p>
+                            <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200/70">
+                                <div class="h-1.5 rounded-full bg-gradient-to-r from-cyan-600 to-cyan-400" style="width: {{ max(4, $row->share) }}%"></div>
+                            </div>
+                            <p class="mt-1.5 text-[10px] font-medium text-slate-400 tabular-nums">
+                                {{ number_format($row->qty_sum, 0, ',', '.') }} item &middot; <span class="text-emerald-600">Laba Rp {{ number_format($row->profit, 0, ',', '.') }}</span>
+                            </p>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        </div>
+
         <div class="mt-2.5 grid gap-2.5 lg:grid-cols-3">
             {{-- Per kasir --}}
             <div class="card overflow-hidden">

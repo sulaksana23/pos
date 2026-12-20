@@ -5,9 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Expense;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
+use App\Models\TransactionPayment;
 use App\Models\TransactionReturn;
 use App\Models\TransactionReturnItem;
-use App\Models\TransactionPayment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
@@ -53,6 +53,7 @@ class ReportController extends Controller
                 'transactions.payment_method',
                 'users.name as cashier',
                 'transaction_items.product_name',
+                'transaction_items.product_category',
                 'transaction_items.price',
                 'transaction_items.cost',
                 'transaction_items.qty',
@@ -81,7 +82,7 @@ class ReportController extends Controller
             fwrite($out, "\xEF\xBB\xBF");
 
             fputcsv($out, [
-                'No. Struk', 'Tanggal', 'Kasir', 'Metode', 'Produk',
+                'No. Struk', 'Tanggal', 'Kasir', 'Metode', 'Produk', 'Kategori',
                 'Harga', 'Modal', 'Qty', 'Diskon Item', 'Subtotal', 'Laba',
             ]);
 
@@ -103,6 +104,7 @@ class ReportController extends Controller
                     $row->cashier,
                     Transaction::PAYMENT_METHODS[$row->payment_method] ?? ucfirst((string) $row->payment_method),
                     $row->product_name,
+                    $row->product_category ?? '',
                     $row->price,
                     $row->cost,
                     $qtyNet,
@@ -383,12 +385,74 @@ class ReportController extends Controller
         $dailyTotal = array_sum(array_column($daily, 'total'));
         $chartDays = array_slice($daily, -31);
 
+        $returnedByProduct = TransactionReturnItem::query()
+            ->whereHas('transactionReturn', fn ($query) => $query->whereBetween('created_at', [$start, $end]))
+            ->selectRaw('product_name, SUM(qty) as qty_sum, SUM(subtotal) as subtotal_sum, SUM(discount_share) as discount_sum, SUM(cost * qty) as cost_sum')
+            ->groupBy('product_name')
+            ->get()
+            ->keyBy('product_name');
+
         $topProducts = (clone $itemsQuery)
             ->selectRaw('transaction_items.product_name as product_name, SUM(transaction_items.qty) as qty_sum, SUM(transaction_items.subtotal - transaction_items.discount) as revenue, SUM(transaction_items.subtotal - transaction_items.discount - transaction_items.cost * transaction_items.qty) as profit')
             ->groupBy('transaction_items.product_name')
             ->orderByDesc('qty_sum')
-            ->limit(8)
+            ->get()
+            ->map(function ($row) use ($returnedByProduct) {
+                $returned = $returnedByProduct->get($row->product_name);
+                $returnedRevenue = (int) ($returned->subtotal_sum ?? 0) - (int) ($returned->discount_sum ?? 0);
+                $returnedCost = (int) ($returned->cost_sum ?? 0);
+
+                $row->qty_sum = (int) $row->qty_sum - (int) ($returned->qty_sum ?? 0);
+                $row->revenue = (int) $row->revenue - $returnedRevenue;
+                $row->profit = (int) $row->profit - ($returnedRevenue - $returnedCost);
+
+                return $row;
+            })
+            ->filter(fn ($row) => $row->qty_sum > 0)
+            ->sortByDesc('qty_sum')
+            ->take(8)
+            ->values();
+
+        $categoryExpression = "COALESCE(NULLIF(transaction_items.product_category, ''), NULLIF(products.category, ''), 'Tanpa kategori')";
+
+        $categoryRows = (clone $itemsQuery)
+            ->leftJoin('products', 'products.id', '=', 'transaction_items.product_id')
+            ->selectRaw($categoryExpression.' as category, SUM(transaction_items.qty) as qty_sum, SUM(transaction_items.subtotal - transaction_items.discount) as revenue, SUM(transaction_items.subtotal - transaction_items.discount - transaction_items.cost * transaction_items.qty) as profit')
+            ->groupByRaw($categoryExpression)
             ->get();
+
+        $returnedByCategory = TransactionReturnItem::query()
+            ->join('transaction_returns', 'transaction_returns.id', '=', 'transaction_return_items.transaction_return_id')
+            ->leftJoin('transaction_items', 'transaction_items.id', '=', 'transaction_return_items.transaction_item_id')
+            ->leftJoin('products', 'products.id', '=', 'transaction_items.product_id')
+            ->whereBetween('transaction_returns.created_at', [$start, $end])
+            ->selectRaw($categoryExpression.' as category, SUM(transaction_return_items.qty) as qty_sum, SUM(transaction_return_items.subtotal) as subtotal_sum, SUM(transaction_return_items.discount_share) as discount_sum, SUM(transaction_return_items.cost * transaction_return_items.qty) as cost_sum')
+            ->groupByRaw($categoryExpression)
+            ->get()
+            ->keyBy('category');
+
+        $byCategory = $categoryRows
+            ->map(function ($row) use ($returnedByCategory) {
+                $returned = $returnedByCategory->get($row->category);
+                $returnedRevenue = (int) ($returned->subtotal_sum ?? 0) - (int) ($returned->discount_sum ?? 0);
+                $returnedCost = (int) ($returned->cost_sum ?? 0);
+
+                $row->qty_sum = (int) $row->qty_sum - (int) ($returned->qty_sum ?? 0);
+                $row->revenue = (int) $row->revenue - $returnedRevenue;
+                $row->profit = (int) $row->profit - ($returnedRevenue - $returnedCost);
+
+                return $row;
+            })
+            ->filter(fn ($row) => $row->qty_sum > 0)
+            ->sortByDesc('revenue')
+            ->values();
+
+        $categoryRevenueTotal = max(1, (int) $byCategory->sum('revenue'));
+        $byCategory = $byCategory->map(function ($row) use ($categoryRevenueTotal) {
+            $row->share = round($row->revenue / $categoryRevenueTotal * 100, 1);
+
+            return $row;
+        });
 
         $byCashier = Transaction::query()
             ->join('users', 'users.id', '=', 'transactions.user_id')
@@ -444,6 +508,7 @@ class ReportController extends Controller
             'chartDays' => $chartDays,
             'dailyTotal' => $dailyTotal,
             'topProducts' => $topProducts,
+            'byCategory' => $byCategory,
             'byCashier' => $byCashier,
             'byPaymentMethod' => $byPaymentMethod,
             'expensesByCategory' => (clone $expensesQuery)

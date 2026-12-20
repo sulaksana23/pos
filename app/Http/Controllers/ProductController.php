@@ -23,6 +23,7 @@ class ProductController extends Controller
                 $term = '%'.$request->string('q').'%';
                 $query->where(fn ($q) => $q->where('name', 'like', $term)->orWhere('sku', 'like', $term));
             })
+            ->when($request->filled('category'), fn ($query) => $query->where('category', $request->string('category')))
             ->orderBy('name')
             ->paginate(10)
             ->withQueryString();
@@ -33,7 +34,14 @@ class ProductController extends Controller
             'inactive' => Product::where('is_active', false)->count(),
         ];
 
-        return view('products.index', ['products' => $products, 'summary' => $summary]);
+        $categories = Product::query()
+            ->whereNotNull('category')
+            ->where('category', '!=', '')
+            ->distinct()
+            ->orderBy('category')
+            ->pluck('category');
+
+        return view('products.index', ['products' => $products, 'summary' => $summary, 'categories' => $categories]);
     }
 
     /**

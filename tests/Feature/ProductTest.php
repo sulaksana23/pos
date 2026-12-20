@@ -36,6 +36,28 @@ class ProductTest extends TestCase
             ->assertSee($product->name);
     }
 
+    public function test_product_list_can_be_filtered_by_category(): void
+    {
+        $this->makeProduct(['sku' => 'KP-001', 'name' => 'Kopi Susu', 'category' => 'Minuman']);
+        $this->makeProduct(['sku' => 'MK-001', 'name' => 'Roti Bakar', 'category' => 'Makanan']);
+        $this->makeProduct(['sku' => 'SN-001', 'name' => 'Keripik', 'category' => null]);
+
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)->get(route('products.index', ['category' => 'Minuman']))
+            ->assertOk()
+            ->assertSee('Kopi Susu')
+            ->assertDontSee('Roti Bakar')
+            ->assertDontSee('Keripik')
+            ->assertViewHas('categories', fn ($categories) => $categories->all() === ['Makanan', 'Minuman']);
+
+        // Pencarian dan filter kategori bisa digabung.
+        $this->actingAs($admin)->get(route('products.index', ['category' => 'Makanan', 'q' => 'Roti']))
+            ->assertOk()
+            ->assertSee('Roti Bakar')
+            ->assertDontSee('Kopi Susu');
+    }
+
     public function test_kasir_cannot_create_update_or_delete_products(): void
     {
         $product = $this->makeProduct();

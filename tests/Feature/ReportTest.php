@@ -111,7 +111,7 @@ class ReportTest extends TestCase
 
         $content = $response->streamedContent();
 
-        $this->assertStringContainsString('"No. Struk",Tanggal,Kasir,Metode,Produk,Harga,Modal,Qty,"Diskon Item",Subtotal,Laba', $content);
+        $this->assertStringContainsString('"No. Struk",Tanggal,Kasir,Metode,Produk,Kategori,Harga,Modal,Qty,"Diskon Item",Subtotal,Laba', $content);
         $this->assertStringContainsString('Tunai', $content);
         $this->assertStringContainsString('TRX-EXP-0001', $content);
         $this->assertStringContainsString('Kasir A', $content);
@@ -287,6 +287,84 @@ class ReportTest extends TestCase
             return (int) $totals['cash'] === 26000
                 && (int) $totals['qris'] === 10000;
         });
+    }
+
+    public function test_report_breaks_down_sales_by_product_category_snapshot_and_subtracts_returns(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $kasir = User::factory()->create();
+
+        $drink = Product::create(['sku' => 'SKU-CAT-M', 'name' => 'Kopi', 'category' => 'Minuman', 'price' => 18000, 'cost' => 9000, 'stock' => 20]);
+        $food = Product::create(['sku' => 'SKU-CAT-F', 'name' => 'Roti', 'category' => 'Makanan', 'price' => 15000, 'cost' => 7000, 'stock' => 20]);
+        $plain = Product::create(['sku' => 'SKU-CAT-N', 'name' => 'Plastik', 'category' => null, 'price' => 1000, 'cost' => 400, 'stock' => 20]);
+
+        $sale = $this->makeTransaction($kasir, 'TRX-CAT-0001', '2026-12-10 10:00:00', 18000, 9000, 3);
+        $sale->items()->delete();
+        $sale->items()->createMany([
+            ['product_id' => $drink->id, 'product_name' => 'Kopi', 'product_category' => 'Minuman', 'price' => 18000, 'cost' => 9000, 'qty' => 3, 'subtotal' => 54000],
+            ['product_id' => $food->id, 'product_name' => 'Roti', 'product_category' => 'Makanan', 'price' => 15000, 'cost' => 7000, 'qty' => 2, 'subtotal' => 30000],
+            ['product_id' => $plain->id, 'product_name' => 'Plastik', 'product_category' => null, 'price' => 1000, 'cost' => 400, 'qty' => 1, 'subtotal' => 1000],
+        ]);
+        $sale->update(['subtotal' => 85000, 'total' => 85000, 'cash' => 85000]);
+
+        // Kategori produk berubah setelah penjualan: laporan tetap memakai snapshot saat transaksi.
+        $drink->update(['category' => 'Lainnya']);
+
+        // Retur 1 Kopi (refund 18.000, modal 9.000) pada 11 Des.
+        $kopiItem = $sale->items()->where('product_name', 'Kopi')->firstOrFail();
+        $return = TransactionReturn::create([
+            'transaction_id' => $sale->id,
+            'user_id' => $admin->id,
+            'reason' => 'Retur satu',
+            'gross_amount' => 18000,
+            'discount_share' => 0,
+            'tax_share' => 0,
+            'refund_total' => 18000,
+            'cost_total' => 9000,
+        ]);
+        $return->created_at = Carbon::parse('2026-12-11 10:00:00');
+        $return->save();
+        $return->items()->create([
+            'transaction_item_id' => $kopiItem->id,
+            'product_id' => $drink->id,
+            'product_name' => 'Kopi',
+            'price' => 18000,
+            'cost' => 9000,
+            'qty' => 1,
+            'subtotal' => 18000,
+        ]);
+
+        $this->actingAs($admin)->get(route('reports.index', [
+            'from' => '2026-12-01',
+            'to' => '2026-12-31',
+        ]))->assertOk()
+            ->assertSee('Penjualan per kategori produk')
+            ->assertViewHas('byCategory', function ($rows) {
+                $byName = $rows->keyBy('category');
+
+                // Minuman: 3x18.000 - retur 18.000 = 36.000; laba 27.000 - 9.000 = 18.000.
+                // Makanan: 2x15.000 = 30.000; laba 16.000. Tanpa kategori: 1.000; laba 600.
+                return $rows->count() === 3
+                    && (int) $byName['Minuman']->revenue === 36000
+                    && (int) $byName['Minuman']->profit === 18000
+                    && (int) $byName['Minuman']->qty_sum === 2
+                    && (int) $byName['Makanan']->revenue === 30000
+                    && (int) $byName['Makanan']->profit === 16000
+                    && (int) $byName['Makanan']->qty_sum === 2
+                    && (int) $byName['Tanpa kategori']->revenue === 1000
+                    && (int) $byName['Tanpa kategori']->profit === 600
+                    && $byName['Minuman']->share === round(36000 / 67000 * 100, 1)
+                    && $rows->first()->category === 'Minuman';
+            })
+            ->assertViewHas('topProducts', function ($products) {
+                $byName = $products->keyBy('product_name');
+
+                // Kopi: 3 terjual - retur 1 = 2, omzet 54.000 - 18.000 = 36.000, laba 18.000.
+                return (int) $byName['Kopi']->qty_sum === 2
+                    && (int) $byName['Kopi']->revenue === 36000
+                    && (int) $byName['Kopi']->profit === 18000
+                    && (int) $byName['Roti']->qty_sum === 2;
+            });
     }
 
     public function test_report_defaults_to_current_month_and_rejects_invalid_date(): void

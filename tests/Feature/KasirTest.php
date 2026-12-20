@@ -38,6 +38,22 @@ class KasirTest extends TestCase
             ->assertDontSee($inactive->name);
     }
 
+    public function test_sale_stores_product_category_snapshot_on_items(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->makeProduct(['category' => 'Minuman']);
+
+        $this->actingAs($user)->postJson(route('kasir.store'), [
+            'items' => [['product_id' => $product->id, 'qty' => 1]],
+            'cash' => 20000,
+        ])->assertOk();
+
+        $this->assertDatabaseHas('transaction_items', [
+            'product_id' => $product->id,
+            'product_category' => 'Minuman',
+        ]);
+    }
+
     public function test_cashier_can_complete_a_transaction_and_stock_is_reduced(): void
     {
         $user = User::factory()->create();
