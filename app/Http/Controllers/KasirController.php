@@ -6,6 +6,7 @@ use App\Models\OpenBill;
 use App\Models\Product;
 use App\Models\Setting;
 use App\Models\Transaction;
+use App\Services\KitchenTicketService;
 use App\Services\SaleService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -40,7 +41,7 @@ class KasirController extends Controller
     /**
      * Store a new transaction.
      */
-    public function store(Request $request, SaleService $sales): JsonResponse
+    public function store(Request $request, SaleService $sales, KitchenTicketService $kitchen): JsonResponse
     {
         $choices = array_keys(Transaction::PAYMENT_CHOICES);
 
@@ -108,9 +109,17 @@ class KasirController extends Controller
             ],
         );
 
-        // Pesanan terbuka yang dilunasi dihapus setelah penjualan tersimpan.
+        // Pesanan terbuka yang dilunasi dihapus setelah penjualan tersimpan,
+        // dan tiket dapurnya ditautkan ke transaksi agar tetap terpantau.
         if (! empty($validated['open_bill_id'])) {
-            OpenBill::whereKey($validated['open_bill_id'])->delete();
+            $openBill = OpenBill::with('items')->find($validated['open_bill_id']);
+
+            if ($openBill) {
+                $kitchen->linkOpenBillTicket($openBill, $transaction);
+                $openBill->delete();
+            }
+        } else {
+            $kitchen->createForTransaction($transaction);
         }
 
         return response()->json([

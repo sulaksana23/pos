@@ -7,6 +7,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExchangeController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\KasirController;
+use App\Http\Controllers\KitchenController;
 use App\Http\Controllers\OpenBillController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReportController;
@@ -31,6 +32,15 @@ Route::middleware('auth')->group(function () {
     Route::delete('/kasir/open-bills/{openBill}', [OpenBillController::class, 'destroy'])
         ->whereNumber('openBill')
         ->name('kasir.open-bills.destroy');
+
+    Route::get('/kitchen', [KitchenController::class, 'index'])->name('kitchen.index');
+    Route::get('/kitchen/feed', [KitchenController::class, 'feed'])->name('kitchen.feed');
+    Route::post('/kitchen/tickets/{kitchenTicket}/status', [KitchenController::class, 'updateStatus'])
+        ->whereNumber('kitchenTicket')
+        ->name('kitchen.status');
+    Route::get('/kitchen/tickets/{kitchenTicket}/print', [KitchenController::class, 'printTicket'])
+        ->whereNumber('kitchenTicket')
+        ->name('kitchen.print');
 
     Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
     Route::get('/transactions/{transaction}/receipt', [TransactionController::class, 'receipt'])

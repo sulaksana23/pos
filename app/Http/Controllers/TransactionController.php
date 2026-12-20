@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\KitchenTicket;
 use App\Models\Product;
 use App\Models\Transaction;
 use App\Services\ReturnService;
@@ -139,6 +140,14 @@ class TransactionController extends Controller
                 'void_reason' => trim($validated['reason']),
                 'voided_by' => $request->user()->id,
             ]);
+
+            // Tiket dapur transaksi yang dibatalkan ikut ditutup.
+            KitchenTicket::where('transaction_id', $locked->id)
+                ->where('status', '!=', KitchenTicket::STATUS_COMPLETED)
+                ->update([
+                    'status' => KitchenTicket::STATUS_COMPLETED,
+                    'completed_at' => now(),
+                ]);
 
             return 'ok';
         });

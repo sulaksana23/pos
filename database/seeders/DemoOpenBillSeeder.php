@@ -2,9 +2,11 @@
 
 namespace Database\Seeders;
 
+use App\Models\KitchenTicket;
 use App\Models\OpenBill;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\KitchenTicketService;
 use Illuminate\Database\Seeder;
 
 class DemoOpenBillSeeder extends Seeder
@@ -13,7 +15,7 @@ class DemoOpenBillSeeder extends Seeder
      * Buat contoh pesanan terbuka (belum dibayar) agar layar kasir
      * langsung memperlihatkan fitur pesanan berjalan.
      */
-    public function run(): void
+    public function run(KitchenTicketService $kitchen): void
     {
         if (OpenBill::exists()) {
             return;
@@ -75,6 +77,14 @@ class DemoOpenBillSeeder extends Seeder
             }
         }
 
-        $this->command?->info('Pesanan terbuka demo dibuat: '.OpenBill::count().' pesanan.');
+        // Tiket dapur untuk tiap pesanan terbuka; satu dibuat sedang dimasak agar layar dapur hidup.
+        $bills = OpenBill::with('items')->orderBy('id')->get();
+        $tickets = $bills->map(fn (OpenBill $bill) => $kitchen->syncForOpenBill($bill))->filter();
+
+        if ($tickets->isNotEmpty()) {
+            $tickets->first()->transitionTo(KitchenTicket::STATUS_COOKING);
+        }
+
+        $this->command?->info('Pesanan terbuka demo dibuat: '.OpenBill::count().' pesanan, '.KitchenTicket::count().' tiket dapur.');
     }
 }

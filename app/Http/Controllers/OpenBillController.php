@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\KitchenTicket;
 use App\Models\OpenBill;
 use App\Models\Product;
 use App\Models\Transaction;
+use App\Services\KitchenTicketService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,6 +16,10 @@ use Illuminate\Validation\ValidationException;
 
 class OpenBillController extends Controller
 {
+    public function __construct(
+        private KitchenTicketService $kitchen,
+    ) {}
+
     /**
      * Simpan pesanan berjalan (belum dibayar) untuk meja/pelanggan.
      * Bila open_bill_id dikirim, isi pesanan yang ada diganti.
@@ -93,6 +99,8 @@ class OpenBillController extends Controller
             }
         }
 
+        $this->kitchen->syncForOpenBill($bill);
+
         return response()->json(['open_bill' => $bill->toPayload()]);
     }
 
@@ -101,6 +109,7 @@ class OpenBillController extends Controller
      */
     public function destroy(OpenBill $openBill): JsonResponse
     {
+        KitchenTicket::where('open_bill_id', $openBill->id)->delete();
         $openBill->delete();
 
         return response()->json(['deleted' => true]);
