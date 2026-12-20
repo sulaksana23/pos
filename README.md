@@ -7,7 +7,7 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker_Compose-ready-2496ED?logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-134_passed-16a34a)
+![Tests](https://img.shields.io/badge/tests-143_passed-16a34a)
 ![Trakteer](https://img.shields.io/badge/dukung-Trakteer-ff5c5c?logo=heart&logoColor=white)
 
 ![Dashboard POS](docs/screenshots/02-dashboard.png)
@@ -62,8 +62,16 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 - Modal sukses menampilkan ringkasan struk (subtotal, diskon, PPN, total, rincian pembayaran, kembalian), tombol **Cetak Struk**, dan **Transaksi Baru**.
 - Tampilan kasir responsif (desktop dan mobile).
 
+### Manajemen Meja (Admin)
+- Menu **Meja** (sidebar admin): daftar meja dine-in dengan nomor/nama meja (unik, mis. `5` atau `A1`), kapasitas kursi opsional, dan status aktif; ringkasan jumlah meja, terisi, dan aktif.
+- Status tiap meja dihitung langsung dari pesanan terbuka: **Terisi** (ada pesanan belum dibayar) atau **Kosong**.
+- Tambah, edit (nomor/kapasitas/aktif) inline di daftar, dan hapus meja. Meja yang masih punya pesanan terbuka tidak bisa dihapus atau diganti nomornya; kapasitas tetap bisa diubah.
+- Saat master meja sudah berisi minimal satu meja aktif, layar kasir menampilkan **pemilih meja** (grid tombol) untuk Dine-in, meja terisi ditandai kuning, dan pesanan terbuka baru wajib memakai meja aktif yang terdaftar. Bila master meja masih kosong, kolom nomor meja kembali menjadi teks bebas seperti sebelumnya.
+- **Pindah meja**: di modal **Pesanan**, tombol pindah meja menampilkan pilihan meja kosong; memilihnya memindahkan pesanan terbuka (dan tiket dapurnya) ke meja tersebut. Meja tujuan yang sudah terisi ditolak.
+- Bila nomor meja diganti dan meja sedang kosong, tiket dapur aktif yang masih memakai nomor lama ikut diperbarui.
+
 ### Pesanan Restoran (Dine-in / Takeaway / Delivery)
-- **Tipe pesanan** per transaksi: **Dine-in** (dengan **nomor meja**), **Takeaway**, atau **Delivery** (dengan **nama pelanggan**), plus **catatan pesanan** (mis. "tanpa sambal").
+- **Tipe pesanan** per transaksi: **Dine-in** (dengan **nomor meja** — dipilih dari daftar meja bila sudah diatur, atau teks bebas bila belum), **Takeaway**, atau **Delivery** (dengan **nama pelanggan**), plus **catatan pesanan** (mis. "tanpa sambal").
 - **Catatan per item** di keranjang (mis. "tanpa es", "extra shot"); produk sama dengan catatan berbeda menjadi baris terpisah di struk, produk sama dengan catatan sama digabung otomatis.
 - **Simpan Pesanan (belum bayar)**: keranjang disimpan sebagai *pesanan terbuka* (`OB-YYYYMMDD-0001`) tanpa memotong stok. Pesanan bisa dibuka lagi dari tombol **Pesanan** di panel keranjang untuk ditambah item, diedit, dihapus, atau dilunasi. Saat dilunasi, pesanan terbuka dihapus dan penjualan tercatat lengkap dengan tipe pesanan, meja, pelanggan, dan catatan.
 - Tipe pesanan, meja, pelanggan, catatan pesanan, dan catatan item tampil di struk, detail transaksi, riwayat transaksi, dan ringkasan **Tipe pesanan** di laporan penjualan.
@@ -138,6 +146,7 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 - `ProductSeeder`: 8 produk contoh dari beberapa kategori.
 - `DemoTransactionSeeder`: transaksi contoh 7 hari terakhir agar dashboard dan laporan langsung terisi.
 - `DemoExpenseSeeder`: 5 contoh beban operasional (listrik/QRIS, bahan/transfer, transport, perlengkapan, lainnya) agar laba bersih, arus kas, dan beban tunai langsung terisi.
+- `DemoTableSeeder`: 10 meja contoh (kapasitas 2–8 kursi) agar pemilih meja di kasir langsung terisi.
 - `DemoOpenBillSeeder`: 2 contoh pesanan terbuka (Meja 5 & Meja 9) beserta tiket dapurnya (satu sudah berstatus **Dimasak**) agar layar kasir dan layar dapur langsung terisi.
 - `DatabaseSeeder`: membuat akun admin demo lalu menjalankan ketiga seeder di atas.
 
@@ -203,6 +212,7 @@ Alur ringkas:
 | `open_bill_items` | `open_bill_id`, `product_id`, `product_name`, `product_category`, `price`, `qty`, `discount`, `note` | Item pesanan terbuka (harga & kategori snapshot saat disimpan) |
 | `kitchen_tickets` | `ticket_no` (unik, `KT-YYYYMMDD-0001`), `open_bill_id`, `transaction_id`, `order_type`, `table_number`, `customer_name`, `note`, `status` (`pending`/`cooking`/`ready`/`completed`), `user_id`, `started_at`, `ready_at`, `completed_at` | Tiket dapur dari pesanan terbuka atau penjualan langsung |
 | `kitchen_ticket_items` | `kitchen_ticket_id`, `product_id`, `product_name`, `product_category`, `qty`, `note` | Item tiket dapur beserta catatan dapur |
+| `dining_tables` | `number` (unik, mis. `5`/`A1`), `capacity` (nullable), `is_active` | Master meja dine-in; `open_bills.table_number` dan `transactions.table_number` merujuk ke `number` |
 | `transaction_returns` | `transaction_id`, `user_id`, `reason`, `gross_amount`, `discount_share`, `tax_share`, `refund_total`, `cost_total` | Header retur sebagian per transaksi |
 | `transaction_return_items` | `transaction_return_id`, `transaction_item_id`, `product_id`, `product_name`, `price`, `cost`, `qty`, `subtotal`, `discount_share` | Rincian barang yang diretur beserta porsi diskon itemnya |
 | `settings` | `key` (unik), `value` | Pengaturan toko: nama, alamat, telepon, footer struk, PPN default |
@@ -230,6 +240,7 @@ Migrasi tambahan:
 - `add_note_to_transaction_items_table` — menambah `transaction_items.note` untuk catatan per item.
 - `create_open_bills_tables` — membuat tabel `open_bills` dan `open_bill_items` untuk pesanan terbuka.
 - `create_kitchen_tickets_tables` — membuat tabel `kitchen_tickets` dan `kitchen_ticket_items` untuk layar dapur.
+- `create_dining_tables_table` — membuat tabel `dining_tables` untuk master meja.
 
 ## Peran & Hak Akses
 
@@ -237,7 +248,8 @@ Migrasi tambahan:
 |---|---|---|
 | Login / logout / register | ✅ | ✅ |
 | Lihat dashboard | ✅ | ✅ |
-| Transaksi di kasir, pesanan terbuka (simpan/buka/hapus) | ✅ | ✅ |
+| Transaksi di kasir, pesanan terbuka (simpan/buka/pindah meja/hapus) | ✅ | ✅ |
+| Kelola meja (tambah/edit/hapus) | ✅ | ❌ (403) |
 | Layar dapur: lihat tiket, ubah status, cetak tiket dapur | ✅ | ✅ |
 | Lihat daftar produk | ✅ | ✅ |
 | Tambah / edit / hapus produk | ✅ | ❌ (403) |
@@ -359,6 +371,7 @@ Setelah `php artisan migrate --seed` (atau `db:seed`):
 - Seeder produk: `php artisan db:seed --class=ProductSeeder`
 - Seeder transaksi contoh 7 hari: `php artisan db:seed --class=DemoTransactionSeeder`
 - Seeder beban contoh: `php artisan db:seed --class=DemoExpenseSeeder`
+- Seeder meja contoh: `php artisan db:seed --class=DemoTableSeeder`
 - Seeder pesanan terbuka contoh: `php artisan db:seed --class=DemoOpenBillSeeder`
 - Semua seeder sekaligus: `php artisan db:seed`
 
@@ -379,6 +392,11 @@ Setelah `php artisan migrate --seed` (atau `db:seed`):
 | POST | `/kasir` | `kasir.store` | auth |
 | POST | `/kasir/open-bills` | `kasir.open-bills.store` | auth |
 | DELETE | `/kasir/open-bills/{openBill}` | `kasir.open-bills.destroy` | auth |
+| POST | `/kasir/open-bills/{openBill}/move` | `kasir.open-bills.move` | auth |
+| GET | `/tables` | `tables.index` | admin |
+| POST | `/tables` | `tables.store` | admin |
+| PUT/PATCH | `/tables/{table}` | `tables.update` | admin |
+| DELETE | `/tables/{table}` | `tables.destroy` | admin |
 | GET | `/kitchen` | `kitchen.index` | auth |
 | GET | `/kitchen/feed` | `kitchen.feed` | auth |
 | POST | `/kitchen/tickets/{kitchenTicket}/status` | `kitchen.status` | auth |
@@ -472,7 +490,7 @@ Respons sukses berisi `id`, `receipt_no`, `date`, `items` (termasuk `discount` d
 php artisan test
 ```
 
-Saat ini: **134 test lulus (950 assertion)**, memakai SQLite in-memory (`phpunit.xml`), mencakup:
+Saat ini: **143 test lulus (1.045 assertion)**, memakai SQLite in-memory (`phpunit.xml`), mencakup:
 
 - `tests/Feature/AuthTest.php` — proteksi guest, register/login/logout, kredensial salah.
 - `tests/Feature/ProductTest.php` — akses kasir vs admin, CRUD produk, filter kategori (termasuk gabung pencarian), proteksi hapus produk bertransaksi.
@@ -480,6 +498,7 @@ Saat ini: **134 test lulus (950 assertion)**, memakai SQLite in-memory (`phpunit
 - `tests/Feature/TransactionHistoryTest.php` — isolasi transaksi per kasir, akses admin, filter tanggal/struk, ringkasan filter.
 - `tests/Feature/ReportTest.php` — otorisasi laporan, ringkasan omzet/laba/margin, kotor/diskon/PPN, produk terlaris & kategori produk (memakai snapshot kategori, dikurangi retur), per kasir, rincian metode pembayaran termasuk split payment & kembalian, ekspor CSV (termasuk kategori & pengurangan barang yang diretur), periode default & validasi tanggal.
 - `tests/Feature/RestaurantOrderTest.php` — tipe pesanan dine-in/takeaway/delivery, nomor meja & nama pelanggan, catatan pesanan & catatan item (tersimpan, tampil di struk/detail), validasi tipe pesanan, cek stok lintas baris produk sama, simpan/buka/lunasi pesanan terbuka (stok baru berkurang saat dibayar), update & hapus pesanan terbuka, validasi diskon, ringkasan tipe pesanan di laporan.
+- `tests/Feature/DiningTableTest.php` — CRUD meja khusus admin, validasi nomor unik & kapasitas, ringkasan terisi/kosong, kewajiban meja aktif saat master meja diatur (dine-in wajib meja, takeaway bebas), validasi meja pada penjualan langsung, pemilih meja di layar kasir, pindah meja (tiket dapur ikut pindah, meja terisi & meja tak dikenal ditolak), larangan hapus/ganti nomor meja yang masih terisi, dan kompatibilitas teks bebas saat master meja kosong.
 - `tests/Feature/KitchenTicketTest.php` — tiket dibuat saat pesanan terbuka disimpan & saat penjualan langsung, pembaruan tiket saat pesanan diubah (status tetap bila item sama, kembali ke Antri bila item berubah), tautan tiket ke transaksi saat pelunasan, alur status Antri → Dimasak → Siap → Selesai, penolakan transisi tidak sah (JSON & form), mundur satu langkah, feed polling berubah, cetak tiket dapur (item & catatan), hapus pesanan terbuka menghapus tiket, void menutup tiket.
 - `tests/Feature/UserManagementTest.php` — admin membuat/mengubah/menghapus pengguna, blokir login & sesi pengguna nonaktif, larangan kasir, larangan ubah/hapus akun sendiri, proteksi hapus pengguna bertransaksi, pencarian & filter.
 - `tests/Feature/VoidTransactionTest.php` — pembatalan transaksi mengembalikan stok, tidak dobel saat diulang, wajib alasan, khusus admin, pengeluaran dari laporan/dashboard, filter status, tanda DIBATALKAN di struk.
@@ -515,6 +534,7 @@ pos/
 │   │   │   ├── ExchangeController.php
 │   │   │   ├── OpenBillController.php
 │   │   │   ├── KitchenController.php
+│   │   │   ├── TableController.php
 │   │   │   ├── ExpenseController.php
 │   │   │   ├── ReportController.php
 │   │   │   ├── UserController.php
@@ -523,11 +543,11 @@ pos/
 │   │   │   └── CashClosingController.php
 │   │   └── Middleware/{EnsureAdmin,EnsureActive}.php
 │   ├── Services/{SaleService,ReturnService,KitchenTicketService}.php
-│   └── Models/{User,Product,Transaction,TransactionPayment,TransactionItem,TransactionReturn,TransactionReturnItem,Setting,StockAdjustment,CashClosing,Expense,OpenBill,OpenBillItem,KitchenTicket,KitchenTicketItem}.php
+│   └── Models/{User,Product,Transaction,TransactionPayment,TransactionItem,TransactionReturn,TransactionReturnItem,Setting,StockAdjustment,CashClosing,Expense,OpenBill,OpenBillItem,KitchenTicket,KitchenTicketItem,DiningTable}.php
 ├── database/
 │   ├── migrations/
 │   ├── factories/UserFactory.php
-│   └── seeders/{DatabaseSeeder,ProductSeeder,DemoTransactionSeeder,DemoExpenseSeeder,DemoOpenBillSeeder}.php
+│   └── seeders/{DatabaseSeeder,ProductSeeder,DemoTableSeeder,DemoTransactionSeeder,DemoExpenseSeeder,DemoOpenBillSeeder}.php
 ├── docs/
 │   ├── architecture.svg
 │   └── screenshots/
@@ -543,6 +563,7 @@ pos/
 │       ├── stock-adjustments/{index,create}.blade.php
 │       ├── cash-closings/index.blade.php
 │       ├── kitchen/{index,ticket}.blade.php
+│       ├── tables/index.blade.php
 │       ├── expenses/{index,create,edit,_fields}.blade.php
 │       ├── transactions/{index,show,receipt}.blade.php
 │       ├── reports/{index,cash-flow}.blade.php
@@ -603,7 +624,9 @@ Dukungan dipakai untuk biaya server, domain, dan pengembangan fitur baru. Terima
 - Laporan laba memakai snapshot modal; belum ada neraca (butuh pencatatan aset/liabilitas).
 - Belum ada uji browser end-to-end otomatis (saat ini feature test HTTP + verifikasi manual).
 - Belum ada pencatatan aset/liabilitas untuk neraca; laporan tetap berbasis laba & arus kas.
-- Meja masih berupa nomor bebas (bukan master data meja/denah) dan satu meja bisa punya lebih dari satu pesanan terbuka.
+- Belum ada denah/floor plan visual atau reservasi meja; master meja berupa daftar nomor + kapasitas.
+- Belum ada gabung pesanan (merge bill), pisah bill per item, atau QR self-order pelanggan.
+- Satu meja masih bisa punya lebih dari satu pesanan terbuka (mis. tamu tambah pesanan); pemilih meja di kasir menandai meja terisi, dan pindah meja menolak meja yang sudah terpakai.
 
 ---
 

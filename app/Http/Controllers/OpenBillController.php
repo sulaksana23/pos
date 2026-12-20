@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DiningTable;
 use App\Models\KitchenTicket;
 use App\Models\OpenBill;
 use App\Models\Product;
@@ -26,10 +27,14 @@ class OpenBillController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
+        $tablesConfigured = DiningTable::query()->exists();
+
         $validated = $request->validate([
             'open_bill_id' => ['nullable', 'integer', 'exists:open_bills,id'],
             'order_type' => ['required', Rule::in(array_keys(Transaction::ORDER_TYPES))],
-            'table_number' => ['nullable', 'string', 'max:20'],
+            'table_number' => $tablesConfigured
+                ? ['nullable', 'required_if:order_type,dine_in', Rule::exists('dining_tables', 'number')->where('is_active', true)]
+                : ['nullable', 'string', 'max:20'],
             'customer_name' => ['nullable', 'string', 'max:100'],
             'note' => ['nullable', 'string', 'max:255'],
             'items' => ['required', 'array', 'min:1'],
@@ -102,6 +107,48 @@ class OpenBillController extends Controller
         $this->kitchen->syncForOpenBill($bill);
 
         return response()->json(['open_bill' => $bill->toPayload()]);
+    }
+
+    /**
+     * Pindahkan pesanan terbuka ke meja lain.
+     */
+    public function move(Request $request, OpenBill $openBill): JsonResponse
+    {
+        $tablesConfigured = DiningTable::query()->exists();
+
+        $validated = $request->validate([
+            'table_number' => $tablesConfigured
+                ? ['required', 'string', 'max:20', Rule::exists('dining_tables', 'number')->where('is_active', true)]
+                : ['required', 'string', 'max:20'],
+        ]);
+
+        $target = trim($validated['table_number']);
+
+        if ($target === (string) $openBill->table_number) {
+            return response()->json(['open_bill' => $openBill->load('items')->toPayload()]);
+        }
+
+        $occupied = OpenBill::query()
+            ->where('table_number', $target)
+            ->whereKeyNot($openBill->id)
+            ->exists();
+
+        if ($occupied) {
+            throw ValidationException::withMessages([
+                'table_number' => "Meja {$target} sudah dipakai pesanan terbuka lain.",
+            ]);
+        }
+
+        $openBill->update([
+            'table_number' => $target,
+            'order_type' => 'dine_in',
+        ]);
+
+        KitchenTicket::where('open_bill_id', $openBill->id)
+            ->where('status', '!=', KitchenTicket::STATUS_COMPLETED)
+            ->update(['table_number' => $target, 'order_type' => 'dine_in']);
+
+        return response()->json(['open_bill' => $openBill->load('items')->toPayload()]);
     }
 
     /**

@@ -150,8 +150,28 @@
                                     x-text="type.label"></button>
                         </template>
                     </div>
-                    <div class="mt-1.5 grid gap-1.5" :class="orderType === 'dine_in' ? 'grid-cols-2' : 'grid-cols-1'">
-                        <input x-show="orderType === 'dine_in'" type="text" x-model="tableNumber" maxlength="20"
+                    {{-- Pilihan meja dari master meja (bila sudah diatur admin) --}}
+                    <div x-show="orderType === 'dine_in' && tables.length > 0" class="mt-1.5">
+                        <div class="flex items-center justify-between">
+                            <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Pilih meja</p>
+                            <p class="text-[10px] font-medium" :class="tableNumber ? 'text-cyan-700' : 'text-slate-400'"
+                               x-text="tableNumber ? 'Terpilih: Meja ' + tableNumber : 'Belum dipilih'"></p>
+                        </div>
+                        <div class="mt-1 grid max-h-24 grid-cols-5 gap-1 overflow-y-auto pr-0.5">
+                            <template x-for="table in tables" :key="table.number">
+                                <button type="button" @click="tableNumber = table.number"
+                                        :title="(isTableOccupied(table.number) ? 'Terisi' : 'Kosong') + (table.capacity ? ' · ' + table.capacity + ' kursi' : '')"
+                                        class="rounded-md border px-1 py-1 text-[11px] font-semibold tabular-nums transition"
+                                        :class="tableNumber === table.number
+                                            ? 'border-cyan-500 bg-cyan-50 text-cyan-700'
+                                            : (isTableOccupied(table.number) ? 'border-amber-200 bg-amber-50 text-amber-700 hover:border-amber-300' : 'border-slate-200 bg-white text-slate-600 hover:border-cyan-300')"
+                                        x-text="table.number"></button>
+                            </template>
+                        </div>
+                    </div>
+
+                    <div class="mt-1.5 grid gap-1.5" :class="(orderType === 'dine_in' && tables.length === 0) ? 'grid-cols-2' : 'grid-cols-1'">
+                        <input x-show="orderType === 'dine_in' && tables.length === 0" type="text" x-model="tableNumber" maxlength="20"
                                placeholder="No. meja"
                                class="h-7 w-full rounded-md border border-slate-200 bg-white px-2 text-[11px] text-slate-700 outline-none focus:border-cyan-500" />
                         <input type="text" x-model="customerName" maxlength="100"
@@ -404,11 +424,28 @@
                                     <div class="flex shrink-0 items-center gap-1">
                                         <button type="button" @click="openBill(bill)"
                                                 class="h-7 rounded-md bg-cyan-600 px-2.5 text-[11px] font-semibold text-white transition hover:bg-cyan-700">Buka</button>
+                                        <button type="button" x-show="tables.length > 0" @click="movingBillId = movingBillId === bill.id ? null : bill.id"
+                                                title="Pindah meja"
+                                                class="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-cyan-50 hover:text-cyan-700">
+                                            <x-icon name="arrows-right-left" class="h-3.5 w-3.5" />
+                                        </button>
                                         <button type="button" @click="deleteBill(bill)" title="Hapus pesanan"
                                                 class="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-rose-50 hover:text-rose-600">
                                             <x-icon name="trash" class="h-3.5 w-3.5" />
                                         </button>
                                     </div>
+                                </div>
+                                <div x-show="movingBillId === bill.id" x-cloak class="mt-2 rounded-lg border border-cyan-200 bg-cyan-50/60 p-1.5">
+                                    <p class="mb-1 text-[10px] font-semibold uppercase tracking-wide text-cyan-700">Pindah ke meja</p>
+                                    <div class="flex flex-wrap gap-1">
+                                        <template x-for="table in tables" :key="table.number">
+                                            <button type="button" x-show="table.number !== bill.table_number && !isTableOccupied(table.number)"
+                                                    @click="moveBill(bill, table.number)"
+                                                    class="rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 tabular-nums transition hover:border-cyan-400 hover:text-cyan-700"
+                                                    x-text="'Meja ' + table.number"></button>
+                                        </template>
+                                    </div>
+                                    <p class="mt-1 text-[10px] text-slate-400">Hanya meja kosong yang ditampilkan.</p>
                                 </div>
                                 <p class="mt-1 truncate text-[10px] text-slate-400"
                                    x-text="bill.items.map(i => i.qty + 'x ' + i.name + (i.note ? ' (' + i.note + ')' : '')).join(', ')"></p>
@@ -519,8 +556,10 @@
                 tableNumber: '',
                 customerName: '',
                 orderNote: '',
+                tables: @json($tables),
                 openBills: @json($openBills),
                 activeBill: null,
+                movingBillId: null,
                 billModalOpen: false,
                 savingBill: false,
                 flash: null,
@@ -593,6 +632,12 @@
 
                 async saveBill() {
                     if (this.cart.length === 0 || this.savingBill) return;
+
+                    if (this.needsTable()) {
+                        alert('Pilih meja dulu untuk pesanan dine-in.');
+                        return;
+                    }
+
                     this.savingBill = true;
 
                     try {
@@ -668,6 +713,42 @@
 
                 releaseBill() {
                     this.activeBill = null;
+                },
+
+                isTableOccupied(number) {
+                    return this.openBills.some(b => b.table_number === number);
+                },
+
+                needsTable() {
+                    return this.orderType === 'dine_in' && this.tables.length > 0 && !this.tableNumber;
+                },
+
+                async moveBill(bill, tableNumber) {
+                    try {
+                        const response = await fetch(@json(route('kasir.open-bills.move', ['openBill' => 'ID'])).replace('ID', bill.id), {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                                'Accept': 'application/json',
+                            },
+                            body: JSON.stringify({ table_number: tableNumber }),
+                        });
+
+                        const data = await response.json();
+
+                        if (!response.ok) {
+                            alert(data.message || 'Gagal memindahkan meja.');
+                            return;
+                        }
+
+                        const index = this.openBills.findIndex(b => b.id === bill.id);
+                        if (index >= 0) this.openBills.splice(index, 1, data.open_bill);
+                        if (this.activeBill?.id === bill.id) this.tableNumber = data.open_bill.table_number || '';
+                        this.movingBillId = null;
+                    } catch (error) {
+                        alert('Tidak dapat terhubung ke server.');
+                    }
                 },
 
                 async deleteBill(bill) {
@@ -798,6 +879,12 @@
 
                 async submit() {
                     if (!this.canSubmit() || this.submitting) return;
+
+                    if (this.needsTable()) {
+                        alert('Pilih meja dulu untuk pesanan dine-in.');
+                        return;
+                    }
+
                     this.submitting = true;
 
                     try {

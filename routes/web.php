@@ -13,6 +13,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\StockAdjustmentController;
+use App\Http\Controllers\TableController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -32,6 +33,9 @@ Route::middleware('auth')->group(function () {
     Route::delete('/kasir/open-bills/{openBill}', [OpenBillController::class, 'destroy'])
         ->whereNumber('openBill')
         ->name('kasir.open-bills.destroy');
+    Route::post('/kasir/open-bills/{openBill}/move', [OpenBillController::class, 'move'])
+        ->whereNumber('openBill')
+        ->name('kasir.open-bills.move');
 
     Route::get('/kitchen', [KitchenController::class, 'index'])->name('kitchen.index');
     Route::get('/kitchen/feed', [KitchenController::class, 'feed'])->name('kitchen.feed');
@@ -86,6 +90,10 @@ Route::middleware('auth')->group(function () {
         Route::resource('expenses', ExpenseController::class)
             ->except(['show'])
             ->whereNumber('expense');
+
+        Route::resource('tables', TableController::class)
+            ->except(['show', 'create', 'edit'])
+            ->whereNumber('table');
     });
 
     Route::resource('products', ProductController::class)

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DiningTable;
 use App\Models\OpenBill;
 use App\Models\Product;
 use App\Models\Setting;
@@ -30,11 +31,22 @@ class KasirController extends Controller
             ->map(fn ($bill) => $bill->toPayload())
             ->values();
 
+        $tables = DiningTable::query()
+            ->active()
+            ->orderByRaw('LENGTH(number), number')
+            ->get(['number', 'capacity'])
+            ->map(fn (DiningTable $table) => [
+                'number' => $table->number,
+                'capacity' => $table->capacity,
+            ])
+            ->values();
+
         return view('kasir', [
             'products' => $products,
             'defaultTaxRate' => Setting::defaultTaxRate(),
             'openBills' => $openBills,
             'orderTypes' => Transaction::ORDER_TYPES,
+            'tables' => $tables,
         ]);
     }
 
@@ -44,6 +56,8 @@ class KasirController extends Controller
     public function store(Request $request, SaleService $sales, KitchenTicketService $kitchen): JsonResponse
     {
         $choices = array_keys(Transaction::PAYMENT_CHOICES);
+
+        $tablesConfigured = DiningTable::query()->exists();
 
         $validated = $request->validate([
             'items' => ['required', 'array', 'min:1'],
@@ -59,7 +73,9 @@ class KasirController extends Controller
             'tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'payment_method' => ['nullable', Rule::in($choices)],
             'order_type' => ['nullable', Rule::in(array_keys(Transaction::ORDER_TYPES))],
-            'table_number' => ['nullable', 'string', 'max:20'],
+            'table_number' => $tablesConfigured
+                ? ['nullable', Rule::exists('dining_tables', 'number')]
+                : ['nullable', 'string', 'max:20'],
             'customer_name' => ['nullable', 'string', 'max:100'],
             'order_note' => ['nullable', 'string', 'max:255'],
             'open_bill_id' => ['nullable', 'integer', 'exists:open_bills,id'],
