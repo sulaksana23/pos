@@ -18,7 +18,7 @@ class KitchenTicketService
     {
         $bill->loadMissing('items');
 
-        if ($bill->items->isEmpty()) {
+        if ($bill->items->isEmpty() || $bill->skip_kitchen_ticket) {
             return null;
         }
 
@@ -130,6 +130,11 @@ class KitchenTicketService
             ->first();
 
         if (! $ticket) {
+            // Pesanan hasil pisah bill sudah terwakili tiket dapur pesanan asal.
+            if ($bill->skip_kitchen_ticket) {
+                return null;
+            }
+
             return $this->createForTransaction($transaction, $bill);
         }
 

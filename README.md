@@ -69,6 +69,7 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 - Saat master meja sudah berisi minimal satu meja aktif, layar kasir menampilkan **pemilih meja** (grid tombol) untuk Dine-in, meja terisi ditandai kuning, dan pesanan terbuka baru wajib memakai meja aktif yang terdaftar. Bila master meja masih kosong, kolom nomor meja kembali menjadi teks bebas seperti sebelumnya.
 - **Pindah meja**: di modal **Pesanan**, tombol pindah meja menampilkan pilihan meja kosong; memilihnya memindahkan pesanan terbuka (dan tiket dapurnya) ke meja tersebut. Meja tujuan yang sudah terisi ditolak.
 - Bila nomor meja diganti dan meja sedang kosong, tiket dapur aktif yang masih memakai nomor lama ikut diperbarui.
+- Tiap meja punya tombol **QR** untuk mencetak kode QR pesan mandiri pelanggan (lihat bagian *Pesan Mandiri via QR Meja*).
 
 ### Pesanan Restoran (Dine-in / Takeaway / Delivery)
 - **Tipe pesanan** per transaksi: **Dine-in** (dengan **nomor meja** — dipilih dari daftar meja bila sudah diatur, atau teks bebas bila belum), **Takeaway**, atau **Delivery** (dengan **nama pelanggan**), plus **catatan pesanan** (mis. "tanpa sambal").
@@ -76,6 +77,23 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 - **Simpan Pesanan (belum bayar)**: keranjang disimpan sebagai *pesanan terbuka* (`OB-YYYYMMDD-0001`) tanpa memotong stok. Pesanan bisa dibuka lagi dari tombol **Pesanan** di panel keranjang untuk ditambah item, diedit, dihapus, atau dilunasi. Saat dilunasi, pesanan terbuka dihapus dan penjualan tercatat lengkap dengan tipe pesanan, meja, pelanggan, dan catatan.
 - Tipe pesanan, meja, pelanggan, catatan pesanan, dan catatan item tampil di struk, detail transaksi, riwayat transaksi, dan ringkasan **Tipe pesanan** di laporan penjualan.
 - Stok tetap dicek terhadap total qty per produk lintas baris (dua baris produk sama dengan catatan berbeda tidak bisa melebihi stok).
+
+### Gabung & Pisah Pesanan
+- **Gabung pesanan (merge bill)**: di modal **Pesanan** pada layar kasir, tombol gabung menampilkan pesanan terbuka lain; memilihnya menggabungkan seluruh item pesanan itu ke pesanan yang sedang dibuka lalu menghapus pesanan sumbernya. Item dengan produk, harga, diskon, dan catatan yang sama digabung qty dan diskonnya; yang berbeda tetap jadi baris terpisah. Label, tipe pesanan, meja, dan pelanggan mengikuti pesanan tujuan, sehingga meja pesanan sumber otomatis kosong.
+- Tiket dapur pesanan sumber dihapus dan tiket dapur pesanan tujuan diperbarui dengan item gabungan lalu kembali ke **Antri** (bila item berubah).
+- **Pisah pesanan (split bill)**: tombol pisah menampilkan daftar item pesanan dengan pengatur qty; sebagian qty item bisa dipindahkan ke pesanan terbuka baru (`OB-YYYYMMDD-xxxx`) dengan label, tipe, meja, dan pelanggan yang sama. Diskon nominal item dibagi proporsional menurut qty yang dipisah, dan pesanan asal wajib menyisakan minimal satu item.
+- Pesanan hasil pisah tidak membuat tiket dapur baru dan melunasi pesanan hasil pisah juga tidak membuat tiket dapur duplikat — tiket dapur tetap di pesanan asal agar dapur tidak memasak ulang.
+- Bila pesanan yang sedang dibuka di keranjang ikut digabung atau dipisah, keranjang otomatis dimuat ulang mengikuti isi pesanan terbaru.
+
+### Pesan Mandiri via QR Meja
+- Setiap meja punya token unik (`dining_tables.public_token`, 32 karakter) dan tautan publik `/order/{token}` tanpa login.
+- Di halaman **Meja** (admin) tiap baris punya tombol **QR** yang membuka halaman cetak (`/tables/{table}/qr`) berisi kode QR SVG (dibuat lokal oleh `App\Support\QrCode`, tanpa layanan eksternal), tautan pesanan, dan tombol **Cetak QR**. Alamat QR mengikuti host yang sedang dibuka, jadi buka lewat IP LAN server (mis. `http://192.168.x.x:8081`) agar bisa di-scan HP pelanggan.
+- Pelanggan memindai QR lalu memilih menu (pencarian + filter kategori), mengatur qty, menulis catatan per item, nama pelanggan, dan catatan pesanan, lalu menekan **Kirim Pesanan**. Halaman juga menampilkan ringkasan pesanan yang sudah terkirim untuk meja tersebut.
+- Pesanan masuk sebagai **pesanan terbuka** (`source = qr`, ditandai badge **QR** di modal Pesanan layar kasir) tanpa memotong stok, dan tiket dapurnya otomatis masuk antrian **Antri**.
+- Pesanan berikutnya dari meja yang sama ditambahkan ke pesanan QR yang sama (item dengan produk + catatan sama digabung qty-nya); stok divalidasi kumulatif terhadap isi pesanan. Meja nonaktif atau token salah mengembalikan 404.
+- **Pelacakan status pesanan untuk pelanggan**: kartu pesanan di halaman `/order/{token}` menampilkan status ramah pelanggan yang mengikuti tiket dapur — **Menunggu diproses** → **Sedang disiapkan** (Dapur mulai memasak) → **Siap disajikan** (Siap diantar) → **Sudah disajikan** (Selesai), lengkap dengan ikon, warna status, petunjuk, waktu tiap tahap, dan **timeline 4 langkah** (Diterima · Disiapkan · Siap · Disajikan) dengan jam kejadiannya. Saat masih antri, ditampilkan juga jumlah **pesanan lain di antrian dapur**.
+- Status diperbarui **otomatis tiap 5 detik** lewat `GET /order/{token}/status` (berhenti saat tab tidak aktif), dan ada bar status ringkas sticky di bawah header. Setelah kasir melunasi pesanan, halaman menampilkan pemberitahuan **“Pesanan sudah dibayar — terima kasih!”**; bila pesanan dihapus kasir, muncul pemberitahuan pesanan tidak aktif.
+- Kasir melunasi pesanan QR seperti pesanan terbuka biasa (bisa digabung/dipisah juga); stok berkurang saat pelunasan.
 
 ### Layar Dapur / Kitchen Display (KDS)
 - Menu **Dapur** (sidebar, bisa diakses admin & kasir): papan tiga kolom **Antri → Dimasak → Siap** berisi tiket pesanan aktif dengan nomor tiket (`KT-YYYYMMDD-0001`), label pesanan (tipe · meja · pelanggan), waktu masuk, status bayar (**Lunas** / **Belum bayar**), daftar item beserta catatan item, dan catatan pesanan.
@@ -208,11 +226,11 @@ Alur ringkas:
 | `transactions` | `receipt_no` (unik), `user_id`, `subtotal`, `discount`, `tax_rate`, `tax`, `total`, `cash`, `change`, `payment_method` (`cash`/`qris`/`transfer`/`card`/`mixed`), `order_type` (`dine_in`/`takeaway`/`delivery`), `table_number`, `customer_name`, `order_note`, `exchange_of_transaction_id` (nullable), `status` (`completed`/`voided`), `voided_at`, `void_reason`, `voided_by` | Header transaksi/struk; `discount` = total diskon (diskon item + diskon transaksi); `exchange_of_transaction_id` menautkan transaksi pengganti ke transaksi asal pada tukar barang; kolom `order_*` untuk pesanan restoran |
 | `transaction_payments` | `transaction_id`, `method`, `amount` | Rincian pembayaran per metode (satu atau beberapa baris untuk split payment) |
 | `transaction_items` | `transaction_id`, `product_id`, `product_name`, `product_category`, `price`, `cost`, `qty`, `subtotal`, `discount`, `note` | Snapshot item saat transaksi (nama, kategori, harga & modal tidak berubah walau produk diedit); `subtotal` bruto, `discount` diskon nominal baris, `note` catatan dapur/pelanggan |
-| `open_bills` | `code` (unik, `OB-YYYYMMDD-0001`), `order_type`, `table_number`, `customer_name`, `note`, `user_id` | Pesanan berjalan yang belum dibayar |
+| `open_bills` | `code` (unik, `OB-YYYYMMDD-0001`), `order_type`, `table_number`, `customer_name`, `note`, `source` (`kasir`/`qr`), `user_id` (nullable untuk pesanan QR) | Pesanan berjalan yang belum dibayar |
 | `open_bill_items` | `open_bill_id`, `product_id`, `product_name`, `product_category`, `price`, `qty`, `discount`, `note` | Item pesanan terbuka (harga & kategori snapshot saat disimpan) |
 | `kitchen_tickets` | `ticket_no` (unik, `KT-YYYYMMDD-0001`), `open_bill_id`, `transaction_id`, `order_type`, `table_number`, `customer_name`, `note`, `status` (`pending`/`cooking`/`ready`/`completed`), `user_id`, `started_at`, `ready_at`, `completed_at` | Tiket dapur dari pesanan terbuka atau penjualan langsung |
 | `kitchen_ticket_items` | `kitchen_ticket_id`, `product_id`, `product_name`, `product_category`, `qty`, `note` | Item tiket dapur beserta catatan dapur |
-| `dining_tables` | `number` (unik, mis. `5`/`A1`), `capacity` (nullable), `is_active` | Master meja dine-in; `open_bills.table_number` dan `transactions.table_number` merujuk ke `number` |
+| `dining_tables` | `number` (unik, mis. `5`/`A1`), `public_token` (unik, token QR), `capacity` (nullable), `is_active` | Master meja dine-in; `open_bills.table_number` dan `transactions.table_number` merujuk ke `number` |
 | `transaction_returns` | `transaction_id`, `user_id`, `reason`, `gross_amount`, `discount_share`, `tax_share`, `refund_total`, `cost_total` | Header retur sebagian per transaksi |
 | `transaction_return_items` | `transaction_return_id`, `transaction_item_id`, `product_id`, `product_name`, `price`, `cost`, `qty`, `subtotal`, `discount_share` | Rincian barang yang diretur beserta porsi diskon itemnya |
 | `settings` | `key` (unik), `value` | Pengaturan toko: nama, alamat, telepon, footer struk, PPN default |
@@ -241,6 +259,7 @@ Migrasi tambahan:
 - `create_open_bills_tables` — membuat tabel `open_bills` dan `open_bill_items` untuk pesanan terbuka.
 - `create_kitchen_tickets_tables` — membuat tabel `kitchen_tickets` dan `kitchen_ticket_items` untuk layar dapur.
 - `create_dining_tables_table` — membuat tabel `dining_tables` untuk master meja.
+- `add_qr_self_order_fields` — menambah `dining_tables.public_token` (unik, diisi token acak untuk meja lama), `open_bills.source` (default `kasir`), serta membuat `open_bills.user_id` dan `kitchen_tickets.user_id` nullable agar pesanan QR tanpa petugas bisa tercatat.
 
 ## Peran & Hak Akses
 
@@ -393,10 +412,16 @@ Setelah `php artisan migrate --seed` (atau `db:seed`):
 | POST | `/kasir/open-bills` | `kasir.open-bills.store` | auth |
 | DELETE | `/kasir/open-bills/{openBill}` | `kasir.open-bills.destroy` | auth |
 | POST | `/kasir/open-bills/{openBill}/move` | `kasir.open-bills.move` | auth |
+| POST | `/kasir/open-bills/{openBill}/merge` | `kasir.open-bills.merge` | auth |
+| POST | `/kasir/open-bills/{openBill}/split` | `kasir.open-bills.split` | auth |
 | GET | `/tables` | `tables.index` | admin |
 | POST | `/tables` | `tables.store` | admin |
 | PUT/PATCH | `/tables/{table}` | `tables.update` | admin |
 | DELETE | `/tables/{table}` | `tables.destroy` | admin |
+| GET | `/tables/{table}/qr` | `tables.qr` | admin |
+| GET | `/order/{token}` | `self-order.show` | publik (token QR) |
+| GET | `/order/{token}/status` | `self-order.status` | publik (token QR) |
+| POST | `/order/{token}` | `self-order.store` | publik (token QR) |
 | GET | `/kitchen` | `kitchen.index` | auth |
 | GET | `/kitchen/feed` | `kitchen.feed` | auth |
 | POST | `/kitchen/tickets/{kitchenTicket}/status` | `kitchen.status` | auth |
@@ -462,6 +487,18 @@ Setelah `php artisan migrate --seed` (atau `db:seed`):
 }
 ```
 
+`POST /kasir/open-bills/{openBill}/merge` menggabungkan pesanan lain ke `openBill` (tujuan), dengan body `{ "source_bill_id": 12 }`. Respons: `open_bill` (tujuan setelah digabung) dan `removed_bill_id`.
+
+`POST /kasir/open-bills/{openBill}/split` memisahkan item ke pesanan baru, dengan body:
+
+```json
+{
+  "items": [{ "open_bill_item_id": 7, "qty": 1 }]
+}
+```
+
+Respons: `open_bill` (pesanan asal, sisa item) dan `split_bill` (pesanan baru hasil pisah).
+
 Mode **split payment** (tanpa `cash`/`payment_method`):
 
 ```json
@@ -490,7 +527,7 @@ Respons sukses berisi `id`, `receipt_no`, `date`, `items` (termasuk `discount` d
 php artisan test
 ```
 
-Saat ini: **143 test lulus (1.045 assertion)**, memakai SQLite in-memory (`phpunit.xml`), mencakup:
+Saat ini: **159 test lulus (1.298 assertion)**, memakai SQLite in-memory (`phpunit.xml`), mencakup:
 
 - `tests/Feature/AuthTest.php` — proteksi guest, register/login/logout, kredensial salah.
 - `tests/Feature/ProductTest.php` — akses kasir vs admin, CRUD produk, filter kategori (termasuk gabung pencarian), proteksi hapus produk bertransaksi.
@@ -499,6 +536,9 @@ Saat ini: **143 test lulus (1.045 assertion)**, memakai SQLite in-memory (`phpun
 - `tests/Feature/ReportTest.php` — otorisasi laporan, ringkasan omzet/laba/margin, kotor/diskon/PPN, produk terlaris & kategori produk (memakai snapshot kategori, dikurangi retur), per kasir, rincian metode pembayaran termasuk split payment & kembalian, ekspor CSV (termasuk kategori & pengurangan barang yang diretur), periode default & validasi tanggal.
 - `tests/Feature/RestaurantOrderTest.php` — tipe pesanan dine-in/takeaway/delivery, nomor meja & nama pelanggan, catatan pesanan & catatan item (tersimpan, tampil di struk/detail), validasi tipe pesanan, cek stok lintas baris produk sama, simpan/buka/lunasi pesanan terbuka (stok baru berkurang saat dibayar), update & hapus pesanan terbuka, validasi diskon, ringkasan tipe pesanan di laporan.
 - `tests/Feature/DiningTableTest.php` — CRUD meja khusus admin, validasi nomor unik & kapasitas, ringkasan terisi/kosong, kewajiban meja aktif saat master meja diatur (dine-in wajib meja, takeaway bebas), validasi meja pada penjualan langsung, pemilih meja di layar kasir, pindah meja (tiket dapur ikut pindah, meja terisi & meja tak dikenal ditolak), larangan hapus/ganti nomor meja yang masih terisi, dan kompatibilitas teks bebas saat master meja kosong.
+- `tests/Feature/SelfOrderTest.php` — halaman pesan mandiri per token meja (tanpa login, token salah/meja nonaktif 404), kirim pesanan menjadi pesanan terbuka `source=qr` + tiket dapur tanpa memotong stok, pelunasan oleh kasir menautkan tiket & mengurangi stok, pesanan kedua dari meja sama menambah ke pesanan QR yang sama, validasi stok kumulatif/produk nonaktif/item kosong, pelacakan status pelanggan (pending → cooking → ready → completed beserta timeline & waktu), jumlah antrian di depan, status setelah dilunasi (`paid=true`) atau dihapus (`paid=false`), dan halaman QR cetak khusus admin (tautan + SVG + tombol cetak, kasir ditolak).
+- `tests/Unit/QrCodeTest.php` — encoder QR lokal: matriks persegi dengan finder pattern di tiga sudut, ukuran versi naik sesuai panjang teks, hasil deterministik, keluaran SVG berisi path & dimensi, dan penolakan teks melebihi kapasitas.
+- `tests/Feature/OpenBillMergeSplitTest.php` — gabung pesanan (item sama digabung qty & diskonnya, item beda tetap terpisah, label tujuan dipertahankan, meja sumber kosong, tiket dapur sumber dihapus & tiket tujuan kembali Antri, tolak gabung diri sendiri/sumber tak dikenal), pisah pesanan (pindah sebagian/penuh item, diskon proporsional, tiket dapur tidak berubah & tidak dobel, tolak qty berlebih/item pesanan lain/pisah semua item), dan pelunasan pesanan hasil pisah tanpa tiket dapur duplikat.
 - `tests/Feature/KitchenTicketTest.php` — tiket dibuat saat pesanan terbuka disimpan & saat penjualan langsung, pembaruan tiket saat pesanan diubah (status tetap bila item sama, kembali ke Antri bila item berubah), tautan tiket ke transaksi saat pelunasan, alur status Antri → Dimasak → Siap → Selesai, penolakan transisi tidak sah (JSON & form), mundur satu langkah, feed polling berubah, cetak tiket dapur (item & catatan), hapus pesanan terbuka menghapus tiket, void menutup tiket.
 - `tests/Feature/UserManagementTest.php` — admin membuat/mengubah/menghapus pengguna, blokir login & sesi pengguna nonaktif, larangan kasir, larangan ubah/hapus akun sendiri, proteksi hapus pengguna bertransaksi, pencarian & filter.
 - `tests/Feature/VoidTransactionTest.php` — pembatalan transaksi mengembalikan stok, tidak dobel saat diulang, wajib alasan, khusus admin, pengeluaran dari laporan/dashboard, filter status, tanda DIBATALKAN di struk.
@@ -540,9 +580,11 @@ pos/
 │   │   │   ├── UserController.php
 │   │   │   ├── SettingController.php
 │   │   │   ├── StockAdjustmentController.php
+│   │   │   ├── SelfOrderController.php
 │   │   │   └── CashClosingController.php
 │   │   └── Middleware/{EnsureAdmin,EnsureActive}.php
 │   ├── Services/{SaleService,ReturnService,KitchenTicketService}.php
+│   ├── Support/QrCode.php
 │   └── Models/{User,Product,Transaction,TransactionPayment,TransactionItem,TransactionReturn,TransactionReturnItem,Setting,StockAdjustment,CashClosing,Expense,OpenBill,OpenBillItem,KitchenTicket,KitchenTicketItem,DiningTable}.php
 ├── database/
 │   ├── migrations/
@@ -563,7 +605,8 @@ pos/
 │       ├── stock-adjustments/{index,create}.blade.php
 │       ├── cash-closings/index.blade.php
 │       ├── kitchen/{index,ticket}.blade.php
-│       ├── tables/index.blade.php
+│       ├── tables/{index,qr}.blade.php
+│       ├── self-order/show.blade.php
 │       ├── expenses/{index,create,edit,_fields}.blade.php
 │       ├── transactions/{index,show,receipt}.blade.php
 │       ├── reports/{index,cash-flow}.blade.php
@@ -625,7 +668,8 @@ Dukungan dipakai untuk biaya server, domain, dan pengembangan fitur baru. Terima
 - Belum ada uji browser end-to-end otomatis (saat ini feature test HTTP + verifikasi manual).
 - Belum ada pencatatan aset/liabilitas untuk neraca; laporan tetap berbasis laba & arus kas.
 - Belum ada denah/floor plan visual atau reservasi meja; master meja berupa daftar nomor + kapasitas.
-- Belum ada gabung pesanan (merge bill), pisah bill per item, atau QR self-order pelanggan.
+- Halaman pesan mandiri QR belum punya pembayaran online (pelanggan tetap membayar di kasir) dan belum bisa membatalkan/mengubah pesanan sendiri setelah dikirim.
+- Tautan QR mengikuti host yang dipakai saat membuka halaman cetak; bila server diakses lewat `localhost`, QR harus dicetak ulang lewat alamat IP LAN agar bisa dibuka HP pelanggan.
 - Satu meja masih bisa punya lebih dari satu pesanan terbuka (mis. tamu tambah pesanan); pemilih meja di kasir menandai meja terisi, dan pindah meja menolak meja yang sudah terpakai.
 
 ---

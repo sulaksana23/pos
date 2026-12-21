@@ -417,6 +417,8 @@
                                             <span class="font-mono text-[11px] text-slate-500" x-text="bill.code"></span>
                                             <span> · </span>
                                             <span x-text="bill.label"></span>
+                                            <span x-show="bill.source === 'qr'" class="ml-1 rounded bg-cyan-50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-cyan-700"
+                                                  title="Dipesan sendiri oleh pelanggan lewat QR meja">QR</span>
                                         </p>
                                         <p class="mt-0.5 text-[11px] text-slate-500"
                                            x-text="bill.items_count + ' item · ' + priceFormat(bill.total) + (bill.updated_at ? ' · ' + bill.updated_at : '')"></p>
@@ -428,6 +430,14 @@
                                                 title="Pindah meja"
                                                 class="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-cyan-50 hover:text-cyan-700">
                                             <x-icon name="arrows-right-left" class="h-3.5 w-3.5" />
+                                        </button>
+                                        <button type="button" x-show="openBills.length > 1" @click="toggleMerge(bill)" title="Gabung pesanan"
+                                                class="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-amber-50 hover:text-amber-700">
+                                            <x-icon name="arrows-pointing-in" class="h-3.5 w-3.5" />
+                                        </button>
+                                        <button type="button" x-show="bill.items_count > 1" @click="toggleSplit(bill)" title="Pisah pesanan"
+                                                class="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-violet-50 hover:text-violet-700">
+                                            <x-icon name="scissors" class="h-3.5 w-3.5" />
                                         </button>
                                         <button type="button" @click="deleteBill(bill)" title="Hapus pesanan"
                                                 class="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-rose-50 hover:text-rose-600">
@@ -446,6 +456,48 @@
                                         </template>
                                     </div>
                                     <p class="mt-1 text-[10px] text-slate-400">Hanya meja kosong yang ditampilkan.</p>
+                                </div>
+                                <div x-show="mergingBillId === bill.id" x-cloak class="mt-2 rounded-lg border border-amber-200 bg-amber-50/60 p-1.5">
+                                    <p class="mb-1 text-[10px] font-semibold uppercase tracking-wide text-amber-700">Gabung pesanan lain ke pesanan ini</p>
+                                    <div class="flex flex-wrap gap-1">
+                                        <template x-for="other in openBills.filter(b => b.id !== bill.id)" :key="other.id">
+                                            <button type="button" @click="mergeBill(bill, other)"
+                                                    class="rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-amber-400 hover:text-amber-700"
+                                                    x-text="other.code + ' · ' + other.label + ' · ' + priceFormat(other.total)"></button>
+                                        </template>
+                                    </div>
+                                    <p class="mt-1 text-[10px] text-slate-400">Pesanan yang dipilih akan digabung ke pesanan ini lalu dihapus.</p>
+                                </div>
+                                <div x-show="splittingBillId === bill.id" x-cloak class="mt-2 rounded-lg border border-violet-200 bg-violet-50/60 p-1.5">
+                                    <p class="mb-1 text-[10px] font-semibold uppercase tracking-wide text-violet-700">Pisah item ke pesanan baru</p>
+                                    <div class="space-y-1">
+                                        <template x-for="item in bill.items" :key="item.id">
+                                            <div class="flex items-center justify-between gap-2 rounded-md bg-white px-2 py-1">
+                                                <div class="min-w-0">
+                                                    <p class="truncate text-[11px] font-semibold text-slate-700" x-text="item.name + (item.note ? ' (' + item.note + ')' : '')"></p>
+                                                    <p class="text-[10px] text-slate-400" x-text="'Qty ' + item.qty + ' · ' + priceFormat(item.price)"></p>
+                                                </div>
+                                                <div class="flex shrink-0 items-center gap-1">
+                                                    <button type="button" @click="changeSplitQty(item, -1)" title="Kurangi"
+                                                            class="flex h-6 w-6 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-600">
+                                                        <x-icon name="minus" class="h-3 w-3" />
+                                                    </button>
+                                                    <span class="w-6 text-center text-[11px] font-semibold text-slate-700 tabular-nums" x-text="splitQty(item)"></span>
+                                                    <button type="button" @click="changeSplitQty(item, 1)" title="Tambah"
+                                                            class="flex h-6 w-6 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-600">
+                                                        <x-icon name="plus" class="h-3 w-3" />
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                    <div class="mt-1.5 flex items-center justify-between gap-2">
+                                        <p class="text-[10px] text-slate-400">Sisakan minimal 1 item di pesanan asal.</p>
+                                        <button type="button" @click="splitBill(bill)" :disabled="splitSelectedCount() === 0 || splittingBusy"
+                                                class="h-7 shrink-0 rounded-md bg-violet-600 px-2.5 text-[11px] font-semibold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-40">
+                                            <span x-text="splittingBusy ? 'Memisah...' : 'Pisah (' + splitSelectedCount() + ')'"></span>
+                                        </button>
+                                    </div>
                                 </div>
                                 <p class="mt-1 truncate text-[10px] text-slate-400"
                                    x-text="bill.items.map(i => i.qty + 'x ' + i.name + (i.note ? ' (' + i.note + ')' : '')).join(', ')"></p>
@@ -560,6 +612,10 @@
                 openBills: @json($openBills),
                 activeBill: null,
                 movingBillId: null,
+                mergingBillId: null,
+                splittingBillId: null,
+                splitSelection: {},
+                splittingBusy: false,
                 billModalOpen: false,
                 savingBill: false,
                 flash: null,
@@ -748,6 +804,126 @@
                         this.movingBillId = null;
                     } catch (error) {
                         alert('Tidak dapat terhubung ke server.');
+                    }
+                },
+
+                replaceBill(bill) {
+                    const index = this.openBills.findIndex(b => b.id === bill.id);
+                    if (index >= 0) this.openBills.splice(index, 1, bill);
+                    else this.openBills.unshift(bill);
+                },
+
+                toggleMerge(bill) {
+                    this.splittingBillId = null;
+                    this.movingBillId = null;
+                    this.mergingBillId = this.mergingBillId === bill.id ? null : bill.id;
+                },
+
+                toggleSplit(bill) {
+                    this.mergingBillId = null;
+                    this.movingBillId = null;
+
+                    if (this.splittingBillId === bill.id) {
+                        this.splittingBillId = null;
+                        return;
+                    }
+
+                    this.splittingBillId = bill.id;
+                    this.splitSelection = {};
+                },
+
+                splitQty(item) {
+                    return this.splitSelection[item.id] || 0;
+                },
+
+                changeSplitQty(item, delta) {
+                    const current = this.splitSelection[item.id] || 0;
+                    const next = Math.min(item.qty, Math.max(0, current + delta));
+                    this.splitSelection = { ...this.splitSelection, [item.id]: next };
+                },
+
+                splitSelectedCount() {
+                    return Object.values(this.splitSelection).reduce((sum, qty) => sum + (Number(qty) || 0), 0);
+                },
+
+                async mergeBill(target, source) {
+                    if (!confirm('Gabungkan ' + source.code + ' ke ' + target.code + '? Pesanan ' + source.code + ' akan dihapus.')) return;
+
+                    try {
+                        const response = await fetch(@json(route('kasir.open-bills.merge', ['openBill' => 'ID'])).replace('ID', target.id), {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                                'Accept': 'application/json',
+                            },
+                            body: JSON.stringify({ source_bill_id: source.id }),
+                        });
+
+                        const data = await response.json();
+
+                        if (!response.ok) {
+                            alert(data.message || 'Gagal menggabungkan pesanan.');
+                            return;
+                        }
+
+                        this.replaceBill(data.open_bill);
+                        this.openBills = this.openBills.filter(b => b.id !== source.id);
+                        this.mergingBillId = null;
+
+                        if (this.activeBill?.id === target.id || this.activeBill?.id === source.id) {
+                            this.openBill(data.open_bill);
+                        }
+
+                        this.flash = 'Pesanan ' + source.code + ' digabung ke ' + data.open_bill.code + '.';
+                        setTimeout(() => { this.flash = null; }, 4000);
+                    } catch (error) {
+                        alert('Tidak dapat terhubung ke server.');
+                    }
+                },
+
+                async splitBill(bill) {
+                    const items = Object.entries(this.splitSelection)
+                        .map(([itemId, qty]) => ({ open_bill_item_id: Number(itemId), qty: Number(qty) || 0 }))
+                        .filter(row => row.qty > 0);
+
+                    if (items.length === 0 || this.splittingBusy) return;
+
+                    this.splittingBusy = true;
+
+                    try {
+                        const response = await fetch(@json(route('kasir.open-bills.split', ['openBill' => 'ID'])).replace('ID', bill.id), {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                                'Accept': 'application/json',
+                            },
+                            body: JSON.stringify({ items }),
+                        });
+
+                        const data = await response.json();
+
+                        if (!response.ok) {
+                            alert(data.message || 'Gagal memisah pesanan.');
+                            return;
+                        }
+
+                        this.replaceBill(data.open_bill);
+                        this.openBills.unshift(data.split_bill);
+                        this.splittingBillId = null;
+                        this.splitSelection = {};
+
+                        if (this.activeBill?.id === bill.id) {
+                            this.openBill(data.open_bill);
+                        }
+
+                        this.flash = 'Pesanan dipisah ke ' + data.split_bill.code + '.';
+                        setTimeout(() => { this.flash = null; }, 4000);
+                    } catch (error) {
+                        alert('Tidak dapat terhubung ke server.');
+                    } finally {
+                        this.splittingBusy = false;
                     }
                 },
 

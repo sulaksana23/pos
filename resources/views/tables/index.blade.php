@@ -102,6 +102,10 @@
                                 @endif
                             </td>
                             <td class="td text-right whitespace-nowrap">
+                                <a href="{{ route('tables.qr', $table) }}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm"
+                                   title="Cetak QR pesan mandiri">
+                                    <x-icon name="qr-code" /> QR
+                                </a>
                                 <button type="submit" form="table-update-{{ $table->id }}" class="btn btn-ghost btn-sm">
                                     <x-icon name="check" /> Simpan
                                 </button>

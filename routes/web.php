@@ -11,6 +11,7 @@ use App\Http\Controllers\KitchenController;
 use App\Http\Controllers\OpenBillController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SelfOrderController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\StockAdjustmentController;
 use App\Http\Controllers\TableController;
@@ -36,6 +37,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/kasir/open-bills/{openBill}/move', [OpenBillController::class, 'move'])
         ->whereNumber('openBill')
         ->name('kasir.open-bills.move');
+    Route::post('/kasir/open-bills/{openBill}/merge', [OpenBillController::class, 'merge'])
+        ->whereNumber('openBill')
+        ->name('kasir.open-bills.merge');
+    Route::post('/kasir/open-bills/{openBill}/split', [OpenBillController::class, 'split'])
+        ->whereNumber('openBill')
+        ->name('kasir.open-bills.split');
 
     Route::get('/kitchen', [KitchenController::class, 'index'])->name('kitchen.index');
     Route::get('/kitchen/feed', [KitchenController::class, 'feed'])->name('kitchen.feed');
@@ -91,6 +98,10 @@ Route::middleware('auth')->group(function () {
             ->except(['show'])
             ->whereNumber('expense');
 
+        Route::get('/tables/{table}/qr', [TableController::class, 'qr'])
+            ->whereNumber('table')
+            ->name('tables.qr');
+
         Route::resource('tables', TableController::class)
             ->except(['show', 'create', 'edit'])
             ->whereNumber('table');
@@ -105,6 +116,11 @@ Route::middleware('auth')->group(function () {
         ->middleware('admin')
         ->whereNumber('product');
 });
+
+// Pesan mandiri pelanggan lewat QR meja (tanpa login).
+Route::get('/order/{token}', [SelfOrderController::class, 'show'])->name('self-order.show');
+Route::get('/order/{token}/status', [SelfOrderController::class, 'status'])->name('self-order.status');
+Route::post('/order/{token}', [SelfOrderController::class, 'store'])->name('self-order.store');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');

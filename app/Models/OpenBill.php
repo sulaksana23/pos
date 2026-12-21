@@ -8,14 +8,27 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class OpenBill extends Model
 {
+    public const SOURCE_KASIR = 'kasir';
+
+    public const SOURCE_QR = 'qr';
+
     protected $fillable = [
         'code',
         'order_type',
         'table_number',
         'customer_name',
         'note',
+        'source',
         'user_id',
+        'skip_kitchen_ticket',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'skip_kitchen_ticket' => 'boolean',
+        ];
+    }
 
     /**
      * Kode pesanan terbuka berikutnya untuk hari ini (OB-YYYYMMDD-0001).
@@ -92,10 +105,12 @@ class OpenBill extends Model
             'customer_name' => $this->customer_name,
             'note' => $this->note,
             'label' => $this->label(),
+            'source' => $this->source ?? self::SOURCE_KASIR,
             'total' => $this->total(),
             'items_count' => $this->itemsCount(),
             'updated_at' => $this->updated_at?->format('d/m H:i'),
             'items' => $this->items->map(fn (OpenBillItem $item) => [
+                'id' => $item->id,
                 'product_id' => $item->product_id,
                 'name' => $item->product_name,
                 'price' => $item->price,

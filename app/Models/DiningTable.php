@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class DiningTable extends Model
 {
@@ -11,6 +12,7 @@ class DiningTable extends Model
         'number',
         'capacity',
         'is_active',
+        'public_token',
     ];
 
     protected function casts(): array
@@ -19,6 +21,13 @@ class DiningTable extends Model
             'capacity' => 'integer',
             'is_active' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (DiningTable $table): void {
+            $table->public_token ??= Str::random(32);
+        });
     }
 
     /**
@@ -37,5 +46,13 @@ class DiningTable extends Model
     public function label(): string
     {
         return 'Meja '.$this->number;
+    }
+
+    /**
+     * URL relatif halaman pesan mandiri pelanggan untuk meja ini.
+     */
+    public function orderPath(): string
+    {
+        return route('self-order.show', $this->public_token, false);
     }
 }

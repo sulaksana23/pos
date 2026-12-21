@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\DiningTable;
 use App\Models\KitchenTicket;
+use App\Models\Setting;
+use App\Support\QrCode;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -28,6 +30,23 @@ class TableController extends Controller
         ];
 
         return view('tables.index', compact('tables', 'summary'));
+    }
+
+    /**
+     * Halaman cetak kode QR pesan mandiri pelanggan untuk meja ini.
+     */
+    public function qr(Request $request, DiningTable $table): View
+    {
+        $orderUrl = $request->getSchemeAndHttpHost().$table->orderPath();
+
+        return view('tables.qr', [
+            'table' => $table,
+            'orderUrl' => $orderUrl,
+            'qrSvg' => QrCode::svg($orderUrl, 8, 4),
+            'storeName' => Setting::storeName(),
+            'storeAddress' => (string) Setting::get('store_address', ''),
+            'storePhone' => (string) Setting::get('store_phone', ''),
+        ]);
     }
 
     /**

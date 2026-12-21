@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\DiningTable;
 use App\Models\KitchenTicket;
 use App\Models\OpenBill;
+use App\Models\OpenBillItem;
 use App\Models\Product;
 use App\Models\Transaction;
 use App\Services\KitchenTicketService;
@@ -149,6 +150,191 @@ class OpenBillController extends Controller
             ->update(['table_number' => $target, 'order_type' => 'dine_in']);
 
         return response()->json(['open_bill' => $openBill->load('items')->toPayload()]);
+    }
+
+    /**
+     * Gabungkan pesanan terbuka lain (sumber) ke pesanan ini (tujuan).
+     * Item yang produk, harga, diskon, dan catatannya sama digabung qty-nya.
+     */
+    public function merge(Request $request, OpenBill $openBill): JsonResponse
+    {
+        $validated = $request->validate([
+            'source_bill_id' => ['required', 'integer', Rule::exists('open_bills', 'id')],
+        ]);
+
+        $sourceId = (int) $validated['source_bill_id'];
+
+        if ($sourceId === $openBill->id) {
+            throw ValidationException::withMessages([
+                'source_bill_id' => 'Pesanan tidak bisa digabung dengan dirinya sendiri.',
+            ]);
+        }
+
+        $merged = DB::transaction(function () use ($openBill, $sourceId) {
+            [$target, $source] = $this->lockPair($openBill->id, $sourceId);
+
+            if (! $target || ! $source) {
+                throw ValidationException::withMessages([
+                    'source_bill_id' => 'Pesanan yang digabung sudah tidak tersedia.',
+                ]);
+            }
+
+            $target->load('items');
+            $source->load('items');
+
+            foreach ($source->items as $item) {
+                $existing = $target->items->first(fn (OpenBillItem $row) => (int) $row->product_id === (int) $item->product_id
+                    && (int) $row->price === (int) $item->price
+                    && (int) $row->discount === (int) $item->discount
+                    && (string) $row->note === (string) $item->note);
+
+                if ($existing) {
+                    $existing->update([
+                        'qty' => $existing->qty + $item->qty,
+                        'discount' => $existing->discount + $item->discount,
+                    ]);
+                    $item->delete();
+                } else {
+                    $item->update(['open_bill_id' => $target->id]);
+                }
+            }
+
+            // Pesanan sumber selesai: tiket dapurnya dihapus agar tidak dobel
+            // di layar dapur, pesanan tujuan memakai tiketnya sendiri.
+            KitchenTicket::where('open_bill_id', $source->id)->delete();
+            $source->delete();
+
+            return $target->fresh('items');
+        });
+
+        $this->kitchen->syncForOpenBill($merged);
+
+        return response()->json([
+            'open_bill' => $merged->fresh('items')->toPayload(),
+            'removed_bill_id' => $sourceId,
+        ]);
+    }
+
+    /**
+     * Pisahkan sebagian item pesanan terbuka ke pesanan terbuka baru.
+     * Tiket dapur tetap di pesanan asal agar dapur tidak memasak ulang.
+     */
+    public function split(Request $request, OpenBill $openBill): JsonResponse
+    {
+        $validated = $request->validate([
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.open_bill_item_id' => ['required', 'integer'],
+            'items.*.qty' => ['required', 'integer', 'min:1'],
+        ]);
+
+        $attempt = 0;
+
+        while (true) {
+            try {
+                [$original, $split] = DB::transaction(function () use ($openBill, $validated) {
+                    $bill = OpenBill::query()->lockForUpdate()->findOrFail($openBill->id);
+                    $bill->load('items');
+
+                    $itemsById = $bill->items->keyBy('id');
+                    $moves = [];
+
+                    foreach ($validated['items'] as $index => $row) {
+                        $itemId = (int) $row['open_bill_item_id'];
+                        $item = $itemsById->get($itemId);
+
+                        if (! $item) {
+                            throw ValidationException::withMessages([
+                                "items.$index.open_bill_item_id" => 'Item tidak ditemukan pada pesanan ini.',
+                            ]);
+                        }
+
+                        $moves[$itemId] = ($moves[$itemId] ?? 0) + (int) $row['qty'];
+
+                        if ($moves[$itemId] > $item->qty) {
+                            throw ValidationException::withMessages([
+                                "items.$index.qty" => "Jumlah pisah {$item->product_name} melebihi qty pesanan.",
+                            ]);
+                        }
+                    }
+
+                    $remainingQty = $bill->items->sum(fn (OpenBillItem $item) => $item->qty - ($moves[$item->id] ?? 0));
+
+                    if ($remainingQty < 1) {
+                        throw ValidationException::withMessages([
+                            'items' => 'Sisakan minimal satu item di pesanan asal.',
+                        ]);
+                    }
+
+                    $split = OpenBill::create([
+                        'code' => OpenBill::nextCode(),
+                        'order_type' => $bill->order_type,
+                        'table_number' => $bill->table_number,
+                        'customer_name' => $bill->customer_name,
+                        'note' => $bill->note,
+                        'user_id' => $bill->user_id,
+                        'skip_kitchen_ticket' => true,
+                    ]);
+
+                    foreach ($moves as $itemId => $qtyToMove) {
+                        $item = $itemsById->get($itemId);
+
+                        if ($qtyToMove === $item->qty) {
+                            $item->update(['open_bill_id' => $split->id]);
+
+                            continue;
+                        }
+
+                        // Diskon nominal dibagi proporsional sesuai qty yang dipisah.
+                        $discountMoved = (int) floor($item->discount * $qtyToMove / $item->qty);
+
+                        $split->items()->create([
+                            'product_id' => $item->product_id,
+                            'product_name' => $item->product_name,
+                            'product_category' => $item->product_category,
+                            'price' => $item->price,
+                            'qty' => $qtyToMove,
+                            'discount' => $discountMoved,
+                            'note' => $item->note,
+                        ]);
+
+                        $item->update([
+                            'qty' => $item->qty - $qtyToMove,
+                            'discount' => $item->discount - $discountMoved,
+                        ]);
+                    }
+
+                    return [$bill->fresh('items'), $split->fresh('items')];
+                });
+
+                break;
+            } catch (UniqueConstraintViolationException $exception) {
+                if (++$attempt >= 5) {
+                    throw $exception;
+                }
+
+                usleep(random_int(10_000, 50_000));
+            }
+        }
+
+        return response()->json([
+            'open_bill' => $original->toPayload(),
+            'split_bill' => $split->toPayload(),
+        ]);
+    }
+
+    /**
+     * Kunci dua pesanan terbuka dengan urutan id agar terhindar dari deadlock.
+     *
+     * @return array{0: ?OpenBill, 1: ?OpenBill}
+     */
+    private function lockPair(int $firstId, int $secondId): array
+    {
+        $ids = [$firstId, $secondId];
+        sort($ids);
+
+        $locked = OpenBill::query()->whereIn('id', $ids)->lockForUpdate()->get()->keyBy('id');
+
+        return [$locked->get($firstId), $locked->get($secondId)];
     }
 
     /**
