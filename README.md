@@ -1,6 +1,6 @@
 # POS — Point of Sale Sederhana
 
-Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17, Tailwind CSS 4, dan Alpine.js. Dirancang untuk toko, kedai, dan restoran kecil–menengah: kasir cepat, pesanan dine-in/takeaway/delivery dengan pesanan terbuka per meja, stok otomatis berkurang, riwayat transaksi lengkap, struk siap cetak, dan laporan penjualan + laba bersih untuk pemilik.
+Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17, Tailwind CSS 4, dan Alpine.js. Dirancang untuk toko, kedai, dan restoran kecil–menengah: kasir cepat, pesanan dine-in/takeaway/delivery dengan pesanan terbuka per meja dan **reservasi meja**, **pesan mandiri lewat QR meja**, **layar dapur (KDS)**, stok otomatis berkurang, riwayat transaksi lengkap, struk siap cetak, dan laporan penjualan + laba bersih untuk pemilik.
 
 ![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
 ![PHP](https://img.shields.io/badge/PHP-8.4-777BB4?logo=php&logoColor=white)
@@ -65,7 +65,7 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 ### Manajemen Meja (Admin)
 - Menu **Meja** (sidebar admin): daftar meja dine-in dengan nomor/nama meja (unik, mis. `5` atau `A1`), kapasitas kursi opsional, dan status aktif; ringkasan jumlah meja, terisi, dan aktif.
 - Status tiap meja dihitung langsung dari pesanan terbuka: **Terisi** (ada pesanan belum dibayar) atau **Kosong**.
-- Tambah, edit (nomor/kapasitas/aktif) inline di daftar, dan hapus meja. Meja yang masih punya pesanan terbuka tidak bisa dihapus atau diganti nomornya; kapasitas tetap bisa diubah.
+- Tambah, edit (nomor/kapasitas/aktif) inline di daftar, dan hapus meja. Meja yang masih punya pesanan terbuka atau **reservasi aktif** (Dipesan/Duduk) tidak bisa dihapus atau diganti nomornya; kapasitas tetap bisa diubah.
 - Saat master meja sudah berisi minimal satu meja aktif, layar kasir menampilkan **pemilih meja** (grid tombol) untuk Dine-in, meja terisi ditandai kuning, dan pesanan terbuka baru wajib memakai meja aktif yang terdaftar. Bila master meja masih kosong, kolom nomor meja kembali menjadi teks bebas seperti sebelumnya.
 - **Pindah meja**: di modal **Pesanan**, tombol pindah meja menampilkan pilihan meja kosong; memilihnya memindahkan pesanan terbuka (dan tiket dapurnya) ke meja tersebut. Meja tujuan yang sudah terisi ditolak.
 - Bila nomor meja diganti dan meja sedang kosong, tiket dapur aktif yang masih memakai nomor lama ikut diperbarui.
@@ -174,7 +174,8 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 - `DemoExpenseSeeder`: 5 contoh beban operasional (listrik/QRIS, bahan/transfer, transport, perlengkapan, lainnya) agar laba bersih, arus kas, dan beban tunai langsung terisi.
 - `DemoTableSeeder`: 10 meja contoh (kapasitas 2–8 kursi) agar pemilih meja di kasir langsung terisi.
 - `DemoOpenBillSeeder`: 2 contoh pesanan terbuka (Meja 5 & Meja 9) beserta tiket dapurnya (satu sudah berstatus **Dimasak**) agar layar kasir dan layar dapur langsung terisi.
-- `DatabaseSeeder`: membuat akun admin demo lalu menjalankan ketiga seeder di atas.
+- `DemoReservationSeeder`: 3 contoh reservasi hari ini (Siti Rahma di Meja 2 sudah **Duduk**, Budi Santoso di Meja 5 dan Andi Wijaya di Meja 7 masih **Dipesan**) agar halaman Reservasi langsung terisi.
+- `DatabaseSeeder`: membuat akun admin demo lalu menjalankan seluruh seeder di atas secara berurutan.
 
 ## Tangkapan Layar
 
@@ -198,7 +199,17 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 |---|---|
 | ![Stok](docs/screenshots/11-stok.png) | ![Pengaturan](docs/screenshots/12-pengaturan.png) |
 
-![Tutup Kasir](docs/screenshots/13-tutup-kasir.png)
+| Tutup Kasir | Reservasi Meja |
+|---|---|
+| ![Tutup Kasir](docs/screenshots/13-tutup-kasir.png) | ![Reservasi](docs/screenshots/14-reservasi.png) |
+
+| Layar Dapur (KDS) | Master Meja |
+|---|---|
+| ![Dapur](docs/screenshots/15-dapur.png) | ![Meja](docs/screenshots/16-meja.png) |
+
+| Cetak QR Meja | Pesan Mandiri Pelanggan |
+|---|---|
+| ![QR Meja](docs/screenshots/17-qr-meja.png) | ![Pesan mandiri](docs/screenshots/18-pesan-mandiri.png) |
 
 ![Kasir mobile](docs/screenshots/09-kasir-mobile.png)
 
@@ -234,7 +245,7 @@ Alur ringkas:
 | `transactions` | `receipt_no` (unik), `user_id`, `subtotal`, `discount`, `tax_rate`, `tax`, `total`, `cash`, `change`, `payment_method` (`cash`/`qris`/`transfer`/`card`/`mixed`), `order_type` (`dine_in`/`takeaway`/`delivery`), `table_number`, `customer_name`, `order_note`, `exchange_of_transaction_id` (nullable), `status` (`completed`/`voided`), `voided_at`, `void_reason`, `voided_by` | Header transaksi/struk; `discount` = total diskon (diskon item + diskon transaksi); `exchange_of_transaction_id` menautkan transaksi pengganti ke transaksi asal pada tukar barang; kolom `order_*` untuk pesanan restoran |
 | `transaction_payments` | `transaction_id`, `method`, `amount` | Rincian pembayaran per metode (satu atau beberapa baris untuk split payment) |
 | `transaction_items` | `transaction_id`, `product_id`, `product_name`, `product_category`, `price`, `cost`, `qty`, `subtotal`, `discount`, `note` | Snapshot item saat transaksi (nama, kategori, harga & modal tidak berubah walau produk diedit); `subtotal` bruto, `discount` diskon nominal baris, `note` catatan dapur/pelanggan |
-| `open_bills` | `code` (unik, `OB-YYYYMMDD-0001`), `order_type`, `table_number`, `customer_name`, `note`, `source` (`kasir`/`qr`), `user_id` (nullable untuk pesanan QR) | Pesanan berjalan yang belum dibayar |
+| `open_bills` | `code` (unik, `OB-YYYYMMDD-0001`), `order_type`, `table_number`, `customer_name`, `note`, `source` (`kasir`/`qr`), `skip_kitchen_ticket` (default `false`, `true` untuk hasil pisah pesanan), `user_id` (nullable untuk pesanan QR) | Pesanan berjalan yang belum dibayar |
 | `open_bill_items` | `open_bill_id`, `product_id`, `product_name`, `product_category`, `price`, `qty`, `discount`, `note` | Item pesanan terbuka (harga & kategori snapshot saat disimpan) |
 | `kitchen_tickets` | `ticket_no` (unik, `KT-YYYYMMDD-0001`), `open_bill_id`, `transaction_id`, `order_type`, `table_number`, `customer_name`, `note`, `status` (`pending`/`cooking`/`ready`/`completed`), `user_id`, `started_at`, `ready_at`, `completed_at` | Tiket dapur dari pesanan terbuka atau penjualan langsung |
 | `kitchen_ticket_items` | `kitchen_ticket_id`, `product_id`, `product_name`, `product_category`, `qty`, `note` | Item tiket dapur beserta catatan dapur |
@@ -268,6 +279,7 @@ Migrasi tambahan:
 - `create_open_bills_tables` — membuat tabel `open_bills` dan `open_bill_items` untuk pesanan terbuka.
 - `create_kitchen_tickets_tables` — membuat tabel `kitchen_tickets` dan `kitchen_ticket_items` untuk layar dapur.
 - `create_dining_tables_table` — membuat tabel `dining_tables` untuk master meja.
+- `add_skip_kitchen_ticket_to_open_bills_table` — menambah `open_bills.skip_kitchen_ticket` agar pesanan hasil pisah tidak membuat tiket dapur baru/duplikat.
 - `add_qr_self_order_fields` — menambah `dining_tables.public_token` (unik, diisi token acak untuk meja lama), `open_bills.source` (default `kasir`), serta membuat `open_bills.user_id` dan `kitchen_tickets.user_id` nullable agar pesanan QR tanpa petugas bisa tercatat.
 - `create_table_reservations_table` — membuat tabel `table_reservations` untuk reservasi meja (slot 90 menit, status booked/seated/done/cancelled).
 
@@ -294,6 +306,8 @@ Migrasi tambahan:
 | Pengaturan toko | ✅ | ❌ (403) |
 | Tutup kasir (cash closing) | ✅ | ❌ (403) |
 | Laporan penjualan, arus kas & ekspor CSV | ✅ | ❌ (403) |
+
+Catatan: halaman pesan mandiri pelanggan `/order/{token}` bersifat **publik** (tanpa login, hanya dengan token QR meja aktif), dan form login/register juga publik untuk tamu.
 
 ## Instalasi
 
@@ -403,6 +417,7 @@ Setelah `php artisan migrate --seed` (atau `db:seed`):
 - Seeder beban contoh: `php artisan db:seed --class=DemoExpenseSeeder`
 - Seeder meja contoh: `php artisan db:seed --class=DemoTableSeeder`
 - Seeder pesanan terbuka contoh: `php artisan db:seed --class=DemoOpenBillSeeder`
+- Seeder reservasi contoh: `php artisan db:seed --class=DemoReservationSeeder`
 - Semua seeder sekaligus: `php artisan db:seed`
 
 > Ganti password akun demo sebelum dipakai di lingkungan nyata.
@@ -470,6 +485,16 @@ Setelah `php artisan migrate --seed` (atau `db:seed`):
 | GET | `/expenses/{expense}/edit` | `expenses.edit` | admin |
 | PUT/PATCH | `/expenses/{expense}` | `expenses.update` | admin |
 | DELETE | `/expenses/{expense}` | `expenses.destroy` | admin |
+| GET | `/cash-closings` | `cash-closings.index` | admin |
+| POST | `/cash-closings` | `cash-closings.store` | admin |
+| GET | `/users` | `users.index` | admin |
+| GET | `/users/create` | `users.create` | admin |
+| POST | `/users` | `users.store` | admin |
+| GET | `/users/{user}/edit` | `users.edit` | admin |
+| PUT/PATCH | `/users/{user}` | `users.update` | admin |
+| DELETE | `/users/{user}` | `users.destroy` | admin |
+| GET | `/settings` | `settings.edit` | admin |
+| PUT | `/settings` | `settings.update` | admin |
 | GET | `/up` | – | health check |
 
 `POST /kasir` menerima JSON (field `order_*` & `open_bill_id` opsional):
@@ -605,11 +630,11 @@ pos/
 │   │   └── Middleware/{EnsureAdmin,EnsureActive}.php
 │   ├── Services/{SaleService,ReturnService,KitchenTicketService}.php
 │   ├── Support/QrCode.php
-│   └── Models/{User,Product,Transaction,TransactionPayment,TransactionItem,TransactionReturn,TransactionReturnItem,Setting,StockAdjustment,CashClosing,Expense,OpenBill,OpenBillItem,KitchenTicket,KitchenTicketItem,DiningTable}.php
+│   └── Models/{User,Product,Transaction,TransactionPayment,TransactionItem,TransactionReturn,TransactionReturnItem,Setting,StockAdjustment,CashClosing,Expense,OpenBill,OpenBillItem,KitchenTicket,KitchenTicketItem,DiningTable,TableReservation}.php
 ├── database/
 │   ├── migrations/
 │   ├── factories/UserFactory.php
-│   └── seeders/{DatabaseSeeder,ProductSeeder,DemoTableSeeder,DemoTransactionSeeder,DemoExpenseSeeder,DemoOpenBillSeeder}.php
+│   └── seeders/{DatabaseSeeder,ProductSeeder,DemoTableSeeder,DemoTransactionSeeder,DemoExpenseSeeder,DemoOpenBillSeeder,DemoReservationSeeder}.php
 ├── docs/
 │   ├── architecture.svg
 │   └── screenshots/
@@ -687,9 +712,8 @@ Dukungan dipakai untuk biaya server, domain, dan pengembangan fitur baru. Terima
 ## Batasan & Rencana Lanjutan
 
 - Belum ada multi-toko/multi-cabang atau sinkronisasi stok antar perangkat.
-- Laporan laba memakai snapshot modal; belum ada neraca (butuh pencatatan aset/liabilitas).
+- Laporan laba memakai snapshot modal; belum ada pencatatan aset/liabilitas untuk neraca sehingga laporan tetap berbasis laba & arus kas.
 - Belum ada uji browser end-to-end otomatis (saat ini feature test HTTP + verifikasi manual).
-- Belum ada pencatatan aset/liabilitas untuk neraca; laporan tetap berbasis laba & arus kas.
 - Belum ada denah/floor plan visual atau reservasi meja berulang; master meja berupa daftar nomor + kapasitas dan reservasi dicatat per meja/waktu (slot 90 menit).
 - Halaman pesan mandiri QR belum punya pembayaran online (pelanggan tetap membayar di kasir); pelanggan baru bisa membatalkan pesanan selama tiket dapur masih Antri, belum bisa mengubah item setelah dikirim.
 - Tautan QR mengikuti host yang dipakai saat membuka halaman cetak; bila server diakses lewat `localhost`, QR harus dicetak ulang lewat alamat IP LAN agar bisa dibuka HP pelanggan.

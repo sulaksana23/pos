@@ -24,7 +24,7 @@
     <rect x="68" y="148" width="40" height="40" rx="10" fill="#0e7490"/>
     <path d="M78 170h20M88 160v20" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" transform="rotate(45 88 170)"/>
     <text x="120" y="164" fill="#ffffff" font-size="15" font-weight="700">Browser</text>
-    <text x="120" y="181" fill="#94a3b8" font-size="11">Admin &amp; Kasir</text>
+    <text x="120" y="181" fill="#94a3b8" font-size="11">Admin · Kasir · QR</text>
     <text x="68" y="214" fill="#cbd5e1" font-size="12">• Blade + Alpine.js</text>
     <text x="68" y="234" fill="#cbd5e1" font-size="12">• Tailwind CSS 4</text>
     <text x="68" y="252" fill="#94a3b8" font-size="11">Desktop &amp; mobile responsive</text>
@@ -55,31 +55,34 @@
   <!-- Laravel app -->
   <g filter="url(#shadow)">
     <rect x="532" y="112" width="404" height="316" rx="18" fill="#1e293b" stroke="#334155"/>
-    <rect x="552" y="132" width="150" height="26" rx="13" fill="url(#cyan)"/>
-    <text x="627" y="149" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="800">LARAVEL 13 · PHP 8.4-FPM</text>
+    <rect x="552" y="132" width="166" height="26" rx="13" fill="url(#cyan)"/>
+    <text x="635" y="149" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="800">LARAVEL 13 · PHP 8.4-FPM</text>
 
     <text x="556" y="190" fill="#e2e8f0" font-size="12" font-weight="700">Auth &amp; Role Middleware</text>
     <text x="556" y="208" fill="#94a3b8" font-size="11">Session login · role admin / kasir · EnsureAdmin</text>
 
     <rect x="552" y="226" width="176" height="76" rx="12" fill="#0f172a" stroke="#334155"/>
     <text x="566" y="250" fill="#67e8f9" font-size="12" font-weight="700">Kasir</text>
-    <text x="566" y="268" fill="#cbd5e1" font-size="10.5">Transaksi atomic + lock stok</text>
-    <text x="566" y="284" fill="#94a3b8" font-size="10.5">Nomor struk + retry</text>
+    <text x="566" y="268" fill="#cbd5e1" font-size="10.5">Transaksi atomic + open bill</text>
+    <text x="566" y="284" fill="#94a3b8" font-size="10.5">Diskon · PPN · split · QR</text>
 
     <rect x="740" y="226" width="176" height="76" rx="12" fill="#0f172a" stroke="#334155"/>
     <text x="754" y="250" fill="#67e8f9" font-size="12" font-weight="700">Produk</text>
     <text x="754" y="268" fill="#cbd5e1" font-size="10.5">CRUD khusus admin</text>
-    <text x="754" y="284" fill="#94a3b8" font-size="10.5">Cari · pagination · stok</text>
+    <text x="754" y="284" fill="#94a3b8" font-size="10.5">Cari · kategori · impor CSV</text>
 
     <rect x="552" y="314" width="176" height="76" rx="12" fill="#0f172a" stroke="#334155"/>
     <text x="566" y="338" fill="#67e8f9" font-size="12" font-weight="700">Transaksi</text>
-    <text x="566" y="356" fill="#cbd5e1" font-size="10.5">Filter tanggal / struk</text>
+    <text x="566" y="356" fill="#cbd5e1" font-size="10.5">Filter · void · retur · tukar</text>
     <text x="566" y="372" fill="#94a3b8" font-size="10.5">Detail · struk cetak 80mm</text>
 
     <rect x="740" y="314" width="176" height="76" rx="12" fill="#0f172a" stroke="#334155"/>
     <text x="754" y="338" fill="#67e8f9" font-size="12" font-weight="700">Laporan</text>
-    <text x="754" y="356" fill="#cbd5e1" font-size="10.5">Omzet · laba kotor · margin</text>
-    <text x="754" y="372" fill="#94a3b8" font-size="10.5">Grafik harian · ekspor CSV</text>
+    <text x="754" y="356" fill="#cbd5e1" font-size="10.5">Laba bersih · arus kas · beban</text>
+    <text x="754" y="372" fill="#94a3b8" font-size="10.5">Kategori · grafik · ekspor CSV</text>
+
+    <rect x="552" y="398" width="364" height="22" rx="11" fill="#0f172a" stroke="#155e75" stroke-dasharray="3 3"/>
+    <text x="734" y="413" text-anchor="middle" fill="#67e8f9" font-size="10" font-weight="600">KDS · QR Meja · Reservasi · Open Bill · Beban · Tutup Kasir</text>
   </g>
 
   <!-- App -> DB -->
@@ -110,6 +113,6 @@
   <g>
     <rect x="48" y="454" width="1064" height="42" rx="12" fill="#0f172a" stroke="#334155"/>
     <circle cx="72" cy="475" r="5" fill="#22d3ee"/>
-    <text x="90" y="479" fill="#cbd5e1" font-size="11.5">Docker Compose: nginx :8081 → app (php-fpm) → db (PostgreSQL 17 :5433) · volume <tspan fill="#67e8f9" font-family="monospace">pgdata</tspan> · test: SQLite in-memory · 81 feature tests</text>
+    <text x="90" y="479" fill="#cbd5e1" font-size="11.5">Docker Compose: nginx :8081 → app (php-fpm) → db (PostgreSQL 17 :5433) · volume <tspan fill="#67e8f9" font-family="monospace">pgdata</tspan> · test: SQLite in-memory · 171 test</text>
   </g>
 </svg>
