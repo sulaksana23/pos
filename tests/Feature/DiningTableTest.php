@@ -6,6 +6,7 @@ use App\Models\DiningTable;
 use App\Models\KitchenTicket;
 use App\Models\OpenBill;
 use App\Models\Product;
+use App\Models\TableReservation;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -119,6 +120,61 @@ class DiningTableTest extends TestCase
             ->assertViewHas('summary', fn (array $summary) => $summary['total'] === 3
                 && $summary['active'] === 2
                 && $summary['occupied'] === 1);
+    }
+
+    public function test_floor_plan_shows_occupancy_and_todays_active_reservations(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $kasir = User::factory()->create();
+        $product = $this->makeProduct();
+
+        $table5 = $this->makeTable('5');
+        $table6 = $this->makeTable('6');
+        $table7 = $this->makeTable('7');
+        $table9 = $this->makeTable('9', ['is_active' => false]);
+
+        $bill = $this->saveBill($kasir, $product, [
+            'table_number' => '5',
+            'customer_name' => 'Budi Pemesan',
+        ]);
+
+        $makeReservation = fn (DiningTable $table, string $name, $when) => TableReservation::create([
+            'dining_table_id' => $table->id,
+            'table_number' => $table->number,
+            'customer_name' => $name,
+            'party_size' => 2,
+            'reserved_at' => $when,
+            'status' => TableReservation::STATUS_BOOKED,
+        ]);
+
+        // Meja 5 terisi sekaligus ada reservasi hari ini.
+        $makeReservation($table5, 'Reservasi Meja Terisi', today()->setTime(19, 0));
+        // Meja 6 kosong dengan reservasi hari ini -> hitungan "terpesan".
+        $makeReservation($table6, 'Siti Reservasi', today()->setTime(19, 0));
+        // Meja 7: reservasi batal & besok tidak boleh tampil di denah.
+        $makeReservation($table7, 'Tamu Dibatalkan', today()->setTime(12, 0))
+            ->update(['status' => TableReservation::STATUS_CANCELLED]);
+        $makeReservation($table7, 'Tamu Besok', today()->addDay()->setTime(19, 0));
+        // Meja nonaktif tidak dihitung reservasinya di ringkasan.
+        $makeReservation($table9, 'Tamu Meja Nonaktif', today()->setTime(19, 0));
+
+        $this->actingAs($admin)->get(route('tables.index'))
+            ->assertOk()
+            ->assertSee('Denah Meja')
+            ->assertSee('Siap dipakai')
+            ->assertSee('Meja dinonaktifkan')
+            ->assertSee($bill['code'])
+            ->assertSee('Budi Pemesan')
+            ->assertSee('Reservasi Meja Terisi')
+            ->assertSee('Siti Reservasi')
+            ->assertDontSee('Tamu Dibatalkan')
+            ->assertDontSee('Tamu Besok')
+            ->assertDontSee('Tamu Meja Nonaktif')
+            ->assertViewHas('summary', fn (array $summary) => $summary['total'] === 4
+                && $summary['active'] === 3
+                && $summary['occupied'] === 1
+                && $summary['reserved'] === 1
+                && $summary['reservations'] === 2);
     }
 
     public function test_open_bill_requires_a_valid_active_table_when_tables_are_configured(): void

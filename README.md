@@ -7,7 +7,7 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker_Compose-ready-2496ED?logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-171_passed-16a34a)
+![Tests](https://img.shields.io/badge/tests-172_passed-16a34a)
 ![Trakteer](https://img.shields.io/badge/dukung-Trakteer-ff5c5c?logo=heart&logoColor=white)
 
 ![Dashboard POS](docs/screenshots/02-dashboard.png)
@@ -63,8 +63,9 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 - Tampilan kasir responsif (desktop dan mobile).
 
 ### Manajemen Meja (Admin)
-- Menu **Meja** (sidebar admin): daftar meja dine-in dengan nomor/nama meja (unik, mis. `5` atau `A1`), kapasitas kursi opsional, dan status aktif; ringkasan jumlah meja, terisi, dan aktif.
+- Menu **Meja** (sidebar admin): daftar meja dine-in dengan nomor/nama meja (unik, mis. `5` atau `A1`), kapasitas kursi opsional, dan status aktif; ringkasan jumlah meja, terisi, terpesan, dan aktif.
 - Status tiap meja dihitung langsung dari pesanan terbuka: **Terisi** (ada pesanan belum dibayar) atau **Kosong**.
+- **Denah Meja visual** di halaman Meja: grid kartu per meja dengan legenda warna — hijau **Kosong**, kuning **Terisi** (menampilkan kode pesanan, tipe pesanan, nama pemesan, dan jumlah pesanan lain bila lebih dari satu), cyan **Reservasi** (menampilkan jam, nama tamu, jumlah orang, dan status reservasi hari ini), abu-abu **Nonaktif**. Ringkasan atas memuat jumlah meja, terisi, terpesan (kosong dengan reservasi aktif hari ini), dan meja aktif.
 - Tambah, edit (nomor/kapasitas/aktif) inline di daftar, dan hapus meja. Meja yang masih punya pesanan terbuka atau **reservasi aktif** (Dipesan/Duduk) tidak bisa dihapus atau diganti nomornya; kapasitas tetap bisa diubah.
 - Saat master meja sudah berisi minimal satu meja aktif, layar kasir menampilkan **pemilih meja** (grid tombol) untuk Dine-in, meja terisi ditandai kuning, dan pesanan terbuka baru wajib memakai meja aktif yang terdaftar. Bila master meja masih kosong, kolom nomor meja kembali menjadi teks bebas seperti sebelumnya.
 - **Pindah meja**: di modal **Pesanan**, tombol pindah meja menampilkan pilihan meja kosong; memilihnya memindahkan pesanan terbuka (dan tiket dapurnya) ke meja tersebut. Meja tujuan yang sudah terisi ditolak.
@@ -570,7 +571,7 @@ Respons sukses berisi `id`, `receipt_no`, `date`, `items` (termasuk `discount` d
 php artisan test
 ```
 
-Saat ini: **171 test lulus (1.407 assertion)**, memakai SQLite in-memory (`phpunit.xml`), mencakup:
+Saat ini: **172 test lulus (1.420 assertion)**, memakai SQLite in-memory (`phpunit.xml`), mencakup:
 
 - `tests/Feature/AuthTest.php` — proteksi guest, register/login/logout, kredensial salah.
 - `tests/Feature/ProductTest.php` — akses kasir vs admin, CRUD produk, filter kategori (termasuk gabung pencarian), proteksi hapus produk bertransaksi.
@@ -578,7 +579,7 @@ Saat ini: **171 test lulus (1.407 assertion)**, memakai SQLite in-memory (`phpun
 - `tests/Feature/TransactionHistoryTest.php` — isolasi transaksi per kasir, akses admin, filter tanggal/struk, ringkasan filter.
 - `tests/Feature/ReportTest.php` — otorisasi laporan, ringkasan omzet/laba/margin, kotor/diskon/PPN, produk terlaris & kategori produk (memakai snapshot kategori, dikurangi retur), per kasir, rincian metode pembayaran termasuk split payment & kembalian, ekspor CSV (termasuk kategori & pengurangan barang yang diretur), periode default & validasi tanggal.
 - `tests/Feature/RestaurantOrderTest.php` — tipe pesanan dine-in/takeaway/delivery, nomor meja & nama pelanggan, catatan pesanan & catatan item (tersimpan, tampil di struk/detail), validasi tipe pesanan, cek stok lintas baris produk sama, simpan/buka/lunasi pesanan terbuka (stok baru berkurang saat dibayar), update & hapus pesanan terbuka, validasi diskon, ringkasan tipe pesanan di laporan.
-- `tests/Feature/DiningTableTest.php` — CRUD meja khusus admin, validasi nomor unik & kapasitas, ringkasan terisi/kosong, kewajiban meja aktif saat master meja diatur (dine-in wajib meja, takeaway bebas), validasi meja pada penjualan langsung, pemilih meja di layar kasir, pindah meja (tiket dapur ikut pindah, meja terisi & meja tak dikenal ditolak), larangan hapus/ganti nomor meja yang masih terisi, dan kompatibilitas teks bebas saat master meja kosong.
+- `tests/Feature/DiningTableTest.php` — CRUD meja khusus admin, validasi nomor unik & kapasitas, ringkasan terisi/kosong, **denah meja** (grid kartu: status kosong/terisi/nonaktif, kode & pemesan pesanan terbuka, reservasi hari ini aktif beserta jam/nama/status, reservasi batal/besok/nonaktif tidak tampil, hitungan ringkasan terpesan & reservasi), kewajiban meja aktif saat master meja diatur (dine-in wajib meja, takeaway bebas), validasi meja pada penjualan langsung, pemilih meja di layar kasir, pindah meja (tiket dapur ikut pindah, meja terisi & meja tak dikenal ditolak), larangan hapus/ganti nomor meja yang masih terisi, dan kompatibilitas teks bebas saat master meja kosong.
 - `tests/Feature/TableReservationTest.php` — akses reservasi untuk admin & kasir, tambah reservasi (meja nonaktif & field wajib ditolak), bentrok slot 90 menit per meja (tepi 90 menit boleh, meja lain boleh, reservasi batal tidak memblokir), ubah reservasi hanya saat Dipesan (abaikan diri sendiri saat cek bentrok), dudukkan tamu → status Duduk + prefill meja & nama di layar kasir (meja tak dikenal diabaikan, tidak bisa dudukkan dua kali, meja nonaktif ditolak), selesai hanya setelah duduk, batal hanya sebelum duduk, larangan ganti nomor/hapus meja dengan reservasi aktif, dan filter tanggal/status.
 - `tests/Feature/SelfOrderTest.php` — halaman pesan mandiri per token meja (tanpa login, token salah/meja nonaktif 404), kirim pesanan menjadi pesanan terbuka `source=qr` + tiket dapur tanpa memotong stok, pelunasan oleh kasir menautkan tiket & mengurangi stok, pesanan kedua dari meja sama menambah ke pesanan QR yang sama, validasi stok kumulatif/produk nonaktif/item kosong, pelacakan status pelanggan (pending → cooking → ready → completed beserta timeline & waktu), jumlah antrian di depan, status setelah dilunasi (`paid=true`) atau dihapus (`paid=false`), pembatalan pesanan oleh pelanggan selama masih Antri (pesanan + tiket terhapus, bisa pesan ulang), penolakan pembatalan setelah dapur memasak, pesanan kasir di meja sama tidak ikut terhapus, dan halaman QR cetak khusus admin (tautan + SVG + tombol cetak, kasir ditolak).
 - `tests/Unit/QrCodeTest.php` — encoder QR lokal: matriks persegi dengan finder pattern di tiga sudut, ukuran versi naik sesuai panjang teks, hasil deterministik, keluaran SVG berisi path & dimensi, dan penolakan teks melebihi kapasitas.
@@ -714,7 +715,7 @@ Dukungan dipakai untuk biaya server, domain, dan pengembangan fitur baru. Terima
 - Belum ada multi-toko/multi-cabang atau sinkronisasi stok antar perangkat.
 - Laporan laba memakai snapshot modal; belum ada pencatatan aset/liabilitas untuk neraca sehingga laporan tetap berbasis laba & arus kas.
 - Belum ada uji browser end-to-end otomatis (saat ini feature test HTTP + verifikasi manual).
-- Belum ada denah/floor plan visual atau reservasi meja berulang; master meja berupa daftar nomor + kapasitas dan reservasi dicatat per meja/waktu (slot 90 menit).
+- Belum ada reservasi meja berulang atau editor denah tata letak bebas; denah meja saat ini berupa grid otomatis yang diurutkan menurut nomor meja.
 - Halaman pesan mandiri QR belum punya pembayaran online (pelanggan tetap membayar di kasir); pelanggan baru bisa membatalkan pesanan selama tiket dapur masih Antri, belum bisa mengubah item setelah dikirim.
 - Tautan QR mengikuti host yang dipakai saat membuka halaman cetak; bila server diakses lewat `localhost`, QR harus dicetak ulang lewat alamat IP LAN agar bisa dibuka HP pelanggan.
 - Satu meja masih bisa punya lebih dari satu pesanan terbuka (mis. tamu tambah pesanan); pemilih meja di kasir menandai meja terisi, dan pindah meja menolak meja yang sudah terpakai.

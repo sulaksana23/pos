@@ -14,12 +14,16 @@ use Illuminate\View\View;
 class TableController extends Controller
 {
     /**
-     * Daftar meja beserta status terisi/kosong saat ini.
+     * Daftar meja beserta status terisi/kosong saat ini dan denah meja.
      */
     public function index(): View
     {
         $tables = DiningTable::query()
             ->withCount('openBills')
+            ->with([
+                'openBills' => fn ($query) => $query->orderByDesc('updated_at'),
+                'reservations' => fn ($query) => $query->onDate(today())->active()->orderBy('reserved_at'),
+            ])
             ->orderByRaw('LENGTH(number), number')
             ->get();
 
@@ -27,6 +31,12 @@ class TableController extends Controller
             'total' => $tables->count(),
             'active' => $tables->where('is_active', true)->count(),
             'occupied' => $tables->where('open_bills_count', '>', 0)->count(),
+            'reserved' => $tables->filter(
+                fn (DiningTable $table) => $table->is_active
+                    && $table->open_bills_count === 0
+                    && $table->reservations->isNotEmpty()
+            )->count(),
+            'reservations' => $tables->where('is_active', true)->sum(fn (DiningTable $table) => $table->reservations->count()),
         ];
 
         return view('tables.index', compact('tables', 'summary'));
