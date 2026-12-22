@@ -11,6 +11,7 @@ use App\Http\Controllers\KitchenController;
 use App\Http\Controllers\OpenBillController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\SelfOrderController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\StockAdjustmentController;
@@ -60,6 +61,21 @@ Route::middleware('auth')->group(function () {
     Route::get('/transactions/{transaction}', [TransactionController::class, 'show'])
         ->whereNumber('transaction')
         ->name('transactions.show');
+
+    Route::get('/reservations', [ReservationController::class, 'index'])->name('reservations.index');
+    Route::post('/reservations', [ReservationController::class, 'store'])->name('reservations.store');
+    Route::put('/reservations/{reservation}', [ReservationController::class, 'update'])
+        ->whereNumber('reservation')
+        ->name('reservations.update');
+    Route::post('/reservations/{reservation}/seat', [ReservationController::class, 'seat'])
+        ->whereNumber('reservation')
+        ->name('reservations.seat');
+    Route::post('/reservations/{reservation}/complete', [ReservationController::class, 'complete'])
+        ->whereNumber('reservation')
+        ->name('reservations.complete');
+    Route::post('/reservations/{reservation}/cancel', [ReservationController::class, 'cancel'])
+        ->whereNumber('reservation')
+        ->name('reservations.cancel');
 
     Route::middleware('admin')->group(function () {
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
@@ -121,6 +137,7 @@ Route::middleware('auth')->group(function () {
 Route::get('/order/{token}', [SelfOrderController::class, 'show'])->name('self-order.show');
 Route::get('/order/{token}/status', [SelfOrderController::class, 'status'])->name('self-order.status');
 Route::post('/order/{token}', [SelfOrderController::class, 'store'])->name('self-order.store');
+Route::post('/order/{token}/cancel', [SelfOrderController::class, 'cancel'])->name('self-order.cancel');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');

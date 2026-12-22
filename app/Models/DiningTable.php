@@ -38,6 +38,14 @@ class DiningTable extends Model
         return $this->hasMany(OpenBill::class, 'table_number', 'number');
     }
 
+    /**
+     * Reservasi meja yang tercatat untuk meja ini.
+     */
+    public function reservations(): HasMany
+    {
+        return $this->hasMany(TableReservation::class, 'dining_table_id');
+    }
+
     public function scopeActive($query)
     {
         return $query->where('is_active', true);

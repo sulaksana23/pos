@@ -91,6 +91,11 @@ class TableController extends Controller
                     ->with('error', "Meja {$oldNumber} masih punya pesanan terbuka. Pindahkan dulu pesanannya sebelum mengganti nomor meja.");
             }
 
+            if ($table->reservations()->active()->exists()) {
+                return redirect()->route('tables.index')
+                    ->with('error', "Meja {$oldNumber} masih punya reservasi aktif. Selesaikan atau batalkan reservasinya sebelum mengganti nomor meja.");
+            }
+
             KitchenTicket::where('table_number', $oldNumber)
                 ->where('status', '!=', KitchenTicket::STATUS_COMPLETED)
                 ->update(['table_number' => $newNumber]);
@@ -113,6 +118,11 @@ class TableController extends Controller
         if ($table->openBills()->exists()) {
             return redirect()->route('tables.index')
                 ->with('error', "Meja {$table->number} masih punya pesanan terbuka. Selesaikan atau pindahkan pesanannya dulu.");
+        }
+
+        if ($table->reservations()->active()->exists()) {
+            return redirect()->route('tables.index')
+                ->with('error', "Meja {$table->number} masih punya reservasi aktif. Batalkan atau pindahkan reservasinya dulu.");
         }
 
         $table->delete();

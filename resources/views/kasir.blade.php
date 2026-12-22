@@ -609,6 +609,7 @@
                 customerName: '',
                 orderNote: '',
                 tables: @json($tables),
+                prefill: @json($prefill),
                 openBills: @json($openBills),
                 activeBill: null,
                 movingBillId: null,
@@ -622,6 +623,17 @@
                 submitting: false,
                 receipt: null,
                 mobileCartOpen: false,
+
+                init() {
+                    if (this.prefill?.table_number) {
+                        this.orderType = 'dine_in';
+                        this.tableNumber = this.prefill.table_number;
+                    }
+
+                    if (this.prefill?.customer_name) {
+                        this.customerName = this.prefill.customer_name;
+                    }
+                },
 
                 filteredProducts() {
                     const q = this.keyword.toLowerCase().trim();

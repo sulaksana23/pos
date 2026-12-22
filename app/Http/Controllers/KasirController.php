@@ -19,7 +19,7 @@ class KasirController extends Controller
     /**
      * Display the cashier screen.
      */
-    public function index(): View
+    public function index(Request $request): View
     {
         $products = Product::where('is_active', true)
             ->orderBy('name')
@@ -41,12 +41,22 @@ class KasirController extends Controller
             ])
             ->values();
 
+        // Prefill dari tautan reservasi ("Dudukkan"): meja & nama pelanggan.
+        $prefillTable = (string) $request->query('table', '');
+        $prefillCustomer = trim((string) $request->query('customer', ''));
+
+        $prefill = [
+            'table_number' => $tables->contains('number', $prefillTable) ? $prefillTable : null,
+            'customer_name' => $prefillCustomer !== '' ? mb_substr($prefillCustomer, 0, 100) : null,
+        ];
+
         return view('kasir', [
             'products' => $products,
             'defaultTaxRate' => Setting::defaultTaxRate(),
             'openBills' => $openBills,
             'orderTypes' => Transaction::ORDER_TYPES,
             'tables' => $tables,
+            'prefill' => $prefill,
         ]);
     }
 

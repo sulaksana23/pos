@@ -38,6 +38,7 @@ class SelfOrderController extends Controller
             'table' => $table,
             'storeUrl' => route('self-order.store', $table->public_token),
             'statusUrl' => route('self-order.status', $table->public_token),
+            'cancelUrl' => route('self-order.cancel', $table->public_token),
             'products' => $products->map(fn (Product $product) => [
                 'id' => $product->id,
                 'name' => $product->name,
@@ -216,6 +217,50 @@ class SelfOrderController extends Controller
             'open_bill' => $this->selfOrderPayload($bill->fresh('items')),
             'message' => 'Pesanan terkirim ke dapur. Pantau statusnya di halaman ini.',
         ]);
+    }
+
+    /**
+     * Pelanggan membatalkan pesanannya sendiri selama masih menunggu antrian dapur.
+     */
+    public function cancel(string $token): JsonResponse
+    {
+        $table = $this->resolveTable($token);
+        $bill = $this->latestQrBill($table);
+
+        if (! $bill) {
+            return response()->json([
+                'message' => 'Tidak ada pesanan aktif untuk dibatalkan.',
+            ], 422);
+        }
+
+        return DB::transaction(function () use ($bill) {
+            $locked = OpenBill::query()->lockForUpdate()->find($bill->id);
+
+            if (! $locked) {
+                return response()->json([
+                    'message' => 'Tidak ada pesanan aktif untuk dibatalkan.',
+                ], 422);
+            }
+
+            $ticket = KitchenTicket::query()
+                ->where('open_bill_id', $locked->id)
+                ->latest('id')
+                ->first();
+
+            if ($ticket && $ticket->status !== KitchenTicket::STATUS_PENDING) {
+                return response()->json([
+                    'message' => 'Pesanan sedang disiapkan dapur dan tidak bisa dibatalkan. Silakan hubungi kasir.',
+                ], 422);
+            }
+
+            KitchenTicket::where('open_bill_id', $locked->id)->delete();
+            $locked->delete();
+
+            return response()->json([
+                'open_bill' => null,
+                'message' => 'Pesanan berhasil dibatalkan.',
+            ]);
+        });
     }
 
     /**

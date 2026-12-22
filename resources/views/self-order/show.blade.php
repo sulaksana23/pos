@@ -44,9 +44,9 @@
             <div x-show="orderClosed" x-cloak class="mx-4 mt-3 rounded-2xl border px-4 py-3 text-center"
                  :class="closedPaid ? 'border-emerald-200 bg-emerald-50' : 'border-slate-200 bg-white'">
                 <p class="text-[13px] font-bold" :class="closedPaid ? 'text-emerald-700' : 'text-slate-700'"
-                   x-text="closedPaid ? 'Pesanan sudah dibayar — terima kasih!' : 'Pesanan sudah tidak aktif.'"></p>
+                   x-text="closedPaid ? 'Pesanan sudah dibayar — terima kasih!' : (closedCancelled ? 'Pesanan sudah dibatalkan.' : 'Pesanan sudah tidak aktif.')"></p>
                 <p class="mt-0.5 text-[11px]" :class="closedPaid ? 'text-emerald-700/80' : 'text-slate-500'"
-                   x-text="closedPaid ? 'Semoga menikmati hidangan di {{ \App\Models\Setting::storeName() }}.' : 'Silakan hubungi kasir atau buat pesanan baru di bawah.'"></p>
+                   x-text="closedPaid ? 'Semoga menikmati hidangan di {{ \App\Models\Setting::storeName() }}.' : (closedCancelled ? 'Silakan buat pesanan baru di bawah bila ingin memesan lagi.' : 'Silakan hubungi kasir atau buat pesanan baru di bawah.')"></p>
             </div>
 
             <main class="space-y-4 px-4 py-4">
@@ -141,6 +141,15 @@
                         <p class="mt-1 text-[10px] leading-relaxed text-slate-400">
                             Pembayaran dilakukan di kasir. Status di atas mengikuti layar dapur secara otomatis.
                         </p>
+                        <div x-show="existingBill?.status_key === 'pending'" class="mt-2.5 border-t border-slate-100 pt-2.5">
+                            <p x-show="cancelError" x-cloak x-text="cancelError" class="mb-2 rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] text-rose-700"></p>
+                            <button type="button" @click="cancelOrder()" :disabled="cancelling"
+                                    class="flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 text-[11px] font-semibold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50">
+                                <x-icon name="x-circle" class="h-4 w-4" />
+                                <span x-text="cancelling ? 'Membatalkan...' : 'Batalkan Pesanan'"></span>
+                            </button>
+                            <p class="mt-1.5 text-center text-[10px] text-slate-400">Pesanan hanya bisa dibatalkan sebelum dapur mulai memasak.</p>
+                        </div>
                     </div>
                 </section>
 
@@ -288,6 +297,7 @@
                     products: @json($products),
                     existingBill: @json($existingBill),
                     statusUrl: @json($statusUrl),
+                    cancelUrl: @json($cancelUrl),
                     keyword: '',
                     activeCategory: 'all',
                     cart: [],
@@ -302,6 +312,9 @@
                     poller: null,
                     orderClosed: false,
                     closedPaid: false,
+                    closedCancelled: false,
+                    cancelling: false,
+                    cancelError: null,
 
                     init() {
                         this.poller = window.setInterval(() => {
@@ -466,6 +479,7 @@
                             this.existingBill = null;
                             this.cartOpen = false;
                             this.closedPaid = Boolean(data.paid);
+                            this.closedCancelled = false;
                             this.orderClosed = true;
                         } catch (error) {
                             // Koneksi terputus sementara: coba lagi di putaran berikutnya.
@@ -510,6 +524,7 @@
                             this.success = data.message;
                             this.orderClosed = false;
                             this.closedPaid = false;
+                            this.closedCancelled = false;
                             this.cart = [];
                             this.cartOpen = false;
 
@@ -518,6 +533,43 @@
                             this.error = 'Tidak dapat terhubung ke server.';
                         } finally {
                             this.submitting = false;
+                        }
+                    },
+
+                    async cancelOrder() {
+                        if (! this.existingBill || this.cancelling) return;
+
+                        if (! window.confirm('Batalkan pesanan meja ini? Pesanan akan dihapus dari dapur.')) return;
+
+                        this.cancelling = true;
+                        this.cancelError = null;
+
+                        try {
+                            const response = await fetch(this.cancelUrl, {
+                                method: 'POST',
+                                headers: {
+                                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                                    'Accept': 'application/json',
+                                },
+                            });
+
+                            const data = await response.json();
+
+                            if (! response.ok) {
+                                this.cancelError = data.message || 'Pesanan gagal dibatalkan.';
+                                return;
+                            }
+
+                            this.existingBill = null;
+                            this.orderClosed = true;
+                            this.closedPaid = false;
+                            this.closedCancelled = true;
+                            this.success = data.message;
+                            window.setTimeout(() => { this.success = null; }, 8000);
+                        } catch (error) {
+                            this.cancelError = 'Tidak dapat terhubung ke server.';
+                        } finally {
+                            this.cancelling = false;
                         }
                     },
                 };

@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\DiningTable;
 use App\Models\KitchenTicket;
+use App\Models\KitchenTicketItem;
 use App\Models\OpenBill;
+use App\Models\OpenBillItem;
 use App\Models\Product;
 use App\Models\Transaction;
 use App\Models\User;
@@ -357,5 +359,96 @@ class SelfOrderTest extends TestCase
             ->assertSee('/order/'.$table->public_token, false)
             ->assertSee('<svg', false)
             ->assertSee('Cetak QR');
+    }
+
+    public function test_customer_can_cancel_pending_qr_order(): void
+    {
+        $table = $this->makeTable('5');
+        $product = $this->makeProduct('KP-001', 'Kopi Susu', 18000);
+
+        $this->postJson(route('self-order.store', $table->public_token), [
+            'customer_name' => 'Budi',
+            'items' => [['product_id' => $product->id, 'qty' => 2]],
+        ])->assertOk();
+
+        $this->assertSame(1, OpenBill::count());
+        $this->assertSame(1, KitchenTicket::count());
+
+        $this->postJson(route('self-order.cancel', $table->public_token))
+            ->assertOk()
+            ->assertJsonPath('open_bill', null)
+            ->assertJsonPath('message', 'Pesanan berhasil dibatalkan.');
+
+        // Pesanan & tiket dapurnya hilang; stok tidak berubah.
+        $this->assertSame(0, OpenBill::count());
+        $this->assertSame(0, OpenBillItem::count());
+        $this->assertSame(0, KitchenTicket::count());
+        $this->assertSame(0, KitchenTicketItem::count());
+        $this->assertSame(10, $product->fresh()->stock);
+
+        $this->getJson(route('self-order.status', $table->public_token))
+            ->assertOk()
+            ->assertJsonPath('open_bill', null)
+            ->assertJsonPath('paid', false);
+
+        // Pelanggan bisa memesan lagi setelah membatalkan.
+        $this->postJson(route('self-order.store', $table->public_token), [
+            'items' => [['product_id' => $product->id, 'qty' => 1]],
+        ])->assertOk();
+
+        $this->assertSame(1, OpenBill::count());
+        $this->assertSame(1, KitchenTicket::count());
+    }
+
+    public function test_customer_cannot_cancel_order_once_kitchen_started_cooking(): void
+    {
+        $table = $this->makeTable('5');
+        $product = $this->makeProduct('KP-001', 'Kopi Susu', 18000);
+
+        $this->postJson(route('self-order.store', $table->public_token), [
+            'items' => [['product_id' => $product->id, 'qty' => 1]],
+        ])->assertOk();
+
+        $ticket = KitchenTicket::firstOrFail();
+        $ticket->update(['status' => KitchenTicket::STATUS_COOKING, 'started_at' => now()]);
+
+        $this->postJson(route('self-order.cancel', $table->public_token))
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Pesanan sedang disiapkan dapur dan tidak bisa dibatalkan. Silakan hubungi kasir.');
+
+        $this->assertSame(1, OpenBill::count());
+        $this->assertSame(1, KitchenTicket::count());
+
+        // Status tetap menampilkan pesanan sedang disiapkan.
+        $this->getJson(route('self-order.status', $table->public_token))
+            ->assertOk()
+            ->assertJsonPath('open_bill.status_key', 'cooking');
+    }
+
+    public function test_cancel_without_qr_bill_is_rejected_and_leaves_cashier_bill_untouched(): void
+    {
+        $table = $this->makeTable('5');
+        $product = $this->makeProduct('KP-001', 'Kopi Susu', 18000);
+
+        // Meja kosong -> tidak ada pesanan untuk dibatalkan.
+        $this->postJson(route('self-order.cancel', $table->public_token))
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Tidak ada pesanan aktif untuk dibatalkan.');
+
+        // Pesanan terbuka buatan kasir di meja yang sama tidak ikut terhapus.
+        $kasir = User::factory()->create();
+        $this->actingAs($kasir)->postJson(route('kasir.open-bills.store'), [
+            'order_type' => 'dine_in',
+            'table_number' => '5',
+            'items' => [['product_id' => $product->id, 'qty' => 1]],
+        ])->assertOk();
+
+        $this->postJson(route('self-order.cancel', $table->public_token))
+            ->assertStatus(422);
+
+        $this->assertSame(1, OpenBill::count());
+        $this->assertSame('kasir', OpenBill::firstOrFail()->source);
+
+        $this->postJson('/order/token-tidak-ada/cancel')->assertNotFound();
     }
 }
