@@ -136,15 +136,15 @@ Route::middleware('auth')->group(function () {
 // Pesan mandiri pelanggan lewat QR meja (tanpa login).
 Route::get('/order/{token}', [SelfOrderController::class, 'show'])->name('self-order.show');
 Route::get('/order/{token}/status', [SelfOrderController::class, 'status'])->name('self-order.status');
-Route::post('/order/{token}', [SelfOrderController::class, 'store'])->name('self-order.store');
-Route::post('/order/{token}/cancel', [SelfOrderController::class, 'cancel'])->name('self-order.cancel');
+Route::post('/order/{token}', [SelfOrderController::class, 'store'])->middleware('throttle:self-order')->name('self-order.store');
+Route::post('/order/{token}/cancel', [SelfOrderController::class, 'cancel'])->middleware('throttle:self-order')->name('self-order.cancel');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
-    Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+    Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:login')->name('login.store');
 
     Route::get('/register', [RegisterController::class, 'create'])->name('register');
-    Route::post('/register', [RegisterController::class, 'store'])->name('register.store');
+    Route::post('/register', [RegisterController::class, 'store'])->middleware('throttle:login')->name('register.store');
 });
 
 Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');

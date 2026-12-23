@@ -58,8 +58,10 @@
         </button>
     </form>
 
-    <p class="mt-4 text-center text-xs text-slate-500">
-        Belum punya akun?
-        <a href="{{ route('register') }}" class="font-semibold text-cyan-600 hover:text-cyan-700">Daftar</a>
-    </p>
+    @if (\App\Http\Controllers\Auth\RegisterController::isRegistrationOpen())
+        <p class="mt-4 text-center text-xs text-slate-500">
+            Belum punya akun?
+            <a href="{{ route('register') }}" class="font-semibold text-cyan-600 hover:text-cyan-700">Daftar</a>
+        </p>
+    @endif
 </x-guest-layout>

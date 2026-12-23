@@ -17,8 +17,49 @@ class AuthTest extends TestCase
         $this->get('/products')->assertRedirect(route('login'));
     }
 
+    public function test_first_registered_user_becomes_admin(): void
+    {
+        $this->post('/register', [
+            'name' => 'Pemilik',
+            'email' => 'owner@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ])->assertRedirect(route('dashboard'));
+
+        $this->assertSame(User::ROLE_ADMIN, User::where('email', 'owner@example.com')->value('role'));
+    }
+
+    public function test_registration_is_closed_once_users_exist(): void
+    {
+        User::factory()->create();
+
+        $this->get('/register')->assertNotFound();
+        $this->post('/register', [
+            'name' => 'Penyusup',
+            'email' => 'intruder@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ])->assertNotFound();
+
+        $this->assertDatabaseMissing('users', ['email' => 'intruder@example.com']);
+    }
+
+    public function test_login_is_rate_limited(): void
+    {
+        $user = User::factory()->create();
+
+        foreach (range(1, 5) as $attempt) {
+            $this->post('/login', ['email' => $user->email, 'password' => 'wrong-password']);
+        }
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'wrong-password'])->assertStatus(429);
+    }
+
     public function test_user_can_register_and_is_logged_in_as_kasir(): void
     {
+        config(['pos.allow_registration' => true]);
+        User::factory()->create();
+
         $response = $this->post('/register', [
             'name' => 'Kasir Baru',
             'email' => 'kasir@example.com',

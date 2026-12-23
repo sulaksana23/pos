@@ -11,4 +11,17 @@ return [
     |
     */
     'tax_rate' => (float) env('POS_TAX_RATE', 0),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Pendaftaran akun publik
+    |--------------------------------------------------------------------------
+    |
+    | Secara default halaman daftar hanya terbuka saat belum ada pengguna sama
+    | sekali (pengguna pertama otomatis menjadi admin). Setelah itu akun baru
+    | dibuat admin lewat menu Pengguna. Isi true untuk membuka pendaftaran
+    | kasir secara publik.
+    |
+    */
+    'allow_registration' => (bool) env('POS_ALLOW_REGISTRATION', false),
 ];
