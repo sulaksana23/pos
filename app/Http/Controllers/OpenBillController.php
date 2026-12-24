@@ -2,20 +2,20 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\OpenBill\MergeOpenBillRequest;
+use App\Http\Requests\OpenBill\MoveOpenBillRequest;
+use App\Http\Requests\OpenBill\SplitOpenBillRequest;
+use App\Http\Requests\OpenBill\StoreOpenBillRequest;
 use App\Models\ActivityLog;
-use App\Models\DiningTable;
 use App\Models\KitchenTicket;
 use App\Models\OpenBill;
 use App\Models\OpenBillItem;
 use App\Models\Product;
-use App\Models\Transaction;
 use App\Services\KitchenTicketService;
 use App\Services\ModifierResolver;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class OpenBillController extends Controller
@@ -29,26 +29,9 @@ class OpenBillController extends Controller
      * Simpan pesanan berjalan (belum dibayar) untuk meja/pelanggan.
      * Bila open_bill_id dikirim, isi pesanan yang ada diganti.
      */
-    public function store(Request $request): JsonResponse
+    public function store(StoreOpenBillRequest $request): JsonResponse
     {
-        $tablesConfigured = DiningTable::query()->exists();
-
-        $validated = $request->validate([
-            'open_bill_id' => ['nullable', 'integer', 'exists:open_bills,id'],
-            'order_type' => ['required', Rule::in(array_keys(Transaction::ORDER_TYPES))],
-            'table_number' => $tablesConfigured
-                ? ['nullable', 'required_if:order_type,dine_in', Rule::exists('dining_tables', 'number')->where('is_active', true)]
-                : ['nullable', 'string', 'max:20'],
-            'customer_name' => ['nullable', 'string', 'max:100'],
-            'note' => ['nullable', 'string', 'max:255'],
-            'items' => ['required', 'array', 'min:1'],
-            'items.*.product_id' => ['required', 'integer', 'exists:products,id'],
-            'items.*.qty' => ['required', 'integer', 'min:1', 'max:999'],
-            'items.*.discount' => ['nullable', 'integer', 'min:0'],
-            'items.*.note' => ['nullable', 'string', 'max:255'],
-            'items.*.modifier_ids' => ['nullable', 'array', 'max:20'],
-            'items.*.modifier_ids.*' => ['integer'],
-        ]);
+        $validated = $request->validated();
 
         $products = Product::whereIn('id', collect($validated['items'])->pluck('product_id')->unique())
             ->with(['modifierGroups' => fn ($query) => $query->where('is_active', true)->with('modifiers')])
@@ -124,15 +107,9 @@ class OpenBillController extends Controller
     /**
      * Pindahkan pesanan terbuka ke meja lain.
      */
-    public function move(Request $request, OpenBill $openBill): JsonResponse
+    public function move(MoveOpenBillRequest $request, OpenBill $openBill): JsonResponse
     {
-        $tablesConfigured = DiningTable::query()->exists();
-
-        $validated = $request->validate([
-            'table_number' => $tablesConfigured
-                ? ['required', 'string', 'max:20', Rule::exists('dining_tables', 'number')->where('is_active', true)]
-                : ['required', 'string', 'max:20'],
-        ]);
+        $validated = $request->validated();
 
         $target = trim($validated['table_number']);
 
@@ -167,11 +144,9 @@ class OpenBillController extends Controller
      * Gabungkan pesanan terbuka lain (sumber) ke pesanan ini (tujuan).
      * Item yang produk, harga, diskon, dan catatannya sama digabung qty-nya.
      */
-    public function merge(Request $request, OpenBill $openBill): JsonResponse
+    public function merge(MergeOpenBillRequest $request, OpenBill $openBill): JsonResponse
     {
-        $validated = $request->validate([
-            'source_bill_id' => ['required', 'integer', Rule::exists('open_bills', 'id')],
-        ]);
+        $validated = $request->validated();
 
         $sourceId = (int) $validated['source_bill_id'];
 
@@ -231,13 +206,9 @@ class OpenBillController extends Controller
      * Pisahkan sebagian item pesanan terbuka ke pesanan terbuka baru.
      * Tiket dapur tetap di pesanan asal agar dapur tidak memasak ulang.
      */
-    public function split(Request $request, OpenBill $openBill): JsonResponse
+    public function split(SplitOpenBillRequest $request, OpenBill $openBill): JsonResponse
     {
-        $validated = $request->validate([
-            'items' => ['required', 'array', 'min:1'],
-            'items.*.open_bill_item_id' => ['required', 'integer'],
-            'items.*.qty' => ['required', 'integer', 'min:1'],
-        ]);
+        $validated = $request->validated();
 
         $attempt = 0;
 

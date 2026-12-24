@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Expense\ExpenseFilterRequest;
+use App\Http\Requests\Expense\ExpenseRequest;
 use App\Models\Expense;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ExpenseController extends Controller
@@ -14,15 +14,9 @@ class ExpenseController extends Controller
     /**
      * Daftar beban operasional dengan filter tanggal dan kategori.
      */
-    public function index(Request $request): View
+    public function index(ExpenseFilterRequest $request): View
     {
-        $validated = $request->validate([
-            'q' => ['nullable', 'string', 'max:64'],
-            'from' => ['nullable', 'date'],
-            'to' => ['nullable', 'date'],
-            'category' => ['nullable', Rule::in(array_keys(Expense::CATEGORIES))],
-            'method' => ['nullable', Rule::in(array_keys(Expense::PAYMENT_METHODS))],
-        ]);
+        $validated = $request->validated();
 
         $from = ! empty($validated['from']) ? Carbon::parse($validated['from'])->startOfDay() : null;
         $to = ! empty($validated['to']) ? Carbon::parse($validated['to'])->endOfDay() : null;
@@ -63,9 +57,9 @@ class ExpenseController extends Controller
     /**
      * Simpan beban baru.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(ExpenseRequest $request): RedirectResponse
     {
-        $validated = $this->validated($request);
+        $validated = $request->expenseData();
         $validated['user_id'] = $request->user()->id;
 
         Expense::create($validated);
@@ -86,9 +80,9 @@ class ExpenseController extends Controller
     /**
      * Perbarui beban.
      */
-    public function update(Request $request, Expense $expense): RedirectResponse
+    public function update(ExpenseRequest $request, Expense $expense): RedirectResponse
     {
-        $expense->update($this->validated($request));
+        $expense->update($request->expenseData());
 
         return redirect()->route('expenses.index')->with('success', 'Beban operasional berhasil diperbarui.');
     }
@@ -101,29 +95,5 @@ class ExpenseController extends Controller
         $expense->delete();
 
         return redirect()->route('expenses.index')->with('success', 'Beban operasional berhasil dihapus.');
-    }
-
-    /**
-     * @return array{date: string, category: string, description: string, amount: int, payment_method: string, note: ?string}
-     */
-    private function validated(Request $request): array
-    {
-        $validated = $request->validate([
-            'date' => ['required', 'date'],
-            'category' => ['required', Rule::in(array_keys(Expense::CATEGORIES))],
-            'description' => ['required', 'string', 'max:255'],
-            'amount' => ['required', 'integer', 'min:1', 'max:1000000000'],
-            'payment_method' => ['nullable', Rule::in(array_keys(Expense::PAYMENT_METHODS))],
-            'note' => ['nullable', 'string', 'max:255'],
-        ]);
-
-        return [
-            'date' => Carbon::parse($validated['date'])->toDateString(),
-            'category' => $validated['category'],
-            'description' => trim($validated['description']),
-            'amount' => (int) $validated['amount'],
-            'payment_method' => $validated['payment_method'] ?? 'cash',
-            'note' => filled($validated['note'] ?? null) ? trim($validated['note']) : null,
-        ];
     }
 }

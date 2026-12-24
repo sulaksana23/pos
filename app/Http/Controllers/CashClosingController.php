@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CashClosing\CashClosingFilterRequest;
+use App\Http\Requests\CashClosing\StoreCashClosingRequest;
 use App\Models\ActivityLog;
 use App\Models\CashClosing;
 use App\Models\Expense;
@@ -11,7 +13,6 @@ use App\Models\TransactionPayment;
 use App\Models\TransactionReturn;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -21,11 +22,9 @@ class CashClosingController extends Controller
     /**
      * Halaman tutup kasir: ringkasan tanggal terpilih dan riwayat.
      */
-    public function index(Request $request): View
+    public function index(CashClosingFilterRequest $request): View
     {
-        $validated = $request->validate([
-            'date' => ['nullable', 'date'],
-        ]);
+        $validated = $request->validated();
 
         $date = ! empty($validated['date'])
             ? Carbon::parse($validated['date'])->startOfDay()
@@ -51,14 +50,9 @@ class CashClosingController extends Controller
     /**
      * Simpan tutup kasir untuk tanggal tertentu.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(StoreCashClosingRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'date' => ['required', 'date', 'before_or_equal:today'],
-            'opening_cash' => ['required', 'integer', 'min:0', 'max:1000000000'],
-            'counted_cash' => ['required', 'integer', 'min:0', 'max:1000000000'],
-            'note' => ['nullable', 'string', 'max:255'],
-        ]);
+        $validated = $request->validated();
 
         $date = Carbon::parse($validated['date'])->startOfDay();
 

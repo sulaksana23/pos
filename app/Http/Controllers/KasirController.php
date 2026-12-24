@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Kasir\StoreSaleRequest;
 use App\Models\DiningTable;
 use App\Models\ModifierGroup;
 use App\Models\OpenBill;
@@ -13,7 +14,6 @@ use App\Services\ModifierResolver;
 use App\Services\SaleService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class KasirController extends Controller
@@ -82,38 +82,9 @@ class KasirController extends Controller
     /**
      * Store a new transaction.
      */
-    public function store(Request $request, SaleService $sales, KitchenTicketService $kitchen): JsonResponse
+    public function store(StoreSaleRequest $request, SaleService $sales, KitchenTicketService $kitchen): JsonResponse
     {
-        $choices = array_keys(Transaction::PAYMENT_CHOICES);
-
-        $tablesConfigured = DiningTable::query()->exists();
-
-        $validated = $request->validate([
-            'items' => ['required', 'array', 'min:1'],
-            'items.*.product_id' => ['required', 'integer', 'exists:products,id'],
-            'items.*.qty' => ['required', 'integer', 'min:1', 'max:999'],
-            'items.*.discount' => ['nullable', 'integer', 'min:0'],
-            'items.*.note' => ['nullable', 'string', 'max:255'],
-            'items.*.modifier_ids' => ['nullable', 'array', 'max:20'],
-            'items.*.modifier_ids.*' => ['integer'],
-            'cash' => ['nullable', 'integer', 'min:0', 'required_without:payments'],
-            'payments' => ['nullable', 'array', 'min:1', 'required_without:cash'],
-            'payments.*.method' => ['required', 'string', Rule::in($choices)],
-            'payments.*.amount' => ['required', 'integer', 'min:1', 'max:1000000000'],
-            'discount' => ['nullable', 'integer', 'min:0'],
-            'tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'payment_method' => ['nullable', Rule::in($choices)],
-            'order_type' => ['nullable', Rule::in(array_keys(Transaction::ORDER_TYPES))],
-            'table_number' => $tablesConfigured
-                ? ['nullable', Rule::exists('dining_tables', 'number')]
-                : ['nullable', 'string', 'max:20'],
-            'customer_name' => ['nullable', 'string', 'max:100'],
-            'order_note' => ['nullable', 'string', 'max:255'],
-            'open_bill_id' => ['nullable', 'integer', 'exists:open_bills,id'],
-            'customer_id' => ['nullable', 'integer', 'exists:customers,id'],
-            'redeem_points' => ['nullable', 'integer', 'min:0', 'max:100000000'],
-            'voucher_code' => ['nullable', 'string', 'max:32'],
-        ]);
+        $validated = $request->validated();
 
         $paymentMethod = $validated['payment_method'] ?? 'cash';
         $discount = (int) ($validated['discount'] ?? 0);

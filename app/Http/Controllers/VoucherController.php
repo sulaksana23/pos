@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Voucher\CheckVoucherRequest;
+use App\Http\Requests\Voucher\VoucherRequest;
 use App\Models\Voucher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class VoucherController extends Controller
@@ -19,9 +19,9 @@ class VoucherController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(VoucherRequest $request): RedirectResponse
     {
-        Voucher::create($this->validated($request));
+        Voucher::create($request->voucherData());
 
         return redirect()->route('vouchers.index')->with('success', 'Voucher berhasil ditambahkan.');
     }
@@ -31,9 +31,9 @@ class VoucherController extends Controller
         return view('vouchers.edit', compact('voucher'));
     }
 
-    public function update(Request $request, Voucher $voucher): RedirectResponse
+    public function update(VoucherRequest $request, Voucher $voucher): RedirectResponse
     {
-        $voucher->update($this->validated($request, $voucher));
+        $voucher->update($request->voucherData());
 
         return redirect()->route('vouchers.index')->with('success', 'Voucher berhasil diperbarui.');
     }
@@ -51,12 +51,9 @@ class VoucherController extends Controller
     /**
      * Cek kode voucher dari layar kasir untuk belanja sebesar `spend` (JSON).
      */
-    public function check(Request $request): JsonResponse
+    public function check(CheckVoucherRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'code' => ['required', 'string', 'max:32'],
-            'spend' => ['required', 'integer', 'min:0'],
-        ]);
+        $validated = $request->validated();
 
         $voucher = Voucher::where('code', Voucher::normalizeCode($validated['code']))->first();
 
@@ -79,41 +76,5 @@ class VoucherController extends Controller
             'max_discount' => $voucher->max_discount,
             'discount' => $voucher->discountFor((int) $validated['spend']),
         ]);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function validated(Request $request, ?Voucher $voucher = null): array
-    {
-        $request->merge(['code' => Voucher::normalizeCode((string) $request->input('code'))]);
-
-        $validated = $request->validate([
-            'code' => ['required', 'string', 'max:32', 'regex:/^[A-Z0-9_-]+$/', Rule::unique('vouchers', 'code')->ignore($voucher?->id)],
-            'name' => ['required', 'string', 'max:100'],
-            'type' => ['required', Rule::in([Voucher::TYPE_NOMINAL, Voucher::TYPE_PERCENT])],
-            'value' => ['required', 'integer', 'min:1', Rule::when($request->input('type') === Voucher::TYPE_PERCENT, ['max:100'])],
-            'min_spend' => ['nullable', 'integer', 'min:0'],
-            'max_discount' => ['nullable', 'integer', 'min:1'],
-            'starts_at' => ['nullable', 'date'],
-            'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
-            'usage_limit' => ['nullable', 'integer', 'min:1'],
-            'is_active' => ['nullable', 'boolean'],
-        ], [
-            'code.regex' => 'Kode hanya boleh huruf, angka, tanda - dan _.',
-        ]);
-
-        return [
-            'code' => $validated['code'],
-            'name' => trim($validated['name']),
-            'type' => $validated['type'],
-            'value' => (int) $validated['value'],
-            'min_spend' => (int) ($validated['min_spend'] ?? 0),
-            'max_discount' => $validated['type'] === Voucher::TYPE_PERCENT && filled($validated['max_discount'] ?? null) ? (int) $validated['max_discount'] : null,
-            'starts_at' => $validated['starts_at'] ?? null,
-            'ends_at' => $validated['ends_at'] ?? null,
-            'usage_limit' => filled($validated['usage_limit'] ?? null) ? (int) $validated['usage_limit'] : null,
-            'is_active' => $request->boolean('is_active'),
-        ];
     }
 }

@@ -2,10 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ActivityLog\ActivityLogFilterRequest;
 use App\Models\ActivityLog;
 use App\Models\User;
-use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ActivityLogController extends Controller
@@ -13,14 +12,9 @@ class ActivityLogController extends Controller
     /**
      * Daftar audit log aksi sensitif dengan filter aksi, pengguna, dan tanggal.
      */
-    public function index(Request $request): View
+    public function index(ActivityLogFilterRequest $request): View
     {
-        $validated = $request->validate([
-            'action' => ['nullable', Rule::in(array_keys(ActivityLog::ACTIONS))],
-            'user_id' => ['nullable', 'integer'],
-            'from' => ['nullable', 'date'],
-            'to' => ['nullable', 'date', 'after_or_equal:from'],
-        ]);
+        $validated = $request->validated();
 
         $logs = ActivityLog::query()
             ->with('user:id,name')

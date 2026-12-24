@@ -2,12 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Kitchen\UpdateKitchenTicketStatusRequest;
 use App\Models\KitchenTicket;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class KitchenController extends Controller
@@ -84,11 +83,9 @@ class KitchenController extends Controller
     /**
      * Ubah status tiket (Antri -> Dimasak -> Siap -> Selesai).
      */
-    public function updateStatus(Request $request, KitchenTicket $kitchenTicket): JsonResponse|RedirectResponse
+    public function updateStatus(UpdateKitchenTicketStatusRequest $request, KitchenTicket $kitchenTicket): JsonResponse|RedirectResponse
     {
-        $validated = $request->validate([
-            'status' => ['required', Rule::in(array_keys(KitchenTicket::STATUSES))],
-        ]);
+        $validated = $request->validated();
 
         $target = $validated['status'];
 

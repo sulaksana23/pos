@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Customer\CustomerRequest;
 use App\Models\Customer;
 use App\Models\Transaction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class CustomerController extends Controller
@@ -57,9 +57,9 @@ class CustomerController extends Controller
     /**
      * Tambah pelanggan (form admin atau tambah cepat dari kasir lewat JSON).
      */
-    public function store(Request $request): JsonResponse|RedirectResponse
+    public function store(CustomerRequest $request): JsonResponse|RedirectResponse
     {
-        $customer = Customer::create($this->validated($request));
+        $customer = Customer::create($request->customerData());
 
         if ($request->expectsJson()) {
             return response()->json(['customer' => $customer->toPayload()], 201);
@@ -96,9 +96,9 @@ class CustomerController extends Controller
         return view('customers.edit', compact('customer'));
     }
 
-    public function update(Request $request, Customer $customer): RedirectResponse
+    public function update(CustomerRequest $request, Customer $customer): RedirectResponse
     {
-        $customer->update($this->validated($request, $customer));
+        $customer->update($request->customerData());
 
         return redirect()->route('customers.show', $customer)->with('success', 'Data pelanggan berhasil diperbarui.');
     }
@@ -111,31 +111,5 @@ class CustomerController extends Controller
         $customer->delete();
 
         return redirect()->route('customers.index')->with('success', "Pelanggan {$customer->name} berhasil dihapus.");
-    }
-
-    /**
-     * @return array{name: string, phone: ?string, email: ?string, note: ?string}
-     */
-    private function validated(Request $request, ?Customer $customer = null): array
-    {
-        $request->merge([
-            'phone' => filled($request->input('phone')) ? preg_replace('/[^0-9+]/', '', (string) $request->input('phone')) : null,
-        ]);
-
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:100'],
-            'phone' => ['nullable', 'string', 'max:30', Rule::unique('customers', 'phone')->ignore($customer?->id)],
-            'email' => ['nullable', 'email', 'max:255'],
-            'note' => ['nullable', 'string', 'max:255'],
-        ], [
-            'phone.unique' => 'No. HP ini sudah terdaftar untuk pelanggan lain.',
-        ]);
-
-        return [
-            'name' => trim($validated['name']),
-            'phone' => $validated['phone'] ?? null,
-            'email' => filled($validated['email'] ?? null) ? trim($validated['email']) : null,
-            'note' => filled($validated['note'] ?? null) ? trim($validated['note']) : null,
-        ];
     }
 }

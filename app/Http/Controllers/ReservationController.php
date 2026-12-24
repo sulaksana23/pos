@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Reservation\ReservationFilterRequest;
+use App\Http\Requests\Reservation\ReservationRequest;
 use App\Models\DiningTable;
 use App\Models\TableReservation;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -16,12 +16,9 @@ class ReservationController extends Controller
     /**
      * Daftar reservasi meja untuk satu tanggal (default hari ini).
      */
-    public function index(Request $request): View
+    public function index(ReservationFilterRequest $request): View
     {
-        $validated = $request->validate([
-            'date' => ['nullable', 'date_format:Y-m-d'],
-            'status' => ['nullable', Rule::in(array_keys(TableReservation::STATUSES))],
-        ]);
+        $validated = $request->validated();
 
         $date = isset($validated['date'])
             ? Carbon::createFromFormat('Y-m-d', $validated['date'])->startOfDay()
@@ -69,9 +66,9 @@ class ReservationController extends Controller
     /**
      * Catat reservasi meja baru.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(ReservationRequest $request): RedirectResponse
     {
-        $data = $this->validated($request);
+        $data = $this->reservationData($request);
 
         TableReservation::create($data + [
             'status' => TableReservation::STATUS_BOOKED,
@@ -86,7 +83,7 @@ class ReservationController extends Controller
     /**
      * Ubah reservasi yang masih berstatus Dipesan.
      */
-    public function update(Request $request, TableReservation $reservation): RedirectResponse
+    public function update(ReservationRequest $request, TableReservation $reservation): RedirectResponse
     {
         if ($reservation->status !== TableReservation::STATUS_BOOKED) {
             return redirect()
@@ -94,7 +91,7 @@ class ReservationController extends Controller
                 ->with('error', 'Hanya reservasi berstatus Dipesan yang bisa diubah.');
         }
 
-        $data = $this->validated($request, $reservation->id);
+        $data = $this->reservationData($request, $reservation->id);
 
         $reservation->update($data);
 
@@ -169,25 +166,13 @@ class ReservationController extends Controller
     }
 
     /**
+     * Data reservasi siap simpan; cek meja aktif & bentrok jadwal tetap di sini karena bergantung pada data saat ini.
+     *
      * @return array<string, mixed>
      */
-    private function validated(Request $request, ?int $ignoreId = null): array
+    private function reservationData(ReservationRequest $request, ?int $ignoreId = null): array
     {
-        $validated = $request->validate([
-            'dining_table_id' => [
-                'required',
-                'integer',
-                Rule::exists('dining_tables', 'id')->where('is_active', true),
-            ],
-            'customer_name' => ['required', 'string', 'max:100'],
-            'customer_phone' => ['nullable', 'string', 'max:30'],
-            'party_size' => ['required', 'integer', 'min:1', 'max:100'],
-            'reserved_date' => ['required', 'date_format:Y-m-d'],
-            'reserved_time' => ['required', 'date_format:H:i'],
-            'note' => ['nullable', 'string', 'max:255'],
-        ], [
-            'dining_table_id.exists' => 'Meja yang dipilih tidak ditemukan atau sudah tidak aktif.',
-        ]);
+        $validated = $request->validated();
 
         $table = DiningTable::query()->whereKey($validated['dining_table_id'])->where('is_active', true)->first();
 

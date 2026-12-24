@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Table\TableRequest;
 use App\Models\DiningTable;
 use App\Models\KitchenTicket;
 use App\Models\Setting;
 use App\Support\QrCode;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class TableController extends Controller
@@ -62,19 +62,9 @@ class TableController extends Controller
     /**
      * Tambah meja baru.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(TableRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'number' => ['required', 'string', 'max:20', 'unique:dining_tables,number'],
-            'capacity' => ['nullable', 'integer', 'min:1', 'max:100'],
-            'is_active' => ['nullable', 'boolean'],
-        ]);
-
-        DiningTable::create([
-            'number' => trim($validated['number']),
-            'capacity' => $validated['capacity'] ?? null,
-            'is_active' => $request->boolean('is_active', true),
-        ]);
+        DiningTable::create($request->tableData());
 
         return redirect()->route('tables.index')->with('success', 'Meja berhasil ditambahkan.');
     }
@@ -82,16 +72,11 @@ class TableController extends Controller
     /**
      * Ubah nomor/kapasitas/status meja.
      */
-    public function update(Request $request, DiningTable $table): RedirectResponse
+    public function update(TableRequest $request, DiningTable $table): RedirectResponse
     {
-        $validated = $request->validate([
-            'number' => ['required', 'string', 'max:20', Rule::unique('dining_tables', 'number')->ignore($table->id)],
-            'capacity' => ['nullable', 'integer', 'min:1', 'max:100'],
-            'is_active' => ['nullable', 'boolean'],
-        ]);
-
+        $data = $request->tableData();
         $oldNumber = $table->number;
-        $newNumber = trim($validated['number']);
+        $newNumber = $data['number'];
 
         // Nomor meja dipakai sebagai referensi di pesanan terbuka & tiket dapur,
         // jadi ikut diperbarui saat nomor meja diganti.
@@ -111,11 +96,7 @@ class TableController extends Controller
                 ->update(['table_number' => $newNumber]);
         }
 
-        $table->update([
-            'number' => $newNumber,
-            'capacity' => $validated['capacity'] ?? null,
-            'is_active' => $request->boolean('is_active'),
-        ]);
+        $table->update($data);
 
         return redirect()->route('tables.index')->with('success', 'Meja berhasil diperbarui.');
     }

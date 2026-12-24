@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Transaction\StoreReturnRequest;
+use App\Http\Requests\Transaction\TransactionFilterRequest;
+use App\Http\Requests\Transaction\VoidTransactionRequest;
 use App\Models\ActivityLog;
 use App\Models\Customer;
 use App\Models\KitchenTicket;
@@ -14,7 +17,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -23,14 +25,9 @@ class TransactionController extends Controller
     /**
      * Daftar transaksi dengan filter tanggal dan nomor struk.
      */
-    public function index(Request $request): View
+    public function index(TransactionFilterRequest $request): View
     {
-        $validated = $request->validate([
-            'q' => ['nullable', 'string', 'max:64'],
-            'from' => ['nullable', 'date'],
-            'to' => ['nullable', 'date'],
-            'status' => ['nullable', Rule::in([Transaction::STATUS_COMPLETED, Transaction::STATUS_VOID])],
-        ]);
+        $validated = $request->validated();
 
         $from = ! empty($validated['from']) ? Carbon::parse($validated['from'])->startOfDay() : null;
         $to = ! empty($validated['to']) ? Carbon::parse($validated['to'])->endOfDay() : null;
@@ -116,11 +113,9 @@ class TransactionController extends Controller
     /**
      * Batalkan transaksi (khusus admin) dan kembalikan stok produk.
      */
-    public function void(Request $request, Transaction $transaction): RedirectResponse
+    public function void(VoidTransactionRequest $request, Transaction $transaction): RedirectResponse
     {
-        $validated = $request->validate([
-            'reason' => ['required', 'string', 'max:255'],
-        ]);
+        $validated = $request->validated();
 
         $result = DB::transaction(function () use ($request, $transaction, $validated) {
             $locked = Transaction::query()->whereKey($transaction->id)->lockForUpdate()->firstOrFail();
@@ -191,13 +186,9 @@ class TransactionController extends Controller
     /**
      * Catat retur sebagian barang (khusus admin) dan kembalikan stoknya.
      */
-    public function storeReturn(Request $request, Transaction $transaction, ReturnService $returns): RedirectResponse
+    public function storeReturn(StoreReturnRequest $request, Transaction $transaction, ReturnService $returns): RedirectResponse
     {
-        $validated = $request->validate([
-            'reason' => ['required', 'string', 'max:255'],
-            'items' => ['required', 'array', 'min:1'],
-            'items.*' => ['nullable', 'integer', 'min:0', 'max:999'],
-        ]);
+        $validated = $request->validated();
 
         $requested = [];
 

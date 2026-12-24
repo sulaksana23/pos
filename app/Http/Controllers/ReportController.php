@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Report\ReportFilterRequest;
 use App\Models\Expense;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Models\TransactionPayment;
 use App\Models\TransactionReturn;
 use App\Models\TransactionReturnItem;
-use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -18,9 +18,9 @@ class ReportController extends Controller
     /**
      * Laporan penjualan dan laba kotor untuk admin.
      */
-    public function index(Request $request): View
+    public function index(ReportFilterRequest $request): View
     {
-        [$from, $to] = $this->filters($request);
+        [$from, $to] = $request->dateRange();
         $report = $this->buildReport($from, $to);
 
         return view('reports.index', array_merge($report, [
@@ -32,9 +32,9 @@ class ReportController extends Controller
     /**
      * Ekspor rincian item terjual ke CSV.
      */
-    public function export(Request $request): StreamedResponse
+    public function export(ReportFilterRequest $request): StreamedResponse
     {
-        [$from, $to] = $this->filters($request);
+        [$from, $to] = $request->dateRange();
 
         $rows = TransactionItem::query()
             ->join('transactions', 'transactions.id', '=', 'transaction_items.transaction_id')
@@ -123,9 +123,9 @@ class ReportController extends Controller
     /**
      * Laporan arus kas: penerimaan tunai/non-tunai, refund, dan arus kas bersih.
      */
-    public function cashFlow(Request $request): View
+    public function cashFlow(ReportFilterRequest $request): View
     {
-        [$from, $to] = $this->filters($request);
+        [$from, $to] = $request->dateRange();
         $report = $this->buildCashFlow($from, $to);
 
         return view('reports.cash-flow', array_merge($report, [
@@ -251,38 +251,6 @@ class ReportController extends Controller
                 ->sortByDesc('total')
                 ->values(),
         ];
-    }
-
-    /**
-     * Ambil rentang tanggal dari query, default bulan berjalan.
-     *
-     * @return array{0: Carbon, 1: Carbon}
-     */
-    private function filters(Request $request): array
-    {
-        $validated = $request->validate([
-            'from' => ['nullable', 'date'],
-            'to' => ['nullable', 'date'],
-        ]);
-
-        $from = ! empty($validated['from'])
-            ? Carbon::parse($validated['from'])->startOfDay()
-            : now()->startOfMonth();
-
-        $to = ! empty($validated['to'])
-            ? Carbon::parse($validated['to'])->startOfDay()
-            : now()->startOfDay();
-
-        if ($from->gt($to)) {
-            [$from, $to] = [$to->copy(), $from->copy()];
-        }
-
-        // Batasi rentang maksimal 1 tahun agar laporan tetap cepat.
-        if ($from->lt($to->copy()->subDays(365))) {
-            $from = $to->copy()->subDays(365);
-        }
-
-        return [$from, $to];
     }
 
     /**

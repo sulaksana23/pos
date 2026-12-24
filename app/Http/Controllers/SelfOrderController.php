@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\SelfOrder\StoreSelfOrderRequest;
 use App\Models\DiningTable;
 use App\Models\KitchenTicket;
 use App\Models\ModifierGroup;
@@ -11,7 +12,6 @@ use App\Services\KitchenTicketService;
 use App\Services\ModifierResolver;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -89,20 +89,11 @@ class SelfOrderController extends Controller
      * Terima pesanan pelanggan: dibuat sebagai pesanan terbuka (belum dibayar)
      * dan tiket dapurnya otomatis masuk antrian.
      */
-    public function store(Request $request, string $token): JsonResponse
+    public function store(StoreSelfOrderRequest $request, string $token): JsonResponse
     {
         $table = $this->resolveTable($token);
 
-        $validated = $request->validate([
-            'customer_name' => ['nullable', 'string', 'max:100'],
-            'note' => ['nullable', 'string', 'max:255'],
-            'items' => ['required', 'array', 'min:1', 'max:50'],
-            'items.*.product_id' => ['required', 'integer', 'exists:products,id'],
-            'items.*.qty' => ['required', 'integer', 'min:1', 'max:99'],
-            'items.*.note' => ['nullable', 'string', 'max:255'],
-            'items.*.modifier_ids' => ['nullable', 'array', 'max:20'],
-            'items.*.modifier_ids.*' => ['integer'],
-        ]);
+        $validated = $request->validated();
 
         // Baris dengan produk, catatan & pilihan modifier sama digabung.
         $lines = [];

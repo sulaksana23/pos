@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Product\ProductRequest;
 use App\Models\ActivityLog;
 use App\Models\Category;
 use App\Models\Product;
@@ -10,7 +11,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ProductController extends Controller
@@ -54,24 +54,9 @@ class ProductController extends Controller
     /**
      * Store a newly created product.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(ProductRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'sku' => ['required', 'string', 'max:32', 'unique:products'],
-            'name' => ['required', 'string', 'max:255'],
-            'category' => ['nullable', 'string', 'max:64', Rule::exists('categories', 'name')->where('is_active', true)],
-            'price' => ['required', 'integer', 'min:0'],
-            'cost' => ['nullable', 'integer', 'min:0'],
-            'stock' => ['required', 'integer', 'min:0'],
-            'stock_alert' => ['nullable', 'integer', 'min:0'],
-            'is_active' => ['nullable', 'boolean'],
-        ], $this->categoryMessages());
-
-        $validated['cost'] ??= 0;
-        $validated['stock_alert'] ??= 5;
-        $validated['is_active'] = $request->boolean('is_active', true);
-
-        Product::create($validated);
+        Product::create($request->productData());
 
         return redirect()->route('products.index')->with('success', 'Produk berhasil ditambahkan.');
     }
@@ -90,30 +75,9 @@ class ProductController extends Controller
     /**
      * Update the given product.
      */
-    public function update(Request $request, Product $product): RedirectResponse
+    public function update(ProductRequest $request, Product $product): RedirectResponse
     {
-        $validated = $request->validate([
-            'sku' => ['required', 'string', 'max:32', 'unique:products,sku,'.$product->id],
-            'name' => ['required', 'string', 'max:255'],
-            'category' => [
-                'nullable',
-                'string',
-                'max:64',
-                // Produk boleh tetap memakai kategorinya sekarang walau kategori itu sudah dinonaktifkan.
-                Rule::exists('categories', 'name')->where(
-                    fn ($query) => $query->where('is_active', true)->orWhere('name', (string) $product->category)
-                ),
-            ],
-            'price' => ['required', 'integer', 'min:0'],
-            'cost' => ['nullable', 'integer', 'min:0'],
-            'stock' => ['required', 'integer', 'min:0'],
-            'stock_alert' => ['nullable', 'integer', 'min:0'],
-            'is_active' => ['nullable', 'boolean'],
-        ], $this->categoryMessages());
-
-        $validated['cost'] ??= 0;
-        $validated['stock_alert'] ??= 5;
-        $validated['is_active'] = $request->boolean('is_active');
+        $validated = $request->productData();
 
         DB::transaction(function () use ($product, $validated, $request) {
             $locked = Product::query()->whereKey($product->id)->lockForUpdate()->firstOrFail();
@@ -185,13 +149,5 @@ class ProductController extends Controller
             ))
             ->orderBy('name')
             ->pluck('name');
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    private function categoryMessages(): array
-    {
-        return ['category.exists' => 'Pilih kategori dari daftar master kategori yang aktif.'];
     }
 }

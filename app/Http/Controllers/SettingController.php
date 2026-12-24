@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Setting\UpdateSettingRequest;
 use App\Models\ActivityLog;
 use App\Models\Setting;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class SettingController extends Controller
@@ -31,28 +31,14 @@ class SettingController extends Controller
     /**
      * Simpan pengaturan toko.
      */
-    public function update(Request $request): RedirectResponse
+    public function update(UpdateSettingRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'store_name' => ['required', 'string', 'max:100'],
-            'store_address' => ['nullable', 'string', 'max:255'],
-            'store_phone' => ['nullable', 'string', 'max:30'],
-            'receipt_footer' => ['nullable', 'string', 'max:255'],
-            'default_tax_rate' => ['required', 'numeric', 'min:0', 'max:100'],
-            'loyalty_earn_per' => ['nullable', 'integer', 'min:0', 'max:100000000'],
-            'loyalty_point_value' => ['nullable', 'integer', 'min:0', 'max:100000000'],
-        ]);
-
         $keys = ['store_name', 'store_address', 'store_phone', 'receipt_footer', 'default_tax_rate', 'loyalty_earn_per', 'loyalty_point_value'];
         $before = collect($keys)->mapWithKeys(fn (string $key) => [$key => (string) Setting::get($key, '')])->all();
 
-        Setting::set('store_name', trim($validated['store_name']));
-        Setting::set('store_address', trim((string) ($validated['store_address'] ?? '')));
-        Setting::set('store_phone', trim((string) ($validated['store_phone'] ?? '')));
-        Setting::set('receipt_footer', trim((string) ($validated['receipt_footer'] ?? '')));
-        Setting::set('default_tax_rate', (string) round((float) $validated['default_tax_rate'], 2));
-        Setting::set('loyalty_earn_per', (string) (int) ($validated['loyalty_earn_per'] ?? 0));
-        Setting::set('loyalty_point_value', (string) (int) ($validated['loyalty_point_value'] ?? 0));
+        foreach ($request->settings() as $key => $value) {
+            Setting::set($key, $value);
+        }
 
         $after = collect($keys)->mapWithKeys(fn (string $key) => [$key => (string) Setting::get($key, '')])->all();
         $changed = array_keys(array_diff_assoc($after, $before));

@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\User\StoreUserRequest;
+use App\Http\Requests\User\UpdateUserRequest;
+use App\Http\Requests\User\UserFilterRequest;
 use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -15,12 +17,9 @@ class UserController extends Controller
     /**
      * Daftar pengguna aplikasi.
      */
-    public function index(Request $request): View
+    public function index(UserFilterRequest $request): View
     {
-        $validated = $request->validate([
-            'q' => ['nullable', 'string', 'max:64'],
-            'role' => ['nullable', 'in:admin,kasir'],
-        ]);
+        $validated = $request->validated();
 
         $users = User::query()
             ->withCount('transactions')
@@ -54,22 +53,16 @@ class UserController extends Controller
     /**
      * Simpan pengguna baru.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(StoreUserRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
-            'role' => ['required', Rule::in([User::ROLE_ADMIN, User::ROLE_KASIR])],
-            'active' => ['nullable', 'boolean'],
-        ]);
+        $validated = $request->validated();
 
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => $validated['password'],
             'role' => $validated['role'],
-            'active' => $request->has('active') ? $request->boolean('active') : true,
+            'active' => $request->isActive(),
         ]);
 
         ActivityLog::record('user.create', "Tambah pengguna {$user->name} ({$user->role})", $user, [
@@ -91,17 +84,10 @@ class UserController extends Controller
     /**
      * Perbarui pengguna.
      */
-    public function update(Request $request, User $user): RedirectResponse
+    public function update(UpdateUserRequest $request, User $user): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
-            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
-            'role' => ['required', Rule::in([User::ROLE_ADMIN, User::ROLE_KASIR])],
-            'active' => ['nullable', 'boolean'],
-        ]);
-
-        $active = $request->has('active') ? $request->boolean('active') : true;
+        $validated = $request->validated();
+        $active = $request->isActive();
 
         if ($user->id === $request->user()->id && ($validated['role'] !== User::ROLE_ADMIN || ! $active)) {
             throw ValidationException::withMessages([

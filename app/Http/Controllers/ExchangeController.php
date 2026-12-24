@@ -2,15 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Transaction\StoreExchangeRequest;
 use App\Models\ActivityLog;
 use App\Models\Transaction;
 use App\Services\ReturnService;
 use App\Services\SaleService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -25,18 +24,9 @@ class ExchangeController extends Controller
      * Tukar barang: catat retur barang lama dan buat transaksi baru untuk barang
      * pengganti dalam satu transaksi database (khusus admin).
      */
-    public function store(Request $request, Transaction $transaction): RedirectResponse
+    public function store(StoreExchangeRequest $request, Transaction $transaction): RedirectResponse
     {
-        $validated = $request->validate([
-            'reason' => ['required', 'string', 'max:255'],
-            'items' => ['required', 'array', 'min:1'],
-            'items.*' => ['nullable', 'integer', 'min:0', 'max:999'],
-            'replacement' => ['required', 'array', 'min:1'],
-            'replacement.*.product_id' => ['required', 'integer', 'exists:products,id'],
-            'replacement.*.qty' => ['required', 'integer', 'min:1', 'max:999'],
-            'payment_method' => ['required', Rule::in(array_keys(Transaction::PAYMENT_CHOICES))],
-            'cash' => ['nullable', 'integer', 'min:0', 'required_if:payment_method,cash'],
-        ]);
+        $validated = $request->validated();
 
         $requested = [];
 

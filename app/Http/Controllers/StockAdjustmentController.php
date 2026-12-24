@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StockAdjustment\ImportStockRequest;
+use App\Http\Requests\StockAdjustment\StockAdjustmentFilterRequest;
+use App\Http\Requests\StockAdjustment\StoreStockAdjustmentRequest;
 use App\Models\Product;
 use App\Models\StockAdjustment;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -17,11 +18,9 @@ class StockAdjustmentController extends Controller
     /**
      * Riwayat penyesuaian stok.
      */
-    public function index(Request $request): View
+    public function index(StockAdjustmentFilterRequest $request): View
     {
-        $validated = $request->validate([
-            'q' => ['nullable', 'string', 'max:64'],
-        ]);
+        $validated = $request->validated();
 
         $base = StockAdjustment::query()
             ->when(! empty($validated['q']), function ($query) use ($validated) {
@@ -54,15 +53,9 @@ class StockAdjustmentController extends Controller
     /**
      * Simpan penyesuaian stok dan perbarui stok produk.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(StoreStockAdjustmentRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'product_id' => ['required', 'integer', 'exists:products,id'],
-            'mode' => ['required', Rule::in(['add', 'subtract', 'set'])],
-            'qty' => ['required', 'integer', 'min:0', 'max:1000000'],
-            'reason' => ['required', Rule::in(array_keys(StockAdjustment::REASONS))],
-            'note' => ['nullable', 'string', 'max:255'],
-        ]);
+        $validated = $request->validated();
 
         $error = DB::transaction(function () use ($request, $validated) {
             $product = Product::query()->whereKey($validated['product_id'])->lockForUpdate()->firstOrFail();
@@ -137,11 +130,9 @@ class StockAdjustmentController extends Controller
      * Impor stok massal dari CSV (kolom sku & stok). Semua baris divalidasi
      * dulu; bila ada baris yang salah, tidak ada stok yang diubah.
      */
-    public function import(Request $request): RedirectResponse
+    public function import(ImportStockRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'file' => ['required', 'file', 'mimes:csv,txt', 'max:2048'],
-        ]);
+        $validated = $request->validated();
 
         $handle = fopen($validated['file']->getRealPath(), 'r');
 

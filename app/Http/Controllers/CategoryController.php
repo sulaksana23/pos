@@ -2,12 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Category\CategoryRequest;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class CategoryController extends Controller
@@ -32,14 +31,9 @@ class CategoryController extends Controller
     /**
      * Tambah kategori baru.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(CategoryRequest $request): RedirectResponse
     {
-        $request->merge(['name' => trim((string) $request->input('name'))]);
-
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:64', 'unique:categories,name'],
-            'is_active' => ['nullable', 'boolean'],
-        ]);
+        $validated = $request->validated();
 
         Category::create([
             'name' => $validated['name'],
@@ -52,14 +46,9 @@ class CategoryController extends Controller
     /**
      * Ubah nama/status kategori. Mengganti nama ikut memperbarui produk yang memakainya.
      */
-    public function update(Request $request, Category $category): RedirectResponse
+    public function update(CategoryRequest $request, Category $category): RedirectResponse
     {
-        $request->merge(['name' => trim((string) $request->input('name'))]);
-
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:64', Rule::unique('categories', 'name')->ignore($category->id)],
-            'is_active' => ['nullable', 'boolean'],
-        ]);
+        $validated = $request->validated();
 
         DB::transaction(function () use ($category, $validated, $request): void {
             if ($validated['name'] !== $category->name) {

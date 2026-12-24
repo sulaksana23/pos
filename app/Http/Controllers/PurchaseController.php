@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Purchase\PurchaseFilterRequest;
+use App\Http\Requests\Purchase\StorePurchasePaymentRequest;
+use App\Http\Requests\Purchase\StorePurchaseRequest;
 use App\Models\ActivityLog;
 use App\Models\Expense;
 use App\Models\Product;
@@ -12,7 +15,6 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -21,13 +23,9 @@ class PurchaseController extends Controller
     /**
      * Daftar pembelian dengan filter status, supplier, dan hutang.
      */
-    public function index(Request $request): View
+    public function index(PurchaseFilterRequest $request): View
     {
-        $validated = $request->validate([
-            'status' => ['nullable', Rule::in(array_keys(Purchase::STATUSES))],
-            'supplier_id' => ['nullable', 'integer'],
-            'unpaid' => ['nullable', 'boolean'],
-        ]);
+        $validated = $request->validated();
 
         $purchases = Purchase::query()
             ->with('supplier:id,name')
@@ -63,22 +61,9 @@ class PurchaseController extends Controller
     /**
      * Buat pesanan pembelian (PO). Stok baru bertambah saat barang diterima.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(StorePurchaseRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'supplier_id' => ['required', 'integer', Rule::exists('suppliers', 'id')->where('is_active', true)],
-            'ordered_at' => ['required', 'date', 'before_or_equal:today'],
-            'due_date' => ['nullable', 'date', 'after_or_equal:ordered_at'],
-            'note' => ['nullable', 'string', 'max:255'],
-            'items' => ['required', 'array', 'min:1', 'max:100'],
-            'items.*.product_id' => ['required', 'integer', 'exists:products,id', 'distinct'],
-            'items.*.qty' => ['required', 'integer', 'min:1', 'max:1000000'],
-            'items.*.cost' => ['required', 'integer', 'min:0', 'max:100000000'],
-            'receive_now' => ['nullable', 'boolean'],
-        ], [
-            'items.required' => 'Tambahkan minimal satu barang.',
-            'items.*.product_id.distinct' => 'Produk yang sama tidak boleh dimasukkan dua kali.',
-        ]);
+        $validated = $request->validated();
 
         $products = Product::whereIn('id', collect($validated['items'])->pluck('product_id'))->get()->keyBy('id');
         $attempt = 0;
@@ -190,14 +175,9 @@ class PurchaseController extends Controller
     /**
      * Catat pembayaran (cicilan/lunas) hutang ke supplier.
      */
-    public function storePayment(Request $request, Purchase $purchase): RedirectResponse
+    public function storePayment(StorePurchasePaymentRequest $request, Purchase $purchase): RedirectResponse
     {
-        $validated = $request->validate([
-            'amount' => ['required', 'integer', 'min:1'],
-            'paid_at' => ['required', 'date', 'before_or_equal:today'],
-            'payment_method' => ['required', Rule::in(array_keys(Expense::PAYMENT_METHODS))],
-            'note' => ['nullable', 'string', 'max:255'],
-        ]);
+        $validated = $request->validated();
 
         DB::transaction(function () use ($purchase, $validated, $request): void {
             $locked = Purchase::query()->lockForUpdate()->findOrFail($purchase->id);

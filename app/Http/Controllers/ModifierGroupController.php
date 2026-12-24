@@ -2,13 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ModifierGroup\ModifierGroupRequest;
 use App\Models\ModifierGroup;
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ModifierGroupController extends Controller
@@ -36,12 +35,12 @@ class ModifierGroupController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(ModifierGroupRequest $request): RedirectResponse
     {
-        $validated = $this->validated($request);
+        $validated = $request->validated();
 
         DB::transaction(function () use ($validated, $request): void {
-            $group = ModifierGroup::create($this->groupAttributes($validated, $request));
+            $group = ModifierGroup::create($request->groupAttributes());
             $this->syncOptions($group, $validated['options']);
             $group->products()->sync($validated['product_ids'] ?? []);
         });
@@ -58,12 +57,12 @@ class ModifierGroupController extends Controller
         ]);
     }
 
-    public function update(Request $request, ModifierGroup $modifierGroup): RedirectResponse
+    public function update(ModifierGroupRequest $request, ModifierGroup $modifierGroup): RedirectResponse
     {
-        $validated = $this->validated($request);
+        $validated = $request->validated();
 
         DB::transaction(function () use ($modifierGroup, $validated, $request): void {
-            $modifierGroup->update($this->groupAttributes($validated, $request));
+            $modifierGroup->update($request->groupAttributes());
             $this->syncOptions($modifierGroup, $validated['options']);
             $modifierGroup->products()->sync($validated['product_ids'] ?? []);
         });
@@ -79,51 +78,6 @@ class ModifierGroupController extends Controller
         $modifierGroup->delete();
 
         return redirect()->route('modifier-groups.index')->with('success', "Grup {$modifierGroup->name} berhasil dihapus.");
-    }
-
-    /**
-     * @return array{name: string, is_multiple?: bool, is_required?: bool, is_active?: bool, options: array<int, array{id?: ?int, name: string, price?: ?int, is_active?: bool}>, product_ids?: array<int, int>}
-     */
-    private function validated(Request $request): array
-    {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:64'],
-            'is_multiple' => ['nullable', 'boolean'],
-            'is_required' => ['nullable', 'boolean'],
-            'is_active' => ['nullable', 'boolean'],
-            'options' => ['required', 'array', 'min:1', 'max:50'],
-            'options.*.id' => ['nullable', 'integer'],
-            'options.*.name' => ['required', 'string', 'max:64'],
-            'options.*.price' => ['nullable', 'integer', 'min:0', 'max:100000000'],
-            'options.*.is_active' => ['nullable', 'boolean'],
-            'product_ids' => ['nullable', 'array'],
-            'product_ids.*' => ['integer', 'exists:products,id'],
-        ], [
-            'options.required' => 'Tambahkan minimal satu opsi.',
-            'options.*.name.required' => 'Nama opsi wajib diisi.',
-        ]);
-
-        $names = collect($validated['options'])->map(fn (array $option) => mb_strtolower(trim($option['name'])));
-
-        if ($names->duplicates()->isNotEmpty()) {
-            throw ValidationException::withMessages(['options' => 'Nama opsi dalam satu grup tidak boleh sama.']);
-        }
-
-        return $validated;
-    }
-
-    /**
-     * @param  array<string, mixed>  $validated
-     * @return array{name: string, is_multiple: bool, is_required: bool, is_active: bool}
-     */
-    private function groupAttributes(array $validated, Request $request): array
-    {
-        return [
-            'name' => trim($validated['name']),
-            'is_multiple' => $request->boolean('is_multiple'),
-            'is_required' => $request->boolean('is_required'),
-            'is_active' => $request->boolean('is_active'),
-        ];
     }
 
     /**
