@@ -14,11 +14,13 @@ use App\Http\Controllers\KitchenController;
 use App\Http\Controllers\ModifierGroupController;
 use App\Http\Controllers\OpenBillController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\SelfOrderController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\StockAdjustmentController;
+use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\TableController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\UserController;
@@ -138,6 +140,23 @@ Route::middleware('auth')->group(function () {
         Route::resource('customers', CustomerController::class)
             ->only(['edit', 'update', 'destroy'])
             ->whereNumber('customer');
+
+        Route::resource('suppliers', SupplierController::class)
+            ->only(['index', 'store', 'update', 'destroy'])
+            ->whereNumber('supplier');
+
+        Route::resource('purchases', PurchaseController::class)
+            ->only(['index', 'create', 'store', 'show'])
+            ->whereNumber('purchase');
+        Route::post('/purchases/{purchase}/receive', [PurchaseController::class, 'receive'])
+            ->whereNumber('purchase')
+            ->name('purchases.receive');
+        Route::post('/purchases/{purchase}/cancel', [PurchaseController::class, 'cancel'])
+            ->whereNumber('purchase')
+            ->name('purchases.cancel');
+        Route::post('/purchases/{purchase}/payments', [PurchaseController::class, 'storePayment'])
+            ->whereNumber('purchase')
+            ->name('purchases.payments.store');
 
         Route::resource('categories', CategoryController::class)
             ->except(['show', 'create', 'edit'])

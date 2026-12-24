@@ -27,6 +27,7 @@ class ActivityLog extends Model
         'user.update' => 'Ubah pengguna',
         'user.delete' => 'Hapus pengguna',
         'settings.update' => 'Ubah pengaturan',
+        'purchase.cancel' => 'Batalkan pembelian',
     ];
 
     protected $fillable = [

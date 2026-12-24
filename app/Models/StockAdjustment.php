@@ -10,6 +10,7 @@ class StockAdjustment extends Model
     public const REASONS = [
         'stock_opname' => 'Stok opname',
         'restock' => 'Barang masuk / restock',
+        'purchase' => 'Pembelian dari supplier',
         'damaged' => 'Rusak',
         'lost' => 'Hilang',
         'return' => 'Retur pelanggan',

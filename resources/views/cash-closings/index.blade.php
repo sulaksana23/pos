@@ -22,7 +22,7 @@
             <p class="mt-1 text-[11px] font-medium text-slate-400">{{ $summary['transaction_count'] }} transaksi selesai</p>
         </div>
         <div class="card p-3">
-            <p class="text-[11px] font-medium text-slate-500">Beban tunai</p>
+            <p class="text-[11px] font-medium text-slate-500">Beban &amp; bayar supplier tunai</p>
             <p class="mt-1 text-lg font-semibold tracking-tight text-rose-600 tabular-nums">- Rp {{ number_format($summary['cash_expenses'], 0, ',', '.') }}</p>
             <p class="mt-1 text-[11px] font-medium text-slate-400">Beban operasional dibayar tunai</p>
         </div>
@@ -89,7 +89,7 @@
             <div class="card p-3.5">
                 <h2 class="card-title flex items-center gap-1.5"><x-icon name="calendar-days" class="h-4 w-4 shrink-0 text-slate-400" /> Ringkasan Tanggal {{ $date->translatedFormat('d F Y') }}</h2>
                 <p class="mt-1 text-xs text-slate-500">
-                    Kas seharusnya = kas awal + penjualan tunai - retur tunai - beban tunai.
+                    Kas seharusnya = kas awal + penjualan tunai - retur tunai - beban tunai - pembayaran supplier tunai.
                     Transaksi dan beban non-tunai tidak dihitung karena uangnya tidak masuk/keluar dari laci kas.
                 </p>
                 <div class="mt-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs">

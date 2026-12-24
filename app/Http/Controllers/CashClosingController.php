@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ActivityLog;
 use App\Models\CashClosing;
 use App\Models\Expense;
+use App\Models\PurchasePayment;
 use App\Models\Transaction;
 use App\Models\TransactionPayment;
 use App\Models\TransactionReturn;
@@ -132,6 +133,12 @@ class CashClosingController extends Controller
         $cashExpenses = (int) Expense::query()
             ->where('payment_method', 'cash')
             ->whereDate('date', $date->toDateString())
+            ->sum('amount');
+
+        // Pembayaran ke supplier secara tunai juga mengurangi uang di laci.
+        $cashExpenses += (int) PurchasePayment::query()
+            ->where('payment_method', 'cash')
+            ->whereDate('paid_at', $date->toDateString())
             ->sum('amount');
 
         return [
