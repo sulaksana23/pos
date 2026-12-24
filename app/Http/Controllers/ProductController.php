@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\StockAdjustment;
@@ -117,8 +118,18 @@ class ProductController extends Controller
         DB::transaction(function () use ($product, $validated, $request) {
             $locked = Product::query()->whereKey($product->id)->lockForUpdate()->firstOrFail();
             $before = (int) $locked->stock;
+            $priceBefore = ['price' => (int) $locked->price, 'cost' => (int) $locked->cost];
 
             $locked->update($validated);
+
+            $priceAfter = ['price' => (int) $locked->price, 'cost' => (int) $locked->cost];
+
+            if ($priceAfter !== $priceBefore) {
+                ActivityLog::record('product.price_change', "Ubah harga {$locked->name}", $locked, [
+                    'before' => $priceBefore,
+                    'after' => $priceAfter,
+                ]);
+            }
 
             // Perubahan stok lewat form produk ikut tercatat di riwayat penyesuaian stok.
             if ((int) $validated['stock'] !== $before) {
@@ -148,6 +159,12 @@ class ProductController extends Controller
                 "Produk {$product->name} sudah punya riwayat transaksi atau penyesuaian stok. Nonaktifkan saja agar tidak tampil di kasir."
             );
         }
+
+        ActivityLog::record('product.delete', "Hapus produk {$product->name} ({$product->sku})", null, [
+            'sku' => $product->sku,
+            'name' => $product->name,
+            'price' => (int) $product->price,
+        ]);
 
         $product->delete();
 

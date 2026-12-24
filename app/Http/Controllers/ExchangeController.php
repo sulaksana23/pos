@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\Transaction;
 use App\Services\ReturnService;
 use App\Services\SaleService;
@@ -99,6 +100,11 @@ class ExchangeController extends Controller
         } catch (HttpExceptionInterface $exception) {
             throw ValidationException::withMessages(['exchange' => $exception->getMessage()]);
         }
+
+        ActivityLog::record('transaction.exchange', "Tukar barang {$transaction->receipt_no} → {$newTransaction->receipt_no}", $transaction, [
+            'reason' => trim($validated['reason']),
+            'new_transaction_id' => $newTransaction->id,
+        ]);
 
         return redirect()->route('transactions.show', $newTransaction)
             ->with('success', "Tukar barang tercatat: barang dari {$transaction->receipt_no} diretur dan transaksi pengganti {$newTransaction->receipt_no} dibuat.");

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\Setting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,11 +39,24 @@ class SettingController extends Controller
             'default_tax_rate' => ['required', 'numeric', 'min:0', 'max:100'],
         ]);
 
+        $keys = ['store_name', 'store_address', 'store_phone', 'receipt_footer', 'default_tax_rate'];
+        $before = collect($keys)->mapWithKeys(fn (string $key) => [$key => (string) Setting::get($key, '')])->all();
+
         Setting::set('store_name', trim($validated['store_name']));
         Setting::set('store_address', trim((string) ($validated['store_address'] ?? '')));
         Setting::set('store_phone', trim((string) ($validated['store_phone'] ?? '')));
         Setting::set('receipt_footer', trim((string) ($validated['receipt_footer'] ?? '')));
         Setting::set('default_tax_rate', (string) round((float) $validated['default_tax_rate'], 2));
+
+        $after = collect($keys)->mapWithKeys(fn (string $key) => [$key => (string) Setting::get($key, '')])->all();
+        $changed = array_keys(array_diff_assoc($after, $before));
+
+        if ($changed !== []) {
+            ActivityLog::record('settings.update', 'Ubah pengaturan toko', null, [
+                'before' => array_intersect_key($before, array_flip($changed)),
+                'after' => array_intersect_key($after, array_flip($changed)),
+            ]);
+        }
 
         return redirect()->route('settings.edit')->with('success', 'Pengaturan toko berhasil disimpan.');
     }

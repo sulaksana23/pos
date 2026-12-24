@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\CashClosing;
 use App\Models\Expense;
 use App\Models\Transaction;
@@ -71,7 +72,7 @@ class CashClosingController extends Controller
         $difference = (int) $validated['counted_cash'] - $expected;
 
         try {
-            CashClosing::create([
+            $closing = CashClosing::create([
                 'date' => $date->toDateString(),
                 'user_id' => $request->user()->id,
                 'opening_cash' => (int) $validated['opening_cash'],
@@ -90,6 +91,12 @@ class CashClosingController extends Controller
         }
 
         $status = $difference === 0 ? 'sesuai' : ($difference > 0 ? 'lebih' : 'kurang');
+
+        ActivityLog::record('cash_closing.create', "Tutup kasir {$date->format('d/m/Y')} (selisih {$status})", $closing, [
+            'expected_cash' => $expected,
+            'counted_cash' => (int) $validated['counted_cash'],
+            'difference' => $difference,
+        ]);
 
         return redirect()->route('cash-closings.index', ['date' => $date->toDateString()])
             ->with('success', "Tutup kasir {$date->format('d/m/Y')} disimpan (selisih {$status} Rp ".number_format(abs($difference), 0, ',', '.').').');

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -63,12 +64,17 @@ class UserController extends Controller
             'active' => ['nullable', 'boolean'],
         ]);
 
-        User::create([
+        $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => $validated['password'],
             'role' => $validated['role'],
             'active' => $request->has('active') ? $request->boolean('active') : true,
+        ]);
+
+        ActivityLog::record('user.create', "Tambah pengguna {$user->name} ({$user->role})", $user, [
+            'email' => $user->email,
+            'role' => $user->role,
         ]);
 
         return redirect()->route('users.index')->with('success', 'Pengguna berhasil ditambahkan.');
@@ -114,7 +120,21 @@ class UserController extends Controller
             $user->password = $validated['password'];
         }
 
+        $changes = collect($user->getDirty())
+            ->except(['updated_at'])
+            ->keys()
+            ->all();
+        $original = collect($user->getOriginal())->only(['name', 'email', 'role', 'active'])->all();
+
         $user->save();
+
+        if ($changes !== []) {
+            ActivityLog::record('user.update', "Ubah pengguna {$user->name}", $user, [
+                'changed' => $changes,
+                'before' => collect($original)->only($changes)->all(),
+                'after' => collect($user->only(['name', 'email', 'role', 'active']))->only($changes)->all(),
+            ]);
+        }
 
         return redirect()->route('users.index')->with('success', 'Pengguna berhasil diperbarui.');
     }
@@ -134,6 +154,11 @@ class UserController extends Controller
                 "Pengguna {$user->name} sudah punya transaksi. Nonaktifkan saja agar tidak bisa masuk."
             );
         }
+
+        ActivityLog::record('user.delete', "Hapus pengguna {$user->name}", null, [
+            'email' => $user->email,
+            'role' => $user->role,
+        ]);
 
         $user->delete();
 

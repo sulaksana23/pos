@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CashClosingController;
@@ -118,6 +119,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/tables/{table}/qr', [TableController::class, 'qr'])
             ->whereNumber('table')
             ->name('tables.qr');
+
+        Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
 
         Route::resource('categories', CategoryController::class)
             ->except(['show', 'create', 'edit'])

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\DiningTable;
 use App\Models\KitchenTicket;
 use App\Models\OpenBill;
@@ -342,6 +343,12 @@ class OpenBillController extends Controller
      */
     public function destroy(OpenBill $openBill): JsonResponse
     {
+        ActivityLog::record('open_bill.delete', "Hapus pesanan terbuka {$openBill->code}", null, [
+            'code' => $openBill->code,
+            'table_number' => $openBill->table_number,
+            'items' => $openBill->items()->get(['product_name', 'qty', 'price'])->toArray(),
+        ]);
+
         KitchenTicket::where('open_bill_id', $openBill->id)->delete();
         $openBill->delete();
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\KitchenTicket;
 use App\Models\Product;
 use App\Models\Transaction;
@@ -162,6 +163,11 @@ class TransactionController extends Controller
                 ->with('error', 'Transaksi yang sudah punya retur tidak dapat dibatalkan. Retur sisa barangnya saja.');
         }
 
+        ActivityLog::record('transaction.void', "Void transaksi {$transaction->receipt_no}", $transaction, [
+            'reason' => trim($validated['reason']),
+            'total' => (int) $transaction->total,
+        ]);
+
         return redirect()->route('transactions.show', $transaction)
             ->with('success', 'Transaksi dibatalkan dan stok produk sudah dikembalikan.');
     }
@@ -200,7 +206,13 @@ class TransactionController extends Controller
                 return 'Transaksi yang sudah dibatalkan tidak dapat diretur.';
             }
 
-            $returns->record($locked, $requested, trim($validated['reason']), (int) $request->user()->id);
+            $return = $returns->record($locked, $requested, trim($validated['reason']), (int) $request->user()->id);
+
+            ActivityLog::record('transaction.return', "Retur barang dari transaksi {$locked->receipt_no}", $locked, [
+                'reason' => trim($validated['reason']),
+                'return_id' => $return->id,
+                'items' => $requested,
+            ]);
 
             return null;
         });
