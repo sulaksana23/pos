@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Struk {{ transaction.receipt_no }}</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background: #f1f5f9;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+            color: #0f172a;
+            font-size: 12px;
+            line-height: 1.45;
+        }
+        .toolbar { display: flex; justify-content: center; gap: 8px; padding: 14px; }
+        .toolbar svg { width: 14px; height: 14px; flex-shrink: 0; }
+        .toolbar button, .toolbar a {
+            gap: 6px;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            height: 34px;
+            padding: 0 14px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            background: #fff;
+            color: #334155;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .toolbar button.primary { background: #0891b2; border-color: #0891b2; color: #fff; }
+        .paper {
+            width: 80mm;
+            max-width: 100%;
+            margin: 0 auto 24px;
+            padding: 14px 12px 18px;
+            background: #fff;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, .1);
+        }
+        .center { text-align: center; }
+        .store { font-size: 14px; font-weight: 700; letter-spacing: .02em; }
+        .muted { color: #64748b; font-size: 11px; }
+        .dashed { border: 0; border-top: 1px dashed #cbd5e1; margin: 8px 0; }
+        .meta { display: flex; justify-content: space-between; font-size: 11px; color: #475569; }
+        table { width: 100%; border-collapse: collapse; font-size: 11px; }
+        td { padding: 3px 0; vertical-align: top; }
+        .right { text-align: right; white-space: nowrap; }
+        .item-name { font-weight: 600; }
+        .item-detail { color: #64748b; font-size: 10px; }
+        .totals { font-size: 11px; }
+        .totals .row { display: flex; justify-content: space-between; padding: 2px 0; }
+        .totals .grand { font-size: 13px; font-weight: 700; }
+        .totals .change { font-weight: 700; }
+        .foot { margin-top: 10px; font-size: 10px; color: #64748b; text-align: center; }
+        @media print {
+            @page { margin: 0; width: 80mm; }
+            body { background: #fff; }
+            .toolbar { display: none; }
+            .paper { margin: 0; box-shadow: none; width: 80mm; padding: 6px 4px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="toolbar">
+        <a href="{{ show_url }}">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" /></svg>
+            Kembali
+        </a>
+        <button type="button" class="primary" onclick="window.print()">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5Zm-3 0h.008v.008H15V10.5Z" /></svg>
+            Cetak Struk
+        </button>
+    </div>
+
+    <div class="paper">
+        <div class="center">
+            <div class="store">{{ store_name }}</div>
+            <div class="muted">Struk Pembayaran</div>
+        </div>
+
+        <hr class="dashed">
+
+        <div class="meta"><span>No. Struk</span><span>{{ transaction.receipt_no }}</span></div>
+        <div class="meta"><span>Tanggal</span><span>{{ date }}</span></div>
+        <div class="meta"><span>Kasir</span><span>{{ cashier }}</span></div>
+        <div class="meta"><span>Metode</span><span>{{ payment_method_label }}</span></div>
+
+        <hr class="dashed">
+
+        <table>
+            <tbody>
+                {% for item in transaction.items %}
+                    <tr>
+                        <td>
+                            <div class="item-name">{{ item.product_name }}</div>
+                            <div class="item-detail">{{ item.qty }} x {{ item.price|rupiah }}</div>
+                            {% if item.discount > 0 %}
+                                <div class="item-detail">Diskon item - {{ item.discount|rupiah }}</div>
+                            {% endif %}
+                        </td>
+                        <td class="right">{{ item.subtotal|rupiah }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <hr class="dashed">
+
+        <div class="totals">
+            <div class="row"><span>Subtotal</span><span>{{ transaction.subtotal|rupiah }}</span></div>
+            {% if transaction.discount > 0 %}
+                <div class="row"><span>Diskon</span><span>- {{ transaction.discount|rupiah }}</span></div>
+            {% endif %}
+            {% if transaction.tax > 0 %}
+                <div class="row"><span>PPN {{ tax_rate }}%</span><span>{{ transaction.tax|rupiah }}</span></div>
+            {% endif %}
+            <div class="row grand"><span>Total</span><span>{{ transaction.total|rupiah }}</span></div>
+            {% if payments|length > 1 %}
+                {% for payment in payments %}
+                    <div class="row"><span>{{ payment.label }}</span><span>{{ payment.amount|rupiah }}</span></div>
+                {% endfor %}
+                {% if transaction.change > 0 %}
+                    <div class="row change"><span>Kembalian</span><span>{{ transaction.change|rupiah }}</span></div>
+                {% endif %}
+            {% else %}
+                <div class="row"><span>{{ "Tunai" if is_cash else "Dibayar" }}</span><span>{{ transaction.cash|rupiah }}</span></div>
+                {% if is_cash %}
+                    <div class="row change"><span>Kembalian</span><span>{{ transaction.change|rupiah }}</span></div>
+                {% endif %}
+            {% endif %}
+        </div>
+
+        <hr class="dashed">
+
+        <div class="foot">
+            Terima kasih sudah berbelanja!<br>
+            Barang yang sudah dibeli tidak dapat ditukar tanpa struk.
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,29 @@
+use laravel::auth::Auth;
+use laravel::http::{Next, middleware};
+use laravel::inertia;
+use laravel::prelude::*;
+
+use crate::http::handlers::login;
+use crate::models::User;
+
+/// Logs out users whose account an admin has deactivated since they signed in.
+#[middleware]
+pub async fn ensure_active(auth: Auth<User>, request: Request, next: Next) -> laravel::Result<Response> {
+    if auth.user().await?.is_some_and(|user| !user.active) {
+        auth.logout().await?;
+        inertia::flash("error", "Akun Anda sudah dinonaktifkan. Hubungi admin toko.")?;
+
+        return Ok(redirect!(login::create).into_response());
+    }
+
+    Ok(next.run(request).await)
+}
+
+#[middleware]
+pub async fn ensure_admin(auth: Auth<User>, request: Request, next: Next) -> laravel::Result<Response> {
+    if !auth.user().await?.is_some_and(|user| user.is_admin()) {
+        laravel::abort!(403, "Hanya admin yang boleh melakukan aksi ini.");
+    }
+
+    Ok(next.run(request).await)
+}
