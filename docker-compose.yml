@@ -16,6 +16,25 @@ services:
     networks:
       - laravel
 
+  # Menjalankan jadwal Laravel (backup harian, dll).
+  scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    user: "1000:1000"
+    working_dir: /var/www
+    environment:
+      HOME: /tmp
+    volumes:
+      - .:/var/www
+    command: ["php", "artisan", "schedule:work"]
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - laravel
+
   nginx:
     image: nginx:1.27-alpine
     ports:

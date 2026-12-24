@@ -3,6 +3,7 @@
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\BackupController;
 use App\Http\Controllers\CashClosingController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CustomerController;
@@ -132,6 +133,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/tables/{table}/qr', [TableController::class, 'qr'])
             ->whereNumber('table')
             ->name('tables.qr');
+
+        Route::get('/backups', [BackupController::class, 'index'])->name('backups.index');
+        Route::post('/backups', [BackupController::class, 'store'])->name('backups.store');
+        Route::get('/backups/{name}', [BackupController::class, 'download'])
+            ->where('name', 'backup-[0-9]{8}-[0-9]{6}\\.json\\.gz')
+            ->name('backups.download');
 
         Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
 

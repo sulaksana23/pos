@@ -24,4 +24,20 @@ return [
     |
     */
     'allow_registration' => (bool) env('POS_ALLOW_REGISTRATION', false),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Backup otomatis
+    |--------------------------------------------------------------------------
+    |
+    | Jam backup harian (format HH:MM) dan jumlah file backup terbaru yang
+    | disimpan di storage/app/backups. Jalankan scheduler (php artisan
+    | schedule:work) atau service "scheduler" di docker-compose.
+    |
+    */
+    'backup_time' => env('POS_BACKUP_TIME', '23:30'),
+
+    'backup_keep' => (int) env('POS_BACKUP_KEEP', 14),
+
+    'backup_path' => env('POS_BACKUP_PATH', storage_path('app/backups')),
 ];

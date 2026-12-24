@@ -28,6 +28,8 @@ class ActivityLog extends Model
         'user.delete' => 'Hapus pengguna',
         'settings.update' => 'Ubah pengaturan',
         'purchase.cancel' => 'Batalkan pembelian',
+        'backup.create' => 'Buat backup',
+        'backup.download' => 'Unduh backup',
     ];
 
     protected $fillable = [
