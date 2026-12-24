@@ -1,8 +1,8 @@
 use laravel::db::Condition;
-use laravel::model::{Faker, HasMany, IntoCreate, create, factory, model};
+use laravel::model::{BelongsToMany, Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
-use crate::models::TransactionItem;
+use crate::models::{ModifierGroup, TransactionItem};
 
 #[model]
 pub struct Product {
@@ -25,6 +25,8 @@ pub struct Product {
 
     #[has_many]
     pub transaction_items: HasMany<TransactionItem>,
+    #[belongs_to_many]
+    pub modifier_groups: BelongsToMany<ModifierGroup>,
 }
 
 impl Product {

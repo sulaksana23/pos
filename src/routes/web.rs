@@ -2,7 +2,9 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 use laravel::routing::resource;
 
-use crate::http::handlers::{categories, home, kasir, login, logout, products, register, transactions};
+use crate::http::handlers::{
+    categories, customers, home, kasir, login, logout, modifier_groups, products, register, transactions, vouchers,
+};
 use crate::http::middleware::{ensure_active, ensure_admin};
 
 pub fn routes(route: &mut Router) {
@@ -25,9 +27,18 @@ pub fn routes(route: &mut Router) {
         resource!(transactions::receipt).single();
         resource!(products::{index});
 
+        route.get("/vouchers/check", vouchers::check);
+        route.get("/customers/search", customers::search);
+        route.get("/customers", customers::index);
+        route.post("/customers", customers::store);
+        route.get("/customers/{customer}", customers::show);
+
         route.middleware(ensure_admin).group(|route| {
             resource!(categories::{index, store, update, destroy});
             resource!(products::{create, store, edit, update, destroy});
+            resource!(customers::{edit, update, destroy});
+            resource!(vouchers::{index, store, edit, update, destroy});
+            resource!(modifier_groups::{index, create, store, edit, update, destroy});
         });
     });
 

@@ -661,3 +661,91 @@ async fn a_sale_requires_a_signed_in_cashier(app: Application) -> laravel::Resul
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_dine_in_order_saves_its_table_customer_and_notes(app: Application) -> laravel::Result<()> {
+    let cashier = User::factory().create().await?;
+    let coffee = product("KP-001", "Kopi Susu", 10).await?;
+
+    app.post("/kasir")
+        .acting_as(&cashier)
+        .json(json!({
+            "items": [{ "product_id": coffee.id, "qty": 1, "note": "tanpa es" }],
+            "cash": 20_000,
+            "order_type": "dine_in",
+            "table_number": "5",
+            "customer_name": "Budi",
+            "order_note": "tanpa sambal",
+        }))
+        .await
+        .assert_ok()
+        .assert_json(json!({
+            "order_type": "dine_in",
+            "order_label": "Dine-in · Meja 5 · Budi",
+            "table_number": "5",
+            "customer_name": "Budi",
+            "order_note": "tanpa sambal",
+            "items": [{ "name": "Kopi Susu", "note": "tanpa es" }],
+        }));
+
+    let transaction = Transaction::query().with(Transaction::items).first_or_fail().await?;
+    assert_eq!(transaction.table_number.as_deref(), Some("5"));
+    assert_eq!(transaction.items[0].note.as_deref(), Some("tanpa es"));
+
+    app.get(format!("/transactions/{}", transaction.id))
+        .acting_as(&cashier)
+        .await
+        .assert_inertia()
+        .component("Transactions/Show")
+        .equals("transaction.order_label", "Dine-in · Meja 5 · Budi")
+        .equals("transaction.order_note", "tanpa sambal");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn takeaway_and_delivery_orders_have_their_own_labels(app: Application) -> laravel::Result<()> {
+    let cashier = User::factory().create().await?;
+    let coffee = product("KP-001", "Kopi Susu", 10).await?;
+
+    for (order_type, expected) in [("takeaway", "Takeaway"), ("delivery", "Delivery · Siti")] {
+        let mut body = json!({
+            "items": [{ "product_id": coffee.id, "qty": 1 }],
+            "cash": 20_000,
+            "order_type": order_type,
+        });
+
+        if order_type == "delivery" {
+            body["customer_name"] = json!("Siti");
+        }
+
+        app.post("/kasir")
+            .acting_as(&cashier)
+            .json(body)
+            .await
+            .assert_ok()
+            .assert_json_path("order_label", expected);
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_unknown_order_type_is_rejected(app: Application) -> laravel::Result<()> {
+    let cashier = User::factory().create().await?;
+    let coffee = product("KP-001", "Kopi Susu", 10).await?;
+
+    app.post("/kasir")
+        .acting_as(&cashier)
+        .json(json!({
+            "items": [{ "product_id": coffee.id, "qty": 1 }],
+            "cash": 20_000,
+            "order_type": "drive_thru",
+        }))
+        .await
+        .assert_invalid(&["order_type"]);
+
+    assert_eq!(Transaction::query().count().await?, 0);
+
+    Ok(())
+}

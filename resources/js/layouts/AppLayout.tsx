@@ -18,11 +18,31 @@ const navigation: NavItem[] = [
     { href: '/transactions', label: 'Transaksi', icon: 'receipt', active: (path) => path.startsWith('/transactions') },
     { href: '/products', label: 'Produk', icon: 'box', active: (path) => path.startsWith('/products') },
     {
+        href: '/customers',
+        label: 'Pelanggan',
+        icon: 'user',
+        active: (path) => path.startsWith('/customers'),
+    },
+    {
         href: '/categories',
         label: 'Kategori',
         icon: 'tag',
         admin: true,
         active: (path) => path.startsWith('/categories'),
+    },
+    {
+        href: '/modifier-groups',
+        label: 'Varian & Tambahan',
+        icon: 'tag',
+        admin: true,
+        active: (path) => path.startsWith('/modifier-groups'),
+    },
+    {
+        href: '/vouchers',
+        label: 'Voucher',
+        icon: 'tag',
+        admin: true,
+        active: (path) => path.startsWith('/vouchers'),
     },
 ];
 

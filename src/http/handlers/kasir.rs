@@ -6,7 +6,7 @@ use serde::Serialize;
 use crate::actions::sales::{self, Payment, Sale, SaleLine};
 use crate::config::pos::Pos;
 use crate::http::handlers::transactions;
-use crate::models::{PaymentMethod, Product, Transaction, User};
+use crate::models::{Customer, Modifier, ModifierGroup, OrderType, PaymentMethod, Product, Setting, Transaction, User};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -23,6 +23,19 @@ pub struct NewSale {
     pub tax_rate: Option<Decimal>,
     #[validate(one_of([PaymentMethod::Cash, PaymentMethod::Qris, PaymentMethod::Transfer, PaymentMethod::Card]))]
     pub payment_method: Option<PaymentMethod>,
+    pub order_type: Option<OrderType>,
+    #[validate(max_length(20))]
+    pub table_number: Option<String>,
+    #[validate(max_length(100))]
+    pub customer_name: Option<String>,
+    #[validate(max_length(255))]
+    pub order_note: Option<String>,
+    #[validate(exists(Customer::id))]
+    pub customer_id: Option<u64>,
+    #[validate(min_value(0), max_value(100_000_000))]
+    pub redeem_points: Option<i64>,
+    #[validate(max_length(32))]
+    pub voucher_code: Option<String>,
 }
 
 #[laravel::input]
@@ -33,6 +46,10 @@ pub struct NewSaleItem {
     pub qty: i64,
     #[validate(min_value(0))]
     pub discount: Option<i64>,
+    #[validate(max_length(255))]
+    pub note: Option<String>,
+    #[validate(max_items(20))]
+    pub modifier_ids: Option<Vec<u64>>,
 }
 
 #[laravel::input]
@@ -49,6 +66,8 @@ impl NewSale {
             product_id: item.product_id,
             qty: item.qty,
             discount: item.discount.unwrap_or(0),
+            note: item.note,
+            modifier_ids: item.modifier_ids.unwrap_or_default(),
         });
 
         Sale {
@@ -66,6 +85,13 @@ impl NewSale {
                     })
                     .collect()
             }),
+            order_type: self.order_type.unwrap_or(OrderType::DineIn),
+            table_number: self.table_number,
+            customer_name: self.customer_name,
+            order_note: self.order_note,
+            customer_id: self.customer_id,
+            redeem_points: self.redeem_points.unwrap_or(0),
+            voucher_code: self.voucher_code,
         }
     }
 }
@@ -78,32 +104,119 @@ struct KasirProduct {
     category: Option<String>,
     price: i64,
     stock: i64,
+    modifier_groups: Vec<ModifierGroupPayload>,
+}
+
+#[derive(Serialize)]
+struct ModifierGroupPayload {
+    id: u64,
+    name: String,
+    is_multiple: bool,
+    is_required: bool,
+    options: Vec<ModifierOptionPayload>,
+}
+
+#[derive(Serialize)]
+struct ModifierOptionPayload {
+    id: u64,
+    name: String,
+    price: i64,
+}
+
+#[derive(Serialize)]
+struct OrderTypePayload {
+    value: OrderType,
+    label: &'static str,
 }
 
 #[laravel::auth::page(home)]
 pub async fn index() -> laravel::Result<Page> {
-    let products: Vec<KasirProduct> = Product::query()
+    let mut products: Vec<KasirProduct> = Vec::new();
+
+    for product in Product::query()
         .filter(Product::active())
         .order_by(Product::name)
         .get()
         .await?
-        .into_iter()
-        .map(|product| KasirProduct {
+    {
+        let modifier_groups = active_modifier_groups(&product).await?;
+
+        products.push(KasirProduct {
             id: product.id,
             sku: product.sku,
             name: product.name,
             category: product.category,
             price: product.price,
             stock: product.stock,
+            modifier_groups,
+        });
+    }
+
+    let configured_tax_rate = laravel::config().section::<Pos>().tax_rate.clone();
+    let default_tax_rate = Setting::default_tax_rate().await.unwrap_or(configured_tax_rate);
+    let order_types: Vec<OrderTypePayload> = OrderType::CHOICES
+        .into_iter()
+        .map(|order_type| OrderTypePayload {
+            value: order_type,
+            label: order_type.label(),
         })
         .collect();
 
-    let default_tax_rate = laravel::config().section::<Pos>().tax_rate.to_f64().unwrap_or(0.0);
-
     Ok(inertia::render(
         "Kasir",
-        props! { products, defaultTaxRate => default_tax_rate },
+        props! {
+            products,
+            defaultTaxRate => default_tax_rate.to_f64().unwrap_or(0.0),
+            orderTypes => order_types,
+            loyalty => serde_json::json!({
+                "earn_per": Setting::loyalty_earn_per().await?,
+                "point_value": Setting::loyalty_point_value().await?,
+            }),
+        },
     ))
+}
+
+/// Active modifier groups with their active options, in the shape the cashier screen needs.
+async fn active_modifier_groups(product: &Product) -> laravel::Result<Vec<ModifierGroupPayload>> {
+    let groups: Vec<ModifierGroup> = product
+        .modifier_groups()
+        .query()
+        .filter(ModifierGroup::is_active.eq(true))
+        .order_by(ModifierGroup::id)
+        .get()
+        .await?;
+
+    let group_ids: Vec<u64> = groups.iter().map(|group| group.id).collect();
+    let modifiers: Vec<Modifier> = if group_ids.is_empty() {
+        Vec::new()
+    } else {
+        Modifier::query()
+            .filter(Modifier::modifier_group_id.is_in(&group_ids) & Modifier::is_active.eq(true))
+            .order_by(Modifier::sort_order)
+            .order_by(Modifier::id)
+            .get()
+            .await?
+    };
+
+    Ok(groups
+        .into_iter()
+        .map(|group| ModifierGroupPayload {
+            options: modifiers
+                .iter()
+                .filter(|modifier| modifier.modifier_group_id == group.id)
+                .map(|modifier| ModifierOptionPayload {
+                    id: modifier.id,
+                    name: modifier.name.clone(),
+                    price: modifier.price,
+                })
+                .collect(),
+            id: group.id,
+            name: group.name,
+            is_multiple: group.is_multiple,
+            is_required: group.is_required,
+        })
+        .filter(|group| !group.options.is_empty())
+        .collect())
 }
 
 pub async fn store(
@@ -122,6 +235,11 @@ pub struct SaleReceipt {
     receipt_no: String,
     receipt_url: String,
     date: String,
+    order_type: OrderType,
+    order_label: String,
+    table_number: Option<String>,
+    customer_name: Option<String>,
+    order_note: Option<String>,
     items: Vec<SaleReceiptItem>,
     subtotal: i64,
     discount: i64,
@@ -132,7 +250,21 @@ pub struct SaleReceipt {
     change: i64,
     payment_method: PaymentMethod,
     payment_method_label: &'static str,
+    customer: Option<CustomerPayload>,
+    points_earned: i64,
+    points_redeemed: i64,
+    points_discount: i64,
+    voucher_code: Option<String>,
+    voucher_discount: i64,
     payments: Vec<SaleReceiptPayment>,
+}
+
+#[derive(Serialize)]
+struct CustomerPayload {
+    id: u64,
+    name: String,
+    phone: Option<String>,
+    points: i64,
 }
 
 #[derive(Serialize)]
@@ -142,6 +274,8 @@ struct SaleReceiptItem {
     qty: i64,
     subtotal: i64,
     discount: i64,
+    note: Option<String>,
+    modifiers: Option<String>,
     net_subtotal: i64,
 }
 
@@ -159,6 +293,11 @@ impl SaleReceipt {
             receipt_no: transaction.receipt_no.clone(),
             receipt_url: route!(transactions::receipt::show, transaction)?,
             date: transaction.created_at.format("%d/%m/%Y %H:%M").to_string(),
+            order_type: transaction.order_type,
+            order_label: transaction.order_label(),
+            table_number: transaction.table_number.clone(),
+            customer_name: transaction.customer_name.clone(),
+            order_note: transaction.order_note.clone(),
             items: transaction
                 .items
                 .iter()
@@ -168,6 +307,8 @@ impl SaleReceipt {
                     qty: item.qty,
                     subtotal: item.subtotal,
                     discount: item.discount,
+                    note: item.note.clone(),
+                    modifiers: item.modifier_summary(),
                     net_subtotal: item.net_subtotal(),
                 })
                 .collect(),
@@ -180,6 +321,17 @@ impl SaleReceipt {
             change: transaction.change,
             payment_method: transaction.payment_method,
             payment_method_label: transaction.payment_method.label(),
+            customer: transaction.customer.as_ref().map(|customer| CustomerPayload {
+                id: customer.id,
+                name: customer.name.clone(),
+                phone: customer.phone.clone(),
+                points: customer.points,
+            }),
+            points_earned: transaction.points_earned,
+            points_redeemed: transaction.points_redeemed,
+            points_discount: transaction.points_discount,
+            voucher_code: transaction.voucher_code.clone(),
+            voucher_discount: transaction.voucher_discount,
             payments: transaction
                 .payments
                 .iter()

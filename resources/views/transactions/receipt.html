@@ -89,16 +89,25 @@
         <div class="meta"><span>Tanggal</span><span>{{ date }}</span></div>
         <div class="meta"><span>Kasir</span><span>{{ cashier }}</span></div>
         <div class="meta"><span>Metode</span><span>{{ payment_method_label }}</span></div>
+        <div class="meta"><span>Pesanan</span><span>{{ order_label }}</span></div>
+        {% if customer_name %}<div class="meta"><span>Pelanggan</span><span>{{ customer_name }}</span></div>{% endif %}
+        {% if order_note %}<div class="meta"><span>Catatan</span><span>{{ order_note }}</span></div>{% endif %}
 
         <hr class="dashed">
 
         <table>
             <tbody>
-                {% for item in transaction.items %}
+                {% for item in items %}
                     <tr>
                         <td>
                             <div class="item-name">{{ item.product_name }}</div>
                             <div class="item-detail">{{ item.qty }} x {{ item.price|rupiah }}</div>
+                            {% if item.modifiers %}
+                                <div class="item-detail">{{ item.modifiers }}</div>
+                            {% endif %}
+                            {% if item.note %}
+                                <div class="item-detail">Catatan: {{ item.note }}</div>
+                            {% endif %}
                             {% if item.discount > 0 %}
                                 <div class="item-detail">Diskon item - {{ item.discount|rupiah }}</div>
                             {% endif %}
@@ -134,6 +143,27 @@
                 {% endif %}
             {% endif %}
         </div>
+
+        {% if transaction.voucher_code %}
+            <hr class="dashed">
+            <div class="totals">
+                <div class="row"><span>Voucher {{ transaction.voucher_code }}</span><span>- {{ transaction.voucher_discount|rupiah }}</span></div>
+            </div>
+        {% endif %}
+
+        {% if member %}
+            <hr class="dashed">
+            <div class="totals">
+                <div class="row"><span>Member</span><span>{{ member.name }}</span></div>
+                {% if transaction.points_redeemed > 0 %}
+                    <div class="row"><span>Poin ditukar</span><span>{{ transaction.points_redeemed }} ({{ transaction.points_discount|rupiah }})</span></div>
+                {% endif %}
+                {% if transaction.points_earned > 0 %}
+                    <div class="row"><span>Poin didapat</span><span>+{{ transaction.points_earned }}</span></div>
+                {% endif %}
+                <div class="row"><span>Saldo poin</span><span>{{ member.points }}</span></div>
+            </div>
+        {% endif %}
 
         <hr class="dashed">
 

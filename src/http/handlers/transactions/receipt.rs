@@ -2,14 +2,19 @@ use laravel::prelude::*;
 use laravel::view::View;
 use serde_json::json;
 
-use crate::models::{PaymentMethod, Transaction, TransactionPolicy, User};
+use crate::models::{PaymentMethod, Setting, Transaction, TransactionPolicy, User};
 
 /// The printable 80mm receipt.
 pub async fn show(Authenticated(user): Authenticated<User>, mut transaction: Transaction) -> laravel::Result<View> {
     user.authorize(TransactionPolicy::view, &transaction).await?;
 
     transaction
-        .load((Transaction::user, Transaction::items, Transaction::payments))
+        .load((
+            Transaction::user,
+            Transaction::items,
+            Transaction::payments,
+            Transaction::customer,
+        ))
         .await?;
 
     let payments: Vec<_> = transaction
@@ -18,10 +23,27 @@ pub async fn show(Authenticated(user): Authenticated<User>, mut transaction: Tra
         .map(|payment| json!({ "label": payment.method.label(), "amount": payment.amount }))
         .collect();
 
+    let items: Vec<_> = transaction
+        .items
+        .iter()
+        .map(|item| {
+            json!({
+                "product_name": item.product_name,
+                "qty": item.qty,
+                "price": item.price,
+                "subtotal": item.subtotal,
+                "discount": item.discount,
+                "net_subtotal": item.net_subtotal(),
+                "note": item.note,
+                "modifiers": item.modifier_summary(),
+            })
+        })
+        .collect();
+
     Ok(view(
         "transactions.receipt",
         data! {
-            store_name => laravel::config().app.name.clone(),
+            store_name => Setting::store_name().await?,
             transaction => &transaction,
             date => transaction.created_at.format("%d/%m/%Y %H:%M").to_string(),
             cashier => &transaction.user.name,
@@ -29,6 +51,15 @@ pub async fn show(Authenticated(user): Authenticated<User>, mut transaction: Tra
             is_cash => transaction.payment_method == PaymentMethod::Cash,
             tax_rate => tax_rate_label(&transaction),
             payments,
+            items,
+            order_label => transaction.order_label(),
+            order_note => transaction.order_note.clone().filter(|note| !note.is_empty()),
+            customer_name => transaction.customer_name.clone().filter(|name| !name.is_empty()),
+            member => transaction.customer.as_ref().map(|customer| json!({
+                "name": customer.name,
+                "phone": customer.phone,
+                "points": customer.points,
+            })),
             show_url => route!(super::show, &transaction)?,
         },
     ))

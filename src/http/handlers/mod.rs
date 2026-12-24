@@ -1,8 +1,11 @@
 pub mod categories;
+pub mod customers;
 pub mod home;
 pub mod kasir;
 pub mod login;
 pub mod logout;
+pub mod modifier_groups;
 pub mod products;
 pub mod register;
 pub mod transactions;
+pub mod vouchers;

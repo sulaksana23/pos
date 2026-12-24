@@ -12,6 +12,8 @@ type Item = {
     qty: number;
     subtotal: number;
     discount: number;
+    note: string | null;
+    modifiers: string | null;
     net_subtotal: number;
 };
 
@@ -31,6 +33,16 @@ type Transaction = {
     change: number;
     payment_method: string;
     payment_method_label: string;
+    order_label: string;
+    order_note: string | null;
+    table_number: string | null;
+    customer_name: string | null;
+    points_earned: number;
+    points_redeemed: number;
+    points_discount: number;
+    voucher_code: string | null;
+    voucher_discount: number;
+    receipt_url: string;
     status: 'completed' | 'voided';
     items: Item[];
     payments: Payment[];
@@ -50,8 +62,11 @@ export default function Show({ transaction }: { transaction: Transaction }) {
                         <span className="font-mono">{transaction.receipt_no}</span>
                     </h2>
                     <p className="mt-0.5 text-xs text-slate-500">
-                        {transaction.created_at} · Kasir {transaction.cashier}
+                        {transaction.created_at} · Kasir {transaction.cashier} · {transaction.order_label}
                     </p>
+                    {transaction.order_note && (
+                        <p className="mt-0.5 text-[11px] text-slate-400">Catatan: {transaction.order_note}</p>
+                    )}
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -94,6 +109,12 @@ export default function Show({ transaction }: { transaction: Transaction }) {
                                         {item.product_category && (
                                             <p className="text-[10px] text-slate-400">{item.product_category}</p>
                                         )}
+                                        {item.modifiers && (
+                                            <p className="text-[10px] text-cyan-700">{item.modifiers}</p>
+                                        )}
+                                        {item.note && (
+                                            <p className="text-[10px] text-slate-400">Catatan: {item.note}</p>
+                                        )}
                                     </td>
                                     <td className="px-3 py-2 text-right tabular-nums">{rupiah(item.price)}</td>
                                     <td className="px-3 py-2 text-center tabular-nums">{item.qty}</td>
@@ -121,6 +142,18 @@ export default function Show({ transaction }: { transaction: Transaction }) {
                                 <div className="flex justify-between text-rose-600">
                                     <span>Diskon</span>
                                     <span className="tabular-nums">- {rupiah(transaction.discount)}</span>
+                                </div>
+                            )}
+                            {transaction.voucher_discount > 0 && (
+                                <div className="flex justify-between text-violet-700">
+                                    <span>Voucher {transaction.voucher_code}</span>
+                                    <span className="tabular-nums">- {rupiah(transaction.voucher_discount)}</span>
+                                </div>
+                            )}
+                            {transaction.points_discount > 0 && (
+                                <div className="flex justify-between text-cyan-700">
+                                    <span>Tukar {transaction.points_redeemed} poin</span>
+                                    <span className="tabular-nums">- {rupiah(transaction.points_discount)}</span>
                                 </div>
                             )}
                             {transaction.tax > 0 && (

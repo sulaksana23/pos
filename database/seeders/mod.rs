@@ -1,7 +1,7 @@
 use laravel::db::seeder;
 use laravel::model::create;
 
-use crate::models::{Category, Product, Role, User};
+use crate::models::{Category, Modifier, ModifierGroup, Product, Role, User};
 
 /// Keeps the demo accounts and sample catalog in place, so seeding twice is safe.
 #[seeder(default, without_events)]
@@ -18,7 +18,8 @@ pub async fn database() -> laravel::Result<()> {
     .await?;
 
     seed_categories().await?;
-    seed_products().await
+    seed_products().await?;
+    seed_modifier_groups().await
 }
 
 async fn seed_categories() -> laravel::Result<()> {
@@ -55,6 +56,82 @@ async fn seed_products() -> laravel::Result<()> {
             }),
         )
         .await?;
+    }
+
+    Ok(())
+}
+
+type ModifierSeed = (
+    &'static str,
+    bool,
+    bool,
+    &'static [(&'static str, i64)],
+    &'static [&'static str],
+);
+
+async fn seed_modifier_groups() -> laravel::Result<()> {
+    let groups: [ModifierSeed; 4] = [
+        (
+            "Ukuran",
+            false,
+            true,
+            &[("Regular", 0), ("Large", 5_000)],
+            &["KP-001", "KP-002", "KP-003"],
+        ),
+        (
+            "Gula",
+            false,
+            false,
+            &[("Normal", 0), ("Less Sugar", 0), ("Tanpa Gula", 0)],
+            &["KP-001", "KP-003"],
+        ),
+        (
+            "Tambahan Kopi",
+            true,
+            false,
+            &[("Extra Shot", 6_000), ("Oat Milk", 7_000)],
+            &["KP-001", "KP-002"],
+        ),
+        (
+            "Topping",
+            true,
+            false,
+            &[("Keju", 4_000), ("Saus Sambal", 0)],
+            &["MK-002", "MK-003"],
+        ),
+    ];
+
+    for (name, is_multiple, is_required, options, skus) in groups {
+        let group = ModifierGroup::update_or_create(
+            ModifierGroup::name.eq(name),
+            create!(ModifierGroup {
+                is_multiple,
+                is_required,
+                is_active: true,
+                ..
+            }),
+        )
+        .await?;
+
+        for (index, (option_name, price)) in options.iter().enumerate() {
+            Modifier::update_or_create(
+                Modifier::modifier_group_id.eq(group.id) & Modifier::name.eq(*option_name),
+                create!(Modifier {
+                    price: *price,
+                    is_active: true,
+                    sort_order: index as i64,
+                    ..
+                }),
+            )
+            .await?;
+        }
+
+        let skus: Vec<&str> = skus.to_vec();
+        let product_ids: Vec<u64> = Product::query()
+            .filter(Product::sku.is_in(skus))
+            .pluck(Product::id)
+            .await?;
+        group.products().attach_missing(&product_ids).await?;
     }
 
     Ok(())

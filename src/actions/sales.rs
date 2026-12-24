@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::time::Duration;
 
 use laravel::db;
@@ -7,7 +7,11 @@ use laravel::numeric::Decimal;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::models::{PaymentMethod, Product, Transaction, TransactionPayment, User};
+use crate::actions::modifiers;
+use crate::models::{
+    Customer, ModifierSnapshot, OrderType, PaymentMethod, Product, Setting, Transaction, TransactionPayment, User,
+    Voucher,
+};
 
 const RECEIPT_ATTEMPTS: u32 = 5;
 
@@ -17,6 +21,20 @@ pub struct SaleLine {
     pub product_id: u64,
     pub qty: i64,
     pub discount: i64,
+    pub note: Option<String>,
+    pub modifier_ids: Vec<u64>,
+}
+
+impl SaleLine {
+    pub fn new(product_id: u64, qty: i64, discount: i64) -> Self {
+        Self {
+            product_id,
+            qty,
+            discount,
+            note: None,
+            modifier_ids: Vec::new(),
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -34,6 +52,33 @@ pub struct Sale {
     pub discount: i64,
     pub tax_rate: Decimal,
     pub payments: Option<Vec<Payment>>,
+    pub order_type: OrderType,
+    pub table_number: Option<String>,
+    pub customer_name: Option<String>,
+    pub order_note: Option<String>,
+    pub customer_id: Option<u64>,
+    pub redeem_points: i64,
+    pub voucher_code: Option<String>,
+}
+
+impl Sale {
+    pub fn new(lines: Vec<SaleLine>, cash: i64, payment_method: PaymentMethod) -> Self {
+        Self {
+            lines,
+            cash,
+            payment_method,
+            discount: 0,
+            tax_rate: Decimal::from(0),
+            payments: None,
+            order_type: OrderType::DineIn,
+            table_number: None,
+            customer_name: None,
+            order_note: None,
+            customer_id: None,
+            redeem_points: 0,
+            voucher_code: None,
+        }
+    }
 }
 
 /// Records a sale and takes its items out of stock in a fresh database transaction, retrying
@@ -52,15 +97,22 @@ pub async fn create(sale: &Sale, cashier: &User) -> laravel::Result<Transaction>
     }
 }
 
-/// Merges cart lines for the same product, summing their quantities and item discounts.
+/// Merges cart lines that share a product, note, and modifier selection.
 pub fn merge_lines(lines: impl IntoIterator<Item = SaleLine>) -> Vec<SaleLine> {
     let mut merged: Vec<SaleLine> = Vec::new();
 
-    for line in lines {
-        match merged
-            .iter_mut()
-            .find(|existing| existing.product_id == line.product_id)
-        {
+    for mut line in lines {
+        line.note = line
+            .note
+            .map(|note| note.trim().to_owned())
+            .filter(|note| !note.is_empty());
+        line.modifier_ids = modifiers::normalize(&line.modifier_ids);
+
+        match merged.iter_mut().find(|existing| {
+            existing.product_id == line.product_id
+                && existing.note == line.note
+                && existing.modifier_ids == line.modifier_ids
+        }) {
             Some(existing) => {
                 existing.qty += line.qty;
                 existing.discount += line.discount;
@@ -72,16 +124,29 @@ pub fn merge_lines(lines: impl IntoIterator<Item = SaleLine>) -> Vec<SaleLine> {
     merged
 }
 
+struct ItemRow {
+    product: Product,
+    price: i64,
+    modifiers: Option<Vec<ModifierSnapshot>>,
+    qty: i64,
+    subtotal: i64,
+    discount: i64,
+    note: Option<String>,
+}
+
 /// Records the sale; callers run it inside a database transaction.
 async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
     let products = lock_products(&sale.lines).await?;
 
     let mut subtotal = 0;
     let mut item_discount = 0;
+    let mut rows: Vec<ItemRow> = Vec::new();
 
     for line in &sale.lines {
         let product = &products[&line.product_id];
-        let line_subtotal = product.price * line.qty;
+        let resolved = modifiers::resolve(product, &line.modifier_ids, true).await?;
+        let unit_price = product.price + resolved.extra;
+        let line_subtotal = unit_price * line.qty;
 
         if line.discount > line_subtotal {
             invalid!(items => format!("Diskon item {} melebihi subtotal baris.", product.name));
@@ -89,19 +154,104 @@ async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
 
         subtotal += line_subtotal;
         item_discount += line.discount;
+        rows.push(ItemRow {
+            product: product.clone(),
+            price: unit_price,
+            modifiers: resolved.snapshot,
+            qty: line.qty,
+            subtotal: line_subtotal,
+            discount: line.discount,
+            note: line.note.clone().filter(|note| !note.trim().is_empty()),
+        });
     }
 
     if sale.discount > subtotal - item_discount {
         invalid!(discount => "Diskon transaksi tidak boleh melebihi subtotal setelah diskon item.");
     }
 
-    // The discount column keeps every discount so that total = subtotal - discount + tax holds...
-    let discount = item_discount + sale.discount;
+    // A promo voucher is priced on the spend left after item and transaction discounts.
+    let voucher_base = subtotal - item_discount - sale.discount;
+    let voucher = match sale
+        .voucher_code
+        .as_deref()
+        .map(str::trim)
+        .filter(|code| !code.is_empty())
+    {
+        Some(code) => {
+            let voucher = Voucher::query()
+                .filter(Voucher::code.eq(Voucher::normalize_code(code)))
+                .lock_for_update()
+                .first()
+                .await?;
+
+            let Some(voucher) = voucher else {
+                invalid!(voucher_code => "Kode voucher tidak ditemukan.");
+            };
+
+            if let Some(reason) = voucher.unavailable_reason(voucher_base) {
+                invalid!(voucher_code => reason);
+            }
+
+            Some(voucher)
+        }
+        None => None,
+    };
+    let voucher_discount = voucher
+        .as_ref()
+        .map(|voucher| voucher.discount_for(voucher_base))
+        .unwrap_or(0);
+
+    let customer = match sale.customer_id {
+        Some(customer_id) => {
+            let customer = Customer::query()
+                .filter(Customer::id.eq(customer_id))
+                .lock_for_update()
+                .first()
+                .await?;
+
+            let Some(customer) = customer else {
+                invalid!(customer_id => "Pelanggan tidak ditemukan.");
+            };
+
+            Some(customer)
+        }
+        None => None,
+    };
+
+    // Redeeming loyalty points turns them into a rupiah discount.
+    let points_redeemed = sale.redeem_points.max(0);
+    let mut points_discount = 0;
+
+    if points_redeemed > 0 {
+        let point_value = Setting::loyalty_point_value().await?;
+
+        let Some(customer) = &customer else {
+            invalid!(redeem_points => "Pilih pelanggan untuk menukar poin.");
+        };
+
+        if point_value == 0 {
+            invalid!(redeem_points => "Penukaran poin sedang tidak aktif.");
+        }
+
+        if points_redeemed > customer.points {
+            invalid!(redeem_points => format!("Poin {} tidak cukup (tersisa {}).", customer.name, customer.points));
+        }
+
+        points_discount = points_redeemed * point_value;
+
+        if points_discount > voucher_base - voucher_discount {
+            invalid!(redeem_points => "Potongan poin melebihi sisa belanja. Kurangi jumlah poin yang ditukar.");
+        }
+    }
+
+    // The discount column keeps every discount so that total = subtotal - discount + tax holds.
+    let discount = item_discount + sale.discount + voucher_discount + points_discount;
     let tax = tax_for(subtotal - discount, &sale.tax_rate);
     let total = subtotal - discount + tax;
     let settlement = settle(sale, total)?;
+    let points_earned = points_earned(customer.as_ref(), total - tax).await?;
 
-    let transaction = create!(Transaction {
+    let mut transaction = create!(Transaction {
         receipt_no: next_receipt_no().await?,
         user: cashier,
         subtotal,
@@ -112,8 +262,38 @@ async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
         cash: settlement.cash,
         change: settlement.change,
         payment_method: settlement.method,
+        order_type: sale.order_type,
+        table_number: some_trimmed(&sale.table_number),
+        customer_name: some_trimmed(&sale.customer_name)
+            .or_else(|| customer.as_ref().map(|customer| customer.name.clone())),
+        order_note: some_trimmed(&sale.order_note),
+        customer_id: customer.as_ref().map(|customer| customer.id),
+        voucher_id: voucher.as_ref().map(|voucher| voucher.id),
+        voucher_code: voucher.as_ref().map(|voucher| voucher.code.clone()),
+        voucher_discount,
+        points_earned,
+        points_redeemed,
+        points_discount,
     })
     .await?;
+    transaction.customer_id = customer.as_ref().map(|customer| customer.id);
+    transaction.voucher_id = voucher.as_ref().map(|voucher| voucher.id);
+
+    if let Some(customer) = customer
+        && (points_earned > 0 || points_redeemed > 0)
+    {
+        update!(Customer::query().filter(Customer::id.eq(customer.id)) {
+            points: customer.points - points_redeemed + points_earned,
+        })
+        .await?;
+    }
+
+    if let Some(voucher) = voucher {
+        update!(Voucher::query().filter(Voucher::id.eq(voucher.id)) {
+            used_count += 1,
+        })
+        .await?;
+    }
 
     for payment in &settlement.payments {
         create!(TransactionPayment {
@@ -124,26 +304,31 @@ async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
         .await?;
     }
 
-    for line in &sale.lines {
-        let product = &products[&line.product_id];
-
+    for row in &rows {
         create!(transaction.items() {
-            product_id: product.id,
-            product_name: &product.name,
-            product_category: product.category.clone(),
-            price: product.price,
-            cost: product.cost,
-            qty: line.qty,
-            subtotal: product.price * line.qty,
-            discount: line.discount,
+            product_id: row.product.id,
+            product_name: &row.product.name,
+            product_category: row.product.category.clone(),
+            price: row.price,
+            cost: row.product.cost,
+            qty: row.qty,
+            subtotal: row.subtotal,
+            discount: row.discount,
+            note: row.note.clone(),
+            modifiers: row.modifiers.clone(),
         })
         .await?;
 
-        update!(Product::query().filter(Product::id.eq(product.id)) { stock -= line.qty }).await?;
+        update!(Product::query().filter(Product::id.eq(row.product.id)) { stock -= row.qty }).await?;
     }
 
     Transaction::query()
-        .with((Transaction::user, Transaction::items, Transaction::payments))
+        .with((
+            Transaction::user,
+            Transaction::items,
+            Transaction::payments,
+            Transaction::customer,
+        ))
         .find_or_fail(transaction.id)
         .await
 }
@@ -151,7 +336,13 @@ async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
 /// Locks the sale's product rows so concurrent sales can't oversell, and checks each product
 /// can cover the total quantity the sale asks for.
 async fn lock_products(lines: &[SaleLine]) -> laravel::Result<HashMap<u64, Product>> {
-    let ids: Vec<u64> = lines.iter().map(|line| line.product_id).collect();
+    let mut requested: BTreeMap<u64, i64> = BTreeMap::new();
+
+    for line in lines {
+        *requested.entry(line.product_id).or_default() += line.qty;
+    }
+
+    let ids: Vec<u64> = requested.keys().copied().collect();
 
     let products: HashMap<u64, Product> = Product::query()
         .filter(Product::id.is_in(&ids))
@@ -163,8 +354,8 @@ async fn lock_products(lines: &[SaleLine]) -> laravel::Result<HashMap<u64, Produ
         .map(|product| (product.id, product))
         .collect();
 
-    for line in lines {
-        let Some(product) = products.get(&line.product_id) else {
+    for (product_id, qty) in &requested {
+        let Some(product) = products.get(product_id) else {
             invalid!(items => "Produk tidak ditemukan.");
         };
 
@@ -172,7 +363,7 @@ async fn lock_products(lines: &[SaleLine]) -> laravel::Result<HashMap<u64, Produ
             invalid!(items => format!("Produk {} tidak aktif.", product.name));
         }
 
-        if product.stock < line.qty {
+        if product.stock < *qty {
             invalid!(items => format!("Stok {} tidak cukup (tersisa {}).", product.name, product.stock));
         }
     }
@@ -254,6 +445,25 @@ fn settle(sale: &Sale, total: i64) -> laravel::Result<Settlement> {
             amount: sale.cash,
         }],
     })
+}
+
+/// Points earned on net spend (after discounts, before tax).
+async fn points_earned(customer: Option<&Customer>, net_spend: i64) -> laravel::Result<i64> {
+    let earn_per = Setting::loyalty_earn_per().await?;
+
+    if customer.is_none() || earn_per == 0 || net_spend <= 0 {
+        return Ok(0);
+    }
+
+    Ok(net_spend / earn_per)
+}
+
+fn some_trimmed(value: &Option<String>) -> Option<String> {
+    value
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned)
 }
 
 /// The next receipt number for today, like `TRX-20261224-0001`.

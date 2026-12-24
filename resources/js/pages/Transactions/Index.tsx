@@ -16,6 +16,7 @@ type TransactionRow = {
     items_qty: number;
     total: number;
     payment_method_label: string;
+    order_label: string;
     status: 'completed' | 'voided';
 };
 
@@ -165,6 +166,9 @@ export default function Index({
                                         <Link href={`/transactions/${transaction.id}`} className="hover:text-cyan-700">
                                             {transaction.receipt_no}
                                         </Link>
+                                        <span className="mt-0.5 block font-sans text-[10px] text-slate-400">
+                                            {transaction.order_label}
+                                        </span>
                                     </td>
                                     <td className="px-3 py-2 whitespace-nowrap tabular-nums">
                                         {transaction.created_at}
