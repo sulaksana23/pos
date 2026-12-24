@@ -9,6 +9,7 @@ pub mod product;
 pub mod setting;
 pub mod table_reservation;
 pub mod transaction;
+pub mod transaction_return;
 pub mod user;
 pub mod voucher;
 
@@ -26,5 +27,6 @@ pub use transaction::{
     ModifierSnapshot, OrderType, PaymentMethod, Transaction, TransactionItem, TransactionPayment, TransactionPolicy,
     TransactionStatus,
 };
+pub use transaction_return::{TransactionReturn, TransactionReturnItem};
 pub use user::{Role, User, UserFactory};
 pub use voucher::{Voucher, VoucherFactory, VoucherType};

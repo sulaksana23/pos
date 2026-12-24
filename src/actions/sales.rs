@@ -23,6 +23,14 @@ pub struct SaleLine {
     pub discount: i64,
     pub note: Option<String>,
     pub modifier_ids: Vec<u64>,
+    /// Required modifier groups are enforced unless a line opts out (exchange replacements).
+    pub enforce_required_modifiers: bool,
+}
+
+impl Default for SaleLine {
+    fn default() -> Self {
+        Self::new(0, 0, 0)
+    }
 }
 
 impl SaleLine {
@@ -33,6 +41,7 @@ impl SaleLine {
             discount,
             note: None,
             modifier_ids: Vec::new(),
+            enforce_required_modifiers: true,
         }
     }
 }
@@ -59,6 +68,7 @@ pub struct Sale {
     pub customer_id: Option<u64>,
     pub redeem_points: i64,
     pub voucher_code: Option<String>,
+    pub exchange_of_transaction_id: Option<u64>,
 }
 
 impl Sale {
@@ -77,6 +87,7 @@ impl Sale {
             customer_id: None,
             redeem_points: 0,
             voucher_code: None,
+            exchange_of_transaction_id: None,
         }
     }
 }
@@ -144,7 +155,7 @@ async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
 
     for line in &sale.lines {
         let product = &products[&line.product_id];
-        let resolved = modifiers::resolve(product, &line.modifier_ids, true).await?;
+        let resolved = modifiers::resolve(product, &line.modifier_ids, line.enforce_required_modifiers).await?;
         let unit_price = product.price + resolved.extra;
         let line_subtotal = unit_price * line.qty;
 
@@ -262,6 +273,7 @@ async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
         cash: settlement.cash,
         change: settlement.change,
         payment_method: settlement.method,
+        exchange_of_transaction_id: sale.exchange_of_transaction_id,
         order_type: sale.order_type,
         table_number: some_trimmed(&sale.table_number),
         customer_name: some_trimmed(&sale.customer_name)

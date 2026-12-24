@@ -10,6 +10,7 @@ pub mod open_bills;
 pub mod products;
 pub mod register;
 pub mod reservations;
+pub mod self_order;
 pub mod tables;
 pub mod transactions;
 pub mod vouchers;

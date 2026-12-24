@@ -6,7 +6,7 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Customer, User, Voucher};
+use crate::models::{Customer, TransactionReturn, User, Voucher};
 use crate::support::money;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, Enum)]
@@ -121,6 +121,8 @@ pub struct Transaction {
     pub items: HasMany<TransactionItem>,
     #[has_many]
     pub payments: HasMany<TransactionPayment>,
+    #[has_many]
+    pub returns: HasMany<TransactionReturn>,
 }
 
 impl Transaction {

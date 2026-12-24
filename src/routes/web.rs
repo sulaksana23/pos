@@ -4,12 +4,17 @@ use laravel::routing::resource;
 
 use crate::http::handlers::{
     categories, customers, home, kasir, kitchen, login, logout, modifier_groups, open_bills, products, register,
-    reservations, tables, transactions, vouchers,
+    reservations, self_order, tables, transactions, vouchers,
 };
 use crate::http::middleware::{ensure_active, ensure_admin};
 
 pub fn routes(route: &mut Router) {
     route.get("/", home::show);
+
+    route.get("/order/{token}", self_order::show);
+    route.get("/order/{token}/status", self_order::status);
+    route.post("/order/{token}", self_order::store);
+    route.post("/order/{token}/cancel", self_order::cancel);
 
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", login::create);
@@ -64,6 +69,9 @@ pub fn routes(route: &mut Router) {
             route.post("/tables", tables::store);
             route.put("/tables/{dining_table}", tables::update);
             route.delete("/tables/{dining_table}", tables::destroy);
+            route.post("/transactions/{transaction}/void", transactions::void);
+            route.post("/transactions/{transaction}/returns", transactions::store_return);
+            route.post("/transactions/{transaction}/exchange", transactions::exchange);
         });
     });
 

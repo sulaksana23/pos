@@ -76,6 +76,7 @@ impl NewSale {
             discount: item.discount.unwrap_or(0),
             note: item.note,
             modifier_ids: item.modifier_ids.unwrap_or_default(),
+            enforce_required_modifiers: true,
         });
 
         Sale {
@@ -100,6 +101,7 @@ impl NewSale {
             customer_id: self.customer_id,
             redeem_points: self.redeem_points.unwrap_or(0),
             voucher_code: self.voucher_code,
+            exchange_of_transaction_id: None,
         }
     }
 }
