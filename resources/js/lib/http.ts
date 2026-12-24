@@ -28,6 +28,32 @@ export async function postJson<T>(url: string, body: unknown): Promise<JsonResul
     return { ok: response.ok, status: response.status, data };
 }
 
+/** PATCHes JSON with the CSRF token. */
+export async function patchJson<T>(url: string, body: unknown): Promise<JsonResult<T>> {
+    return sendJson<T>('PATCH', url, body);
+}
+
+/** DELETEs JSON with the CSRF token. */
+export async function deleteJson<T>(url: string): Promise<JsonResult<T>> {
+    return sendJson<T>('DELETE', url);
+}
+
+/** Sends a JSON request with any method, returning the parsed body whatever the outcome. */
+export async function sendJson<T>(method: string, url: string, body?: unknown): Promise<JsonResult<T>> {
+    const response = await fetch(url, {
+        method,
+        headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            'X-CSRF-TOKEN': csrfToken(),
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const data = (await response.json().catch(() => ({}))) as T;
+
+    return { ok: response.ok, status: response.status, data };
+}
+
 /** The first validation message of a 422 payload, or the fallback. */
 export function errorMessage(payload: unknown, fallback: string): string {
     const body = payload as { message?: string; errors?: Record<string, string[]> } | null;

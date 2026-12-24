@@ -3,10 +3,16 @@ use laravel::numeric::Decimal;
 use laravel::prelude::*;
 use serde::Serialize;
 
+use crate::actions::kitchen;
+use crate::actions::open_bills as open_bill_actions;
 use crate::actions::sales::{self, Payment, Sale, SaleLine};
 use crate::config::pos::Pos;
+use crate::http::handlers::open_bills::bill_payload;
+use crate::http::handlers::tables::active_tables;
 use crate::http::handlers::transactions;
-use crate::models::{Customer, Modifier, ModifierGroup, OrderType, PaymentMethod, Product, Setting, Transaction, User};
+use crate::models::{
+    Customer, Modifier, ModifierGroup, OpenBill, OrderType, PaymentMethod, Product, Setting, Transaction, User,
+};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -36,6 +42,8 @@ pub struct NewSale {
     pub redeem_points: Option<i64>,
     #[validate(max_length(32))]
     pub voucher_code: Option<String>,
+    #[validate(exists(OpenBill::id))]
+    pub open_bill_id: Option<u64>,
 }
 
 #[laravel::input]
@@ -129,8 +137,14 @@ struct OrderTypePayload {
     label: &'static str,
 }
 
+#[laravel::query]
+pub struct KasirFilters {
+    table: Option<String>,
+    customer: Option<String>,
+}
+
 #[laravel::auth::page(home)]
-pub async fn index() -> laravel::Result<Page> {
+pub async fn index(Query(filters): Query<KasirFilters>) -> laravel::Result<Page> {
     let mut products: Vec<KasirProduct> = Vec::new();
 
     for product in Product::query()
@@ -162,12 +176,50 @@ pub async fn index() -> laravel::Result<Page> {
         })
         .collect();
 
+    let open_bills: Vec<serde_json::Value> = OpenBill::query()
+        .with(OpenBill::items)
+        .order_by(OpenBill::updated_at.desc())
+        .get()
+        .await?
+        .iter()
+        .map(bill_payload)
+        .collect();
+
+    let tables: Vec<serde_json::Value> = active_tables()
+        .await?
+        .into_iter()
+        .map(|table| {
+            serde_json::json!({
+                "number": table.number,
+                "capacity": table.capacity,
+            })
+        })
+        .collect();
+
+    let prefill_table = filters
+        .table
+        .as_deref()
+        .filter(|number| tables.iter().any(|table| table["number"] == *number))
+        .map(str::to_owned);
+    let prefill_customer = filters
+        .customer
+        .as_deref()
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .map(|name| name.chars().take(100).collect::<String>());
+
     Ok(inertia::render(
         "Kasir",
         props! {
             products,
             defaultTaxRate => default_tax_rate.to_f64().unwrap_or(0.0),
             orderTypes => order_types,
+            openBills => open_bills,
+            tables,
+            prefill => serde_json::json!({
+                "table_number": prefill_table,
+                "customer_name": prefill_customer,
+            }),
             loyalty => serde_json::json!({
                 "earn_per": Setting::loyalty_earn_per().await?,
                 "point_value": Setting::loyalty_point_value().await?,
@@ -223,7 +275,31 @@ pub async fn store(
     Authenticated(cashier): Authenticated<User>,
     Valid(input): Valid<NewSale>,
 ) -> laravel::Result<Json<SaleReceipt>> {
-    let transaction = sales::create(&input.into_sale(), &cashier).await?;
+    let table_number = open_bill_actions::ensure_table_number(input.table_number.as_deref(), false, "").await?;
+    let open_bill_id = input.open_bill_id;
+    let mut sale = input.into_sale();
+    sale.table_number = table_number;
+
+    let transaction = sales::create(&sale, &cashier).await?;
+
+    // Pesanan terbuka yang dilunasi dihapus setelah penjualan tersimpan, dan tiketnya ditautkan ke transaksi.
+    match open_bill_id {
+        Some(id) => {
+            let bill = OpenBill::query()
+                .filter(OpenBill::id.eq(id))
+                .with(OpenBill::items)
+                .first()
+                .await?;
+
+            if let Some(bill) = bill {
+                kitchen::link_open_bill_ticket(&bill, &transaction).await?;
+                open_bill_actions::delete(&bill).await?;
+            }
+        }
+        None => {
+            kitchen::create_for_transaction(&transaction).await?;
+        }
+    }
 
     Ok(Json(SaleReceipt::new(&transaction)?))
 }

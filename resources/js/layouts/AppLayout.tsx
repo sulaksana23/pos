@@ -15,6 +15,15 @@ type NavItem = {
 
 const navigation: NavItem[] = [
     { href: '/kasir', label: 'Kasir', icon: 'calculator', active: (path) => path === '/kasir' },
+    { href: '/kitchen', label: 'Dapur', icon: 'fire', active: (path) => path.startsWith('/kitchen') },
+    { href: '/reservations', label: 'Reservasi', icon: 'calendar', active: (path) => path.startsWith('/reservations') },
+    {
+        href: '/tables',
+        label: 'Meja',
+        icon: 'grid',
+        admin: true,
+        active: (path) => path.startsWith('/tables'),
+    },
     { href: '/transactions', label: 'Transaksi', icon: 'receipt', active: (path) => path.startsWith('/transactions') },
     { href: '/products', label: 'Produk', icon: 'box', active: (path) => path.startsWith('/products') },
     {

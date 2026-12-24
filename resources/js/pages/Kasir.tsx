@@ -2,6 +2,7 @@ import { Head, router } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import Icon from '../components/Icon';
+import OpenBillsPanel, { type OpenBill } from '../components/OpenBillsPanel';
 import AppLayout from '../layouts/AppLayout';
 import { number, rupiah } from '../lib/format';
 import { errorMessage, getJson, postJson } from '../lib/http';
@@ -115,11 +116,17 @@ export default function Kasir({
     products,
     defaultTaxRate,
     orderTypes,
+    openBills,
+    tables,
+    prefill,
     loyalty,
 }: {
     products: KasirProduct[];
     defaultTaxRate: number;
     orderTypes: OrderTypeOption[];
+    openBills: OpenBill[];
+    tables: { number: string; capacity: number | null }[];
+    prefill: { table_number: string | null; customer_name: string | null };
     loyalty: LoyaltyConfig;
 }) {
     const [keyword, setKeyword] = useState('');
@@ -147,7 +154,16 @@ export default function Kasir({
     const [errors, setErrors] = useState<string[]>([]);
     const [receipt, setReceipt] = useState<Receipt | null>(null);
     const [mobileCartOpen, setMobileCartOpen] = useState(false);
+    const [openBillId, setOpenBillId] = useState<number | null>(null);
+    const [billsOpen, setBillsOpen] = useState(false);
+    const [savingBill, setSavingBill] = useState(false);
     const searchRef = useRef<HTMLInputElement>(null);
+    const activeBill = openBills.find((bill) => bill.id === openBillId) ?? null;
+
+    useEffect(() => {
+        if (prefill.table_number) setTableNumber(prefill.table_number);
+        if (prefill.customer_name) setCustomerName(prefill.customer_name);
+    }, [prefill.table_number, prefill.customer_name]);
 
     useEffect(() => {
         function onKeydown(event: KeyboardEvent) {
@@ -369,6 +385,7 @@ export default function Kasir({
         setOrderNote('');
         setTableNumber('');
         setCustomerName('');
+        setOpenBillId(null);
     }
 
     function updatePayment(index: number, patch: Partial<Payment>) {
@@ -450,6 +467,7 @@ export default function Kasir({
             customer_id: customer?.id ?? null,
             redeem_points: effectiveRedeemPoints,
             voucher_code: appliedVoucher?.code ?? null,
+            open_bill_id: openBillId,
         };
         try {
             const result = await postJson<Receipt & { message?: string; errors?: Record<string, string[]> }>(
@@ -468,12 +486,81 @@ export default function Kasir({
             setReceipt(result.data);
             resetSale();
             setMobileCartOpen(false);
-            router.reload({ only: ['products'] });
+            router.reload({ only: ['products', 'openBills'] });
         } catch {
             setErrors(['Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.']);
         } finally {
             setSubmitting(false);
         }
+    }
+
+    async function saveBill() {
+        if (cart.length === 0 || savingBill) return;
+        setSavingBill(true);
+        setErrors([]);
+        const body = {
+            open_bill_id: openBillId,
+            order_type: orderType,
+            table_number: orderType === 'dine_in' && tableNumber.trim() === '' ? null : tableNumber.trim() || null,
+            customer_name: customerName.trim() === '' ? null : customerName.trim(),
+            note: orderNote.trim() === '' ? null : orderNote.trim(),
+            items: cart.map((item) => ({
+                product_id: item.productId,
+                qty: item.qty,
+                discount: lineDiscount(item),
+                note: item.note.trim() === '' ? null : item.note.trim(),
+                modifier_ids: item.modifierIds,
+            })),
+        };
+        try {
+            const result = await postJson<{
+                open_bill?: OpenBill;
+                message?: string;
+                errors?: Record<string, string[]>;
+            }>('/open-bills', body);
+            if (!result.ok) {
+                const messages = result.data.errors ? Object.values(result.data.errors).flat() : [];
+                setErrors(messages.length > 0 ? messages : [result.data.message ?? 'Pesanan terbuka gagal disimpan.']);
+                return;
+            }
+            resetSale();
+            router.reload({ only: ['openBills'] });
+        } catch {
+            setErrors(['Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.']);
+        } finally {
+            setSavingBill(false);
+        }
+    }
+
+    function loadBill(bill: OpenBill) {
+        setCart(
+            bill.items.map((item) => ({
+                lineId: `bill-${bill.id}-${item.id}`,
+                productId: item.product_id,
+                name: item.name,
+                price: item.price,
+                stock: products.find((product) => product.id === item.product_id)?.stock ?? item.qty,
+                qty: item.qty,
+                discountValue: item.discount,
+                discountMode: 'nominal' as const,
+                modifierIds: item.modifier_ids,
+                modifierLabel: item.modifiers,
+                note: item.note ?? '',
+            })),
+        );
+        setOrderType(bill.order_type);
+        setTableNumber(bill.table_number ?? '');
+        setCustomerName(bill.customer_name ?? '');
+        setOrderNote(bill.note ?? '');
+        setDiscountValue(0);
+        setVoucher(null);
+        setVoucherCode('');
+        setVoucherError('');
+        setRedeemPoints(0);
+        setErrors([]);
+        setOpenBillId(bill.id);
+        setBillsOpen(false);
+        setMobileCartOpen(true);
     }
 
     const cardClass = 'rounded-xl border border-slate-200 bg-white';
@@ -627,8 +714,21 @@ export default function Kasir({
                                     )}
                                 </span>
                                 <span className="text-[13px] font-semibold text-slate-800">Keranjang</span>
+                                {activeBill && (
+                                    <span className="truncate rounded-full bg-cyan-50 px-1.5 py-0.5 text-[9px] font-semibold text-cyan-700">
+                                        {activeBill.code}
+                                    </span>
+                                )}
                             </div>
                             <div className="flex items-center gap-1">
+                                <button
+                                    type="button"
+                                    onClick={() => setBillsOpen(true)}
+                                    title="Pesanan terbuka"
+                                    className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-200 px-2 text-[10px] font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700"
+                                >
+                                    <Icon name="receipt" className="h-3 w-3" /> {openBills.length}
+                                </button>
                                 {cart.length > 0 && (
                                     <button
                                         type="button"
@@ -667,16 +767,31 @@ export default function Kasir({
                                 <div
                                     className={`grid gap-1.5 ${orderType === 'dine_in' ? 'grid-cols-2' : 'grid-cols-1'}`}
                                 >
-                                    {orderType === 'dine_in' && (
-                                        <input
-                                            type="text"
-                                            value={tableNumber}
-                                            onChange={(event) => setTableNumber(event.target.value)}
-                                            maxLength={20}
-                                            placeholder="No. meja"
-                                            className={smallInput}
-                                        />
-                                    )}
+                                    {orderType === 'dine_in' &&
+                                        (tables.length > 0 ? (
+                                            <select
+                                                value={tableNumber}
+                                                onChange={(event) => setTableNumber(event.target.value)}
+                                                className={smallInput}
+                                            >
+                                                <option value="">Pilih meja</option>
+                                                {tables.map((table) => (
+                                                    <option key={table.number} value={table.number}>
+                                                        Meja {table.number}
+                                                        {table.capacity ? ` (${table.capacity})` : ''}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        ) : (
+                                            <input
+                                                type="text"
+                                                value={tableNumber}
+                                                onChange={(event) => setTableNumber(event.target.value)}
+                                                maxLength={20}
+                                                placeholder="No. meja"
+                                                className={smallInput}
+                                            />
+                                        ))}
                                     <input
                                         type="text"
                                         value={customerName}
@@ -1185,14 +1300,42 @@ export default function Kasir({
                                 </ul>
                             )}
 
+                            {cart.length > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={saveBill}
+                                    disabled={savingBill}
+                                    className="mt-2.5 flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-cyan-300 bg-white text-xs font-semibold text-cyan-700 transition hover:bg-cyan-50 disabled:opacity-50"
+                                >
+                                    {savingBill
+                                        ? 'Menyimpan...'
+                                        : activeBill
+                                          ? `Perbarui Pesanan ${activeBill.code}`
+                                          : 'Simpan Pesanan (belum bayar)'}
+                                </button>
+                            )}
+
                             <button
                                 type="button"
                                 onClick={submit}
                                 disabled={!canSubmit || submitting}
                                 className={`mt-2.5 flex h-10 w-full items-center justify-center gap-2 rounded-xl text-[13px] font-semibold transition ${canSubmit && !submitting ? 'bg-cyan-600 text-white shadow-[0_2px_4px_rgba(8,145,178,0.25),0_12px_20px_-12px_rgba(8,145,178,0.6)] hover:bg-cyan-700' : 'cursor-not-allowed bg-slate-200 text-slate-400'}`}
                             >
-                                {submitting ? 'Memproses...' : 'Bayar'}
+                                {submitting ? 'Memproses...' : activeBill ? 'Bayar Pesanan' : 'Bayar'}
                             </button>
+
+                            {activeBill && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        resetSale();
+                                        router.reload({ only: ['openBills'] });
+                                    }}
+                                    className="mt-1.5 w-full text-center text-[10px] font-semibold text-slate-400 hover:text-slate-600"
+                                >
+                                    Batalkan edit {activeBill.code}
+                                </button>
+                            )}
                         </div>
                     </div>
                 </div>
@@ -1421,6 +1564,16 @@ export default function Kasir({
                         </div>
                     </div>
                 </div>
+            )}
+
+            {billsOpen && (
+                <OpenBillsPanel
+                    bills={openBills}
+                    activeBillId={openBillId}
+                    onClose={() => setBillsOpen(false)}
+                    onLoad={loadBill}
+                    onChanged={() => router.reload({ only: ['openBills'] })}
+                />
             )}
         </AppLayout>
     );

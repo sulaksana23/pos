@@ -3,7 +3,8 @@ use laravel::prelude::*;
 use laravel::routing::resource;
 
 use crate::http::handlers::{
-    categories, customers, home, kasir, login, logout, modifier_groups, products, register, transactions, vouchers,
+    categories, customers, home, kasir, kitchen, login, logout, modifier_groups, open_bills, products, register,
+    reservations, tables, transactions, vouchers,
 };
 use crate::http::middleware::{ensure_active, ensure_admin};
 
@@ -33,12 +34,36 @@ pub fn routes(route: &mut Router) {
         route.post("/customers", customers::store);
         route.get("/customers/{customer}", customers::show);
 
+        route.get("/reservations", reservations::index);
+        route.post("/reservations", reservations::store);
+        route.put("/reservations/{table_reservation}", reservations::update);
+        route.post("/reservations/{table_reservation}/seat", reservations::seat);
+        route.post("/reservations/{table_reservation}/complete", reservations::complete);
+        route.post("/reservations/{table_reservation}/cancel", reservations::cancel);
+
+        route.get("/kitchen", kitchen::index);
+        route.get("/kitchen/feed", kitchen::feed);
+        route.patch("/kitchen/{kitchen_ticket}/status", kitchen::update_status);
+        route.get("/kitchen/{kitchen_ticket}/print", kitchen::print_ticket);
+
+        route.post("/open-bills", open_bills::store);
+        route.patch("/open-bills/{open_bill}/move", open_bills::move_bill);
+        route.post("/open-bills/{open_bill}/merge", open_bills::merge);
+        route.post("/open-bills/{open_bill}/split", open_bills::split);
+        route.delete("/open-bills/{open_bill}", open_bills::destroy);
+
+        route.get("/tables/{dining_table}/qr", tables::qr_page);
+
         route.middleware(ensure_admin).group(|route| {
             resource!(categories::{index, store, update, destroy});
             resource!(products::{create, store, edit, update, destroy});
             resource!(customers::{edit, update, destroy});
             resource!(vouchers::{index, store, edit, update, destroy});
             resource!(modifier_groups::{index, create, store, edit, update, destroy});
+            route.get("/tables", tables::index);
+            route.post("/tables", tables::store);
+            route.put("/tables/{dining_table}", tables::update);
+            route.delete("/tables/{dining_table}", tables::destroy);
         });
     });
 
