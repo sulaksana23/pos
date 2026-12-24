@@ -18,8 +18,18 @@
     </div>
     <div>
         <label for="category" class="label">Kategori</label>
-        <input id="category" type="text" name="category" value="{{ old('category', $product?->category) }}" placeholder="mis. Minuman"
-               class="input" />
+        @php $selectedCategory = old('category', $product?->category); @endphp
+        <select id="category" name="category" class="input">
+            <option value="">Tanpa kategori</option>
+            @foreach ($categoryOptions as $categoryOption)
+                <option value="{{ $categoryOption }}" @selected($selectedCategory === $categoryOption)>{{ $categoryOption }}</option>
+            @endforeach
+        </select>
+        @if (auth()->user()->isAdmin())
+            <p class="mt-1 text-[11px] text-slate-400">
+                Kategori belum ada? <a href="{{ route('categories.index') }}" class="font-medium text-cyan-600 hover:text-cyan-700">Kelola kategori</a>
+            </p>
+        @endif
         @error('category')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
     </div>
 </div>

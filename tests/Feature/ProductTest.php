@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
 use App\Models\Product;
 use App\Models\Transaction;
 use App\Models\User;
@@ -41,6 +42,8 @@ class ProductTest extends TestCase
         $this->makeProduct(['sku' => 'KP-001', 'name' => 'Kopi Susu', 'category' => 'Minuman']);
         $this->makeProduct(['sku' => 'MK-001', 'name' => 'Roti Bakar', 'category' => 'Makanan']);
         $this->makeProduct(['sku' => 'SN-001', 'name' => 'Keripik', 'category' => null]);
+        Category::factory()->create(['name' => 'Minuman']);
+        Category::factory()->create(['name' => 'Makanan']);
 
         $admin = User::factory()->admin()->create();
 
@@ -84,6 +87,7 @@ class ProductTest extends TestCase
     public function test_admin_can_create_update_and_delete_unused_product(): void
     {
         $admin = User::factory()->admin()->create();
+        Category::factory()->create(['name' => 'Minuman']);
 
         $this->actingAs($admin)->post(route('products.store'), [
             'sku' => 'KP-002',

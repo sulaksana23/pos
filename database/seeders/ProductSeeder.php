@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Database\Seeder;
 
@@ -22,6 +23,10 @@ class ProductSeeder extends Seeder
             ['sku' => 'AT-001', 'name' => 'Air Mineral 600ml', 'category' => 'Minuman', 'price' => 5000, 'cost' => 2500, 'stock' => 60, 'stock_alert' => 15],
             ['sku' => 'SN-001', 'name' => 'Keripik Singkong', 'category' => 'Camilan', 'price' => 12000, 'cost' => 6000, 'stock' => 4, 'stock_alert' => 5],
         ];
+
+        foreach (collect($products)->pluck('category')->unique() as $categoryName) {
+            Category::firstOrCreate(['name' => $categoryName]);
+        }
 
         foreach ($products as $product) {
             Product::updateOrCreate(['sku' => $product['sku']], $product);

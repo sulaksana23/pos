@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CashClosingController;
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExchangeController;
 use App\Http\Controllers\ExpenseController;
@@ -117,6 +118,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/tables/{table}/qr', [TableController::class, 'qr'])
             ->whereNumber('table')
             ->name('tables.qr');
+
+        Route::resource('categories', CategoryController::class)
+            ->except(['show', 'create', 'edit'])
+            ->whereNumber('category');
 
         Route::resource('tables', TableController::class)
             ->except(['show', 'create', 'edit'])
