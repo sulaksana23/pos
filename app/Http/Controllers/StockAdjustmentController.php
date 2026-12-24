@@ -66,6 +66,7 @@ class StockAdjustmentController extends Controller
                 'add' => $before + $qty,
                 'subtract' => $before - $qty,
                 'set' => $qty,
+                default => throw new \UnexpectedValueException("Mode penyesuaian stok tidak dikenal: {$validated['mode']}"),
             };
 
             if ($validated['mode'] === 'subtract' && $qty > $before) {
@@ -167,7 +168,7 @@ class StockAdjustmentController extends Controller
         while (($data = fgetcsv($handle)) !== false) {
             $line++;
 
-            if ($data === [null] || $data === []) {
+            if ($data === [null]) {
                 continue;
             }
 

@@ -10,7 +10,7 @@
         <div>
             <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
                 <span class="font-mono">{{ $purchase->code }}</span>
-                <span class="badge {{ ['ordered' => 'badge-amber', 'received' => 'badge-emerald', 'cancelled' => 'badge-slate'][$purchase->status] ?? 'badge-slate' }}">{{ $purchase->statusLabel() }}</span>
+                <span class="badge {{ ['ordered' => 'badge-amber', 'received' => 'badge-emerald', 'cancelled' => 'badge-rose'][$purchase->status] ?? 'badge-slate' }}">{{ $purchase->statusLabel() }}</span>
             </h2>
             <p class="mt-0.5 text-xs text-slate-500">
                 {{ $purchase->supplier->name }} · {{ $purchase->ordered_at->format('d/m/Y') }} · dibuat {{ $purchase->user?->name }}
@@ -31,7 +31,7 @@
                 @if ($purchase->paid_amount === 0)
                     <form method="POST" action="{{ route('purchases.cancel', $purchase) }}" onsubmit="return confirm('Batalkan pembelian {{ $purchase->code }}?')">
                         @csrf
-                        <button type="submit" class="btn border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"><x-icon name="x-circle" /> Batalkan</button>
+                        <button type="submit" class="btn btn-danger"><x-icon name="x-circle" /> Batalkan</button>
                     </form>
                 @endif
             </div>
@@ -128,7 +128,7 @@
                             <span class="font-semibold text-emerald-700 tabular-nums">@rupiah($payment->amount)</span>
                         </div>
                     @empty
-                        <p class="px-3.5 py-4 text-center text-[11px] text-slate-400">Belum ada pembayaran.</p>
+                        <p class="px-3.5 py-6 text-center text-xs text-slate-400"><x-icon name="banknotes" class="mx-auto mb-1.5 block h-5 w-5 text-slate-300" />Belum ada pembayaran.</p>
                     @endforelse
                 </div>
             </div>

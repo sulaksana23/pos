@@ -23,6 +23,11 @@ class SettingController extends Controller
             'default_tax_rate' => Setting::defaultTaxRate(),
             'loyalty_earn_per' => Setting::loyaltyEarnPer(),
             'loyalty_point_value' => Setting::loyaltyPointValue(),
+            'printer_enabled' => Setting::printerEnabled(),
+            'printer_host' => Setting::printerHost(),
+            'printer_port' => Setting::printerPort(),
+            'printer_paper_width' => Setting::printerPaperWidth(),
+            'printer_auto_kitchen' => Setting::printerAutoKitchen(),
         ];
 
         return view('settings.edit', compact('settings'));
@@ -33,7 +38,7 @@ class SettingController extends Controller
      */
     public function update(UpdateSettingRequest $request): RedirectResponse
     {
-        $keys = ['store_name', 'store_address', 'store_phone', 'receipt_footer', 'default_tax_rate', 'loyalty_earn_per', 'loyalty_point_value'];
+        $keys = ['store_name', 'store_address', 'store_phone', 'receipt_footer', 'default_tax_rate', 'loyalty_earn_per', 'loyalty_point_value', 'printer_enabled', 'printer_host', 'printer_port', 'printer_paper_width', 'printer_auto_kitchen'];
         $before = collect($keys)->mapWithKeys(fn (string $key) => [$key => (string) Setting::get($key, '')])->all();
 
         foreach ($request->settings() as $key => $value) {

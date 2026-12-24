@@ -88,7 +88,7 @@
                                       onsubmit="return confirm('Hapus kategori {{ $category->name }}?')">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="btn btn-sm border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100">
+                                    <button type="submit" class="btn btn-sm btn-danger">
                                         <x-icon name="trash" /> Hapus
                                     </button>
                                 </form>

@@ -22,7 +22,7 @@ class DemoTableSeeder extends Seeder
         foreach (range(1, 10) as $index => $number) {
             DiningTable::create([
                 'number' => (string) $number,
-                'capacity' => $capacities[$index] ?? 4,
+                'capacity' => $capacities[$index],
                 'is_active' => true,
                 // DatabaseSeeder memakai WithoutModelEvents, jadi token QR diisi langsung.
                 'public_token' => Str::random(32),

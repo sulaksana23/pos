@@ -21,7 +21,7 @@ trait HasModifierSnapshot
         }
 
         return collect($modifiers)
-            ->map(fn (array $modifier) => $modifier['name'].((int) ($modifier['price'] ?? 0) > 0 ? ' (+'.Money::rupiah($modifier['price']).')' : ''))
+            ->map(fn (array $modifier) => $modifier['name'].($modifier['price'] > 0 ? ' (+'.Money::rupiah($modifier['price']).')' : ''))
             ->implode(', ');
     }
 

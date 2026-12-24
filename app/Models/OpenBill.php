@@ -45,11 +45,17 @@ class OpenBill extends Model
         return $prefix.str_pad((string) ($last + 1), 4, '0', STR_PAD_LEFT);
     }
 
+    /**
+     * @return HasMany<OpenBillItem, $this>
+     */
     public function items(): HasMany
     {
         return $this->hasMany(OpenBillItem::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

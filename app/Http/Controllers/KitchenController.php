@@ -2,10 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\KitchenTicketsChanged;
+use App\Exceptions\ThermalPrinterException;
 use App\Http\Requests\Kitchen\UpdateKitchenTicketStatusRequest;
 use App\Models\KitchenTicket;
+use App\Services\ThermalPrinter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
@@ -101,6 +105,8 @@ class KitchenController extends Controller
 
         $kitchenTicket->transitionTo($target);
 
+        KitchenTicketsChanged::notify('status', [$kitchenTicket->id], $kitchenTicket->table_number);
+
         if ($request->expectsJson()) {
             return response()->json(['ticket' => $kitchenTicket->load('items')->toPayload()]);
         }
@@ -116,5 +122,27 @@ class KitchenController extends Controller
         $kitchenTicket->load('items');
 
         return view('kitchen.ticket', ['ticket' => $kitchenTicket]);
+    }
+
+    /**
+     * Cetak tiket dapur langsung ke printer thermal jaringan.
+     */
+    public function printThermal(Request $request, KitchenTicket $kitchenTicket, ThermalPrinter $printer): JsonResponse|RedirectResponse
+    {
+        try {
+            $printer->printKitchenTicket($kitchenTicket);
+        } catch (ThermalPrinterException $e) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $e->getMessage()], 422);
+            }
+
+            return back()->with('error', $e->getMessage());
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json(['printed' => true]);
+        }
+
+        return back()->with('success', 'Tiket dapur berhasil dikirim ke printer.');
     }
 }

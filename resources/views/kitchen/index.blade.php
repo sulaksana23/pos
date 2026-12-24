@@ -145,8 +145,12 @@
             const initial = @json($signature);
             const feedUrl = @json(route('kitchen.feed'));
 
+            let lastPolledAt = 0;
+
             const poll = async () => {
                 if (document.hidden) return;
+
+                lastPolledAt = Date.now();
 
                 try {
                     const response = await fetch(feedUrl, { headers: { 'Accept': 'application/json' } });
@@ -161,7 +165,27 @@
                 }
             };
 
-            setInterval(poll, 8000);
+            // Polling cadangan: tiap 8 detik, atau tiap 30 detik bila WebSocket tersambung.
+            setInterval(() => {
+                const interval = window.echoConnected?.() ? 30000 : 8000;
+
+                if (Date.now() - lastPolledAt >= interval - 500) {
+                    poll();
+                }
+            }, 8000);
+
+            // Siaran real-time dari Reverb: langsung cek ulang papan dapur.
+            const listen = () => {
+                if (!window.Echo) return;
+
+                window.Echo.private('kitchen').listen('.kitchen.changed', () => poll());
+            };
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', listen);
+            } else {
+                listen();
+            }
         })();
     </script>
 </x-app-layout>

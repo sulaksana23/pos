@@ -54,4 +54,54 @@ class Setting extends Model
     {
         return max(0, (int) (static::get('loyalty_point_value', '0') ?? 0));
     }
+
+    /**
+     * Cetak langsung ke printer thermal (ESC/POS jaringan) aktif?
+     */
+    public static function printerEnabled(): bool
+    {
+        return static::get('printer_enabled', '0') === '1';
+    }
+
+    /**
+     * Alamat IP / host printer thermal.
+     */
+    public static function printerHost(): string
+    {
+        return trim((string) static::get('printer_host', ''));
+    }
+
+    /**
+     * Port printer thermal (default 9100).
+     */
+    public static function printerPort(): int
+    {
+        $port = (int) (static::get('printer_port', '9100') ?? 9100);
+
+        return $port >= 1 && $port <= 65535 ? $port : 9100;
+    }
+
+    /**
+     * Lebar kertas printer dalam mm: 58 atau 80.
+     */
+    public static function printerPaperWidth(): int
+    {
+        return static::get('printer_paper_width', '80') === '58' ? 58 : 80;
+    }
+
+    /**
+     * Jumlah karakter per baris sesuai lebar kertas (58mm = 32, 80mm = 48).
+     */
+    public static function printerLineChars(): int
+    {
+        return static::printerPaperWidth() === 58 ? 32 : 48;
+    }
+
+    /**
+     * Cetak tiket dapur otomatis saat tiket baru dibuat?
+     */
+    public static function printerAutoKitchen(): bool
+    {
+        return static::get('printer_auto_kitchen', '0') === '1';
+    }
 }

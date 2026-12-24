@@ -32,17 +32,25 @@ class Product extends Model
 
     /**
      * Grup varian/modifier yang bisa dipilih untuk produk ini.
+     *
+     * @return BelongsToMany<ModifierGroup, $this>
      */
     public function modifierGroups(): BelongsToMany
     {
         return $this->belongsToMany(ModifierGroup::class)->orderBy('modifier_groups.name');
     }
 
+    /**
+     * @return HasMany<TransactionItem, $this>
+     */
     public function transactionItems(): HasMany
     {
         return $this->hasMany(TransactionItem::class);
     }
 
+    /**
+     * @return HasMany<StockAdjustment, $this>
+     */
     public function stockAdjustments(): HasMany
     {
         return $this->hasMany(StockAdjustment::class);

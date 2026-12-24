@@ -2,7 +2,7 @@
     <div class="flex flex-wrap items-center justify-between gap-2.5">
         <div>
             <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900"><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600"><x-icon name="cog" class="h-4 w-4" /></span> Pengaturan Toko</h2>
-            <p class="mt-0.5 text-xs text-slate-500">Identitas toko, teks struk, dan pajak default.</p>
+            <p class="mt-0.5 text-xs text-slate-500">Identitas toko, teks struk, pajak default, poin pelanggan, dan printer thermal.</p>
         </div>
     </div>
 
@@ -59,7 +59,16 @@
                         <p class="mt-1 text-[11px] text-slate-400">Nilai awal PPN di layar kasir; kasir tetap bisa mengubah per transaksi.</p>
                         @error('default_tax_rate')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
                     </div>
-                    <div class="grid gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2">
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h2 class="card-title flex items-center gap-1.5"><x-icon name="check-badge" class="h-4 w-4 shrink-0 text-slate-400" /> Poin Pelanggan</h2>
+                    <span class="text-[11px] text-slate-400">Program loyalitas member</span>
+                </div>
+                <div class="p-3.5">
+                    <div class="grid gap-3 sm:grid-cols-2">
                         <div>
                             <label for="loyalty_earn_per" class="label">Poin pelanggan: belanja per 1 poin (Rp)</label>
                             <input id="loyalty_earn_per" type="number" name="loyalty_earn_per" min="0" step="1"
@@ -75,6 +84,51 @@
                             @error('loyalty_point_value')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
                         </div>
                     </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h2 class="card-title flex items-center gap-1.5"><x-icon name="printer" class="h-4 w-4 shrink-0 text-slate-400" /> Printer Thermal</h2>
+                    <span class="text-[11px] text-slate-400">ESC/POS via jaringan</span>
+                </div>
+                <div class="space-y-3 p-3.5">
+                    <label class="flex items-center gap-2 text-[13px] text-slate-700">
+                        <input type="hidden" name="printer_enabled" value="0">
+                        <input type="checkbox" name="printer_enabled" value="1" class="h-3.5 w-3.5 rounded border-slate-300 accent-cyan-600"
+                               @checked(old('printer_enabled', $settings['printer_enabled'])) />
+                        Aktifkan cetak langsung ke printer thermal (ESC/POS jaringan)
+                    </label>
+                    <div class="grid gap-3 sm:grid-cols-3">
+                        <div class="sm:col-span-2">
+                            <label for="printer_host" class="label">IP / host printer</label>
+                            <input id="printer_host" type="text" name="printer_host" maxlength="255"
+                                   value="{{ old('printer_host', $settings['printer_host']) }}"
+                                   placeholder="mis. 192.168.1.100" class="input" />
+                            @error('printer_host')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+                        </div>
+                        <div>
+                            <label for="printer_port" class="label">Port</label>
+                            <input id="printer_port" type="number" name="printer_port" min="1" max="65535" step="1"
+                                   value="{{ old('printer_port', $settings['printer_port']) }}" class="input tabular-nums" />
+                            @error('printer_port')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+                        </div>
+                    </div>
+                    <div class="max-w-xs">
+                        <label for="printer_paper_width" class="label">Lebar kertas</label>
+                        <select id="printer_paper_width" name="printer_paper_width" class="input">
+                            <option value="58" @selected((string) old('printer_paper_width', $settings['printer_paper_width']) === '58')>58 mm (32 karakter)</option>
+                            <option value="80" @selected((string) old('printer_paper_width', $settings['printer_paper_width']) === '80')>80 mm (48 karakter)</option>
+                        </select>
+                        @error('printer_paper_width')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+                    </div>
+                    <label class="flex items-center gap-2 text-[13px] text-slate-700">
+                        <input type="hidden" name="printer_auto_kitchen" value="0">
+                        <input type="checkbox" name="printer_auto_kitchen" value="1" class="h-3.5 w-3.5 rounded border-slate-300 accent-cyan-600"
+                               @checked(old('printer_auto_kitchen', $settings['printer_auto_kitchen'])) />
+                        Cetak tiket dapur otomatis saat pesanan masuk
+                    </label>
+                    <p class="text-[11px] text-slate-400">Printer harus satu jaringan dengan server POS (umumnya port 9100).</p>
                 </div>
             </div>
         </div>
@@ -118,7 +172,7 @@
                     </div>
                 </div>
                 <a href="https://trakteer.id/bali_techsolution" target="_blank" rel="noopener noreferrer"
-                   class="btn mt-3 w-full border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100">
+                   class="btn mt-3 w-full btn-danger">
                     <x-icon name="sparkles" /> Trakteer Bali Tech Solution
                 </a>
             </div>

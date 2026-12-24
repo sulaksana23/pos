@@ -24,17 +24,41 @@ export default function selfOrder(config) {
         cancelling: false,
         cancelError: null,
 
+        lastPolledAt: 0,
+        channelName: null,
+
         init() {
+            // Polling tetap jalan sebagai cadangan: tiap 5 detik, atau tiap 30 detik
+            // bila WebSocket (Echo/Reverb) tersambung.
             this.poller = window.setInterval(() => {
-                if (! document.hidden) {
+                if (document.hidden) return;
+
+                const interval = window.echoConnected?.() ? 30000 : 5000;
+
+                if (Date.now() - this.lastPolledAt >= interval - 500) {
                     this.pollStatus();
                 }
             }, 5000);
+
+            this.listenRealtime();
+        },
+
+        listenRealtime() {
+            const match = /\/order\/([^/]+)\/status/.exec(new URL(this.statusUrl, window.location.href).pathname);
+
+            if (! window.Echo || ! match) return;
+
+            this.channelName = 'self-order.' + match[1];
+            window.Echo.channel(this.channelName).listen('.status.changed', () => this.pollStatus());
         },
 
         destroy() {
             if (this.poller) {
                 window.clearInterval(this.poller);
+            }
+
+            if (this.channelName && window.Echo) {
+                window.Echo.leaveChannel(this.channelName);
             }
         },
 
@@ -222,6 +246,7 @@ export default function selfOrder(config) {
             if (! this.existingBill || this.polling) return;
 
             this.polling = true;
+            this.lastPolledAt = Date.now();
 
             try {
                 const response = await fetch(this.statusUrl, { headers: { 'Accept': 'application/json' } });

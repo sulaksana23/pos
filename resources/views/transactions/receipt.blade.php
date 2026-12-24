@@ -79,6 +79,10 @@
             text-align: center;
         }
         .void-note { margin-top: 4px; font-size: 10px; color: #be123c; text-align: center; }
+        .toolbar form { margin: 0; }
+        .flash { max-width: 80mm; margin: 0 auto 10px; padding: 8px 10px; border-radius: 8px; background: #ecfdf5; color: #047857; font-size: 11px; text-align: center; }
+        .flash-error { background: #fff1f2; color: #be123c; }
+        @media print { .flash { display: none; } }
         @media print {
             @page { margin: 0; width: 80mm; }
             body { background: #fff; }
@@ -91,7 +95,17 @@
     <div class="toolbar">
         <a href="{{ route('transactions.show', $transaction) }}"><x-icon name="arrow-left" class="inline h-3 w-3" /> Kembali</a>
         <button type="button" class="primary" onclick="window.print()"><x-icon name="printer" class="inline h-3 w-3" /> Cetak Struk</button>
+        @if (\App\Models\Setting::printerEnabled())
+            <form method="POST" action="{{ route('transactions.print-thermal', $transaction) }}">
+                @csrf
+                <button type="submit"><x-icon name="printer" class="inline h-3 w-3" /> Cetak ke Printer</button>
+            </form>
+        @endif
     </div>
+
+    @if (session('success') || session('error'))
+        <div class="flash {{ session('error') ? 'flash-error' : '' }}">{{ session('error') ?? session('success') }}</div>
+    @endif
 
     @php
         $storeName = \App\Models\Setting::storeName();

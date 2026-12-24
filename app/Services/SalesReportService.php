@@ -39,6 +39,7 @@ class SalesReportService
             ])
             ->orderBy('transactions.created_at')
             ->orderBy('transaction_items.id')
+            ->toBase()
             ->get([
                 'transaction_items.id',
                 'transactions.receipt_no',
@@ -212,6 +213,7 @@ class SalesReportService
             ->selectRaw('transaction_items.product_name as product_name, SUM(transaction_items.qty) as qty_sum, SUM(transaction_items.subtotal - transaction_items.discount) as revenue, SUM(transaction_items.subtotal - transaction_items.discount - transaction_items.cost * transaction_items.qty) as profit')
             ->groupBy('transaction_items.product_name')
             ->orderByDesc('qty_sum')
+            ->toBase()
             ->get()
             ->map(function ($row) use ($returnedByProduct) {
                 $returned = $returnedByProduct->get($row->product_name);
@@ -235,6 +237,7 @@ class SalesReportService
             ->leftJoin('products', 'products.id', '=', 'transaction_items.product_id')
             ->selectRaw($categoryExpression.' as category, SUM(transaction_items.qty) as qty_sum, SUM(transaction_items.subtotal - transaction_items.discount) as revenue, SUM(transaction_items.subtotal - transaction_items.discount - transaction_items.cost * transaction_items.qty) as profit')
             ->groupByRaw($categoryExpression)
+            ->toBase()
             ->get();
 
         $returnedByCategory = TransactionReturnItem::query()
@@ -286,6 +289,7 @@ class SalesReportService
             ->selectRaw('transaction_payments.method as payment_method, COUNT(DISTINCT transaction_payments.transaction_id) as trx_count, SUM(transaction_payments.amount) as total')
             ->groupBy('transaction_payments.method')
             ->orderByDesc('total')
+            ->toBase()
             ->get();
 
         // Kembalian hanya keluar dari uang tunai, jadi kurangi total tunai dengan kembalian.

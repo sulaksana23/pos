@@ -30,16 +30,25 @@ class TransactionReturn extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<Transaction, $this>
+     */
     public function transaction(): BelongsTo
     {
         return $this->belongsTo(Transaction::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * @return HasMany<TransactionReturnItem, $this>
+     */
     public function items(): HasMany
     {
         return $this->hasMany(TransactionReturnItem::class);

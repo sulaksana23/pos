@@ -35,6 +35,27 @@ services:
     networks:
       - laravel
 
+  # Server WebSocket Laravel Reverb (siaran real-time dapur & pesan QR).
+  reverb:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    user: "1000:1000"
+    working_dir: /var/www
+    environment:
+      HOME: /tmp
+    volumes:
+      - .:/var/www
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+    ports:
+      - "8082:8080"
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - laravel
+
   nginx:
     image: nginx:1.27-alpine
     ports:

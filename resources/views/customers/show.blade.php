@@ -23,7 +23,7 @@
                       onsubmit="return confirm('Hapus pelanggan {{ $customer->name }}? Riwayat transaksi tetap ada.')">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="btn btn-sm border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100">
+                    <button type="submit" class="btn btn-sm btn-danger">
                         <x-icon name="trash" /> Hapus
                     </button>
                 </form>
@@ -33,20 +33,20 @@
 
     <div class="mt-3 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         <div class="card p-3">
-            <p class="text-[11px] text-slate-500">Saldo poin</p>
-            <p class="mt-0.5 text-lg font-bold text-cyan-700 tabular-nums">@angka($customer->points)</p>
+            <p class="text-[11px] font-medium text-slate-500">Saldo poin</p>
+            <p class="mt-1 text-lg font-semibold tracking-tight text-cyan-700 tabular-nums">@angka($customer->points)</p>
         </div>
         <div class="card p-3">
-            <p class="text-[11px] text-slate-500">Total belanja</p>
-            <p class="mt-0.5 text-lg font-bold text-slate-900 tabular-nums">@rupiah($stats['total'])</p>
+            <p class="text-[11px] font-medium text-slate-500">Total belanja</p>
+            <p class="mt-1 text-lg font-semibold tracking-tight text-slate-900 tabular-nums">@rupiah($stats['total'])</p>
         </div>
         <div class="card p-3">
-            <p class="text-[11px] text-slate-500">Jumlah transaksi</p>
-            <p class="mt-0.5 text-lg font-bold text-slate-900 tabular-nums">{{ $stats['count'] }}</p>
+            <p class="text-[11px] font-medium text-slate-500">Jumlah transaksi</p>
+            <p class="mt-1 text-lg font-semibold tracking-tight text-slate-900 tabular-nums">{{ $stats['count'] }}</p>
         </div>
         <div class="card p-3">
-            <p class="text-[11px] text-slate-500">Terakhir belanja</p>
-            <p class="mt-0.5 text-sm font-semibold text-slate-900">
+            <p class="text-[11px] font-medium text-slate-500">Terakhir belanja</p>
+            <p class="mt-1 text-sm font-semibold text-slate-900">
                 {{ $stats['last_at'] ? \Illuminate\Support\Carbon::parse($stats['last_at'])->format('d/m/Y H:i') : '—' }}
             </p>
         </div>
@@ -91,7 +91,10 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-4 py-10 text-center text-xs text-slate-400">Belum ada transaksi.</td>
+                            <td colspan="6" class="px-4 py-10 text-center text-xs text-slate-400">
+                                <x-icon name="receipt" class="mx-auto mb-2 block h-6 w-6 text-slate-300" />
+                                Belum ada transaksi.
+                            </td>
                         </tr>
                     @endforelse
                 </tbody>

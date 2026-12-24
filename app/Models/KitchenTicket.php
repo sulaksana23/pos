@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Observers\KitchenTicketObserver;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+#[ObservedBy(KitchenTicketObserver::class)]
 class KitchenTicket extends Model
 {
     public const STATUS_PENDING = 'pending';
@@ -81,21 +84,33 @@ class KitchenTicket extends Model
         return $prefix.str_pad((string) ($last + 1), 4, '0', STR_PAD_LEFT);
     }
 
+    /**
+     * @return HasMany<KitchenTicketItem, $this>
+     */
     public function items(): HasMany
     {
         return $this->hasMany(KitchenTicketItem::class);
     }
 
+    /**
+     * @return BelongsTo<OpenBill, $this>
+     */
     public function openBill(): BelongsTo
     {
         return $this->belongsTo(OpenBill::class);
     }
 
+    /**
+     * @return BelongsTo<Transaction, $this>
+     */
     public function transaction(): BelongsTo
     {
         return $this->belongsTo(Transaction::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

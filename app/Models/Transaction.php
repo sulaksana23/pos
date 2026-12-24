@@ -80,11 +80,17 @@ class Transaction extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<Voucher, $this>
+     */
     public function voucher(): BelongsTo
     {
         return $this->belongsTo(Voucher::class);
     }
 
+    /**
+     * @return BelongsTo<Customer, $this>
+     */
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
@@ -128,36 +134,57 @@ class Transaction extends Model
         return implode(' · ', $parts);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function voidedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'voided_by');
     }
 
+    /**
+     * @return BelongsTo<self, $this>
+     */
     public function exchangeOf(): BelongsTo
     {
         return $this->belongsTo(self::class, 'exchange_of_transaction_id');
     }
 
+    /**
+     * @return HasMany<self, $this>
+     */
     public function exchanges(): HasMany
     {
         return $this->hasMany(self::class, 'exchange_of_transaction_id');
     }
 
+    /**
+     * @return HasMany<TransactionReturn, $this>
+     */
     public function returns(): HasMany
     {
         return $this->hasMany(TransactionReturn::class);
     }
 
+    /**
+     * @return HasMany<TransactionPayment, $this>
+     */
     public function payments(): HasMany
     {
         return $this->hasMany(TransactionPayment::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * @return HasMany<TransactionItem, $this>
+     */
     public function items(): HasMany
     {
         return $this->hasMany(TransactionItem::class);

@@ -430,6 +430,7 @@ class QrCode
     /**
      * @param  array<int, array<int, bool>>  $modules
      * @param  array<int, array<int, bool>>  $isFunction
+     * @param  int<0, 7>  $mask  nomor pola mask (0–7)
      */
     private static function applyMask(array &$modules, array $isFunction, int $mask, int $size): void
     {

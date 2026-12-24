@@ -103,7 +103,7 @@ class SaleService
 
         foreach ($lines as $line) {
             $qty = (int) $line['qty'];
-            $lineDiscount = (int) ($line['discount'] ?? 0);
+            $lineDiscount = (int) $line['discount'];
             $product = $products->get((int) $line['product_id']);
             $resolved = $this->modifiers->resolve(
                 $product,

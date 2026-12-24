@@ -51,11 +51,17 @@ class TableReservation extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<DiningTable, $this>
+     */
     public function table(): BelongsTo
     {
         return $this->belongsTo(DiningTable::class, 'dining_table_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

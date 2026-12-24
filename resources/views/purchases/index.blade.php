@@ -1,5 +1,18 @@
 <x-app-layout title="Pembelian">
     <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div>
+            <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
+                <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600">
+                    <x-icon name="truck" class="h-4 w-4" />
+                </span>
+                Pembelian Stok
+            </h2>
+            <p class="mt-0.5 text-xs text-slate-500">Pesanan barang ke supplier, penerimaan stok, dan pelunasan hutang.</p>
+        </div>
+        <a href="{{ route('purchases.create') }}" class="btn btn-primary"><x-icon name="plus-circle" /> Pembelian Baru</a>
+    </div>
+
+    <div class="card mt-3 p-3.5">
         <form method="GET" action="{{ route('purchases.index') }}" class="flex flex-wrap items-end gap-2">
             <div>
                 <label for="status" class="label">Status</label>
@@ -25,21 +38,20 @@
             </label>
             <button type="submit" class="btn btn-ghost btn-sm"><x-icon name="filter" /> Filter</button>
         </form>
-        <a href="{{ route('purchases.create') }}" class="btn btn-primary"><x-icon name="plus-circle" /> Pembelian Baru</a>
     </div>
 
-    <div class="mt-3 grid grid-cols-3 gap-2.5">
+    <div class="mt-2.5 grid gap-2.5 sm:grid-cols-3">
         <div class="card p-3">
-            <p class="text-[11px] text-slate-500">Menunggu diterima</p>
-            <p class="mt-0.5 text-lg font-bold text-slate-900 tabular-nums">{{ $summary['ordered'] }}</p>
+            <p class="text-[11px] font-medium text-slate-500">Menunggu diterima</p>
+            <p class="mt-1 text-lg font-semibold tracking-tight text-slate-900 tabular-nums">{{ $summary['ordered'] }}</p>
         </div>
         <div class="card p-3">
-            <p class="text-[11px] text-slate-500">Total hutang supplier</p>
-            <p class="mt-0.5 text-lg font-bold text-rose-600 tabular-nums">@rupiah($summary['debt'])</p>
+            <p class="text-[11px] font-medium text-slate-500">Total hutang supplier</p>
+            <p class="mt-1 text-lg font-semibold tracking-tight text-rose-600 tabular-nums">@rupiah($summary['debt'])</p>
         </div>
         <div class="card p-3">
-            <p class="text-[11px] text-slate-500">Lewat jatuh tempo</p>
-            <p class="mt-0.5 text-lg font-bold {{ $summary['overdue'] > 0 ? 'text-rose-600' : 'text-slate-900' }} tabular-nums">{{ $summary['overdue'] }}</p>
+            <p class="text-[11px] font-medium text-slate-500">Lewat jatuh tempo</p>
+            <p class="mt-1 text-lg font-semibold tracking-tight {{ $summary['overdue'] > 0 ? 'text-rose-600' : 'text-slate-900' }} tabular-nums">{{ $summary['overdue'] }}</p>
         </div>
     </div>
 
@@ -64,11 +76,15 @@
                             <td class="td tabular-nums text-slate-500">{{ $purchase->ordered_at->format('d/m/Y') }}</td>
                             <td class="td text-slate-700">{{ $purchase->supplier?->name }}</td>
                             <td class="td">
-                                <span class="badge {{ ['ordered' => 'badge-amber', 'received' => 'badge-emerald', 'cancelled' => 'badge-slate'][$purchase->status] ?? 'badge-slate' }}">{{ $purchase->statusLabel() }}</span>
+                                <span class="badge {{ ['ordered' => 'badge-amber', 'received' => 'badge-emerald', 'cancelled' => 'badge-rose'][$purchase->status] ?? 'badge-slate' }}">{{ $purchase->statusLabel() }}</span>
                             </td>
                             <td class="td text-right tabular-nums">@rupiah($purchase->total)</td>
                             <td class="td text-right tabular-nums {{ $purchase->outstanding() > 0 ? 'font-semibold text-rose-600' : 'text-slate-400' }}">
-                                {{ $purchase->outstanding() > 0 ? 'Rp '.number_format($purchase->outstanding(), 0, ',', '.') : 'Lunas' }}
+                                @if ($purchase->outstanding() > 0)
+                                    @rupiah($purchase->outstanding())
+                                @else
+                                    Lunas
+                                @endif
                             </td>
                             <td class="td tabular-nums {{ $purchase->isOverdue() ? 'font-semibold text-rose-600' : 'text-slate-500' }}">
                                 {{ $purchase->due_date?->format('d/m/Y') ?? '—' }}

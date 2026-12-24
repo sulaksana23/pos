@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Events\KitchenTicketsChanged;
 use App\Models\ActivityLog;
 use App\Models\KitchenTicket;
 use App\Models\OpenBill;
@@ -115,6 +116,8 @@ class OpenBillService
             ->where('status', '!=', KitchenTicket::STATUS_COMPLETED)
             ->update(['table_number' => $target, 'order_type' => 'dine_in']);
 
+        KitchenTicketsChanged::notify('updated', [], $target);
+
         return $openBill->load('items');
     }
 
@@ -164,6 +167,8 @@ class OpenBillService
             // di layar dapur, pesanan tujuan memakai tiketnya sendiri.
             KitchenTicket::where('open_bill_id', $source->id)->delete();
             $source->delete();
+
+            KitchenTicketsChanged::notify('deleted', [], $source->table_number);
 
             return $target->fresh('items');
         });
@@ -272,6 +277,8 @@ class OpenBillService
 
         KitchenTicket::where('open_bill_id', $openBill->id)->delete();
         $openBill->delete();
+
+        KitchenTicketsChanged::notify('deleted', [], $openBill->table_number);
     }
 
     /**

@@ -27,6 +27,8 @@ class Category extends Model
 
     /**
      * Produk yang memakai kategori ini (dihubungkan lewat nama kategori).
+     *
+     * @return HasMany<Product, $this>
      */
     public function products(): HasMany
     {

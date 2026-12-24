@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\KitchenTicketsChanged;
+use App\Exceptions\ThermalPrinterException;
 use App\Http\Requests\Transaction\StoreReturnRequest;
 use App\Http\Requests\Transaction\TransactionFilterRequest;
 use App\Http\Requests\Transaction\VoidTransactionRequest;
@@ -12,7 +14,9 @@ use App\Models\Product;
 use App\Models\Transaction;
 use App\Models\Voucher;
 use App\Services\ReturnService;
+use App\Services\ThermalPrinter;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -161,6 +165,8 @@ class TransactionController extends Controller
                     'completed_at' => now(),
                 ]);
 
+            KitchenTicketsChanged::notify('updated', [], $locked->table_number);
+
             return 'ok';
         });
 
@@ -253,5 +259,29 @@ class TransactionController extends Controller
         $user = $request->user();
 
         abort_unless($user->isAdmin() || $transaction->user_id === $user->id, 403);
+    }
+
+    /**
+     * Cetak struk langsung ke printer thermal jaringan.
+     */
+    public function printThermal(Request $request, Transaction $transaction, ThermalPrinter $printer): JsonResponse|RedirectResponse
+    {
+        $this->authorizeTransaction($request, $transaction);
+
+        try {
+            $printer->printReceipt($transaction);
+        } catch (ThermalPrinterException $e) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $e->getMessage()], 422);
+            }
+
+            return back()->with('error', $e->getMessage());
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json(['printed' => true]);
+        }
+
+        return back()->with('success', 'Struk berhasil dikirim ke printer.');
     }
 }

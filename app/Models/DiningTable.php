@@ -32,6 +32,8 @@ class DiningTable extends Model
 
     /**
      * Pesanan terbuka yang sedang memakai nomor meja ini.
+     *
+     * @return HasMany<OpenBill, $this>
      */
     public function openBills(): HasMany
     {
@@ -40,6 +42,8 @@ class DiningTable extends Model
 
     /**
      * Reservasi meja yang tercatat untuk meja ini.
+     *
+     * @return HasMany<TableReservation, $this>
      */
     public function reservations(): HasMany
     {

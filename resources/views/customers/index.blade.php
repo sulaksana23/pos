@@ -1,5 +1,17 @@
 <x-app-layout title="Pelanggan">
     <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div>
+            <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
+                <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600">
+                    <x-icon name="users" class="h-4 w-4" />
+                </span>
+                Pelanggan
+            </h2>
+            <p class="mt-0.5 text-xs text-slate-500">Data member, riwayat belanja, dan saldo poin loyalitas.</p>
+        </div>
+    </div>
+
+    <div class="mt-3 flex flex-wrap items-center justify-between gap-2.5">
         <div class="flex flex-1 flex-wrap items-center gap-2">
             <form method="GET" action="{{ route('customers.index') }}" class="relative w-full sm:w-64">
                 <div class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400">

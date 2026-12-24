@@ -7,6 +7,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property array<int, array{id: int, group: string, name: string, price: int}>|null $modifiers Snapshot varian/modifier yang dipilih (kolom JSON).
+ */
 class TransactionItem extends Model
 {
     use HasModifierSnapshot;
@@ -45,11 +48,17 @@ class TransactionItem extends Model
         return max(0, $this->subtotal - $this->discount);
     }
 
+    /**
+     * @return BelongsTo<Transaction, $this>
+     */
     public function transaction(): BelongsTo
     {
         return $this->belongsTo(Transaction::class);
     }
 
+    /**
+     * @return HasMany<TransactionReturnItem, $this>
+     */
     public function returnItems(): HasMany
     {
         return $this->hasMany(TransactionReturnItem::class);

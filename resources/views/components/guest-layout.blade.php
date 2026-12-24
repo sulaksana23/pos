@@ -8,6 +8,14 @@
         <title>{{ \App\Models\Setting::storeName() }}</title>
 
         <link rel="icon" href="/favicon.ico" sizes="any">
+        <link rel="manifest" href="/manifest.webmanifest">
+        <meta name="theme-color" content="#0f172a">
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+        <meta name="apple-mobile-web-app-title" content="POS">
+        <script>if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js')); }</script>
 
         @fonts
         @vite(['resources/css/app.css', 'resources/js/app.js'])

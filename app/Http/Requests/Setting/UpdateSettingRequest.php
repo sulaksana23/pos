@@ -31,13 +31,29 @@ class UpdateSettingRequest extends FormRequest
             'default_tax_rate' => ['required', 'numeric', 'min:0', 'max:100'],
             'loyalty_earn_per' => ['nullable', 'integer', 'min:0', 'max:100000000'],
             'loyalty_point_value' => ['nullable', 'integer', 'min:0', 'max:100000000'],
+            'printer_enabled' => ['nullable', 'boolean'],
+            'printer_host' => ['nullable', 'required_if_accepted:printer_enabled', 'string', 'max:255', 'regex:/^[A-Za-z0-9.\-:]+$/'],
+            'printer_port' => ['nullable', 'integer', 'min:1', 'max:65535'],
+            'printer_paper_width' => ['nullable', 'in:58,80'],
+            'printer_auto_kitchen' => ['nullable', 'boolean'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'printer_host.required_if_accepted' => 'Alamat IP printer wajib diisi bila printer thermal diaktifkan.',
+            'printer_host.regex' => 'Alamat IP/host printer tidak valid.',
         ];
     }
 
     /**
      * Nilai pengaturan siap simpan (semua berupa string, sudah dirapikan).
      *
-     * @return array{store_name: string, store_address: string, store_phone: string, receipt_footer: string, default_tax_rate: string, loyalty_earn_per: string, loyalty_point_value: string}
+     * @return array{store_name: string, store_address: string, store_phone: string, receipt_footer: string, default_tax_rate: string, loyalty_earn_per: string, loyalty_point_value: string, printer_enabled: string, printer_host: string, printer_port: string, printer_paper_width: string, printer_auto_kitchen: string}
      */
     public function settings(): array
     {
@@ -51,6 +67,11 @@ class UpdateSettingRequest extends FormRequest
             'default_tax_rate' => (string) round((float) $validated['default_tax_rate'], 2),
             'loyalty_earn_per' => (string) (int) ($validated['loyalty_earn_per'] ?? 0),
             'loyalty_point_value' => (string) (int) ($validated['loyalty_point_value'] ?? 0),
+            'printer_enabled' => $this->boolean('printer_enabled') ? '1' : '0',
+            'printer_host' => trim((string) ($validated['printer_host'] ?? '')),
+            'printer_port' => (string) (int) ($validated['printer_port'] ?? 9100),
+            'printer_paper_width' => (string) ($validated['printer_paper_width'] ?? '80'),
+            'printer_auto_kitchen' => $this->boolean('printer_auto_kitchen') ? '1' : '0',
         ];
     }
 }

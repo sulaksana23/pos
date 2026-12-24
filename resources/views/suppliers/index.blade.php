@@ -79,7 +79,7 @@
                                 <form method="POST" action="{{ route('suppliers.destroy', $supplier) }}" class="ml-1 inline" onsubmit="return confirm('Hapus supplier {{ $supplier->name }}?')">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="btn btn-sm border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"><x-icon name="trash" /> Hapus</button>
+                                    <button type="submit" class="btn btn-sm btn-danger"><x-icon name="trash" /> Hapus</button>
                                 </form>
                             </td>
                         </tr>

@@ -67,6 +67,10 @@
         .item-note { margin-top: 2px; padding: 2px 5px; background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 600; border-radius: 4px; display: inline-block; }
         .order-note { margin-top: 8px; padding: 6px 8px; border: 1px solid #fcd34d; background: #fffbeb; color: #92400e; font-size: 11px; border-radius: 6px; }
         .foot { margin-top: 10px; font-size: 10px; color: #64748b; text-align: center; }
+        .toolbar form { margin: 0; }
+        .flash { max-width: 80mm; margin: 0 auto 10px; padding: 8px 10px; border-radius: 8px; background: #ecfdf5; color: #047857; font-size: 11px; text-align: center; }
+        .flash-error { background: #fff1f2; color: #be123c; }
+        @media print { .flash { display: none; } }
         @media print {
             @page { margin: 0; width: 80mm; }
             body { background: #fff; }
@@ -79,7 +83,17 @@
     <div class="toolbar">
         <a href="{{ route('kitchen.index') }}"><x-icon name="arrow-left" class="inline h-3 w-3" /> Kembali</a>
         <button type="button" class="primary" onclick="window.print()"><x-icon name="printer" class="inline h-3 w-3" /> Cetak Tiket</button>
+        @if (\App\Models\Setting::printerEnabled())
+            <form method="POST" action="{{ route('kitchen.print-thermal', $ticket) }}">
+                @csrf
+                <button type="submit"><x-icon name="printer" class="inline h-3 w-3" /> Cetak ke Printer</button>
+            </form>
+        @endif
     </div>
+
+    @if (session('success') || session('error'))
+        <div class="flash {{ session('error') ? 'flash-error' : '' }}">{{ session('error') ?? session('success') }}</div>
+    @endif
 
     <div class="paper">
         <div class="center">

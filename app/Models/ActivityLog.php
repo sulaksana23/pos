@@ -50,11 +50,17 @@ class ActivityLog extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * @return MorphTo<Model, $this>
+     */
     public function subject(): MorphTo
     {
         return $this->morphTo();
@@ -79,7 +85,7 @@ class ActivityLog extends Model
             'subject_id' => $subject?->getKey(),
             'description' => $description,
             'properties' => $properties === [] ? null : $properties,
-            'ip_address' => request()?->ip(),
+            'ip_address' => request()->ip(),
         ]);
     }
 }

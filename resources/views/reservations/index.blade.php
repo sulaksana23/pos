@@ -201,7 +201,7 @@
                                     <form method="POST" action="{{ route('reservations.cancel', $reservation) }}" class="ml-1 inline"
                                           onsubmit="return confirm('Batalkan reservasi {{ $reservation->customer_name }}?')">
                                         @csrf
-                                        <button type="submit" class="btn btn-sm border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100">
+                                        <button type="submit" class="btn btn-sm btn-danger">
                                             <x-icon name="x-circle" /> Batal
                                         </button>
                                     </form>

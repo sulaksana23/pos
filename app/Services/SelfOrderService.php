@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Events\KitchenTicketsChanged;
 use App\Models\DiningTable;
 use App\Models\KitchenTicket;
 use App\Models\OpenBill;
@@ -166,6 +167,8 @@ class SelfOrderService
 
             KitchenTicket::where('open_bill_id', $locked->id)->delete();
             $locked->delete();
+
+            KitchenTicketsChanged::notify('deleted', [], $locked->table_number);
 
             return null;
         });

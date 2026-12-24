@@ -48,7 +48,7 @@
                                     <form method="POST" action="{{ route('vouchers.destroy', $item) }}" class="ml-1 inline" onsubmit="return confirm('Hapus voucher {{ $item->code }}?')">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="btn btn-sm border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"><x-icon name="trash" /></button>
+                                        <button type="submit" class="btn btn-sm btn-danger"><x-icon name="trash" /></button>
                                     </form>
                                 </td>
                             </tr>

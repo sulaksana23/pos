@@ -30,11 +30,17 @@ class TransactionReturnItem extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<TransactionReturn, $this>
+     */
     public function transactionReturn(): BelongsTo
     {
         return $this->belongsTo(TransactionReturn::class, 'transaction_return_id');
     }
 
+    /**
+     * @return BelongsTo<TransactionItem, $this>
+     */
     public function transactionItem(): BelongsTo
     {
         return $this->belongsTo(TransactionItem::class);

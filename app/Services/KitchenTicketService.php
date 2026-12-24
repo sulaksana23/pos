@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Events\KitchenTicketsChanged;
 use App\Models\KitchenTicket;
+use App\Models\KitchenTicketItem;
 use App\Models\OpenBill;
 use App\Models\Transaction;
 use App\Support\RetryOnDuplicate;
@@ -69,6 +71,8 @@ class KitchenTicketService
                     'customer_name' => $bill->customer_name,
                     'note' => $bill->note,
                 ]);
+
+                KitchenTicketsChanged::notify('updated', [$existing->id], $bill->table_number);
             }
 
             return $existing;
@@ -85,6 +89,8 @@ class KitchenTicketService
             'started_at' => null,
             'ready_at' => null,
         ]);
+
+        KitchenTicketsChanged::notify('updated', [$existing->id], $bill->table_number);
 
         return $existing->load('items');
     }
@@ -145,6 +151,8 @@ class KitchenTicketService
             'open_bill_id' => null,
         ]);
 
+        KitchenTicketsChanged::notify('updated', [$ticket->id], $bill->table_number);
+
         return $ticket;
     }
 
@@ -169,7 +177,7 @@ class KitchenTicketService
      */
     private function create(array $attributes, array $rows): KitchenTicket
     {
-        return RetryOnDuplicate::run(function () use ($attributes, $rows) {
+        $ticket = RetryOnDuplicate::run(function () use ($attributes, $rows) {
             $ticket = KitchenTicket::create(array_merge($attributes, [
                 'ticket_no' => KitchenTicket::nextTicketNo(),
                 'status' => KitchenTicket::STATUS_PENDING,
@@ -179,6 +187,10 @@ class KitchenTicketService
 
             return $ticket->load('items');
         });
+
+        KitchenTicketsChanged::notify('created', [$ticket->id], $ticket->table_number);
+
+        return $ticket;
     }
 
     /**

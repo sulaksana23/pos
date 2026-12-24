@@ -61,11 +61,17 @@ Route::middleware('auth')->group(function () {
     Route::get('/kitchen/tickets/{kitchenTicket}/print', [KitchenController::class, 'printTicket'])
         ->whereNumber('kitchenTicket')
         ->name('kitchen.print');
+    Route::post('/kitchen/tickets/{kitchenTicket}/print-thermal', [KitchenController::class, 'printThermal'])
+        ->whereNumber('kitchenTicket')
+        ->name('kitchen.print-thermal');
 
     Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
     Route::get('/transactions/{transaction}/receipt', [TransactionController::class, 'receipt'])
         ->whereNumber('transaction')
         ->name('transactions.receipt');
+    Route::post('/transactions/{transaction}/print-thermal', [TransactionController::class, 'printThermal'])
+        ->whereNumber('transaction')
+        ->name('transactions.print-thermal');
     Route::get('/transactions/{transaction}', [TransactionController::class, 'show'])
         ->whereNumber('transaction')
         ->name('transactions.show');

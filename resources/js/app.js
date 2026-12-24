@@ -1,3 +1,4 @@
+import './echo';
 import Alpine from 'alpinejs';
 import kasir from './pages/kasir';
 import selfOrder from './pages/self-order';
