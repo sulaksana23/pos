@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\DiningTable;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class DemoTableSeeder extends Seeder
 {
@@ -23,6 +24,8 @@ class DemoTableSeeder extends Seeder
                 'number' => (string) $number,
                 'capacity' => $capacities[$index] ?? 4,
                 'is_active' => true,
+                // DatabaseSeeder memakai WithoutModelEvents, jadi token QR diisi langsung.
+                'public_token' => Str::random(32),
             ]);
         }
 

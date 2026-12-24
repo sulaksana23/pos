@@ -8,6 +8,7 @@ use App\Models\OpenBill;
 use App\Models\Product;
 use App\Models\TableReservation;
 use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -355,5 +356,13 @@ class DiningTableTest extends TestCase
         $this->actingAs($kasir)->postJson(route('kasir.open-bills.move', $bill['id']), [
             'table_number' => 'Teras 1',
         ])->assertOk()->assertJsonPath('open_bill.table_number', 'Teras 1');
+    }
+
+    public function test_demo_seeder_gives_every_table_a_qr_token(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $this->assertGreaterThan(0, DiningTable::count());
+        $this->assertSame(0, DiningTable::whereNull('public_token')->count());
     }
 }

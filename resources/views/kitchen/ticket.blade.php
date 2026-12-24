@@ -20,7 +20,11 @@
             gap: 8px;
             padding: 14px;
         }
+        /* Halaman cetak tanpa Tailwind: ukuran ikon diatur manual. */
+        .toolbar svg { width: 14px; height: 14px; flex-shrink: 0; }
         .toolbar button, .toolbar a {
+            gap: 6px;
+            white-space: nowrap;
             display: inline-flex;
             align-items: center;
             height: 34px;

@@ -7,7 +7,7 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker_Compose-ready-2496ED?logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-227_passed-16a34a)
+![Tests](https://img.shields.io/badge/tests-228_passed-16a34a)
 ![Trakteer](https://img.shields.io/badge/dukung-Trakteer-ff5c5c?logo=heart&logoColor=white)
 
 ![Dashboard POS](docs/screenshots/02-dashboard.png)
@@ -257,6 +257,30 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 | Cetak QR Meja | Pesan Mandiri Pelanggan |
 |---|---|
 | ![QR Meja](docs/screenshots/17-qr-meja.png) | ![Pesan mandiri](docs/screenshots/18-pesan-mandiri.png) |
+
+| Kasir: Pilih Varian & Tambahan | Varian & Tambahan (Admin) |
+|---|---|
+| ![Kasir varian](docs/screenshots/19-kasir-varian.png) | ![Varian & tambahan](docs/screenshots/21-varian-tambahan.png) |
+
+| Pelanggan / Member | Detail Pelanggan & Poin |
+|---|---|
+| ![Pelanggan](docs/screenshots/22-pelanggan.png) | ![Detail pelanggan](docs/screenshots/23-detail-pelanggan.png) |
+
+| Voucher Promo | Kategori Produk |
+|---|---|
+| ![Voucher](docs/screenshots/24-voucher.png) | ![Kategori](docs/screenshots/20-kategori.png) |
+
+| Supplier | Pembelian |
+|---|---|
+| ![Supplier](docs/screenshots/25-supplier.png) | ![Pembelian](docs/screenshots/26-pembelian.png) |
+
+| Detail Pembelian & Hutang | Arus Kas |
+|---|---|
+| ![Detail pembelian](docs/screenshots/27-detail-pembelian.png) | ![Arus kas](docs/screenshots/30-arus-kas.png) |
+
+| Audit Log | Backup Data |
+|---|---|
+| ![Audit log](docs/screenshots/28-audit-log.png) | ![Backup](docs/screenshots/29-backup.png) |
 
 ![Kasir mobile](docs/screenshots/09-kasir-mobile.png)
 
@@ -666,7 +690,7 @@ Respons sukses berisi `id`, `receipt_no`, `date`, `items` (termasuk `discount` d
 php artisan test
 ```
 
-Saat ini: **227 test lulus (1.656 assertion)**, memakai SQLite in-memory (`phpunit.xml`), mencakup:
+Saat ini: **228 test lulus (1.658 assertion)**, memakai SQLite in-memory (`phpunit.xml`), mencakup:
 
 - `tests/Feature/AuthTest.php` — proteksi guest, register (pengguna pertama jadi admin, tertutup setelahnya), login/logout, kredensial salah, rate limit login.
 - `tests/Feature/ProductTest.php` — akses kasir vs admin, CRUD produk, filter kategori (termasuk gabung pencarian), proteksi hapus produk bertransaksi.
