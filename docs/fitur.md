@@ -1,0 +1,309 @@
+# Fitur Lengkap
+
+Dokumen ini berisi deskripsi rinci setiap fitur aplikasi POS. Ringkasannya ada di [README](../README.md); tangkapan layar ada di [Galeri](galeri.md).
+
+## Daftar Isi
+
+- [Navigasi Menu](#navigasi-menu)
+- [Autentikasi & Peran](#autentikasi--peran)
+- [Manajemen Pengguna (Admin)](#manajemen-pengguna-admin)
+- [Dashboard](#dashboard)
+- [Kasir (Point of Sale)](#kasir-point-of-sale)
+- [Manajemen Meja (Admin)](#manajemen-meja-admin)
+- [Pesanan Restoran (Dine-in / Takeaway / Delivery)](#pesanan-restoran-dine-in--takeaway--delivery)
+- [Gabung & Pisah Pesanan](#gabung--pisah-pesanan)
+- [Reservasi Meja](#reservasi-meja)
+- [Pesan Mandiri via QR Meja](#pesan-mandiri-via-qr-meja)
+- [Layar Dapur / Kitchen Display (KDS)](#layar-dapur--kitchen-display-kds)
+- [Pembaruan Real-time (Laravel Reverb)](#pembaruan-real-time-laravel-reverb)
+- [Printer Thermal (ESC/POS)](#printer-thermal-escpos)
+- [Aplikasi Terpasang (PWA)](#aplikasi-terpasang-pwa)
+- [Produk](#produk) · [Kategori](#kategori-produk-admin) · [Varian & Tambahan](#varian--tambahan-menu-admin)
+- [Pelanggan / Member & Poin Loyalti](#pelanggan--member--poin-loyalti) · [Voucher Promo](#voucher-promo-admin)
+- [Supplier & Pembelian](#supplier--pembelian-admin) · [Manajemen Stok](#manajemen-stok-admin)
+- [Riwayat Transaksi & Struk](#riwayat-transaksi--struk) · [Laporan Penjualan](#laporan-penjualan-admin)
+- [Tutup Kasir](#tutup-kasir--cash-closing-admin) · [Beban Operasional](#beban-operasional-admin)
+- [Pengaturan Toko](#pengaturan-toko-admin) · [Audit Log](#audit-log-admin) · [Backup Data](#backup-data-admin)
+- [Demo Data](#demo-data)
+- [Peran & Hak Akses](#peran--hak-akses)
+- [Batasan & Rencana Lanjutan](#batasan--rencana-lanjutan)
+
+## Navigasi Menu
+
+Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil untuk admin):
+
+| Grup | Menu |
+|---|---|
+| **Menu** | Dashboard, Kasir, Dapur, Reservasi, Transaksi, Pelanggan, Produk |
+| **Keuangan** | Laporan, Arus Kas, Beban, Tutup Kasir |
+| **Inventori** | Kategori, Varian & Tambahan, Stok, Pembelian, Supplier |
+| **Outlet & Promo** | Meja, Voucher |
+| **Sistem** | Pengguna, Backup, Audit Log, Pengaturan |
+
+## Autentikasi & Peran
+- Login, register, logout dengan session Laravel dan proteksi CSRF.
+- Dua peran: **Admin (pemilik)** dan **Kasir**. Admin mengelola produk, pengguna, pembatalan transaksi, dan laporan.
+- **Pendaftaran publik tertutup secara default**: halaman `/register` hanya terbuka saat belum ada pengguna sama sekali, dan pengguna pertama otomatis menjadi **admin**. Setelah itu akun baru dibuat admin lewat menu **Pengguna** (pendaftaran kasir publik bisa dibuka lagi dengan `POS_ALLOW_REGISTRATION=true`).
+- **Rate limiting**: login & register dibatasi 5 percobaan/menit per email+IP dan 20/menit per IP; kirim/batal pesanan QR dibatasi 10/menit per meja+IP (lewat itu dibalas HTTP 429).
+- Middleware `admin` menjaga seluruh aksi manajemen di sisi server (bukan hanya menyembunyikan tombol).
+- Akun nonaktif langsung ditolak saat login dan otomatis dikeluarkan dari sesi yang sedang berjalan.
+
+## Manajemen Pengguna (Admin)
+- Daftar pengguna dengan pencarian nama/email, filter peran, pagination, dan ringkasan jumlah admin/kasir/nonaktif.
+- Tambah, edit, dan hapus pengguna; atur peran (Admin/Kasir), status aktif, dan reset password.
+- Admin tidak bisa menurunkan peran atau menonaktifkan akunnya sendiri.
+- Pengguna yang sudah punya transaksi tidak bisa dihapus — nonaktifkan saja agar tetap bisa masuk riwayat/laporan.
+
+## Dashboard
+- Kartu statistik hari ini: penjualan, jumlah transaksi, item terjual, dan produk stok menipis.
+- Tren penjualan dibandingkan hari kemarin.
+- Grafik penjualan 7 hari terakhir.
+- Produk terlaris 7 hari dan daftar produk yang perlu restock.
+- Tabel 5 transaksi terakhir dengan tautan ke detail.
+
+## Kasir (Point of Sale)
+- Katalog produk aktif dengan pencarian nama/SKU/kategori (shortcut `/`).
+- Keranjang dengan tambah/kurang qty, batas stok, hitung total dan kembalian otomatis.
+- Transaksi disimpan dalam satu transaksi database dengan `lockForUpdate` pada baris produk.
+- Item dengan produk sama digabung otomatis sebelum cek stok agar tidak bisa oversell.
+- Nomor struk berurutan per hari (`TRX-YYYYMMDD-0001`) dengan retry saat bentrok.
+- **Diskon** per transaksi dalam mode nominal (Rp) atau persen (%), **diskon per item** (nominal Rp atau % pada tiap baris keranjang), serta **PPN** (%) yang bisa diubah per transaksi (default dari `POS_TAX_RATE`).
+- Perhitungan server: diskon item dibatasi maksimal subtotal baris, diskon transaksi dibatasi sisa subtotal setelah diskon item, lalu `total = subtotal - (diskon item + diskon transaksi) + PPN`, dengan tarif pajak 0–100%.
+- Metode pembayaran: **Tunai**, **QRIS**, **Transfer**, dan **Kartu**. Non-tunai otomatis uang pas (kembalian Rp 0).
+- **Pembayaran gabungan (split payment)**: tambah beberapa baris pembayaran dalam satu transaksi (mis. Tunai + QRIS). Total pembayaran harus menutup total belanja, non-tunai tidak boleh melebihi total, dan kelebihan hanya bisa berasal dari tunai (menjadi kembalian).
+- Modal sukses menampilkan ringkasan struk (subtotal, diskon, PPN, total, rincian pembayaran, kembalian), tombol **Cetak Struk**, dan **Transaksi Baru**.
+- **Varian & tambahan**: produk yang punya grup varian/tambahan membuka jendela pilihan saat diklik (mis. Ukuran Regular/Large, topping berbayar). Harga baris = harga dasar + harga tambahan; produk sama dengan pilihan berbeda menjadi baris terpisah, dan tombol tambah baru aktif bila grup wajib sudah dipilih.
+- **Member & poin**: kolom **Cari member** (nama/no. HP) dengan tombol tambah pelanggan baru langsung dari kasir; saldo poin tampil dan bisa **ditukar jadi potongan** (dibatasi saldo & sisa belanja).
+- **Voucher promo**: masukkan kode voucher untuk potongan nominal/persen; syarat minimal belanja, periode, dan kuota dicek di server.
+- Tampilan kasir responsif (desktop dan mobile).
+
+## Manajemen Meja (Admin)
+- Menu **Meja** (sidebar admin): daftar meja dine-in dengan nomor/nama meja (unik, mis. `5` atau `A1`), kapasitas kursi opsional, dan status aktif; ringkasan jumlah meja, terisi, terpesan, dan aktif.
+- Status tiap meja dihitung langsung dari pesanan terbuka: **Terisi** (ada pesanan belum dibayar) atau **Kosong**.
+- **Denah Meja visual** di halaman Meja: grid kartu per meja dengan legenda warna — hijau **Kosong**, kuning **Terisi** (menampilkan kode pesanan, tipe pesanan, nama pemesan, dan jumlah pesanan lain bila lebih dari satu), cyan **Reservasi** (menampilkan jam, nama tamu, jumlah orang, dan status reservasi hari ini), abu-abu **Nonaktif**. Ringkasan atas memuat jumlah meja, terisi, terpesan (kosong dengan reservasi aktif hari ini), dan meja aktif.
+- Tambah, edit (nomor/kapasitas/aktif) inline di daftar, dan hapus meja. Meja yang masih punya pesanan terbuka atau **reservasi aktif** (Dipesan/Duduk) tidak bisa dihapus atau diganti nomornya; kapasitas tetap bisa diubah.
+- Saat master meja sudah berisi minimal satu meja aktif, layar kasir menampilkan **pemilih meja** (grid tombol) untuk Dine-in, meja terisi ditandai kuning, dan pesanan terbuka baru wajib memakai meja aktif yang terdaftar. Bila master meja masih kosong, kolom nomor meja kembali menjadi teks bebas seperti sebelumnya.
+- **Pindah meja**: di modal **Pesanan**, tombol pindah meja menampilkan pilihan meja kosong; memilihnya memindahkan pesanan terbuka (dan tiket dapurnya) ke meja tersebut. Meja tujuan yang sudah terisi ditolak.
+- Bila nomor meja diganti dan meja sedang kosong, tiket dapur aktif yang masih memakai nomor lama ikut diperbarui.
+- Tiap meja punya tombol **QR** untuk mencetak kode QR pesan mandiri pelanggan (lihat bagian *Pesan Mandiri via QR Meja*).
+
+## Pesanan Restoran (Dine-in / Takeaway / Delivery)
+- **Tipe pesanan** per transaksi: **Dine-in** (dengan **nomor meja** — dipilih dari daftar meja bila sudah diatur, atau teks bebas bila belum), **Takeaway**, atau **Delivery** (dengan **nama pelanggan**), plus **catatan pesanan** (mis. "tanpa sambal").
+- **Catatan per item** di keranjang (mis. "tanpa es", "extra shot"); produk sama dengan catatan berbeda menjadi baris terpisah di struk, produk sama dengan catatan sama digabung otomatis.
+- **Simpan Pesanan (belum bayar)**: keranjang disimpan sebagai *pesanan terbuka* (`OB-YYYYMMDD-0001`) tanpa memotong stok. Pesanan bisa dibuka lagi dari tombol **Pesanan** di panel keranjang untuk ditambah item, diedit, dihapus, atau dilunasi. Saat dilunasi, pesanan terbuka dihapus dan penjualan tercatat lengkap dengan tipe pesanan, meja, pelanggan, dan catatan.
+- Tipe pesanan, meja, pelanggan, catatan pesanan, dan catatan item tampil di struk, detail transaksi, riwayat transaksi, dan ringkasan **Tipe pesanan** di laporan penjualan.
+- Stok tetap dicek terhadap total qty per produk lintas baris (dua baris produk sama dengan catatan berbeda tidak bisa melebihi stok).
+
+## Gabung & Pisah Pesanan
+- **Gabung pesanan (merge bill)**: di modal **Pesanan** pada layar kasir, tombol gabung menampilkan pesanan terbuka lain; memilihnya menggabungkan seluruh item pesanan itu ke pesanan yang sedang dibuka lalu menghapus pesanan sumbernya. Item dengan produk, harga, diskon, dan catatan yang sama digabung qty dan diskonnya; yang berbeda tetap jadi baris terpisah. Label, tipe pesanan, meja, dan pelanggan mengikuti pesanan tujuan, sehingga meja pesanan sumber otomatis kosong.
+- Tiket dapur pesanan sumber dihapus dan tiket dapur pesanan tujuan diperbarui dengan item gabungan lalu kembali ke **Antri** (bila item berubah).
+- **Pisah pesanan (split bill)**: tombol pisah menampilkan daftar item pesanan dengan pengatur qty; sebagian qty item bisa dipindahkan ke pesanan terbuka baru (`OB-YYYYMMDD-xxxx`) dengan label, tipe, meja, dan pelanggan yang sama. Diskon nominal item dibagi proporsional menurut qty yang dipisah, dan pesanan asal wajib menyisakan minimal satu item.
+- Pesanan hasil pisah tidak membuat tiket dapur baru dan melunasi pesanan hasil pisah juga tidak membuat tiket dapur duplikat — tiket dapur tetap di pesanan asal agar dapur tidak memasak ulang.
+- Bila pesanan yang sedang dibuka di keranjang ikut digabung atau dipisah, keranjang otomatis dimuat ulang mengikuti isi pesanan terbaru.
+
+## Reservasi Meja
+- Menu **Reservasi** (sidebar, bisa diakses admin & kasir): daftar reservasi per tanggal (default hari ini) dengan filter status (Dipesan/Duduk/Selesai/Batal) dan ringkasan jumlah dipesan, duduk, selesai, serta total tamu.
+- Form tambah reservasi: meja aktif (dari master meja), nama tamu, no. HP opsional, jumlah tamu, tanggal, jam, dan catatan. Satu meja memakai slot **90 menit**; reservasi baru ditolak bila beririsan (kurang dari 90 menit) dengan reservasi aktif lain di meja yang sama, sedangkan meja atau jam lain tetap boleh.
+- Reservasi berstatus **Dipesan** bisa diubah inline (meja, nama, HP, jumlah tamu, tanggal/jam, catatan) atau dibatalkan.
+- Tombol **Dudukkan** menandai tamu sudah duduk lalu membuka layar kasir dengan meja & nama pelanggan terisi otomatis (`/kasir?table=...&customer=...`). Setelah itu reservasi bisa ditandai **Selesai**.
+- Meja yang punya reservasi aktif (Dipesan/Duduk) tidak bisa diganti nomornya atau dihapus sampai reservasi selesai/dibatalkan.
+
+## Pesan Mandiri via QR Meja
+- Setiap meja punya token unik (`dining_tables.public_token`, 32 karakter) dan tautan publik `/order/{token}` tanpa login.
+- Di halaman **Meja** (admin) tiap baris punya tombol **QR** yang membuka halaman cetak (`/tables/{table}/qr`) berisi kode QR SVG (dibuat lokal oleh `App\Support\QrCode`, tanpa layanan eksternal), tautan pesanan, dan tombol **Cetak QR**. Alamat QR mengikuti host yang sedang dibuka, jadi buka lewat IP LAN server (mis. `http://192.168.x.x:8081`) agar bisa di-scan HP pelanggan.
+- Pelanggan memindai QR lalu memilih menu (pencarian + filter kategori), mengatur qty, menulis catatan per item, nama pelanggan, dan catatan pesanan, lalu menekan **Kirim Pesanan**. Halaman juga menampilkan ringkasan pesanan yang sudah terkirim untuk meja tersebut.
+- Pesanan masuk sebagai **pesanan terbuka** (`source = qr`, ditandai badge **QR** di modal Pesanan layar kasir) tanpa memotong stok, dan tiket dapurnya otomatis masuk antrian **Antri**.
+- Pesanan berikutnya dari meja yang sama ditambahkan ke pesanan QR yang sama (item dengan produk + catatan sama digabung qty-nya); stok divalidasi kumulatif terhadap isi pesanan. Meja nonaktif atau token salah mengembalikan 404.
+- **Pelacakan status pesanan untuk pelanggan**: kartu pesanan di halaman `/order/{token}` menampilkan status ramah pelanggan yang mengikuti tiket dapur — **Menunggu diproses** → **Sedang disiapkan** (Dapur mulai memasak) → **Siap disajikan** (Siap diantar) → **Sudah disajikan** (Selesai), lengkap dengan ikon, warna status, petunjuk, waktu tiap tahap, dan **timeline 4 langkah** (Diterima · Disiapkan · Siap · Disajikan) dengan jam kejadiannya. Saat masih antri, ditampilkan juga jumlah **pesanan lain di antrian dapur**.
+- Status diperbarui **real-time** lewat WebSocket (Laravel Reverb, kanal publik `self-order.{token}`) bila dikonfigurasi; polling `GET /order/{token}/status` tetap berjalan sebagai cadangan **tiap 5 detik** (tiap 30 detik saat WebSocket tersambung, berhenti saat tab tidak aktif) , dan ada bar status ringkas sticky di bawah header. Setelah kasir melunasi pesanan, halaman menampilkan pemberitahuan **“Pesanan sudah dibayar — terima kasih!”**; bila pesanan dihapus kasir, muncul pemberitahuan pesanan tidak aktif.
+- **Batalkan pesanan sendiri**: selama pesanan masih **Menunggu diproses** (tiket dapur masih Antri), pelanggan bisa menekan **Batalkan Pesanan** di kartu pesanan. Pesanan terbuka & tiket dapurnya dihapus (stok tidak berubah) dan pelanggan bisa memesan ulang. Setelah dapur mulai memasak, tombol tidak muncul dan `POST /order/{token}/cancel` menolak dengan pesan untuk menghubungi kasir; pesanan terbuka buatan kasir di meja yang sama tidak ikut terhapus.
+- Kasir melunasi pesanan QR seperti pesanan terbuka biasa (bisa digabung/dipisah juga); stok berkurang saat pelunasan.
+
+## Layar Dapur / Kitchen Display (KDS)
+- Menu **Dapur** (sidebar, bisa diakses admin & kasir): papan tiga kolom **Antri → Dimasak → Siap** berisi tiket pesanan aktif dengan nomor tiket (`KT-YYYYMMDD-0001`), label pesanan (tipe · meja · pelanggan), waktu masuk, status bayar (**Lunas** / **Belum bayar**), daftar item beserta catatan item, dan catatan pesanan.
+- Tiket dibuat otomatis saat **pesanan terbuka disimpan** dan saat **penjualan langsung** tercatat (termasuk takeaway/delivery). Saat pesanan terbuka dilunasi, tiket dapurnya ditautkan ke transaksi (tidak dihapus) sehingga status memasaknya tidak hilang.
+- Tombol alur kerja: **Mulai masak** (Antri → Dimasak), **Siap diambil** (Dimasak → Siap), **Selesai** (Siap → Selesai), plus tombol panah untuk mundur satu langkah bila salah klik. Tiket **Selesai** hilang dari papan dan bersifat final.
+- Bila isi pesanan terbuka diubah (item ditambah/dikurangi/diganti), tiket dapurnya diperbarui dan dikembalikan ke **Antri**; bila hanya catatan/meja/pelanggan berubah, status memasak tidak diulang.
+- Pesanan terbuka yang dihapus (pelanggan batal) ikut menghapus tiketnya; transaksi yang di-**void** otomatis menutup tiket dapurnya.
+- **Cetak tiket dapur** 80mm lewat browser (tombol printer di kartu tiket) berisi nomor tiket, pesanan, daftar item dengan catatan yang di-highlight, dan catatan pesanan.
+- **Cetak ke printer thermal** (bila diaktifkan di Pengaturan): tombol cetak thermal di kartu tiket (`POST /kitchen/tickets/{kitchenTicket}/print-thermal`), dan opsi **cetak otomatis tiket dapur** saat tiket baru dibuat. Lihat [Printer Thermal](#printer-thermal-escpos).
+- Papan diperbarui **real-time** lewat WebSocket (Laravel Reverb, kanal privat `kitchen`, event `.kitchen.changed`) bila dikonfigurasi. Polling `GET /kitchen/feed` tetap berjalan sebagai cadangan: tiap 8 detik (tiap 30 detik saat WebSocket tersambung, berhenti saat tab tidak aktif). Ada tombol **Muat ulang**.
+## Pembaruan Real-time (Laravel Reverb)
+
+- **Layar dapur** dan **status pesanan QR** pelanggan diperbarui seketika lewat WebSocket memakai [Laravel Reverb](https://reverb.laravel.com) dan Laravel Echo.
+- Event yang disiarkan:
+  - `KitchenTicketsChanged` → kanal **privat** `kitchen` (event `.kitchen.changed`); hanya pengguna aktif yang sudah login yang diizinkan (`routes/channels.php`).
+  - `SelfOrderStatusChanged` → kanal **publik** `self-order.{token}` per meja (event `.status.changed`), tanpa otorisasi karena token QR sudah rahasia per meja.
+- Event dikirim setelah transaksi database commit, dan kegagalan server broadcast **tidak menggagalkan** request (penjualan/pesanan tetap tersimpan).
+- **Fallback polling**: bila `VITE_REVERB_APP_KEY` kosong atau WebSocket tidak tersambung, halaman tetap memakai polling (dapur 8 detik, status QR 5 detik). Saat tersambung, polling tetap jalan tiap 30 detik sebagai jaring pengaman.
+- Di Docker, Reverb berjalan sebagai service `reverb` (port host `8082`). Panduan konfigurasi: [instalasi.md → Real-time](instalasi.md#real-time-dengan-laravel-reverb).
+
+## Printer Thermal (ESC/POS)
+
+- Cetak **struk** dan **tiket dapur** langsung ke printer thermal jaringan (protokol ESC/POS, umumnya port **9100**) tanpa dialog cetak browser.
+- Diatur di **Pengaturan → Printer Thermal**: aktif/nonaktif, alamat IP/host printer, port (default `9100`), lebar kertas **58 mm** (32 karakter) atau **80 mm** (48 karakter), dan **cetak otomatis tiket dapur**.
+- Tombol cetak thermal hanya tampil bila printer diaktifkan: di detail transaksi (struk) dan di kartu tiket layar dapur.
+- **Cetak otomatis tiket dapur**: setiap tiket dapur baru langsung dicetak (lewat `KitchenTicketObserver`). Kegagalan printer **tidak menggagalkan** penjualan atau pesanan.
+- Bila printer mati/tidak terjangkau atau belum diaktifkan, pengguna mendapat pesan error yang jelas (HTTP 422 untuk request JSON).
+- Cetak lewat browser (struk/tiket 80 mm) tetap tersedia sebagai alternatif. Panduan: [instalasi.md → Printer thermal](instalasi.md#printer-thermal).
+
+## Aplikasi Terpasang (PWA)
+
+- Aplikasi bisa **dipasang** ke layar utama HP/tablet atau desktop (Chrome/Edge: menu *Install app* / *Tambahkan ke layar utama*) lewat `public/manifest.webmanifest` beserta ikon di `public/icons/`.
+- Service worker (`public/sw.js`) menyimpan aset build dan ikon agar aplikasi cepat dibuka, serta menampilkan **halaman offline** (`public/offline.html`) saat jaringan terputus.
+- **Tidak ada transaksi offline**: kasir, pesanan, dan semua data tetap membutuhkan koneksi ke server; request non-GET dan data tidak pernah disimpan di cache.
+
+
+## Produk
+- CRUD lengkap khusus admin: nama, SKU unik, kategori (dipilih dari **master kategori**), harga jual, harga beli (modal), stok, batas stok menipis, status aktif.
+- Pencarian nama/SKU, **filter kategori** (dropdown dari kategori produk yang ada, bisa digabung dengan pencarian), dan pagination server-side.
+- Penanda stok menipis dan badge aktif/nonaktif.
+- Produk yang sudah punya riwayat transaksi tidak bisa dihapus — nonaktifkan saja agar hilang dari kasir.
+
+## Kategori Produk (Admin)
+- Menu **Kategori**: master kategori dengan tambah, ganti nama, aktif/nonaktif, dan hapus; menampilkan jumlah produk per kategori dan jumlah produk tanpa kategori.
+- Form produk memilih kategori dari dropdown (bukan teks bebas) sehingga laporan per kategori tidak pecah karena typo. Produk boleh tetap memakai kategori yang sudah dinonaktifkan.
+- Ganti nama kategori ikut memperbarui kategori di semua produknya (snapshot transaksi lama tidak diubah). Kategori yang masih dipakai produk tidak bisa dihapus.
+- Saat migrasi, kategori teks yang sudah dipakai produk otomatis dimasukkan ke master kategori.
+
+## Varian & Tambahan Menu (Admin)
+- Menu **Varian & Tambahan**: grup pilihan seperti **Ukuran** (pilih satu, wajib), **Level Pedas**, atau **Topping** (boleh pilih beberapa, opsional), masing-masing berisi opsi dengan **harga tambahan** per unit dan status aktif.
+- Satu grup bisa dipakai banyak produk (centang produk di form grup).
+- Pilihan tampil di layar kasir dan halaman pesan mandiri QR, dan ikut tersimpan di pesanan terbuka (termasuk gabung/pisah), tiket dapur, layar dapur, struk, dan detail transaksi.
+- Pilihan disimpan sebagai **snapshot JSON** per baris (`modifiers`), dan harga baris sudah termasuk tambahan, sehingga retur, diskon, laporan, dan tutup kasir tetap memakai harga final. Mengubah/menghapus grup tidak mengubah transaksi lama.
+- Server menolak opsi milik produk lain, opsi nonaktif, dua pilihan pada grup "pilih satu", dan grup wajib yang kosong.
+
+## Pelanggan / Member & Poin Loyalti
+- Menu **Pelanggan** (admin & kasir): daftar dengan pencarian nama/no. HP, jumlah transaksi, total belanja, dan saldo poin; kasir bisa menambah pelanggan, ubah/hapus khusus admin.
+- Detail pelanggan: saldo poin, total belanja, jumlah transaksi, terakhir belanja, dan riwayat transaksi.
+- **Poin** (diatur di **Pengaturan**): *belanja per 1 poin* (mis. Rp 10.000) dan *nilai tukar 1 poin* (mis. Rp 100); isi 0 untuk menonaktifkan. Poin dihitung dari belanja setelah semua diskon dan sebelum PPN.
+- Void transaksi mengembalikan poin yang ditukar dan menarik poin yang didapat. Menghapus pelanggan tidak menghapus transaksinya.
+
+## Voucher Promo (Admin)
+- Menu **Voucher**: kode unik (huruf besar otomatis), nama promo, potongan **nominal** atau **persen** (dengan maksimal potongan), minimal belanja, periode berlaku, batas pemakaian, dan status aktif.
+- Potongan voucher dihitung dari belanja setelah diskon item & transaksi, sebelum tukar poin dan PPN; tersimpan di transaksi (`voucher_code`, `voucher_discount`) dan tampil di struk.
+- Void transaksi mengembalikan kuota voucher.
+
+## Supplier & Pembelian (Admin)
+- Menu **Supplier**: data pemasok (nama, no. HP, alamat), jumlah pembelian, dan sisa hutang per supplier.
+- Menu **Pembelian**: buat pesanan pembelian (`PO-YYYYMMDD-0001`) berisi barang, qty, dan harga beli per unit, dengan tanggal dan jatuh tempo.
+- **Terima barang**: stok bertambah, harga beli produk dihitung ulang sebagai **rata-rata tertimbang**, dan setiap perubahan tercatat di riwayat stok beralasan "Pembelian dari supplier". Bisa langsung diterima saat dibuat.
+- **Hutang supplier**: catat pembayaran cicilan/lunas (Tunai/QRIS/Transfer/Kartu), sisa hutang, dan penanda lewat jatuh tempo. Pembayaran **tunai** ikut mengurangi kas seharusnya di Tutup Kasir.
+- Pesanan yang belum diterima dan belum dibayar bisa dibatalkan.
+
+## Audit Log (Admin)
+- Menu **Audit Log** mencatat siapa, kapan, dan dari IP mana untuk aksi sensitif: void, retur, tukar barang, hapus pesanan terbuka, tutup kasir, perubahan harga & hapus produk, tambah/ubah/hapus pengguna, perubahan pengaturan, pembatalan pembelian, serta pembuatan/unduhan backup.
+- Detail nilai sebelum/sesudah tersimpan per baris (password tidak pernah disimpan). Bisa difilter per aksi, pengguna, dan tanggal.
+
+## Backup Data (Admin)
+- Backup otomatis setiap hari (default pukul 23:30, `POS_BACKUP_TIME`) ke `storage/app/backups` dalam format `.json.gz`, menyimpan 14 file terbaru (`POS_BACKUP_KEEP`).
+- Menu **Backup**: tombol **Backup Sekarang** dan unduh file backup.
+- Backup manual: `php artisan pos:backup`; restore: `php artisan pos:restore nama-file.json.gz` (mengganti seluruh data, didahului backup pengaman otomatis).
+- Backup tidak bergantung pada `pg_dump`, sehingga jalan di PostgreSQL maupun SQLite.
+
+## Riwayat Transaksi & Struk
+- Daftar transaksi dengan filter nomor struk, tanggal mulai/akhir, dan status (Lunas/Dibatalkan), plus ringkasan jumlah transaksi/item/omzet sesuai filter.
+- Kasir hanya melihat transaksinya sendiri; admin melihat seluruh transaksi.
+- Halaman detail transaksi: item, harga, qty, diskon item, subtotal, diskon total, PPN, rincian metode pembayaran (termasuk gabungan), kembalian; admin melihat laba per item (setelah diskon item).
+- **Pembatalan transaksi (void) khusus admin**: wajib alasan, mengembalikan stok produk secara atomik, tercatat siapa dan kapan, serta menampilkan banner pembatalan. Transaksi batal tidak dihitung di omzet, dashboard, maupun laporan.
+- **Retur sebagian (khusus admin)**: retur per item dengan jumlah sampai sisa yang belum diretur, wajib alasan, stok otomatis bertambah, alokasi diskon/PPN proporsional, dan riwayat retur lengkap. Bila seluruh barang diretur, total refund pas sama dengan total transaksi. Transaksi yang sudah punya retur tidak bisa di-void; transaksi batal tidak bisa diretur.
+- **Tukar barang (khusus admin)**: form **Tukar Barang** di detail transaksi mencatat retur barang lama + membuat transaksi pengganti dalam satu transaksi database. Barang lama dipilih per qty (dibatasi sisa yang bisa diretur) dan barang pengganti dipilih dari produk aktif dengan harga saat ini. Transaksi pengganti ditautkan lewat `transactions.exchange_of_transaction_id`, dibayar dengan metode Tunai/QRIS/Transfer/Kartu (tunai divalidasi ≥ total pengganti), dan ditampilkan sebagai tautan "Tukar dari / Sudah ditukar ke" di detail transaksi serta struk. Bila salah satu langkah gagal, seluruh perubahan (retur, stok, transaksi baru) dibatalkan.
+- Struk siap cetak ukuran 80mm (`@media print`) dengan tombol cetak browser; transaksi batal diberi tanda **DIBATALKAN**.
+- **Cetak struk ke printer thermal** (ESC/POS lewat jaringan) dari detail transaksi bila printer thermal diaktifkan (`POST /transactions/{transaction}/print-thermal`); kasir hanya bisa mencetak transaksinya sendiri.
+
+## Laporan Penjualan (Admin)
+- Ringkasan omzet, laba kotor, margin, **beban operasional**, **laba bersih** (laba kotor − beban), jumlah transaksi, item terjual, modal terjual, dan rata-rata nilai transaksi.
+- Rincian penjualan kotor, total diskon, total PPN, total retur, dan modal terjual; laba kotor dihitung dari penjualan bersih setelah diskon dan retur dikurangi modal (pajak tidak dihitung sebagai laba).
+- Rincian **beban operasional per kategori** pada periode terpilih (dengan tautan ke halaman Beban).
+- Grafik penjualan harian (hingga 31 hari terakhir dari periode).
+- **Tipe pesanan**: ringkasan jumlah transaksi dan omzet per tipe (**Dine-in**, **Takeaway**, **Delivery**) pada periode terpilih.
+- **Penjualan per kategori produk**: omzet, porsi persen, jumlah item, dan laba tiap kategori berdasarkan snapshot kategori pada item transaksi (barang tanpa kategori masuk "Tanpa kategori"); retur mengurangi omzet/item/laba kategori terkait.
+- Produk terlaris (qty, omzet, dan laba sudah dikurangi retur pada periode), penjualan per kasir, rincian metode pembayaran (dihitung dari `transaction_payments`, kas tunai dikurangi kembalian, retur mengurangi metode terkait), dan rincian harian.
+- Preset periode: Hari ini, 7 hari, 30 hari, Bulan ini, atau rentang tanggal bebas (maks. 1 tahun).
+- Ekspor rincian item terjual ke CSV (termasuk metode pembayaran, **kategori produk**, diskon item, modal, dan laba; BOM UTF-8 agar rapi di Excel). Baris yang diretur dikurangi qty, diskon, subtotal, dan labanya; barang yang diretur penuh tidak muncul.
+- **Laporan Arus Kas (menu Arus Kas)**: ringkasan kas masuk tunai (tunai diterima − kembalian), kas masuk non-tunai, refund tunai vs non-tunai, beban operasional (dengan pisahan tunai vs non-tunai), dan arus kas setelah beban; rincian per hari (31 hari terakhir bila periode lebih panjang), penerimaan per metode, dan beban per kategori untuk periode yang sama. Retur dari transaksi tunai/gabungan mengurangi kas tunai, retur non-tunai mengurangi metode asalnya; transaksi void tidak dihitung.
+- Transaksi yang dibatalkan tidak masuk ke perhitungan laporan; retur mengurangi omzet, penjualan kotor, diskon, PPN, modal, item terjual, penjualan harian, dan angka dashboard.
+
+## Pengaturan Toko (Admin)
+- Halaman **Pengaturan** untuk mengubah nama toko, alamat, nomor telepon, teks footer struk, **PPN default**, aturan **poin pelanggan** (belanja per 1 poin & nilai tukar poin), serta bagian **Printer Thermal** (aktif/nonaktif, alamat IP/host, port — default 9100, lebar kertas 58/80 mm, dan cetak otomatis tiket dapur).
+- Pengaturan langsung dipakai di struk cetak, halaman login, judul & nama toko di sidebar, serta nilai awal PPN di layar kasir.
+- Disertai pratinjau struk mini di halaman pengaturan.
+
+## Manajemen Stok (Admin)
+- Halaman **Stok** berisi riwayat penyesuaian stok dengan pencarian produk dan ringkasan total masuk/keluar.
+- Form penyesuaian: **Tambah stok** (restock), **Kurangi stok** (rusak/hilang), atau **Set stok** (stok opname), dengan alasan dan catatan.
+- Stok produk diperbarui secara atomik (`lockForUpdate`), perubahan tercatat lengkap: stok sebelum, perubahan (+/-), stok sesudah, alasan, petugas, dan waktu. Perubahan stok lewat form edit produk juga dicatat otomatis di riwayat penyesuaian stok (alasan "Lainnya").
+- **Impor / ekspor stok massal (CSV)**: tombol **Ekspor CSV** mengunduh semua produk (`sku, nama, stok, stok_minimum`) dan file yang sama bisa dipakai sebagai template impor. Impor mencocokkan produk berdasarkan `sku` dan menetapkan `stok` baru; semua baris divalidasi lebih dulu (SKU dikenal, stok bilangan bulat 0–1.000.000, tanpa SKU ganda/kosong, header wajib `sku` & `stok`) sehingga bila ada satu baris salah tidak ada stok yang berubah. Setiap stok yang berubah dicatat sebagai penyesuaian stok beralasan **Impor massal**, baris yang stoknya sama dilewati.
+- Validasi: pengurangan tidak boleh melebihi stok, penyesuaian tanpa perubahan ditolak.
+- Produk yang punya riwayat penyesuaian stok tidak dapat dihapus (nonaktifkan saja).
+
+## Tutup Kasir / Cash Closing (Admin)
+- Halaman **Tutup Kasir** untuk mencocokkan uang fisik di laci dengan penjualan tunai, retur, dan beban tunai pada tanggal terpilih.
+- Ringkasan otomatis: penjualan tunai, beban tunai (beban operasional metode Tunai **dan pembayaran supplier tunai**), retur tunai (dari transaksi tunai), dan penjualan non-tunai (tidak masuk laci).
+- Form tutup kasir: kas awal, kas dihitung fisik, catatan; pratinjau kas seharusnya & selisih langsung (Alpine.js).
+- Server menghitung `kas seharusnya = kas awal + penjualan tunai - retur tunai - beban tunai - pembayaran supplier tunai` dan menyimpan selisih (sesuai/lebih/kurang).
+- Satu tanggal hanya bisa ditutup sekali; transaksi void tidak dihitung; riwayat tutup kasir dengan pencarian tanggal lewat pemilih tanggal.
+- Navigasi sidebar admin mendapat menu **Tutup Kasir**.
+
+## Beban Operasional (Admin)
+- Halaman **Beban** (sidebar admin) untuk mencatat pengeluaran operasional: tanggal, kategori (**Listrik**, **Sewa tempat**, **Gaji karyawan**, **Bahan baku**, **Transportasi**, **Perlengkapan**, **Lainnya**), deskripsi, jumlah, **metode pembayaran** (Tunai/QRIS/Transfer/Kartu), dan catatan opsional.
+- Daftar beban dengan pencarian deskripsi, filter kategori, metode pembayaran, dan rentang tanggal, ringkasan jumlah catatan, total rupiah, serta pisahan tunai/non-tunai; pagination; tambah, edit, dan hapus beban.
+- Total beban pada periode yang sama dipakai di **Laporan Penjualan** (mengurangi laba kotor menjadi **laba bersih**) dan di **Laporan Arus Kas** (beban per hari & per kategori, arus kas setelah beban, rincian tunai vs non-tunai).
+- Beban ber-metode **Tunai** mengurangi kas laci pada **Tutup Kasir** tanggal tersebut; beban non-tunai (QRIS/Transfer/Kartu) tidak dihitung di laci.
+- Navigasi sidebar admin mendapat menu **Beban**.
+
+## Demo Data
+- `ProductSeeder`: 8 produk contoh dari beberapa kategori, master kategorinya, serta contoh grup varian & tambahan (**Ukuran**, **Gula**, **Tambahan Kopi**, **Topping**).
+- `DemoTransactionSeeder`: transaksi contoh 7 hari terakhir agar dashboard dan laporan langsung terisi.
+- `DemoExpenseSeeder`: 5 contoh beban operasional (listrik/QRIS, bahan/transfer, transport, perlengkapan, lainnya) agar laba bersih, arus kas, dan beban tunai langsung terisi.
+- `DemoTableSeeder`: 10 meja contoh (kapasitas 2–8 kursi) agar pemilih meja di kasir langsung terisi.
+- `DemoOpenBillSeeder`: 2 contoh pesanan terbuka (Meja 5 & Meja 9) beserta tiket dapurnya (satu sudah berstatus **Dimasak**) agar layar kasir dan layar dapur langsung terisi.
+- `DemoReservationSeeder`: 3 contoh reservasi hari ini (Siti Rahma di Meja 2 sudah **Duduk**, Budi Santoso di Meja 5 dan Andi Wijaya di Meja 7 masih **Dipesan**) agar halaman Reservasi langsung terisi.
+- `DatabaseSeeder`: membuat akun admin demo lalu menjalankan seluruh seeder di atas secara berurutan.
+
+## Peran & Hak Akses
+
+| Aksi | Admin | Kasir |
+|---|---|---|
+| Login / logout | ✅ | ✅ |
+| Lihat dashboard | ✅ | ✅ |
+| Transaksi di kasir, pesanan terbuka (simpan/buka/pindah meja/hapus) | ✅ | ✅ |
+| Kelola meja (tambah/edit/hapus) | ✅ | ❌ (403) |
+| Reservasi meja (tambah/ubah/dudukkan/selesai/batalkan) | ✅ | ✅ |
+| Layar dapur: lihat tiket, ubah status, cetak tiket dapur (browser / thermal) | ✅ | ✅ |
+| Cetak struk ke printer thermal | ✅ | miliknya sendiri |
+| Lihat daftar produk | ✅ | ✅ |
+| Tambah / edit / hapus produk | ✅ | ❌ (403) |
+| Kelola pengguna (tambah/edit/hapus/nonaktifkan) | ✅ | ❌ (403) |
+| Lihat riwayat transaksi | semua | miliknya sendiri |
+| Lihat detail & cetak struk | semua | miliknya sendiri |
+| Batalkan transaksi (void) | ✅ | ❌ (403) |
+| Retur sebagian barang | ✅ | ❌ (403) |
+| Tukar barang (retur + transaksi pengganti) | ✅ | ❌ (403) |
+| Penyesuaian stok, riwayat, impor/ekspor CSV | ✅ | ❌ (403) |
+| Beban operasional (tambah/edit/hapus/filter/metode pembayaran) | ✅ | ❌ (403) |
+| Pengaturan toko | ✅ | ❌ (403) |
+| Tutup kasir (cash closing) | ✅ | ❌ (403) |
+| Laporan penjualan, arus kas & ekspor CSV | ✅ | ❌ (403) |
+| Lihat & tambah pelanggan, pakai member/poin/voucher di kasir | ✅ | ✅ |
+| Ubah / hapus pelanggan | ✅ | ❌ (403) |
+| Kelola kategori, varian & tambahan, voucher | ✅ | ❌ (403) |
+| Supplier, pembelian, terima barang, bayar hutang | ✅ | ❌ (403) |
+| Audit log & backup | ✅ | ❌ (403) |
+
+Catatan: halaman pesan mandiri pelanggan `/order/{token}` bersifat **publik** (tanpa login, hanya dengan token QR meja aktif), form login publik untuk tamu, dan form register hanya terbuka saat belum ada pengguna (atau bila `POS_ALLOW_REGISTRATION=true`).
+
+## Batasan & Rencana Lanjutan
+
+- Belum ada multi-toko/multi-cabang atau sinkronisasi stok antar perangkat.
+- Laporan laba memakai snapshot modal; belum ada pencatatan aset/liabilitas untuk neraca sehingga laporan tetap berbasis laba & arus kas.
+- Belum ada uji browser end-to-end otomatis (saat ini feature test HTTP + verifikasi manual).
+- Retur sebagian belum menyesuaikan poin pelanggan (yang otomatis baru void); pesanan terbuka belum menyimpan pelanggan/member.
+- Tukar barang mencatat barang pengganti tanpa pilihan varian (harga dasar); HPP tidak ikut naik untuk tambahan berbayar.
+- Real-time membutuhkan service Reverb yang terjangkau browser; tanpa itu layar dapur & status QR kembali ke polling. Cetak thermal baru mendukung printer jaringan ESC/POS (TCP, umumnya port 9100) — printer USB/Bluetooth tetap lewat dialog cetak browser.
+- PWA hanya menyediakan pemasangan & layar offline; belum ada transaksi offline.
+- File backup tersimpan di server yang sama; unduh dan simpan salinan di tempat lain secara berkala.
+- Belum ada reservasi meja berulang atau editor denah tata letak bebas; denah meja saat ini berupa grid otomatis yang diurutkan menurut nomor meja.
+- Halaman pesan mandiri QR belum punya pembayaran online (pelanggan tetap membayar di kasir); pelanggan baru bisa membatalkan pesanan selama tiket dapur masih Antri, belum bisa mengubah item setelah dikirim.
+- Tautan QR mengikuti host yang dipakai saat membuka halaman cetak; bila server diakses lewat `localhost`, QR harus dicetak ulang lewat alamat IP LAN agar bisa dibuka HP pelanggan.
+- Satu meja masih bisa punya lebih dari satu pesanan terbuka (mis. tamu tambah pesanan); pemilih meja di kasir menandai meja terisi, dan pindah meja menolak meja yang sudah terpakai.
