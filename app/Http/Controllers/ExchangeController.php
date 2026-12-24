@@ -56,7 +56,7 @@ class ExchangeController extends Controller
 
         foreach ($validated['replacement'] as $row) {
             $productId = (int) $row['product_id'];
-            $lines[$productId] ??= ['product_id' => $productId, 'qty' => 0, 'discount' => 0, 'note' => null];
+            $lines[$productId] ??= ['product_id' => $productId, 'qty' => 0, 'discount' => 0, 'note' => null, 'enforce_required_modifiers' => false];
             $lines[$productId]['qty'] += (int) $row['qty'];
         }
 

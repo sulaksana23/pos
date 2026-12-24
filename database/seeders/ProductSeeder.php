@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Category;
+use App\Models\ModifierGroup;
 use App\Models\Product;
 use Illuminate\Database\Seeder;
 
@@ -30,6 +31,34 @@ class ProductSeeder extends Seeder
 
         foreach ($products as $product) {
             Product::updateOrCreate(['sku' => $product['sku']], $product);
+        }
+
+        $this->seedModifierGroups();
+    }
+
+    /**
+     * Contoh varian & tambahan untuk menu minuman dan makanan.
+     */
+    private function seedModifierGroups(): void
+    {
+        $groups = [
+            ['name' => 'Ukuran', 'is_multiple' => false, 'is_required' => true, 'skus' => ['KP-001', 'KP-002', 'KP-003'], 'options' => [['Regular', 0], ['Large', 5000]]],
+            ['name' => 'Gula', 'is_multiple' => false, 'is_required' => false, 'skus' => ['KP-001', 'KP-003'], 'options' => [['Normal', 0], ['Less Sugar', 0], ['Tanpa Gula', 0]]],
+            ['name' => 'Tambahan Kopi', 'is_multiple' => true, 'is_required' => false, 'skus' => ['KP-001', 'KP-002'], 'options' => [['Extra Shot', 6000], ['Oat Milk', 7000]]],
+            ['name' => 'Topping', 'is_multiple' => true, 'is_required' => false, 'skus' => ['MK-002', 'MK-003'], 'options' => [['Keju', 4000], ['Saus Sambal', 0]]],
+        ];
+
+        foreach ($groups as $data) {
+            $group = ModifierGroup::updateOrCreate(
+                ['name' => $data['name']],
+                ['is_multiple' => $data['is_multiple'], 'is_required' => $data['is_required'], 'is_active' => true],
+            );
+
+            foreach ($data['options'] as $index => [$name, $price]) {
+                $group->modifiers()->updateOrCreate(['name' => $name], ['price' => $price, 'sort_order' => $index, 'is_active' => true]);
+            }
+
+            $group->products()->syncWithoutDetaching(Product::whereIn('sku', $data['skus'])->pluck('id'));
         }
     }
 }

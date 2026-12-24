@@ -128,6 +128,7 @@
                                 <div class="flex items-start justify-between gap-2 text-xs">
                                     <div class="min-w-0">
                                         <p class="font-medium text-slate-700" x-text="item.qty + '× ' + item.name"></p>
+                                        <p x-show="item.modifiers" class="text-[10px] text-cyan-700" x-text="item.modifiers"></p>
                                         <p x-show="item.note" class="text-[10px] text-slate-400" x-text="'Catatan: ' + item.note"></p>
                                     </div>
                                     <p class="shrink-0 font-medium text-slate-600 tabular-nums" x-text="format(item.price * item.qty - item.discount)"></p>
@@ -202,6 +203,46 @@
                 </p>
             </main>
 
+            {{-- Pilih varian / tambahan --}}
+            <div x-show="modifierProduct" x-cloak class="fixed inset-0 z-40 flex items-end justify-center bg-slate-900/40 sm:items-center sm:p-4"
+                 @keydown.escape.window="modifierProduct = null">
+                <div class="flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl sm:rounded-2xl" @click.outside="modifierProduct = null">
+                    <div class="border-b border-slate-100 px-4 py-3">
+                        <p class="text-sm font-semibold text-slate-900" x-text="modifierProduct?.name"></p>
+                        <p class="text-[11px] text-slate-500 tabular-nums" x-text="'Mulai ' + format(modifierProduct?.price || 0)"></p>
+                    </div>
+                    <div class="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
+                        <template x-for="group in (modifierProduct?.modifier_groups || [])" :key="group.id">
+                            <div>
+                                <div class="mb-1 flex items-center justify-between">
+                                    <p class="text-xs font-semibold text-slate-700" x-text="group.name"></p>
+                                    <span class="text-[10px] font-medium"
+                                          :class="group.is_required && !(modifierSelection[group.id] || []).length ? 'text-rose-600' : 'text-slate-400'"
+                                          x-text="(group.is_multiple ? 'Pilih beberapa' : 'Pilih satu') + (group.is_required ? ' · wajib' : ' · opsional')"></span>
+                                </div>
+                                <div class="space-y-1">
+                                    <template x-for="option in group.options" :key="option.id">
+                                        <button type="button" @click="toggleModifier(group, option)"
+                                                class="flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left text-xs transition"
+                                                :class="(modifierSelection[group.id] || []).includes(option.id) ? 'border-cyan-500 bg-cyan-50 text-cyan-800' : 'border-slate-200 text-slate-700'">
+                                            <span class="font-medium" x-text="option.name"></span>
+                                            <span class="tabular-nums text-slate-500" x-text="option.price > 0 ? '+' + format(option.price) : 'Gratis'"></span>
+                                        </button>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                    <div class="flex gap-2 border-t border-slate-100 px-4 py-3">
+                        <button type="button" @click="modifierProduct = null" class="btn btn-ghost h-10 flex-1">Batal</button>
+                        <button type="button" @click="confirmModifiers()" :disabled="!modifierSelectionValid()"
+                                class="btn btn-primary h-10 flex-1 disabled:cursor-not-allowed disabled:opacity-40">
+                            <span x-text="'Tambah · ' + format((modifierProduct?.price || 0) + modifierSelectionExtra())"></span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
             {{-- Bar keranjang bawah --}}
             <div class="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur">
                 <div class="mx-auto flex max-w-3xl items-center justify-between gap-3">
@@ -241,6 +282,7 @@
                                 <div class="flex items-start justify-between gap-2">
                                     <div class="min-w-0">
                                         <p class="text-xs font-semibold text-slate-800" x-text="line.name"></p>
+                                        <p x-show="line.modifierLabel" class="text-[11px] text-cyan-700" x-text="line.modifierLabel"></p>
                                         <p class="text-[11px] text-slate-500 tabular-nums" x-text="format(line.price) + ' × ' + line.qty"></p>
                                     </div>
                                     <div class="flex shrink-0 items-center gap-1">
@@ -302,6 +344,8 @@
                     activeCategory: 'all',
                     cart: [],
                     lineSeq: 0,
+                    modifierProduct: null,
+                    modifierSelection: {},
                     customerName: '',
                     note: '',
                     cartOpen: false,
@@ -419,7 +463,18 @@
 
                         this.success = null;
 
-                        const line = this.cart.find(item => item.id === product.id && !item.note);
+                        if ((product.modifier_groups || []).length > 0) {
+                            this.modifierProduct = product;
+                            this.modifierSelection = {};
+                            return;
+                        }
+
+                        this.pushLine(product, [], '', 0);
+                    },
+
+                    pushLine(product, modifierIds, modifierLabel, extra) {
+                        const key = modifierIds.join(',');
+                        const line = this.cart.find(item => item.id === product.id && !item.note && (item.modifierIds || []).join(',') === key);
                         if (line) {
                             line.qty++;
                             return;
@@ -429,11 +484,52 @@
                             lineId: ++this.lineSeq,
                             id: product.id,
                             name: product.name,
-                            price: product.price,
+                            price: product.price + extra,
                             stock: product.stock,
                             qty: 1,
                             note: '',
+                            modifierIds,
+                            modifierLabel,
                         });
+                    },
+
+                    toggleModifier(group, option) {
+                        const current = this.modifierSelection[group.id] || [];
+                        let next;
+                        if (group.is_multiple) {
+                            next = current.includes(option.id) ? current.filter(id => id !== option.id) : [...current, option.id];
+                        } else {
+                            next = current.includes(option.id) && !group.is_required ? [] : [option.id];
+                        }
+                        this.modifierSelection = { ...this.modifierSelection, [group.id]: next };
+                    },
+
+                    selectedModifierOptions() {
+                        return (this.modifierProduct?.modifier_groups || []).flatMap(group =>
+                            group.options.filter(option => (this.modifierSelection[group.id] || []).includes(option.id))
+                        );
+                    },
+
+                    modifierSelectionExtra() {
+                        return this.selectedModifierOptions().reduce((sum, option) => sum + option.price, 0);
+                    },
+
+                    modifierSelectionValid() {
+                        return (this.modifierProduct?.modifier_groups || []).every(group =>
+                            !group.is_required || (this.modifierSelection[group.id] || []).length > 0
+                        );
+                    },
+
+                    confirmModifiers() {
+                        if (!this.modifierProduct || !this.modifierSelectionValid()) return;
+                        const options = this.selectedModifierOptions();
+                        this.pushLine(
+                            this.modifierProduct,
+                            options.map(option => option.id).sort((a, b) => a - b),
+                            options.map(option => option.name).join(', '),
+                            this.modifierSelectionExtra(),
+                        );
+                        this.modifierProduct = null;
                     },
 
                     changeQty(line, delta) {
@@ -509,6 +605,7 @@
                                         product_id: line.id,
                                         qty: line.qty,
                                         note: line.note || null,
+                                        modifier_ids: line.modifierIds || [],
                                     })),
                                 }),
                             });

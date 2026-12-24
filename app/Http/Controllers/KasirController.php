@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\DiningTable;
+use App\Models\ModifierGroup;
 use App\Models\OpenBill;
 use App\Models\Product;
 use App\Models\Setting;
 use App\Models\Transaction;
 use App\Services\KitchenTicketService;
+use App\Services\ModifierResolver;
 use App\Services\SaleService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,8 +24,21 @@ class KasirController extends Controller
     public function index(Request $request): View
     {
         $products = Product::where('is_active', true)
+            ->with(['modifierGroups' => fn ($query) => $query->where('is_active', true)->with('modifiers')])
             ->orderBy('name')
-            ->get(['id', 'sku', 'name', 'category', 'price', 'stock']);
+            ->get(['id', 'sku', 'name', 'category', 'price', 'stock'])
+            ->map(fn (Product $product) => [
+                'id' => $product->id,
+                'sku' => $product->sku,
+                'name' => $product->name,
+                'category' => $product->category,
+                'price' => (int) $product->price,
+                'stock' => (int) $product->stock,
+                'modifier_groups' => $product->modifierGroups
+                    ->map(fn (ModifierGroup $group) => $group->toPayload())
+                    ->filter(fn (array $group) => $group['options'] !== [])
+                    ->values(),
+            ]);
 
         $openBills = OpenBill::with('items')
             ->orderByDesc('updated_at')
@@ -75,6 +90,8 @@ class KasirController extends Controller
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:999'],
             'items.*.discount' => ['nullable', 'integer', 'min:0'],
             'items.*.note' => ['nullable', 'string', 'max:255'],
+            'items.*.modifier_ids' => ['nullable', 'array', 'max:20'],
+            'items.*.modifier_ids.*' => ['integer'],
             'cash' => ['nullable', 'integer', 'min:0', 'required_without:payments'],
             'payments' => ['nullable', 'array', 'min:1', 'required_without:cash'],
             'payments.*.method' => ['required', 'string', Rule::in($choices)],
@@ -104,14 +121,21 @@ class KasirController extends Controller
             ], $validated['payments']);
         }
 
-        // Baris dengan produk & catatan sama digabung (diskon dijumlahkan);
-        // produk sama dengan catatan berbeda tetap jadi baris terpisah.
+        // Baris dengan produk, catatan & pilihan modifier sama digabung (diskon dijumlahkan);
+        // selain itu tetap jadi baris terpisah.
         $lines = [];
 
         foreach ($validated['items'] as $item) {
             $note = filled($item['note'] ?? null) ? trim((string) $item['note']) : null;
-            $key = $item['product_id'].'|'.($note ?? '');
-            $lines[$key] ??= ['product_id' => (int) $item['product_id'], 'qty' => 0, 'discount' => 0, 'note' => $note];
+            $modifierKey = ModifierResolver::key($item['modifier_ids'] ?? null);
+            $key = $item['product_id'].'|'.($note ?? '').'|'.$modifierKey;
+            $lines[$key] ??= [
+                'product_id' => (int) $item['product_id'],
+                'qty' => 0,
+                'discount' => 0,
+                'note' => $note,
+                'modifier_ids' => $modifierKey === '' ? [] : array_map('intval', explode(',', $modifierKey)),
+            ];
             $lines[$key]['qty'] += (int) $item['qty'];
             $lines[$key]['discount'] += (int) ($item['discount'] ?? 0);
         }
@@ -165,6 +189,7 @@ class KasirController extends Controller
                 'subtotal' => $item->subtotal,
                 'discount' => $item->discount,
                 'note' => $item->note,
+                'modifiers' => $item->modifierSummary(),
                 'net_subtotal' => $item->netSubtotal(),
             ]),
             'subtotal' => $transaction->subtotal,

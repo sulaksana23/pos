@@ -47,10 +47,11 @@ class KitchenTicketService
             'product_category' => $item->product_category,
             'qty' => (int) $item->qty,
             'note' => $item->note,
+            'modifiers' => $item->modifiers,
         ])->all();
 
         $identity = fn (array $rows) => collect($rows)
-            ->map(fn ($row) => $row['product_id'].'|'.$row['qty'].'|'.($row['note'] ?? ''))
+            ->map(fn ($row) => $row['product_id'].'|'.$row['qty'].'|'.($row['note'] ?? '').'|'.json_encode($row['modifiers'] ?? null))
             ->sort()
             ->values()
             ->implode(',');
@@ -105,6 +106,7 @@ class KitchenTicketService
             'product_category' => $item->product_category,
             'qty' => (int) $item->qty,
             'note' => $item->note,
+            'modifiers' => $item->modifiers,
         ])->all();
 
         return $this->create([
@@ -157,6 +159,7 @@ class KitchenTicketService
             'product_category' => $item->product_category,
             'qty' => (int) $item->qty,
             'note' => $item->note,
+            'modifiers' => $item->modifiers,
         ])->values()->all();
     }
 

@@ -206,6 +206,7 @@
                                      x-text="item.name.charAt(0).toUpperCase()"></div>
                                 <div class="min-w-0 flex-1 leading-tight">
                                     <p class="truncate text-xs font-medium text-slate-800" x-text="item.name"></p>
+                                    <p x-show="item.modifierLabel" class="truncate text-[10px] text-cyan-700" x-text="item.modifierLabel" :title="item.modifierLabel"></p>
                                     <p class="text-[10px] text-slate-400 tabular-nums" x-text="priceFormat(item.price)"></p>
                                 </div>
                                 <div class="flex shrink-0 items-center gap-1">
@@ -474,7 +475,7 @@
                                         <template x-for="item in bill.items" :key="item.id">
                                             <div class="flex items-center justify-between gap-2 rounded-md bg-white px-2 py-1">
                                                 <div class="min-w-0">
-                                                    <p class="truncate text-[11px] font-semibold text-slate-700" x-text="item.name + (item.note ? ' (' + item.note + ')' : '')"></p>
+                                                    <p class="truncate text-[11px] font-semibold text-slate-700" x-text="item.name + (item.modifiers ? ' [' + item.modifiers + ']' : '') + (item.note ? ' (' + item.note + ')' : '')"></p>
                                                     <p class="text-[10px] text-slate-400" x-text="'Qty ' + item.qty + ' · ' + priceFormat(item.price)"></p>
                                                 </div>
                                                 <div class="flex shrink-0 items-center gap-1">
@@ -500,10 +501,50 @@
                                     </div>
                                 </div>
                                 <p class="mt-1 truncate text-[10px] text-slate-400"
-                                   x-text="bill.items.map(i => i.qty + 'x ' + i.name + (i.note ? ' (' + i.note + ')' : '')).join(', ')"></p>
+                                   x-text="bill.items.map(i => i.qty + 'x ' + i.name + (i.modifiers ? ' [' + i.modifiers + ']' : '') + (i.note ? ' (' + i.note + ')' : '')).join(', ')"></p>
                             </div>
                         </template>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- Modal pilih varian / tambahan --}}
+        <div x-show="modifierProduct" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm"
+             @keydown.escape.window="modifierProduct = null">
+            <div class="flex max-h-[90vh] w-full max-w-sm flex-col overflow-hidden rounded-xl bg-white shadow-xl" @click.outside="modifierProduct = null">
+                <div class="border-b border-slate-100 px-4 py-3">
+                    <h2 class="text-[13px] font-semibold tracking-tight text-slate-900" x-text="modifierProduct?.name"></h2>
+                    <p class="text-[11px] text-slate-400" x-text="'Harga dasar ' + priceFormat(modifierProduct?.price || 0)"></p>
+                </div>
+                <div class="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
+                    <template x-for="group in (modifierProduct?.modifier_groups || [])" :key="group.id">
+                        <div>
+                            <div class="mb-1 flex items-center justify-between">
+                                <p class="text-xs font-semibold text-slate-700" x-text="group.name"></p>
+                                <span class="text-[10px] font-medium"
+                                      :class="group.is_required && !(modifierSelection[group.id] || []).length ? 'text-rose-600' : 'text-slate-400'"
+                                      x-text="(group.is_multiple ? 'Pilih beberapa' : 'Pilih satu') + (group.is_required ? ' · wajib' : ' · opsional')"></span>
+                            </div>
+                            <div class="space-y-1">
+                                <template x-for="option in group.options" :key="option.id">
+                                    <button type="button" @click="toggleModifier(group, option)"
+                                            class="flex w-full items-center justify-between rounded-lg border px-2.5 py-2 text-left text-xs transition"
+                                            :class="(modifierSelection[group.id] || []).includes(option.id) ? 'border-cyan-500 bg-cyan-50 text-cyan-800' : 'border-slate-200 text-slate-700 hover:border-cyan-300'">
+                                        <span class="font-medium" x-text="option.name"></span>
+                                        <span class="tabular-nums text-slate-500" x-text="option.price > 0 ? '+' + priceFormat(option.price) : 'Gratis'"></span>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+                <div class="flex items-center gap-2 border-t border-slate-100 px-4 py-3">
+                    <button type="button" @click="modifierProduct = null" class="btn btn-ghost h-9 flex-1">Batal</button>
+                    <button type="button" @click="confirmModifiers()" :disabled="!modifierSelectionValid()"
+                            class="btn btn-primary h-9 flex-1 disabled:cursor-not-allowed disabled:opacity-40">
+                        <span x-text="'Tambah · ' + priceFormat((modifierProduct?.price || 0) + modifierSelectionExtra())"></span>
+                    </button>
                 </div>
             </div>
         </div>
@@ -532,7 +573,7 @@
 
                     <table class="w-full text-[11px]">
                         <tbody class="text-slate-600">
-                            <template x-for="item in (receipt?.items || [])" :key="item.name">
+                            <template x-for="(item, index) in (receipt?.items || [])" :key="index">
                                 <tr class="align-top">
                                     <td class="py-1">
                                         <span class="font-medium text-slate-800" x-text="item.name"></span><br>
@@ -541,6 +582,9 @@
                                             <div>
                                                 <small class="text-rose-500 tabular-nums" x-text="'Diskon - ' + priceFormat(item.discount)"></small>
                                             </div>
+                                        </template>
+                                        <template x-if="item.modifiers">
+                                            <div><small class="text-cyan-700" x-text="'+ ' + item.modifiers"></small></div>
                                         </template>
                                         <template x-if="item.note">
                                             <div><small class="text-slate-400" x-text="'Catatan: ' + item.note"></small></div>
@@ -623,6 +667,8 @@
                 submitting: false,
                 receipt: null,
                 mobileCartOpen: false,
+                modifierProduct: null,
+                modifierSelection: {},
 
                 init() {
                     if (this.prefill?.table_number) {
@@ -657,16 +703,65 @@
 
                 addToCart(product) {
                     if (this.cartQty(product.id) >= product.stock) return;
-                    // Produk sama tanpa catatan digabung ke baris yang ada.
-                    const item = this.cart.find(i => i.id === product.id && !i.note);
+
+                    if ((product.modifier_groups || []).length > 0) {
+                        this.modifierProduct = product;
+                        this.modifierSelection = {};
+                        return;
+                    }
+
+                    this.pushCartLine(product, [], '', 0);
+                },
+
+                pushCartLine(product, modifierIds, modifierLabel, extra) {
+                    const key = modifierIds.join(',');
+                    // Produk sama dengan pilihan sama & tanpa catatan digabung ke baris yang ada.
+                    const item = this.cart.find(i => i.id === product.id && !i.note && (i.modifierIds || []).join(',') === key);
                     if (item) {
                         item.qty++;
                         return;
                     }
                     this.cart.push({
-                        lineId: ++this.lineSeq, id: product.id, name: product.name, price: product.price,
+                        lineId: ++this.lineSeq, id: product.id, name: product.name, price: product.price + extra,
                         stock: product.stock, qty: 1, discountValue: null, discountMode: 'nominal', note: '',
+                        modifierIds, modifierLabel,
                     });
+                },
+
+                toggleModifier(group, option) {
+                    const current = this.modifierSelection[group.id] || [];
+                    let next;
+                    if (group.is_multiple) {
+                        next = current.includes(option.id) ? current.filter(id => id !== option.id) : [...current, option.id];
+                    } else {
+                        next = current.includes(option.id) && !group.is_required ? [] : [option.id];
+                    }
+                    this.modifierSelection = { ...this.modifierSelection, [group.id]: next };
+                },
+
+                selectedModifierOptions() {
+                    return (this.modifierProduct?.modifier_groups || []).flatMap(group =>
+                        group.options.filter(option => (this.modifierSelection[group.id] || []).includes(option.id))
+                    );
+                },
+
+                modifierSelectionExtra() {
+                    return this.selectedModifierOptions().reduce((sum, option) => sum + option.price, 0);
+                },
+
+                modifierSelectionValid() {
+                    return (this.modifierProduct?.modifier_groups || []).every(group =>
+                        !group.is_required || (this.modifierSelection[group.id] || []).length > 0
+                    );
+                },
+
+                confirmModifiers() {
+                    if (!this.modifierProduct || !this.modifierSelectionValid()) return;
+                    const options = this.selectedModifierOptions();
+                    const ids = options.map(option => option.id).sort((a, b) => a - b);
+                    const label = options.map(option => option.name).join(', ');
+                    this.pushCartLine(this.modifierProduct, ids, label, this.modifierSelectionExtra());
+                    this.modifierProduct = null;
                 },
 
                 changeQty(item, delta) {
@@ -725,6 +820,7 @@
                                     qty: i.qty,
                                     discount: this.itemDiscountAmount(i),
                                     note: i.note || null,
+                                    modifier_ids: i.modifierIds || [],
                                 })),
                             }),
                         });
@@ -761,12 +857,15 @@
                             lineId: ++this.lineSeq,
                             id: item.product_id,
                             name: product?.name || item.name,
-                            price: product?.price ?? item.price,
+                            // Harga baris dengan modifier sudah termasuk harga tambahan.
+                            price: (item.modifier_ids || []).length ? item.price : (product?.price ?? item.price),
                             stock: product?.stock ?? item.qty,
                             qty: item.qty,
                             discountValue: item.discount || null,
                             discountMode: 'nominal',
                             note: item.note || '',
+                            modifierIds: item.modifier_ids || [],
+                            modifierLabel: item.modifiers || '',
                         };
                     });
                     this.orderType = bill.order_type || 'dine_in';
@@ -1089,6 +1188,7 @@
                                     qty: i.qty,
                                     discount: this.itemDiscountAmount(i),
                                     note: i.note || null,
+                                    modifier_ids: i.modifierIds || [],
                                 })),
                                 payments: this.payments.map(p => ({ method: p.method, amount: Number(p.amount) || 0 })),
                                 discount: this.discountAmount(),

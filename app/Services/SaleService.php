@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\DB;
 
 class SaleService
 {
+    public function __construct(private ModifierResolver $modifiers) {}
+
     /**
      * Buat transaksi penjualan dalam transaksi database baru, dengan retry
      * bila nomor struk bentrok karena transaksi bersamaan.
@@ -56,7 +58,7 @@ class SaleService
     /**
      * Buat transaksi dan potong stok. Harus dipanggil di dalam DB::transaction.
      *
-     * @param  array<int, array{product_id: int, qty: int, discount: int, note?: ?string}>  $lines  baris item (produk sama dengan catatan berbeda tetap baris terpisah)
+     * @param  array<int, array{product_id: int, qty: int, discount: int, note?: ?string, modifier_ids?: ?array<int, int>, enforce_required_modifiers?: bool}>  $lines  baris item (produk sama dengan catatan berbeda tetap baris terpisah)
      * @param  array<int, array{method: string, amount: int}>|null  $payments
      * @param  array{order_type?: string, table_number?: ?string, customer_name?: ?string, order_note?: ?string}  $order
      */
@@ -85,6 +87,7 @@ class SaleService
         $products = Product::whereIn('id', array_keys($qtyByProduct))
             ->lockForUpdate()
             ->get()
+            ->load(['modifierGroups' => fn ($query) => $query->where('is_active', true)->with('modifiers')])
             ->keyBy('id');
 
         foreach ($qtyByProduct as $productId => $qty) {
@@ -111,7 +114,13 @@ class SaleService
             $qty = (int) $line['qty'];
             $lineDiscount = (int) ($line['discount'] ?? 0);
             $product = $products->get((int) $line['product_id']);
-            $lineSubtotal = $product->price * $qty;
+            $resolved = $this->modifiers->resolve(
+                $product,
+                $line['modifier_ids'] ?? null,
+                $line['enforce_required_modifiers'] ?? true,
+            );
+            $unitPrice = (int) $product->price + $resolved['extra'];
+            $lineSubtotal = $unitPrice * $qty;
 
             if ($lineDiscount > $lineSubtotal) {
                 abort(422, "Diskon item {$product->name} melebihi subtotal baris.");
@@ -121,6 +130,8 @@ class SaleService
             $itemDiscountTotal += $lineDiscount;
             $itemRows[] = [
                 'product' => $product,
+                'price' => $unitPrice,
+                'modifiers' => $resolved['modifiers'],
                 'qty' => $qty,
                 'subtotal' => $lineSubtotal,
                 'discount' => $lineDiscount,
@@ -214,12 +225,13 @@ class SaleService
                 'product_id' => $product->id,
                 'product_name' => $product->name,
                 'product_category' => $product->category,
-                'price' => $product->price,
+                'price' => $row['price'],
                 'cost' => $product->cost,
                 'qty' => $row['qty'],
                 'subtotal' => $row['subtotal'],
                 'discount' => $row['discount'],
                 'note' => $row['note'],
+                'modifiers' => $row['modifiers'],
             ]);
 
             $product->decrement('stock', $row['qty']);

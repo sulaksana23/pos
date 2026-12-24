@@ -10,6 +10,7 @@ use App\Http\Controllers\ExchangeController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\KasirController;
 use App\Http\Controllers\KitchenController;
+use App\Http\Controllers\ModifierGroupController;
 use App\Http\Controllers\OpenBillController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReportController;
@@ -121,6 +122,10 @@ Route::middleware('auth')->group(function () {
             ->name('tables.qr');
 
         Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
+
+        Route::resource('modifier-groups', ModifierGroupController::class)
+            ->except(['show'])
+            ->whereNumber('modifier_group');
 
         Route::resource('categories', CategoryController::class)
             ->except(['show', 'create', 'edit'])

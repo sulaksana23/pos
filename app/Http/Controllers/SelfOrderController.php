@@ -4,20 +4,24 @@ namespace App\Http\Controllers;
 
 use App\Models\DiningTable;
 use App\Models\KitchenTicket;
+use App\Models\ModifierGroup;
 use App\Models\OpenBill;
 use App\Models\Product;
 use App\Services\KitchenTicketService;
+use App\Services\ModifierResolver;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class SelfOrderController extends Controller
 {
     public function __construct(
         private KitchenTicketService $kitchen,
+        private ModifierResolver $modifierResolver,
     ) {}
 
     /**
@@ -29,6 +33,7 @@ class SelfOrderController extends Controller
 
         $products = Product::query()
             ->where('is_active', true)
+            ->with(['modifierGroups' => fn ($query) => $query->where('is_active', true)->with('modifiers')])
             ->orderBy('name')
             ->get(['id', 'sku', 'name', 'category', 'price', 'stock']);
 
@@ -45,6 +50,10 @@ class SelfOrderController extends Controller
                 'category' => $product->category,
                 'price' => $product->price,
                 'stock' => $product->stock,
+                'modifier_groups' => $product->modifierGroups
+                    ->map(fn (ModifierGroup $group) => $group->toPayload())
+                    ->filter(fn (array $group) => $group['options'] !== [])
+                    ->values(),
             ])->values(),
             'existingBill' => $existingBill ? $this->selfOrderPayload($existingBill) : null,
         ]);
@@ -91,15 +100,23 @@ class SelfOrderController extends Controller
             'items.*.product_id' => ['required', 'integer', 'exists:products,id'],
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:99'],
             'items.*.note' => ['nullable', 'string', 'max:255'],
+            'items.*.modifier_ids' => ['nullable', 'array', 'max:20'],
+            'items.*.modifier_ids.*' => ['integer'],
         ]);
 
-        // Baris dengan produk & catatan sama digabung.
+        // Baris dengan produk, catatan & pilihan modifier sama digabung.
         $lines = [];
 
         foreach ($validated['items'] as $item) {
             $note = filled($item['note'] ?? null) ? trim((string) $item['note']) : null;
-            $key = $item['product_id'].'|'.($note ?? '');
-            $lines[$key] ??= ['product_id' => (int) $item['product_id'], 'qty' => 0, 'note' => $note];
+            $modifierKey = ModifierResolver::key($item['modifier_ids'] ?? null);
+            $key = $item['product_id'].'|'.($note ?? '').'|'.$modifierKey;
+            $lines[$key] ??= [
+                'product_id' => (int) $item['product_id'],
+                'qty' => 0,
+                'note' => $note,
+                'modifier_ids' => $modifierKey === '' ? [] : array_map('intval', explode(',', $modifierKey)),
+            ];
             $lines[$key]['qty'] += (int) $item['qty'];
         }
 
@@ -107,6 +124,7 @@ class SelfOrderController extends Controller
 
         $products = Product::query()
             ->whereIn('id', collect($lines)->pluck('product_id')->unique())
+            ->with(['modifierGroups' => fn ($query) => $query->where('is_active', true)->with('modifiers')])
             ->get()
             ->keyBy('id');
 
@@ -125,7 +143,15 @@ class SelfOrderController extends Controller
                 ]);
             }
 
+            try {
+                $resolved = $this->modifierResolver->resolve($product, $line['modifier_ids']);
+            } catch (HttpExceptionInterface $exception) {
+                throw ValidationException::withMessages(['items' => $exception->getMessage()]);
+            }
+
             $lines[$index]['product'] = $product;
+            $lines[$index]['price'] = (int) $product->price + $resolved['extra'];
+            $lines[$index]['modifiers'] = $resolved['modifiers'];
         }
 
         $attempt = 0;
@@ -173,7 +199,8 @@ class SelfOrderController extends Controller
 
                         $existing = $bill->items->first(fn ($item) => (int) $item->product_id === $product->id
                             && (int) $item->discount === 0
-                            && (string) $item->note === (string) $line['note']);
+                            && (string) $item->note === (string) $line['note']
+                            && $item->modifierIds() === $line['modifier_ids']);
 
                         $qtyInBill = $existing ? $existing->qty : 0;
 
@@ -190,10 +217,11 @@ class SelfOrderController extends Controller
                                 'product_id' => $product->id,
                                 'product_name' => $product->name,
                                 'product_category' => $product->category,
-                                'price' => $product->price,
+                                'price' => $line['price'],
                                 'qty' => $line['qty'],
                                 'discount' => 0,
                                 'note' => $line['note'],
+                                'modifiers' => $line['modifiers'],
                             ]);
                         }
                     }

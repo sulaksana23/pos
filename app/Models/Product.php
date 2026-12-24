@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Product extends Model
@@ -27,6 +28,14 @@ class Product extends Model
             'stock_alert' => 'integer',
             'is_active' => 'boolean',
         ];
+    }
+
+    /**
+     * Grup varian/modifier yang bisa dipilih untuk produk ini.
+     */
+    public function modifierGroups(): BelongsToMany
+    {
+        return $this->belongsToMany(ModifierGroup::class)->orderBy('modifier_groups.name');
     }
 
     public function transactionItems(): HasMany

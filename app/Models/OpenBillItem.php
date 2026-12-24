@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasModifierSnapshot;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class OpenBillItem extends Model
 {
+    use HasModifierSnapshot;
+
     protected $fillable = [
         'open_bill_id',
         'product_id',
@@ -16,11 +19,13 @@ class OpenBillItem extends Model
         'qty',
         'discount',
         'note',
+        'modifiers',
     ];
 
     protected function casts(): array
     {
         return [
+            'modifiers' => 'array',
             'price' => 'integer',
             'qty' => 'integer',
             'discount' => 'integer',

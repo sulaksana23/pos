@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasModifierSnapshot;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class TransactionItem extends Model
 {
+    use HasModifierSnapshot;
+
     protected $fillable = [
         'transaction_id',
         'product_id',
@@ -19,11 +22,13 @@ class TransactionItem extends Model
         'subtotal',
         'discount',
         'note',
+        'modifiers',
     ];
 
     protected function casts(): array
     {
         return [
+            'modifiers' => 'array',
             'price' => 'integer',
             'cost' => 'integer',
             'qty' => 'integer',

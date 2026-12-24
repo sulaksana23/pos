@@ -136,6 +136,9 @@
                     <tr>
                         <td>
                             <div class="item-name">{{ $item->product_name }}</div>
+                            @if ($item->modifiers)
+                                <div class="item-detail">+ {{ $item->modifierSummary() }}</div>
+                            @endif
                             <div class="item-detail">{{ $item->qty }} x Rp {{ number_format($item->price, 0, ',', '.') }}</div>
                             @if ($item->discount > 0)
                                 <div class="item-detail">Diskon item - Rp {{ number_format($item->discount, 0, ',', '.') }}</div>

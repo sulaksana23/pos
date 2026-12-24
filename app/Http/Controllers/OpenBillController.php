@@ -10,6 +10,7 @@ use App\Models\OpenBillItem;
 use App\Models\Product;
 use App\Models\Transaction;
 use App\Services\KitchenTicketService;
+use App\Services\ModifierResolver;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,6 +22,7 @@ class OpenBillController extends Controller
 {
     public function __construct(
         private KitchenTicketService $kitchen,
+        private ModifierResolver $modifierResolver,
     ) {}
 
     /**
@@ -44,16 +46,23 @@ class OpenBillController extends Controller
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:999'],
             'items.*.discount' => ['nullable', 'integer', 'min:0'],
             'items.*.note' => ['nullable', 'string', 'max:255'],
+            'items.*.modifier_ids' => ['nullable', 'array', 'max:20'],
+            'items.*.modifier_ids.*' => ['integer'],
         ]);
 
         $products = Product::whereIn('id', collect($validated['items'])->pluck('product_id')->unique())
+            ->with(['modifierGroups' => fn ($query) => $query->where('is_active', true)->with('modifiers')])
             ->get()
             ->keyBy('id');
 
+        $resolvedModifiers = [];
+
         foreach ($validated['items'] as $index => $row) {
             $product = $products->get((int) $row['product_id']);
+            $resolvedModifiers[$index] = $this->modifierResolver->resolve($product, $row['modifier_ids'] ?? null);
+            $unitPrice = (int) $product->price + $resolvedModifiers[$index]['extra'];
 
-            if ((int) ($row['discount'] ?? 0) > $product->price * (int) $row['qty']) {
+            if ((int) ($row['discount'] ?? 0) > $unitPrice * (int) $row['qty']) {
                 throw ValidationException::withMessages([
                     "items.$index.discount" => "Diskon item {$product->name} melebihi subtotal baris.",
                 ]);
@@ -64,7 +73,7 @@ class OpenBillController extends Controller
 
         while (true) {
             try {
-                $bill = DB::transaction(function () use ($request, $validated, $products) {
+                $bill = DB::transaction(function () use ($request, $validated, $products, $resolvedModifiers) {
                     $bill = ! empty($validated['open_bill_id'])
                         ? OpenBill::query()->lockForUpdate()->findOrFail($validated['open_bill_id'])
                         : new OpenBill(['code' => OpenBill::nextCode()]);
@@ -79,17 +88,18 @@ class OpenBillController extends Controller
 
                     $bill->items()->delete();
 
-                    foreach ($validated['items'] as $row) {
+                    foreach ($validated['items'] as $index => $row) {
                         $product = $products->get((int) $row['product_id']);
 
                         $bill->items()->create([
                             'product_id' => $product->id,
                             'product_name' => $product->name,
                             'product_category' => $product->category,
-                            'price' => $product->price,
+                            'price' => (int) $product->price + $resolvedModifiers[$index]['extra'],
                             'qty' => (int) $row['qty'],
                             'discount' => (int) ($row['discount'] ?? 0),
                             'note' => filled($row['note'] ?? null) ? trim($row['note']) : null,
+                            'modifiers' => $resolvedModifiers[$index]['modifiers'],
                         ]);
                     }
 
@@ -187,7 +197,8 @@ class OpenBillController extends Controller
                 $existing = $target->items->first(fn (OpenBillItem $row) => (int) $row->product_id === (int) $item->product_id
                     && (int) $row->price === (int) $item->price
                     && (int) $row->discount === (int) $item->discount
-                    && (string) $row->note === (string) $item->note);
+                    && (string) $row->note === (string) $item->note
+                    && $row->modifierIds() === $item->modifierIds());
 
                 if ($existing) {
                     $existing->update([
@@ -296,6 +307,7 @@ class OpenBillController extends Controller
                             'qty' => $qtyToMove,
                             'discount' => $discountMoved,
                             'note' => $item->note,
+                            'modifiers' => $item->modifiers,
                         ]);
 
                         $item->update([

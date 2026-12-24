@@ -59,6 +59,7 @@
         .item:last-child { border-bottom: 0; }
         .item-qty { font-weight: 800; font-size: 14px; }
         .item-name { font-weight: 600; font-size: 13px; }
+        .item-modifiers { margin-top: 2px; font-size: 12px; font-weight: 700; }
         .item-note { margin-top: 2px; padding: 2px 5px; background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 600; border-radius: 4px; display: inline-block; }
         .order-note { margin-top: 8px; padding: 6px 8px; border: 1px solid #fcd34d; background: #fffbeb; color: #92400e; font-size: 11px; border-radius: 6px; }
         .foot { margin-top: 10px; font-size: 10px; color: #64748b; text-align: center; }
@@ -100,6 +101,9 @@
         @foreach ($ticket->items as $item)
             <div class="item">
                 <div><span class="item-qty">{{ $item->qty }}x</span> <span class="item-name">{{ $item->product_name }}</span></div>
+                @if ($item->modifiers)
+                    <div class="item-modifiers">+ {{ collect($item->modifiers)->pluck('name')->implode(', ') }}</div>
+                @endif
                 @if (filled($item->note))
                     <div class="item-note">CATATAN: {{ $item->note }}</div>
                 @endif

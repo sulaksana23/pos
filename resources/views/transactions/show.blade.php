@@ -110,6 +110,9 @@
                             <tr>
                                 <td class="td font-medium text-slate-800">
                                     {{ $item->product_name }}
+                                    @if ($item->modifiers)
+                                        <span class="mt-0.5 block text-[10px] font-normal text-cyan-700">{{ $item->modifierSummary() }}</span>
+                                    @endif
                                     @if ($item->discount > 0)
                                         <span class="mt-0.5 block text-[10px] font-normal text-rose-500 tabular-nums">Diskon item - Rp {{ number_format($item->discount, 0, ',', '.') }}</span>
                                     @endif

@@ -79,6 +79,9 @@
                                         <div class="min-w-0">
                                             <span class="font-semibold text-slate-800 tabular-nums">{{ $item->qty }}&times;</span>
                                             <span class="text-slate-700">{{ $item->product_name }}</span>
+                                            @if ($item->modifiers)
+                                                <span class="mt-0.5 block text-[11px] font-medium text-cyan-700">{{ collect($item->modifiers)->pluck('name')->implode(', ') }}</span>
+                                            @endif
                                             @if (filled($item->note))
                                                 <span class="mt-0.5 block rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700">Catatan: {{ $item->note }}</span>
                                             @endif
