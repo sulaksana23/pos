@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CashClosingController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExchangeController;
 use App\Http\Controllers\ExpenseController;
@@ -64,6 +65,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/transactions/{transaction}', [TransactionController::class, 'show'])
         ->whereNumber('transaction')
         ->name('transactions.show');
+
+    Route::get('/customers/search', [CustomerController::class, 'search'])->name('customers.search');
+    Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
+    Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store');
+    Route::get('/customers/{customer}', [CustomerController::class, 'show'])
+        ->whereNumber('customer')
+        ->name('customers.show');
 
     Route::get('/reservations', [ReservationController::class, 'index'])->name('reservations.index');
     Route::post('/reservations', [ReservationController::class, 'store'])->name('reservations.store');
@@ -126,6 +134,10 @@ Route::middleware('auth')->group(function () {
         Route::resource('modifier-groups', ModifierGroupController::class)
             ->except(['show'])
             ->whereNumber('modifier_group');
+
+        Route::resource('customers', CustomerController::class)
+            ->only(['edit', 'update', 'destroy'])
+            ->whereNumber('customer');
 
         Route::resource('categories', CategoryController::class)
             ->except(['show', 'create', 'edit'])

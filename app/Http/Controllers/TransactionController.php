@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
+use App\Models\Customer;
 use App\Models\KitchenTicket;
 use App\Models\Product;
 use App\Models\Transaction;
@@ -68,7 +69,7 @@ class TransactionController extends Controller
     {
         $this->authorizeTransaction($request, $transaction);
 
-        $transaction->load(['items', 'user', 'voidedBy', 'returns.user', 'returns.items', 'payments', 'exchangeOf', 'exchanges']);
+        $transaction->load(['items', 'user', 'voidedBy', 'returns.user', 'returns.items', 'payments', 'exchangeOf', 'exchanges', 'customer']);
 
         $returnedQty = [];
 
@@ -104,7 +105,7 @@ class TransactionController extends Controller
     {
         $this->authorizeTransaction($request, $transaction);
 
-        $transaction->load(['items', 'user', 'returns', 'payments', 'exchangeOf']);
+        $transaction->load(['items', 'user', 'returns', 'payments', 'exchangeOf', 'customer']);
 
         $returnedTotal = (int) $transaction->returns->sum('refund_total');
 
@@ -133,6 +134,15 @@ class TransactionController extends Controller
 
             foreach ($locked->items as $item) {
                 Product::whereKey($item->product_id)->increment('stock', $item->qty);
+            }
+
+            // Poin pelanggan dikembalikan: poin yang ditukar kembali, poin yang didapat ditarik.
+            if ($locked->customer_id && ($locked->points_earned > 0 || $locked->points_redeemed > 0)) {
+                $customer = Customer::query()->lockForUpdate()->find($locked->customer_id);
+
+                $customer?->update([
+                    'points' => max(0, $customer->points + $locked->points_redeemed - $locked->points_earned),
+                ]);
             }
 
             $locked->update([

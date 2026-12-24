@@ -21,6 +21,8 @@ class SettingController extends Controller
             'store_phone' => (string) Setting::get('store_phone', ''),
             'receipt_footer' => (string) Setting::get('receipt_footer', 'Terima kasih sudah berbelanja!'),
             'default_tax_rate' => Setting::defaultTaxRate(),
+            'loyalty_earn_per' => Setting::loyaltyEarnPer(),
+            'loyalty_point_value' => Setting::loyaltyPointValue(),
         ];
 
         return view('settings.edit', compact('settings'));
@@ -37,9 +39,11 @@ class SettingController extends Controller
             'store_phone' => ['nullable', 'string', 'max:30'],
             'receipt_footer' => ['nullable', 'string', 'max:255'],
             'default_tax_rate' => ['required', 'numeric', 'min:0', 'max:100'],
+            'loyalty_earn_per' => ['nullable', 'integer', 'min:0', 'max:100000000'],
+            'loyalty_point_value' => ['nullable', 'integer', 'min:0', 'max:100000000'],
         ]);
 
-        $keys = ['store_name', 'store_address', 'store_phone', 'receipt_footer', 'default_tax_rate'];
+        $keys = ['store_name', 'store_address', 'store_phone', 'receipt_footer', 'default_tax_rate', 'loyalty_earn_per', 'loyalty_point_value'];
         $before = collect($keys)->mapWithKeys(fn (string $key) => [$key => (string) Setting::get($key, '')])->all();
 
         Setting::set('store_name', trim($validated['store_name']));
@@ -47,6 +51,8 @@ class SettingController extends Controller
         Setting::set('store_phone', trim((string) ($validated['store_phone'] ?? '')));
         Setting::set('receipt_footer', trim((string) ($validated['receipt_footer'] ?? '')));
         Setting::set('default_tax_rate', (string) round((float) $validated['default_tax_rate'], 2));
+        Setting::set('loyalty_earn_per', (string) (int) ($validated['loyalty_earn_per'] ?? 0));
+        Setting::set('loyalty_point_value', (string) (int) ($validated['loyalty_point_value'] ?? 0));
 
         $after = collect($keys)->mapWithKeys(fn (string $key) => [$key => (string) Setting::get($key, '')])->all();
         $changed = array_keys(array_diff_assoc($after, $before));

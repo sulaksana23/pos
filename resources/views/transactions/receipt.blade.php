@@ -182,6 +182,20 @@
             @endif
         </div>
 
+        @if ($transaction->customer)
+            <hr class="dashed">
+            <div class="totals">
+                <div class="row"><span>Member</span><span>{{ $transaction->customer->name }}</span></div>
+                @if ($transaction->points_redeemed > 0)
+                    <div class="row"><span>Poin ditukar</span><span>{{ $transaction->points_redeemed }} (Rp {{ number_format($transaction->points_discount, 0, ',', '.') }})</span></div>
+                @endif
+                @if ($transaction->points_earned > 0)
+                    <div class="row"><span>Poin didapat</span><span>+{{ $transaction->points_earned }}</span></div>
+                @endif
+                <div class="row"><span>Saldo poin</span><span>{{ $transaction->customer->points }}</span></div>
+            </div>
+        @endif
+
         <hr class="dashed">
 
         <div class="foot">

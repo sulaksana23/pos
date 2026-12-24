@@ -38,4 +38,20 @@ class Setting extends Model
     {
         return (float) (static::get('default_tax_rate', (string) config('pos.tax_rate', 0)) ?? 0);
     }
+
+    /**
+     * Belanja (Rp, setelah diskon & sebelum pajak) untuk mendapat 1 poin. 0 = poin nonaktif.
+     */
+    public static function loyaltyEarnPer(): int
+    {
+        return max(0, (int) (static::get('loyalty_earn_per', '0') ?? 0));
+    }
+
+    /**
+     * Nilai potongan (Rp) untuk setiap 1 poin yang ditukar. 0 = penukaran nonaktif.
+     */
+    public static function loyaltyPointValue(): int
+    {
+        return max(0, (int) (static::get('loyalty_point_value', '0') ?? 0));
+    }
 }

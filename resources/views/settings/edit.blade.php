@@ -59,6 +59,22 @@
                         <p class="mt-1 text-[11px] text-slate-400">Nilai awal PPN di layar kasir; kasir tetap bisa mengubah per transaksi.</p>
                         @error('default_tax_rate')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
                     </div>
+                    <div class="grid gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2">
+                        <div>
+                            <label for="loyalty_earn_per" class="label">Poin pelanggan: belanja per 1 poin (Rp)</label>
+                            <input id="loyalty_earn_per" type="number" name="loyalty_earn_per" min="0" step="1"
+                                   value="{{ old('loyalty_earn_per', $settings['loyalty_earn_per']) }}" class="input tabular-nums" />
+                            <p class="mt-1 text-[11px] text-slate-400">mis. 10000 = 1 poin tiap belanja Rp 10.000 (setelah diskon, sebelum PPN). 0 = nonaktif.</p>
+                            @error('loyalty_earn_per')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+                        </div>
+                        <div>
+                            <label for="loyalty_point_value" class="label">Nilai tukar 1 poin (Rp)</label>
+                            <input id="loyalty_point_value" type="number" name="loyalty_point_value" min="0" step="1"
+                                   value="{{ old('loyalty_point_value', $settings['loyalty_point_value']) }}" class="input tabular-nums" />
+                            <p class="mt-1 text-[11px] text-slate-400">Potongan harga per poin yang ditukar di kasir. 0 = penukaran nonaktif.</p>
+                            @error('loyalty_point_value')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

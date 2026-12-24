@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Models\Customer;
 use App\Models\Product;
+use App\Models\Setting;
 use App\Models\Transaction;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +19,7 @@ class SaleService
      *
      * @param  array<int, array{product_id: int, qty: int, discount: int, note?: ?string}>  $lines
      * @param  array<int, array{method: string, amount: int}>|null  $payments
-     * @param  array{order_type?: string, table_number?: ?string, customer_name?: ?string, order_note?: ?string}  $order
+     * @param  array{order_type?: string, table_number?: ?string, customer_name?: ?string, order_note?: ?string, customer_id?: ?int, redeem_points?: int}  $order
      */
     public function createWithRetry(
         array $lines,
@@ -60,7 +62,7 @@ class SaleService
      *
      * @param  array<int, array{product_id: int, qty: int, discount: int, note?: ?string, modifier_ids?: ?array<int, int>, enforce_required_modifiers?: bool}>  $lines  baris item (produk sama dengan catatan berbeda tetap baris terpisah)
      * @param  array<int, array{method: string, amount: int}>|null  $payments
-     * @param  array{order_type?: string, table_number?: ?string, customer_name?: ?string, order_note?: ?string}  $order
+     * @param  array{order_type?: string, table_number?: ?string, customer_name?: ?string, order_note?: ?string, customer_id?: ?int, redeem_points?: int}  $order
      */
     public function create(
         array $lines,
@@ -143,9 +145,45 @@ class SaleService
             abort(422, 'Diskon transaksi tidak boleh melebihi subtotal setelah diskon item.');
         }
 
-        // Kolom transactions.discount menyimpan total diskon (item + transaksi)
+        $customer = null;
+
+        if (! empty($order['customer_id'])) {
+            $customer = Customer::query()->lockForUpdate()->find((int) $order['customer_id']);
+
+            if (! $customer) {
+                abort(422, 'Pelanggan tidak ditemukan.');
+            }
+        }
+
+        // Tukar poin pelanggan menjadi potongan harga.
+        $pointsRedeemed = max(0, (int) ($order['redeem_points'] ?? 0));
+        $pointsDiscount = 0;
+
+        if ($pointsRedeemed > 0) {
+            $pointValue = Setting::loyaltyPointValue();
+
+            if (! $customer) {
+                abort(422, 'Pilih pelanggan untuk menukar poin.');
+            }
+
+            if ($pointValue === 0) {
+                abort(422, 'Penukaran poin sedang tidak aktif.');
+            }
+
+            if ($pointsRedeemed > $customer->points) {
+                abort(422, "Poin {$customer->name} tidak cukup (tersisa {$customer->points}).");
+            }
+
+            $pointsDiscount = $pointsRedeemed * $pointValue;
+
+            if ($pointsDiscount > $subtotal - $itemDiscountTotal - $discount) {
+                abort(422, 'Potongan poin melebihi sisa belanja. Kurangi jumlah poin yang ditukar.');
+            }
+        }
+
+        // Kolom transactions.discount menyimpan total diskon (item + transaksi + poin)
         // agar rumus total = subtotal - discount + tax tetap konsisten.
-        $totalDiscount = $itemDiscountTotal + $discount;
+        $totalDiscount = $itemDiscountTotal + $discount + $pointsDiscount;
         $tax = (int) round(($subtotal - $totalDiscount) * $taxRate / 100);
         $total = $subtotal - $totalDiscount + $tax;
 
@@ -210,11 +248,19 @@ class SaleService
             'payment_method' => $primaryMethod,
             'order_type' => $order['order_type'] ?? 'dine_in',
             'table_number' => filled($order['table_number'] ?? null) ? trim((string) $order['table_number']) : null,
-            'customer_name' => filled($order['customer_name'] ?? null) ? trim((string) $order['customer_name']) : null,
+            'customer_name' => filled($order['customer_name'] ?? null) ? trim((string) $order['customer_name']) : $customer?->name,
             'order_note' => filled($order['order_note'] ?? null) ? trim((string) $order['order_note']) : null,
             'status' => Transaction::STATUS_COMPLETED,
             'exchange_of_transaction_id' => $exchangeOfTransactionId,
+            'customer_id' => $customer?->id,
+            'points_earned' => $pointsEarned = $this->pointsEarned($customer, $total - $tax),
+            'points_redeemed' => $pointsRedeemed,
+            'points_discount' => $pointsDiscount,
         ]);
+
+        if ($customer && ($pointsEarned > 0 || $pointsRedeemed > 0)) {
+            $customer->update(['points' => $customer->points - $pointsRedeemed + $pointsEarned]);
+        }
 
         $transaction->payments()->createMany($payments);
 
@@ -238,5 +284,19 @@ class SaleService
         }
 
         return $transaction->load(['items', 'payments']);
+    }
+
+    /**
+     * Poin yang didapat dari belanja bersih (setelah diskon, sebelum pajak).
+     */
+    private function pointsEarned(?Customer $customer, int $netSpend): int
+    {
+        $earnPer = Setting::loyaltyEarnPer();
+
+        if (! $customer || $earnPer === 0 || $netSpend <= 0) {
+            return 0;
+        }
+
+        return intdiv($netSpend, $earnPer);
     }
 }

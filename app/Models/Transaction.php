@@ -49,6 +49,10 @@ class Transaction extends Model
         'customer_name',
         'order_note',
         'exchange_of_transaction_id',
+        'customer_id',
+        'points_earned',
+        'points_redeemed',
+        'points_discount',
         'status',
         'voided_at',
         'void_reason',
@@ -60,6 +64,9 @@ class Transaction extends Model
         return [
             'subtotal' => 'integer',
             'discount' => 'integer',
+            'points_earned' => 'integer',
+            'points_redeemed' => 'integer',
+            'points_discount' => 'integer',
             'tax_rate' => 'float',
             'tax' => 'integer',
             'total' => 'integer',
@@ -67,6 +74,11 @@ class Transaction extends Model
             'change' => 'integer',
             'voided_at' => 'datetime',
         ];
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
     }
 
     public function scopeCompleted($query)

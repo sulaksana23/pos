@@ -146,6 +146,21 @@
                         <dt class="text-slate-500">Kasir</dt>
                         <dd class="font-medium text-slate-800">{{ $transaction->user->name ?? '—' }}</dd>
                     </div>
+                    @if ($transaction->customer)
+                        <div class="flex justify-between">
+                            <dt class="text-slate-500">Pelanggan</dt>
+                            <dd class="font-medium"><a href="{{ route('customers.show', $transaction->customer) }}" class="text-cyan-700 hover:text-cyan-800">{{ $transaction->customer->name }}</a></dd>
+                        </div>
+                    @endif
+                    @if ($transaction->points_earned > 0 || $transaction->points_redeemed > 0)
+                        <div class="flex justify-between">
+                            <dt class="text-slate-500">Poin</dt>
+                            <dd class="font-medium text-slate-800 tabular-nums">
+                                @if ($transaction->points_earned > 0)<span class="text-emerald-600">+{{ $transaction->points_earned }}</span>@endif
+                                @if ($transaction->points_redeemed > 0)<span class="ml-1 text-rose-600">-{{ $transaction->points_redeemed }} (Rp {{ number_format($transaction->points_discount, 0, ',', '.') }})</span>@endif
+                            </dd>
+                        </div>
+                    @endif
                     <div class="flex justify-between">
                         <dt class="text-slate-500">Waktu</dt>
                         <dd class="font-medium text-slate-800 tabular-nums">{{ $transaction->created_at->format('d/m/Y H:i') }}</dd>

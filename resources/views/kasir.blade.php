@@ -180,6 +180,46 @@
                     </div>
                     <input type="text" x-model="orderNote" maxlength="255" placeholder="Catatan pesanan (mis. tanpa sambal)"
                            class="mt-1.5 h-7 w-full rounded-md border border-slate-200 bg-white px-2 text-[11px] text-slate-700 outline-none focus:border-cyan-500" />
+
+                    {{-- Pelanggan / member --}}
+                    <div class="mt-1.5">
+                        <template x-if="customer">
+                            <div class="flex items-center justify-between gap-2 rounded-md border border-cyan-200 bg-cyan-50/70 px-2 py-1">
+                                <div class="min-w-0 text-[11px] leading-tight">
+                                    <p class="truncate font-semibold text-cyan-800" x-text="customer.name"></p>
+                                    <p class="text-[10px] text-cyan-700" x-text="(customer.phone || 'Tanpa no. HP') + ' · ' + customer.points + ' poin'"></p>
+                                </div>
+                                <button type="button" @click="clearCustomer()" title="Lepas pelanggan"
+                                        class="flex h-6 w-6 shrink-0 items-center justify-center rounded text-cyan-700 hover:bg-cyan-100">
+                                    <x-icon name="x-mark" class="h-3.5 w-3.5" />
+                                </button>
+                            </div>
+                        </template>
+                        <div x-show="!customer" class="relative">
+                            <input type="text" x-model="customerQuery" @input.debounce.300ms="searchCustomers()" @focus="searchCustomers()"
+                                   @keydown.escape="customerResults = []" placeholder="Cari member (nama / no. HP)"
+                                   class="h-7 w-full rounded-md border border-slate-200 bg-white px-2 text-[11px] text-slate-700 outline-none focus:border-cyan-500" />
+                            <div x-show="customerQuery.trim() !== '' && (customerResults.length > 0 || !customerSearching)" x-cloak
+                                 @click.outside="customerResults = []"
+                                 class="absolute inset-x-0 top-full z-20 mt-1 max-h-56 overflow-y-auto rounded-md border border-slate-200 bg-white shadow-lg">
+                                <template x-for="result in customerResults" :key="result.id">
+                                    <button type="button" @click="selectCustomer(result)"
+                                            class="flex w-full items-center justify-between gap-2 px-2 py-1.5 text-left text-[11px] hover:bg-slate-50">
+                                        <span class="min-w-0">
+                                            <span class="block truncate font-medium text-slate-800" x-text="result.name"></span>
+                                            <span class="block text-[10px] text-slate-400" x-text="result.phone || 'Tanpa no. HP'"></span>
+                                        </span>
+                                        <span class="shrink-0 text-[10px] font-semibold text-cyan-700" x-text="result.points + ' poin'"></span>
+                                    </button>
+                                </template>
+                                <button type="button" @click="quickAddCustomer()" :disabled="customerSaving"
+                                        class="flex w-full items-center gap-1 border-t border-slate-100 px-2 py-1.5 text-left text-[11px] font-semibold text-cyan-700 hover:bg-cyan-50">
+                                    <x-icon name="plus" class="h-3 w-3" />
+                                    <span x-text="'Tambah pelanggan baru: ' + customerQuery.trim()"></span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                     <p x-show="activeBill" x-cloak
                        class="mt-1.5 flex items-center justify-between rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[10px] font-medium text-amber-800">
                         <span>Mengedit pesanan <span class="font-mono" x-text="activeBill?.code"></span></span>
@@ -281,6 +321,17 @@
                         <div x-show="discountAmount() > 0" class="flex justify-between text-[11px] font-medium text-rose-600">
                             <span>Diskon<span x-show="discountMode === 'percent'"> (<span x-text="discountValue || 0"></span>%)</span></span>
                             <span class="tabular-nums" x-text="'- ' + priceFormat(discountAmount())"></span>
+                        </div>
+                        <div x-show="customer && loyalty.point_value > 0 && customer.points > 0" x-cloak class="flex items-center justify-between gap-2 text-[11px] font-medium text-cyan-700">
+                            <span class="flex items-center gap-1">
+                                Tukar poin
+                                <input type="text" inputmode="numeric" placeholder="0"
+                                       :value="redeemPoints || ''"
+                                       @input="redeemPoints = Math.min(parseNumber($event.target.value) || 0, maxRedeemablePoints()); $event.target.value = redeemPoints || ''"
+                                       class="h-6 w-14 rounded-md border border-cyan-200 bg-white px-1 text-right text-[10px] text-slate-700 outline-none focus:border-cyan-500 tabular-nums" />
+                                <span class="text-[10px] text-slate-400" x-text="'maks ' + maxRedeemablePoints()"></span>
+                            </span>
+                            <span class="tabular-nums" x-show="pointsDiscount() > 0" x-text="'- ' + priceFormat(pointsDiscount())"></span>
                         </div>
                         <div x-show="taxAmount() > 0" class="flex justify-between text-[11px] font-medium text-slate-500">
                             <span>PPN <span x-text="taxRate"></span>%</span>
@@ -600,6 +651,7 @@
                     <div class="space-y-1 text-[11px] font-medium text-slate-600">
                         <div class="flex justify-between"><span>Subtotal</span><span class="tabular-nums" x-text="priceFormat(receipt?.subtotal || 0)"></span></div>
                         <div x-show="(receipt?.discount || 0) > 0" class="flex justify-between text-rose-600"><span>Total diskon</span><span class="tabular-nums" x-text="'- ' + priceFormat(receipt?.discount || 0)"></span></div>
+                        <div x-show="(receipt?.points_discount || 0) > 0" class="flex justify-between text-[10px] text-cyan-700"><span x-text="'termasuk tukar ' + (receipt?.points_redeemed || 0) + ' poin'"></span><span class="tabular-nums" x-text="priceFormat(receipt?.points_discount || 0)"></span></div>
                         <div x-show="(receipt?.tax || 0) > 0" class="flex justify-between"><span>PPN <span x-text="receipt?.tax_rate || 0"></span>%</span><span class="tabular-nums" x-text="priceFormat(receipt?.tax || 0)"></span></div>
                         <div class="flex justify-between border-t border-dashed border-slate-200 pt-1"><span>Total</span><span class="tabular-nums" x-text="priceFormat(receipt?.total || 0)"></span></div>
                         <template x-if="(receipt?.payments?.length || 0) > 1">
@@ -613,6 +665,10 @@
                             <div class="flex justify-between"><span x-text="receipt?.payment_method_label || ''"></span><span class="tabular-nums" x-text="priceFormat(receipt?.cash || 0)"></span></div>
                         </template>
                         <div x-show="(receipt?.change || 0) > 0" class="flex justify-between text-xs font-semibold text-emerald-700"><span>Kembalian</span><span class="tabular-nums" x-text="priceFormat(receipt?.change || 0)"></span></div>
+                        <div x-show="receipt?.customer" class="mt-1 rounded-md bg-cyan-50 px-2 py-1 text-[10px] text-cyan-800">
+                            <span x-text="(receipt?.customer?.name || '') + ((receipt?.points_earned || 0) > 0 ? ' · +' + receipt.points_earned + ' poin' : '')"></span>
+                            <span class="block" x-text="'Saldo poin: ' + (receipt?.customer?.points ?? 0)"></span>
+                        </div>
                     </div>
                 </div>
 
@@ -669,6 +725,13 @@
                 mobileCartOpen: false,
                 modifierProduct: null,
                 modifierSelection: {},
+                loyalty: @json($loyalty),
+                customer: null,
+                customerQuery: '',
+                customerResults: [],
+                customerSearching: false,
+                customerSaving: false,
+                redeemPoints: null,
 
                 init() {
                     if (this.prefill?.table_number) {
@@ -1103,13 +1166,87 @@
                     return Math.min(subtotal, Math.max(0, amount));
                 },
 
+                maxRedeemablePoints() {
+                    if (!this.customer || this.loyalty.point_value <= 0) return 0;
+                    const remaining = Math.max(0, this.netSubtotalPrice() - this.discountAmount());
+                    return Math.min(this.customer.points, Math.floor(remaining / this.loyalty.point_value));
+                },
+
+                pointsDiscount() {
+                    const points = Math.min(Number(this.redeemPoints) || 0, this.maxRedeemablePoints());
+                    return points * this.loyalty.point_value;
+                },
+
                 taxAmount() {
                     const rate = Math.max(0, Math.min(100, Number(this.taxRate) || 0));
-                    return Math.round((this.netSubtotalPrice() - this.discountAmount()) * rate / 100);
+                    return Math.round((this.netSubtotalPrice() - this.discountAmount() - this.pointsDiscount()) * rate / 100);
                 },
 
                 grandTotal() {
-                    return this.netSubtotalPrice() - this.discountAmount() + this.taxAmount();
+                    return this.netSubtotalPrice() - this.discountAmount() - this.pointsDiscount() + this.taxAmount();
+                },
+
+                async searchCustomers() {
+                    const query = this.customerQuery.trim();
+                    if (query === '') {
+                        this.customerResults = [];
+                        return;
+                    }
+                    this.customerSearching = true;
+                    try {
+                        const response = await fetch(@json(route('customers.search')) + '?q=' + encodeURIComponent(query), {
+                            headers: { 'Accept': 'application/json' },
+                        });
+                        const data = await response.json();
+                        if (query === this.customerQuery.trim()) this.customerResults = data.customers || [];
+                    } catch (error) {
+                        this.customerResults = [];
+                    } finally {
+                        this.customerSearching = false;
+                    }
+                },
+
+                selectCustomer(customer) {
+                    this.customer = customer;
+                    this.customerQuery = '';
+                    this.customerResults = [];
+                    this.redeemPoints = null;
+                    if (!this.customerName) this.customerName = customer.name;
+                },
+
+                clearCustomer() {
+                    this.customer = null;
+                    this.redeemPoints = null;
+                },
+
+                async quickAddCustomer() {
+                    const query = this.customerQuery.trim();
+                    if (query === '' || this.customerSaving) return;
+                    // Input berupa angka dianggap no. HP, selain itu nama.
+                    const isPhone = /^[0-9+\s-]{6,}$/.test(query);
+                    const name = isPhone ? (this.customerName || 'Pelanggan') : query;
+                    this.customerSaving = true;
+                    try {
+                        const response = await fetch(@json(route('customers.store')), {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                                'Accept': 'application/json',
+                            },
+                            body: JSON.stringify({ name, phone: isPhone ? query : null }),
+                        });
+                        const data = await response.json();
+                        if (!response.ok) {
+                            alert(data.message || 'Gagal menambah pelanggan.');
+                            return;
+                        }
+                        this.selectCustomer(data.customer);
+                    } catch (error) {
+                        alert('Tidak dapat terhubung ke server.');
+                    } finally {
+                        this.customerSaving = false;
+                    }
                 },
 
                 toggleDiscountMode() {
@@ -1195,6 +1332,8 @@
                                 tax_rate: Number(this.taxRate) || 0,
                                 ...this.orderPayload(),
                                 open_bill_id: this.activeBill?.id || null,
+                                customer_id: this.customer?.id || null,
+                                redeem_points: this.pointsDiscount() > 0 ? Math.min(Number(this.redeemPoints) || 0, this.maxRedeemablePoints()) : 0,
                             }),
                         });
 
@@ -1232,6 +1371,7 @@
                     this.flash = null;
                     this.resetOrderFields();
                     this.clearCart();
+                    this.clearCustomer();
                 },
             };
         }
