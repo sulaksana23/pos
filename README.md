@@ -1,13 +1,13 @@
 # POS — Point of Sale Sederhana
 
-Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17, Tailwind CSS 4, dan Alpine.js. Dirancang untuk toko, kedai, dan restoran kecil–menengah: kasir cepat, pesanan dine-in/takeaway/delivery dengan pesanan terbuka per meja dan **reservasi meja**, **pesan mandiri lewat QR meja**, **layar dapur (KDS)**, stok otomatis berkurang, riwayat transaksi lengkap, struk siap cetak, dan laporan penjualan + laba bersih untuk pemilik.
+Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17, Tailwind CSS 4, dan Alpine.js. Dirancang untuk toko, kedai, dan restoran kecil–menengah: kasir cepat, pesanan dine-in/takeaway/delivery dengan pesanan terbuka per meja dan **reservasi meja**, **pesan mandiri lewat QR meja**, **layar dapur (KDS)**, stok otomatis berkurang, riwayat transaksi lengkap, struk siap cetak, **varian & tambahan menu**, **member dengan poin loyalti**, **voucher promo**, **pembelian dari supplier** beserta hutangnya, **audit log**, **backup harian otomatis**, dan laporan penjualan + laba bersih untuk pemilik.
 
 ![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
 ![PHP](https://img.shields.io/badge/PHP-8.4-777BB4?logo=php&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker_Compose-ready-2496ED?logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-172_passed-16a34a)
+![Tests](https://img.shields.io/badge/tests-227_passed-16a34a)
 ![Trakteer](https://img.shields.io/badge/dukung-Trakteer-ff5c5c?logo=heart&logoColor=white)
 
 ![Dashboard POS](docs/screenshots/02-dashboard.png)
@@ -32,7 +32,9 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 
 ### Autentikasi & Peran
 - Login, register, logout dengan session Laravel dan proteksi CSRF.
-- Dua peran: **Admin (pemilik)** dan **Kasir**. Register publik membuat akun kasir; admin mengelola produk, pengguna, pembatalan transaksi, dan laporan.
+- Dua peran: **Admin (pemilik)** dan **Kasir**. Admin mengelola produk, pengguna, pembatalan transaksi, dan laporan.
+- **Pendaftaran publik tertutup secara default**: halaman `/register` hanya terbuka saat belum ada pengguna sama sekali, dan pengguna pertama otomatis menjadi **admin**. Setelah itu akun baru dibuat admin lewat menu **Pengguna** (pendaftaran kasir publik bisa dibuka lagi dengan `POS_ALLOW_REGISTRATION=true`).
+- **Rate limiting**: login & register dibatasi 5 percobaan/menit per email+IP dan 20/menit per IP; kirim/batal pesanan QR dibatasi 10/menit per meja+IP (lewat itu dibalas HTTP 429).
 - Middleware `admin` menjaga seluruh aksi manajemen di sisi server (bukan hanya menyembunyikan tombol).
 - Akun nonaktif langsung ditolak saat login dan otomatis dikeluarkan dari sesi yang sedang berjalan.
 
@@ -60,6 +62,9 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 - Metode pembayaran: **Tunai**, **QRIS**, **Transfer**, dan **Kartu**. Non-tunai otomatis uang pas (kembalian Rp 0).
 - **Pembayaran gabungan (split payment)**: tambah beberapa baris pembayaran dalam satu transaksi (mis. Tunai + QRIS). Total pembayaran harus menutup total belanja, non-tunai tidak boleh melebihi total, dan kelebihan hanya bisa berasal dari tunai (menjadi kembalian).
 - Modal sukses menampilkan ringkasan struk (subtotal, diskon, PPN, total, rincian pembayaran, kembalian), tombol **Cetak Struk**, dan **Transaksi Baru**.
+- **Varian & tambahan**: produk yang punya grup varian/tambahan membuka jendela pilihan saat diklik (mis. Ukuran Regular/Large, topping berbayar). Harga baris = harga dasar + harga tambahan; produk sama dengan pilihan berbeda menjadi baris terpisah, dan tombol tambah baru aktif bila grup wajib sudah dipilih.
+- **Member & poin**: kolom **Cari member** (nama/no. HP) dengan tombol tambah pelanggan baru langsung dari kasir; saldo poin tampil dan bisa **ditukar jadi potongan** (dibatasi saldo & sisa belanja).
+- **Voucher promo**: masukkan kode voucher untuk potongan nominal/persen; syarat minimal belanja, periode, dan kuota dicek di server.
 - Tampilan kasir responsif (desktop dan mobile).
 
 ### Manajemen Meja (Admin)
@@ -114,10 +119,51 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 - Papan memuat ulang otomatis tiap 8 detik saat ada tiket baru/berubah (polling `GET /kitchen/feed`, berhenti saat tab tidak aktif) dan punya tombol **Muat ulang**.
 
 ### Produk
-- CRUD lengkap khusus admin: nama, SKU unik, kategori, harga jual, harga beli (modal), stok, batas stok menipis, status aktif.
+- CRUD lengkap khusus admin: nama, SKU unik, kategori (dipilih dari **master kategori**), harga jual, harga beli (modal), stok, batas stok menipis, status aktif.
 - Pencarian nama/SKU, **filter kategori** (dropdown dari kategori produk yang ada, bisa digabung dengan pencarian), dan pagination server-side.
 - Penanda stok menipis dan badge aktif/nonaktif.
 - Produk yang sudah punya riwayat transaksi tidak bisa dihapus — nonaktifkan saja agar hilang dari kasir.
+
+### Kategori Produk (Admin)
+- Menu **Kategori**: master kategori dengan tambah, ganti nama, aktif/nonaktif, dan hapus; menampilkan jumlah produk per kategori dan jumlah produk tanpa kategori.
+- Form produk memilih kategori dari dropdown (bukan teks bebas) sehingga laporan per kategori tidak pecah karena typo. Produk boleh tetap memakai kategori yang sudah dinonaktifkan.
+- Ganti nama kategori ikut memperbarui kategori di semua produknya (snapshot transaksi lama tidak diubah). Kategori yang masih dipakai produk tidak bisa dihapus.
+- Saat migrasi, kategori teks yang sudah dipakai produk otomatis dimasukkan ke master kategori.
+
+### Varian & Tambahan Menu (Admin)
+- Menu **Varian & Tambahan**: grup pilihan seperti **Ukuran** (pilih satu, wajib), **Level Pedas**, atau **Topping** (boleh pilih beberapa, opsional), masing-masing berisi opsi dengan **harga tambahan** per unit dan status aktif.
+- Satu grup bisa dipakai banyak produk (centang produk di form grup).
+- Pilihan tampil di layar kasir dan halaman pesan mandiri QR, dan ikut tersimpan di pesanan terbuka (termasuk gabung/pisah), tiket dapur, layar dapur, struk, dan detail transaksi.
+- Pilihan disimpan sebagai **snapshot JSON** per baris (`modifiers`), dan harga baris sudah termasuk tambahan, sehingga retur, diskon, laporan, dan tutup kasir tetap memakai harga final. Mengubah/menghapus grup tidak mengubah transaksi lama.
+- Server menolak opsi milik produk lain, opsi nonaktif, dua pilihan pada grup "pilih satu", dan grup wajib yang kosong.
+
+### Pelanggan / Member & Poin Loyalti
+- Menu **Pelanggan** (admin & kasir): daftar dengan pencarian nama/no. HP, jumlah transaksi, total belanja, dan saldo poin; kasir bisa menambah pelanggan, ubah/hapus khusus admin.
+- Detail pelanggan: saldo poin, total belanja, jumlah transaksi, terakhir belanja, dan riwayat transaksi.
+- **Poin** (diatur di **Pengaturan**): *belanja per 1 poin* (mis. Rp 10.000) dan *nilai tukar 1 poin* (mis. Rp 100); isi 0 untuk menonaktifkan. Poin dihitung dari belanja setelah semua diskon dan sebelum PPN.
+- Void transaksi mengembalikan poin yang ditukar dan menarik poin yang didapat. Menghapus pelanggan tidak menghapus transaksinya.
+
+### Voucher Promo (Admin)
+- Menu **Voucher**: kode unik (huruf besar otomatis), nama promo, potongan **nominal** atau **persen** (dengan maksimal potongan), minimal belanja, periode berlaku, batas pemakaian, dan status aktif.
+- Potongan voucher dihitung dari belanja setelah diskon item & transaksi, sebelum tukar poin dan PPN; tersimpan di transaksi (`voucher_code`, `voucher_discount`) dan tampil di struk.
+- Void transaksi mengembalikan kuota voucher.
+
+### Supplier & Pembelian (Admin)
+- Menu **Supplier**: data pemasok (nama, no. HP, alamat), jumlah pembelian, dan sisa hutang per supplier.
+- Menu **Pembelian**: buat pesanan pembelian (`PO-YYYYMMDD-0001`) berisi barang, qty, dan harga beli per unit, dengan tanggal dan jatuh tempo.
+- **Terima barang**: stok bertambah, harga beli produk dihitung ulang sebagai **rata-rata tertimbang**, dan setiap perubahan tercatat di riwayat stok beralasan "Pembelian dari supplier". Bisa langsung diterima saat dibuat.
+- **Hutang supplier**: catat pembayaran cicilan/lunas (Tunai/QRIS/Transfer/Kartu), sisa hutang, dan penanda lewat jatuh tempo. Pembayaran **tunai** ikut mengurangi kas seharusnya di Tutup Kasir.
+- Pesanan yang belum diterima dan belum dibayar bisa dibatalkan.
+
+### Audit Log (Admin)
+- Menu **Audit Log** mencatat siapa, kapan, dan dari IP mana untuk aksi sensitif: void, retur, tukar barang, hapus pesanan terbuka, tutup kasir, perubahan harga & hapus produk, tambah/ubah/hapus pengguna, perubahan pengaturan, pembatalan pembelian, serta pembuatan/unduhan backup.
+- Detail nilai sebelum/sesudah tersimpan per baris (password tidak pernah disimpan). Bisa difilter per aksi, pengguna, dan tanggal.
+
+### Backup Data (Admin)
+- Backup otomatis setiap hari (default pukul 23:30, `POS_BACKUP_TIME`) ke `storage/app/backups` dalam format `.json.gz`, menyimpan 14 file terbaru (`POS_BACKUP_KEEP`).
+- Menu **Backup**: tombol **Backup Sekarang** dan unduh file backup.
+- Backup manual: `php artisan pos:backup`; restore: `php artisan pos:restore nama-file.json.gz` (mengganti seluruh data, didahului backup pengaman otomatis).
+- Backup tidak bergantung pada `pg_dump`, sehingga jalan di PostgreSQL maupun SQLite.
 
 ### Riwayat Transaksi & Struk
 - Daftar transaksi dengan filter nomor struk, tanggal mulai/akhir, dan status (Lunas/Dibatalkan), plus ringkasan jumlah transaksi/item/omzet sesuai filter.
@@ -142,7 +188,7 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 - Transaksi yang dibatalkan tidak masuk ke perhitungan laporan; retur mengurangi omzet, penjualan kotor, diskon, PPN, modal, item terjual, penjualan harian, dan angka dashboard.
 
 ### Pengaturan Toko (Admin)
-- Halaman **Pengaturan** untuk mengubah nama toko, alamat, nomor telepon, teks footer struk, dan **PPN default**.
+- Halaman **Pengaturan** untuk mengubah nama toko, alamat, nomor telepon, teks footer struk, **PPN default**, serta aturan **poin pelanggan** (belanja per 1 poin & nilai tukar poin).
 - Pengaturan langsung dipakai di struk cetak, halaman login, judul & nama toko di sidebar, serta nilai awal PPN di layar kasir.
 - Disertai pratinjau struk mini di halaman pengaturan.
 
@@ -156,9 +202,9 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 
 ### Tutup Kasir / Cash Closing (Admin)
 - Halaman **Tutup Kasir** untuk mencocokkan uang fisik di laci dengan penjualan tunai, retur, dan beban tunai pada tanggal terpilih.
-- Ringkasan otomatis: penjualan tunai, beban tunai (beban operasional metode Tunai), retur tunai (dari transaksi tunai), dan penjualan non-tunai (tidak masuk laci).
+- Ringkasan otomatis: penjualan tunai, beban tunai (beban operasional metode Tunai **dan pembayaran supplier tunai**), retur tunai (dari transaksi tunai), dan penjualan non-tunai (tidak masuk laci).
 - Form tutup kasir: kas awal, kas dihitung fisik, catatan; pratinjau kas seharusnya & selisih langsung (Alpine.js).
-- Server menghitung `kas seharusnya = kas awal + penjualan tunai - retur tunai - beban tunai` dan menyimpan selisih (sesuai/lebih/kurang).
+- Server menghitung `kas seharusnya = kas awal + penjualan tunai - retur tunai - beban tunai - pembayaran supplier tunai` dan menyimpan selisih (sesuai/lebih/kurang).
 - Satu tanggal hanya bisa ditutup sekali; transaksi void tidak dihitung; riwayat tutup kasir dengan pencarian tanggal lewat pemilih tanggal.
 - Navigasi sidebar admin mendapat menu **Tutup Kasir**.
 
@@ -170,7 +216,7 @@ Aplikasi **Point of Sale (POS)** berbasis **Laravel 13**, PHP 8.4, PostgreSQL 17
 - Navigasi sidebar admin mendapat menu **Beban**.
 
 ### Demo Data
-- `ProductSeeder`: 8 produk contoh dari beberapa kategori.
+- `ProductSeeder`: 8 produk contoh dari beberapa kategori, master kategorinya, serta contoh grup varian & tambahan (**Ukuran**, **Gula**, **Tambahan Kopi**, **Topping**).
 - `DemoTransactionSeeder`: transaksi contoh 7 hari terakhir agar dashboard dan laporan langsung terisi.
 - `DemoExpenseSeeder`: 5 contoh beban operasional (listrik/QRIS, bahan/transfer, transport, perlengkapan, lainnya) agar laba bersih, arus kas, dan beban tunai langsung terisi.
 - `DemoTableSeeder`: 10 meja contoh (kapasitas 2–8 kursi) agar pemilih meja di kasir langsung terisi.
@@ -223,8 +269,9 @@ Alur ringkas:
 1. Browser memuat halaman Blade + Tailwind CSS + Alpine.js melalui nginx (`:8081`).
 2. nginx meneruskan permintaan PHP ke `app` (PHP-FPM 8.4) via FastCGI.
 3. Middleware auth & role memeriksa sesi dan hak akses (admin/kasir).
-4. Controller memproses aturan bisnis dan berkomunikasi dengan PostgreSQL 17.
+4. Form Request memvalidasi & merapikan input; controller tipis memanggil service (`app/Services`) yang memproses aturan bisnis dan berkomunikasi dengan PostgreSQL 17.
 5. Kasir memakai transaksi database + row lock untuk menjaga stok tetap konsisten.
+6. Service `scheduler` menjalankan jadwal Laravel (backup harian).
 
 ## Teknologi
 
@@ -234,7 +281,7 @@ Alur ringkas:
 | Database | PostgreSQL 17 (produksi/dev), SQLite in-memory (test) |
 | Frontend | Blade, Tailwind CSS 4, Alpine.js 3, Vite 8 |
 | Web server | nginx 1.27 alpine |
-| Kontainer | Docker Compose (`app`, `nginx`, `db`) |
+| Kontainer | Docker Compose (`app`, `scheduler`, `nginx`, `db`) |
 | Testing | PHPUnit via `php artisan test` |
 
 ## Skema Database
@@ -252,6 +299,19 @@ Alur ringkas:
 | `kitchen_ticket_items` | `kitchen_ticket_id`, `product_id`, `product_name`, `product_category`, `qty`, `note` | Item tiket dapur beserta catatan dapur |
 | `dining_tables` | `number` (unik, mis. `5`/`A1`), `public_token` (unik, token QR), `capacity` (nullable), `is_active` | Master meja dine-in; `open_bills.table_number` dan `transactions.table_number` merujuk ke `number` |
 | `table_reservations` | `dining_table_id` (nullable), `table_number` (snapshot), `customer_name`, `customer_phone`, `party_size`, `reserved_at`, `note`, `status` (`booked`/`seated`/`done`/`cancelled`), `seated_at`, `user_id` | Reservasi meja dine-in per slot 90 menit; `table_number` mengikuti nomor meja saat reservasi dibuat |
+| `categories` | `name` (unik), `is_active` | Master kategori produk; `products.category` merujuk ke `name` |
+| `modifier_groups` | `name`, `is_multiple`, `is_required`, `is_active` | Grup varian/tambahan (mis. Ukuran, Topping) |
+| `modifiers` | `modifier_group_id`, `name`, `price`, `is_active`, `sort_order` | Opsi dalam grup beserta harga tambahan per unit |
+| `modifier_group_product` | `product_id`, `modifier_group_id` | Pivot grup ↔ produk |
+| `customers` | `name`, `phone` (unik, nullable), `email`, `note`, `points` | Pelanggan/member dan saldo poin |
+| `vouchers` | `code` (unik), `name`, `type` (`nominal`/`percent`), `value`, `min_spend`, `max_discount`, `starts_at`, `ends_at`, `usage_limit`, `used_count`, `is_active` | Voucher promo |
+| `suppliers` | `name` (unik), `phone`, `address`, `note`, `is_active` | Pemasok barang |
+| `purchases` | `code` (unik `PO-…`), `supplier_id`, `user_id`, `status` (`ordered`/`received`/`cancelled`), `ordered_at`, `due_date`, `received_at`, `received_by`, `total`, `paid_amount`, `note` | Pesanan pembelian & hutang supplier |
+| `purchase_items` | `purchase_id`, `product_id`, `product_name`, `qty`, `cost`, `subtotal` | Barang dalam pembelian |
+| `purchase_payments` | `purchase_id`, `user_id`, `paid_at`, `amount`, `payment_method`, `note` | Pembayaran hutang supplier |
+| `activity_logs` | `user_id`, `action`, `subject_type`/`subject_id`, `description`, `properties` (JSON), `ip_address`, `created_at` | Audit log aksi sensitif |
+
+Kolom tambahan: `transactions.customer_id`, `points_earned`, `points_redeemed`, `points_discount`, `voucher_id`, `voucher_code`, `voucher_discount` (potongan poin & voucher sudah termasuk di `transactions.discount`); kolom JSON `modifiers` pada `transaction_items`, `open_bill_items`, dan `kitchen_ticket_items`.
 | `transaction_returns` | `transaction_id`, `user_id`, `reason`, `gross_amount`, `discount_share`, `tax_share`, `refund_total`, `cost_total` | Header retur sebagian per transaksi |
 | `transaction_return_items` | `transaction_return_id`, `transaction_item_id`, `product_id`, `product_name`, `price`, `cost`, `qty`, `subtotal`, `discount_share` | Rincian barang yang diretur beserta porsi diskon itemnya |
 | `settings` | `key` (unik), `value` | Pengaturan toko: nama, alamat, telepon, footer struk, PPN default |
@@ -283,12 +343,19 @@ Migrasi tambahan:
 - `add_skip_kitchen_ticket_to_open_bills_table` — menambah `open_bills.skip_kitchen_ticket` agar pesanan hasil pisah tidak membuat tiket dapur baru/duplikat.
 - `add_qr_self_order_fields` — menambah `dining_tables.public_token` (unik, diisi token acak untuk meja lama), `open_bills.source` (default `kasir`), serta membuat `open_bills.user_id` dan `kitchen_tickets.user_id` nullable agar pesanan QR tanpa petugas bisa tercatat.
 - `create_table_reservations_table` — membuat tabel `table_reservations` untuk reservasi meja (slot 90 menit, status booked/seated/done/cancelled).
+- `create_categories_table` — master kategori, sekaligus mengisi dari kategori produk yang sudah ada.
+- `create_activity_logs_table` — tabel audit log.
+- `create_modifier_groups_table` — tabel `modifier_groups`, `modifiers`, dan pivot `modifier_group_product`.
+- `add_modifiers_to_item_tables` — kolom JSON `modifiers` di `transaction_items`, `open_bill_items`, `kitchen_ticket_items`.
+- `create_customers_table` & `add_customer_and_points_to_transactions_table` — pelanggan dan kolom poin di transaksi.
+- `create_suppliers_table` & `create_purchases_table` — supplier, pembelian, item pembelian, dan pembayaran hutang.
+- `create_vouchers_table` & `add_voucher_to_transactions_table` — voucher promo dan kolom voucher di transaksi.
 
 ## Peran & Hak Akses
 
 | Aksi | Admin | Kasir |
 |---|---|---|
-| Login / logout / register | ✅ | ✅ |
+| Login / logout | ✅ | ✅ |
 | Lihat dashboard | ✅ | ✅ |
 | Transaksi di kasir, pesanan terbuka (simpan/buka/pindah meja/hapus) | ✅ | ✅ |
 | Kelola meja (tambah/edit/hapus) | ✅ | ❌ (403) |
@@ -307,8 +374,13 @@ Migrasi tambahan:
 | Pengaturan toko | ✅ | ❌ (403) |
 | Tutup kasir (cash closing) | ✅ | ❌ (403) |
 | Laporan penjualan, arus kas & ekspor CSV | ✅ | ❌ (403) |
+| Lihat & tambah pelanggan, pakai member/poin/voucher di kasir | ✅ | ✅ |
+| Ubah / hapus pelanggan | ✅ | ❌ (403) |
+| Kelola kategori, varian & tambahan, voucher | ✅ | ❌ (403) |
+| Supplier, pembelian, terima barang, bayar hutang | ✅ | ❌ (403) |
+| Audit log & backup | ✅ | ❌ (403) |
 
-Catatan: halaman pesan mandiri pelanggan `/order/{token}` bersifat **publik** (tanpa login, hanya dengan token QR meja aktif), dan form login/register juga publik untuk tamu.
+Catatan: halaman pesan mandiri pelanggan `/order/{token}` bersifat **publik** (tanpa login, hanya dengan token QR meja aktif), form login publik untuk tamu, dan form register hanya terbuka saat belum ada pengguna (atau bila `POS_ALLOW_REGISTRATION=true`).
 
 ## Instalasi
 
@@ -338,12 +410,15 @@ npm run build
 
 Buka **http://localhost:8081**.
 
+> Setiap kali menarik update (`git pull`), jalankan lagi `php artisan migrate` di container dan `npm run build` di host — JavaScript layar kasir & pesan QR ada di bundle Vite (`resources/js/pages`).
+
 Service Docker:
 
 | Service | Image | Port host | Keterangan |
 |---|---|---|---|
 | `nginx` | nginx:1.27-alpine | `8081` | Web server, root di `public/` |
 | `app` | Dockerfile lokal | – | PHP-FPM 8.4, port 9000 internal |
+| `scheduler` | Dockerfile lokal | – | `php artisan schedule:work` (backup harian otomatis) |
 | `db` | postgres:17-alpine | `5433` | Database `laravel`, user `laravel` |
 
 > Port `8080` dan `5432` sengaja dihindari agar tidak bentrok dengan stack lain. Health check tersedia di `/up`.
@@ -412,7 +487,7 @@ Setelah `php artisan migrate --seed` (atau `db:seed`):
 |---|---|---|
 | Admin | `admin@pos.test` | `password` |
 
-- Daftar lewat `/register` untuk membuat akun **kasir** baru.
+- Akun kasir baru dibuat admin lewat menu **Pengguna** (pendaftaran publik tertutup setelah ada pengguna).
 - Seeder produk: `php artisan db:seed --class=ProductSeeder`
 - Seeder transaksi contoh 7 hari: `php artisan db:seed --class=DemoTransactionSeeder`
 - Seeder beban contoh: `php artisan db:seed --class=DemoExpenseSeeder`
@@ -480,6 +555,25 @@ Setelah `php artisan migrate --seed` (atau `db:seed`):
 | GET | `/reports` | `reports.index` | admin |
 | GET | `/reports/export` | `reports.export` | admin |
 | GET | `/reports/cash-flow` | `reports.cash-flow` | admin |
+| GET | `/customers` | `customers.index` | auth |
+| GET | `/customers/search` | `customers.search` | auth (JSON) |
+| POST | `/customers` | `customers.store` | auth (form / JSON) |
+| GET | `/customers/{customer}` | `customers.show` | auth |
+| GET/PUT/DELETE | `/customers/{customer}[/edit]` | `customers.edit` / `update` / `destroy` | admin |
+| GET | `/vouchers/check` | `vouchers.check` | auth (JSON) |
+| GET/POST | `/vouchers` | `vouchers.index` / `store` | admin |
+| GET/PUT/DELETE | `/vouchers/{voucher}[/edit]` | `vouchers.edit` / `update` / `destroy` | admin |
+| GET/POST/PUT/DELETE | `/categories[/{category}]` | `categories.*` | admin |
+| GET/POST/PUT/DELETE | `/modifier-groups[/{modifier_group}][/create\|/edit]` | `modifier-groups.*` | admin |
+| GET/POST/PUT/DELETE | `/suppliers[/{supplier}]` | `suppliers.*` | admin |
+| GET/POST | `/purchases[/create]` | `purchases.index` / `create` / `store` | admin |
+| GET | `/purchases/{purchase}` | `purchases.show` | admin |
+| POST | `/purchases/{purchase}/receive` | `purchases.receive` | admin |
+| POST | `/purchases/{purchase}/cancel` | `purchases.cancel` | admin |
+| POST | `/purchases/{purchase}/payments` | `purchases.payments.store` | admin |
+| GET | `/activity-logs` | `activity-logs.index` | admin |
+| GET/POST | `/backups` | `backups.index` / `store` | admin |
+| GET | `/backups/{name}` | `backups.download` | admin |
 | GET | `/expenses` | `expenses.index` | admin |
 | GET | `/expenses/create` | `expenses.create` | admin |
 | POST | `/expenses` | `expenses.store` | admin |
@@ -561,6 +655,7 @@ Mode **split payment** (tanpa `cash`/`payment_method`):
 - `payments` berisi satu atau lebih `{ method, amount }` (min. 1). Total pembayaran harus ≥ total belanja; total non-tunai tidak boleh > total; kelebihan menjadi `change` dan hanya boleh berasal dari tunai.
 - `transactions.payment_method` bernilai `mixed` (`Gabungan`) bila ada lebih dari satu metode pembayaran.
 - `discount` opsional (nominal rupiah, tidak boleh melebihi subtotal setelah diskon item); `tax_rate` opsional 0–100 (persen PPN dari subtotal setelah diskon item dan diskon transaksi).
+- `items[].modifier_ids` opsional (ID opsi varian/tambahan); harga baris = harga produk + total harga opsi. `customer_id`, `redeem_points`, dan `voucher_code` opsional untuk member, tukar poin, dan voucher.
 - `items[].discount` opsional (nominal rupiah per baris item, tidak boleh melebihi `price × qty` baris tersebut). Bila produk yang sama dikirim beberapa kali, qty dan diskonnya digabung. Kolom `transactions.discount` menyimpan total diskon (diskon item + diskon transaksi).
 
 Respons sukses berisi `id`, `receipt_no`, `date`, `items` (termasuk `discount` dan `net_subtotal`), `subtotal`, `discount`, `tax_rate`, `tax`, `total`, `cash`, `change`, `payment_method`, `payment_method_label`, `payments` (daftar `method`, `method_label`, `amount`), dan `receipt_url`.
@@ -571,9 +666,9 @@ Respons sukses berisi `id`, `receipt_no`, `date`, `items` (termasuk `discount` d
 php artisan test
 ```
 
-Saat ini: **172 test lulus (1.420 assertion)**, memakai SQLite in-memory (`phpunit.xml`), mencakup:
+Saat ini: **227 test lulus (1.656 assertion)**, memakai SQLite in-memory (`phpunit.xml`), mencakup:
 
-- `tests/Feature/AuthTest.php` — proteksi guest, register/login/logout, kredensial salah.
+- `tests/Feature/AuthTest.php` — proteksi guest, register (pengguna pertama jadi admin, tertutup setelahnya), login/logout, kredensial salah, rate limit login.
 - `tests/Feature/ProductTest.php` — akses kasir vs admin, CRUD produk, filter kategori (termasuk gabung pencarian), proteksi hapus produk bertransaksi.
 - `tests/Feature/KasirTest.php` — halaman kasir, transaksi + potong stok, snapshot kategori produk pada item, nomor struk berurutan, stok kurang, item duplikat, tunai kurang, produk nonaktif, metode pembayaran, split payment (validasi total/kembalian/non-tunai), diskon & PPN, validasi.
 - `tests/Feature/TransactionHistoryTest.php` — isolasi transaksi per kasir, akses admin, filter tanggal/struk, ringkasan filter.
@@ -595,6 +690,13 @@ Saat ini: **172 test lulus (1.420 assertion)**, memakai SQLite in-memory (`phpun
 - `tests/Feature/ExchangeTransactionTest.php` — tukar barang (retur + transaksi pengganti tertaut), stok lama kembali & stok pengganti berkurang, pembayaran non-tunai, validasi item/pengganti/tunai kurang/qty melebihi sisa, khusus admin, transaksi void & produk nonaktif/stok kurang ditolak, tampilan tautan di detail & struk.
 - `tests/Feature/BulkStockTest.php` — ekspor CSV stok, impor massal (stok berubah + riwayat "Impor massal", baris tetap dilewati), stok bisa jadi 0, penolakan SKU tak dikenal/negatif/duplikat/header salah/file kosong tanpa mengubah stok, khusus admin.
 - `tests/Feature/CashFlowReportTest.php` — otorisasi laporan arus kas, ringkasan tunai/non-tunai/refund/bersih dengan transaksi void dikecualikan, rincian harian & per metode, default periode bulan berjalan & validasi tanggal.
+- `tests/Feature/CategoryTest.php` — master kategori (unik, ganti nama memperbarui produk, larangan hapus kategori terpakai), validasi kategori aktif di form produk.
+- `tests/Feature/ActivityLogTest.php` — audit log void, perubahan harga, perubahan peran pengguna (tanpa nilai password), pengaturan, filter & akses admin.
+- `tests/Feature/ModifierTest.php` — harga + snapshot modifier di penjualan & tiket dapur, baris terpisah per pilihan, grup wajib & pilih-satu, opsi asing/nonaktif ditolak, pesanan terbuka & QR, kelola grup.
+- `tests/Feature/CustomerTest.php` — tambah cepat & cari pelanggan, poin didapat (setelah diskon, sebelum PPN), tukar poin, batas saldo, void mengembalikan poin, akses admin.
+- `tests/Feature/PurchaseTest.php` — PO tidak mengubah stok sebelum diterima, terima barang (stok + HPP rata-rata + riwayat stok), terima langsung, pembayaran hutang & batasnya, pembayaran tunai di tutup kasir, pembatalan, proteksi supplier.
+- `tests/Feature/VoucherTest.php` — voucher nominal/persen (maks potongan, sebelum PPN), aturan min. belanja/periode/kuota/nonaktif, kombinasi dengan poin, void mengembalikan kuota, endpoint cek, kelola voucher.
+- `tests/Feature/DatabaseBackupTest.php` — urutan tabel induk→anak, backup & restore bolak-balik, pembersihan backup lama, file rusak ditolak, unduh khusus admin, jadwal harian.
 - `tests/Feature/ExpenseTest.php` — CRUD beban (trim input, validasi, khusus admin), filter pencarian/kategori/metode/tanggal (termasuk tanggal terbalik) & ringkasan tunai vs non-tunai, integrasi ke Laporan Penjualan (beban, laba bersih, beban per kategori), Laporan Arus Kas (beban harian, pisahan tunai/non-tunai, arus kas setelah beban), dan Tutup Kasir (hanya beban tunai yang mengurangi kas seharusnya).
 
 Contoh perintah test tertentu:
@@ -609,59 +711,27 @@ php artisan test --filter=test_admin_can_export_report_csv
 ```text
 pos/
 ├── app/
+│   ├── Console/Commands/{BackupDatabase,RestoreDatabase}.php
 │   ├── Http/
-│   │   ├── Controllers/
-│   │   │   ├── Auth/{LoginController,RegisterController}.php
-│   │   │   ├── DashboardController.php
-│   │   │   ├── KasirController.php
-│   │   │   ├── ProductController.php
-│   │   │   ├── TransactionController.php
-│   │   │   ├── ExchangeController.php
-│   │   │   ├── OpenBillController.php
-│   │   │   ├── KitchenController.php
-│   │   │   ├── TableController.php
-│   │   │   ├── ReservationController.php
-│   │   │   ├── ExpenseController.php
-│   │   │   ├── ReportController.php
-│   │   │   ├── UserController.php
-│   │   │   ├── SettingController.php
-│   │   │   ├── StockAdjustmentController.php
-│   │   │   ├── SelfOrderController.php
-│   │   │   └── CashClosingController.php
+│   │   ├── Controllers/          # controller tipis per fitur (Kasir, OpenBill, Purchase, Voucher, ...)
+│   │   ├── Requests/<Domain>/    # Form Request per fitur (validasi + normalisasi input)
+│   │   │   └── Concerns/MergesCartLines.php
 │   │   └── Middleware/{EnsureAdmin,EnsureActive}.php
-│   ├── Services/{SaleService,ReturnService,KitchenTicketService}.php
-│   ├── Support/QrCode.php
-│   └── Models/{User,Product,Transaction,TransactionPayment,TransactionItem,TransactionReturn,TransactionReturnItem,Setting,StockAdjustment,CashClosing,Expense,OpenBill,OpenBillItem,KitchenTicket,KitchenTicketItem,DiningTable,TableReservation}.php
-├── database/
-│   ├── migrations/
-│   ├── factories/UserFactory.php
-│   └── seeders/{DatabaseSeeder,ProductSeeder,DemoTableSeeder,DemoTransactionSeeder,DemoExpenseSeeder,DemoOpenBillSeeder,DemoReservationSeeder}.php
-├── docs/
-│   ├── architecture.svg
-│   └── screenshots/
+│   ├── Models/                   # Eloquent model (+ Concerns/HasModifierSnapshot)
+│   ├── Services/                 # SaleService, ReturnService, KitchenTicketService, ModifierResolver,
+│   │                             # OpenBillService, SelfOrderService, SalesReportService,
+│   │                             # CashFlowReportService, DatabaseBackup
+│   └── Support/{QrCode,Money,RetryOnDuplicate}.php
+├── database/{migrations,factories,seeders}/
+├── docs/{architecture.svg,screenshots/}
 ├── resources/
 │   ├── css/app.css
 │   ├── js/app.js
-│   └── views/
-│       ├── auth/
-│       ├── components/{app-layout,guest-layout,flash,spinner,pagination,icon}.blade.php
-│       ├── products/
-│       ├── users/{index,create,edit,_fields}.blade.php
-│       ├── settings/edit.blade.php
-│       ├── stock-adjustments/{index,create}.blade.php
-│       ├── cash-closings/index.blade.php
-│       ├── kitchen/{index,ticket}.blade.php
-│       ├── tables/{index,qr}.blade.php
-│       ├── reservations/index.blade.php
-│       ├── self-order/show.blade.php
-│       ├── expenses/{index,create,edit,_fields}.blade.php
-│       ├── transactions/{index,show,receipt}.blade.php
-│       ├── reports/{index,cash-flow}.blade.php
-│       ├── dashboard.blade.php
-│       └── kasir.blade.php
+│   ├── js/pages/{kasir,self-order}.js   # komponen Alpine layar kasir & pesan QR
+│   └── views/                    # Blade per fitur
 ├── config/pos.php
-├── routes/web.php
-├── tests/Feature/
+├── routes/{web,console}.php      # console.php berisi jadwal backup
+├── tests/{Feature,Unit}/
 ├── docker-compose.yml
 ├── Dockerfile
 └── docker/nginx/default.conf
@@ -698,6 +768,13 @@ pos/
 - **Laporan per kategori & produk terlaris**: `ReportController` mengelompokkan item per snapshot kategori (`product_category`, fallback kategori produk, lalu "Tanpa kategori") dan mengurangi retur pada periode berdasarkan `transaction_return_items`; produk yang seluruhnya diretur hilang dari daftar terlaris. Porsi kategori = omzet kategori / total omzet kategori.
 - **Arus kas**: dihitung dari `transaction_payments` (tunai − kembalian; non-tunai), dikurangi `transaction_returns.refund_total` per metode asal (transaksi `cash`/`mixed` → tunai), dan tidak memasukkan transaksi void. Angka tunai bersih selaras dengan perhitungan tutup kasir.
 - **Beban operasional**: disimpan di tabel `expenses` dengan `payment_method` (Tunai/QRIS/Transfer/Kartu, default `cash`); totalnya pada rentang tanggal laporan mengurangi laba kotor menjadi `laba bersih = laba kotor - beban` dan mengurangi arus kas menjadi `setelah beban = penerimaan - refund - beban`. Arus kas memisahkan `cash_expenses` dan `non_cash_expenses` (untuk info); hanya beban tunai yang mengurangi kas laci pada tutup kasir. Kolom `date` di-cast `date` (Eloquent menyimpan `Y-m-d 00:00:00` di SQLite), jadi seluruh query filter memakai `whereDate()` agar batas tanggal pertama/terakhir tetap ikut terhitung di SQLite maupun PostgreSQL. Beban tidak dihitung untuk tanggal di luar periode laporan.
+- **Form Request & service**: validasi input ada di `app/Http/Requests/<Domain>` (normalisasi di `prepareForValidation`, pembentukan data di method seperti `productData()`), sedangkan aturan bisnis yang bergantung pada state database (stok, hutang, bentrok reservasi) ada di service/controller. Controller berukuran kecil dan hanya mengatur alur request → service → response.
+- **Retry nomor dokumen**: `App\Support\RetryOnDuplicate::transaction()` mengulang pembuatan nomor struk/PO/pesanan/tiket hingga 5 kali bila bentrok unique constraint.
+- **Format rupiah**: gunakan directive Blade `@rupiah($nilai)` / `@angka($nilai)` atau `App\Support\Money::rupiah()` di PHP.
+- **Modifier**: `ModifierResolver` memvalidasi pilihan terhadap grup aktif produk dan menghasilkan snapshot `{id, group, name, price}`; kunci baris keranjang = produk + catatan + ID modifier terurut.
+- **Poin & voucher**: dihitung di `SaleService` dengan urutan diskon item → diskon transaksi → voucher → tukar poin → PPN. Baris pelanggan & voucher dikunci (`lockForUpdate`) agar saldo poin dan kuota aman dari transaksi bersamaan.
+- **HPP rata-rata**: saat barang pembelian diterima, `cost` produk = `(stok lama × cost lama + qty × harga beli) / (stok lama + qty)` (stok negatif dianggap 0).
+- **Backup**: `DatabaseBackup` mengurutkan tabel induk→anak dari foreign key, menulis JSON terkompresi secara streaming, dan saat restore menghapus data anak→induk lalu menyisipkan ulang dalam satu transaksi, kemudian menyetel ulang sequence PostgreSQL.
 - **Demo beban**: `DemoExpenseSeeder` menambah contoh beban beberapa hari terakhir; hanya berjalan bila tabel `expenses` masih kosong.
 
 ## Dukung Pengembangan
@@ -715,6 +792,10 @@ Dukungan dipakai untuk biaya server, domain, dan pengembangan fitur baru. Terima
 - Belum ada multi-toko/multi-cabang atau sinkronisasi stok antar perangkat.
 - Laporan laba memakai snapshot modal; belum ada pencatatan aset/liabilitas untuk neraca sehingga laporan tetap berbasis laba & arus kas.
 - Belum ada uji browser end-to-end otomatis (saat ini feature test HTTP + verifikasi manual).
+- Retur sebagian belum menyesuaikan poin pelanggan (yang otomatis baru void); pesanan terbuka belum menyimpan pelanggan/member.
+- Tukar barang mencatat barang pengganti tanpa pilihan varian (harga dasar); HPP tidak ikut naik untuk tambahan berbayar.
+- Layar dapur & status pesanan QR masih memakai polling (belum real-time), dan struk dicetak lewat dialog cetak browser (belum langsung ke printer thermal).
+- File backup tersimpan di server yang sama; unduh dan simpan salinan di tempat lain secara berkala.
 - Belum ada reservasi meja berulang atau editor denah tata letak bebas; denah meja saat ini berupa grid otomatis yang diurutkan menurut nomor meja.
 - Halaman pesan mandiri QR belum punya pembayaran online (pelanggan tetap membayar di kasir); pelanggan baru bisa membatalkan pesanan selama tiket dapur masih Antri, belum bisa mengubah item setelah dikirim.
 - Tautan QR mengikuti host yang dipakai saat membuka halaman cetak; bila server diakses lewat `localhost`, QR harus dicetak ulang lewat alamat IP LAN agar bisa dibuka HP pelanggan.
