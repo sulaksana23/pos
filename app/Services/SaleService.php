@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Setting;
 use App\Models\Transaction;
+use App\Models\Voucher;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
@@ -19,7 +20,7 @@ class SaleService
      *
      * @param  array<int, array{product_id: int, qty: int, discount: int, note?: ?string}>  $lines
      * @param  array<int, array{method: string, amount: int}>|null  $payments
-     * @param  array{order_type?: string, table_number?: ?string, customer_name?: ?string, order_note?: ?string, customer_id?: ?int, redeem_points?: int}  $order
+     * @param  array{order_type?: string, table_number?: ?string, customer_name?: ?string, order_note?: ?string, customer_id?: ?int, redeem_points?: int, voucher_code?: ?string}  $order
      */
     public function createWithRetry(
         array $lines,
@@ -62,7 +63,7 @@ class SaleService
      *
      * @param  array<int, array{product_id: int, qty: int, discount: int, note?: ?string, modifier_ids?: ?array<int, int>, enforce_required_modifiers?: bool}>  $lines  baris item (produk sama dengan catatan berbeda tetap baris terpisah)
      * @param  array<int, array{method: string, amount: int}>|null  $payments
-     * @param  array{order_type?: string, table_number?: ?string, customer_name?: ?string, order_note?: ?string, customer_id?: ?int, redeem_points?: int}  $order
+     * @param  array{order_type?: string, table_number?: ?string, customer_name?: ?string, order_note?: ?string, customer_id?: ?int, redeem_points?: int, voucher_code?: ?string}  $order
      */
     public function create(
         array $lines,
@@ -145,6 +146,30 @@ class SaleService
             abort(422, 'Diskon transaksi tidak boleh melebihi subtotal setelah diskon item.');
         }
 
+        // Voucher promo dihitung dari belanja setelah diskon item & transaksi.
+        $voucher = null;
+        $voucherDiscount = 0;
+
+        if (filled($order['voucher_code'] ?? null)) {
+            $voucher = Voucher::query()
+                ->where('code', Voucher::normalizeCode((string) $order['voucher_code']))
+                ->lockForUpdate()
+                ->first();
+
+            if (! $voucher) {
+                abort(422, 'Kode voucher tidak ditemukan.');
+            }
+
+            $voucherBase = $subtotal - $itemDiscountTotal - $discount;
+            $reason = $voucher->unavailableReason($voucherBase);
+
+            if ($reason !== null) {
+                abort(422, $reason);
+            }
+
+            $voucherDiscount = $voucher->discountFor($voucherBase);
+        }
+
         $customer = null;
 
         if (! empty($order['customer_id'])) {
@@ -176,14 +201,14 @@ class SaleService
 
             $pointsDiscount = $pointsRedeemed * $pointValue;
 
-            if ($pointsDiscount > $subtotal - $itemDiscountTotal - $discount) {
+            if ($pointsDiscount > $subtotal - $itemDiscountTotal - $discount - $voucherDiscount) {
                 abort(422, 'Potongan poin melebihi sisa belanja. Kurangi jumlah poin yang ditukar.');
             }
         }
 
         // Kolom transactions.discount menyimpan total diskon (item + transaksi + poin)
         // agar rumus total = subtotal - discount + tax tetap konsisten.
-        $totalDiscount = $itemDiscountTotal + $discount + $pointsDiscount;
+        $totalDiscount = $itemDiscountTotal + $discount + $voucherDiscount + $pointsDiscount;
         $tax = (int) round(($subtotal - $totalDiscount) * $taxRate / 100);
         $total = $subtotal - $totalDiscount + $tax;
 
@@ -256,7 +281,12 @@ class SaleService
             'points_earned' => $pointsEarned = $this->pointsEarned($customer, $total - $tax),
             'points_redeemed' => $pointsRedeemed,
             'points_discount' => $pointsDiscount,
+            'voucher_id' => $voucher?->id,
+            'voucher_code' => $voucher?->code,
+            'voucher_discount' => $voucherDiscount,
         ]);
+
+        $voucher?->increment('used_count');
 
         if ($customer && ($pointsEarned > 0 || $pointsRedeemed > 0)) {
             $customer->update(['points' => $customer->points - $pointsRedeemed + $pointsEarned]);

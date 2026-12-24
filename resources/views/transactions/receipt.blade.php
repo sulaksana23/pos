@@ -182,6 +182,13 @@
             @endif
         </div>
 
+        @if ($transaction->voucher_code)
+            <hr class="dashed">
+            <div class="totals">
+                <div class="row"><span>Voucher {{ $transaction->voucher_code }}</span><span>- Rp {{ number_format($transaction->voucher_discount, 0, ',', '.') }}</span></div>
+            </div>
+        @endif
+
         @if ($transaction->customer)
             <hr class="dashed">
             <div class="totals">

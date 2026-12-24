@@ -53,6 +53,9 @@ class Transaction extends Model
         'points_earned',
         'points_redeemed',
         'points_discount',
+        'voucher_id',
+        'voucher_code',
+        'voucher_discount',
         'status',
         'voided_at',
         'void_reason',
@@ -67,6 +70,7 @@ class Transaction extends Model
             'points_earned' => 'integer',
             'points_redeemed' => 'integer',
             'points_discount' => 'integer',
+            'voucher_discount' => 'integer',
             'tax_rate' => 'float',
             'tax' => 'integer',
             'total' => 'integer',
@@ -74,6 +78,11 @@ class Transaction extends Model
             'change' => 'integer',
             'voided_at' => 'datetime',
         ];
+    }
+
+    public function voucher(): BelongsTo
+    {
+        return $this->belongsTo(Voucher::class);
     }
 
     public function customer(): BelongsTo

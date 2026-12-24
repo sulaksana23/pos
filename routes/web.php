@@ -24,6 +24,7 @@ use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\TableController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\VoucherController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -68,6 +69,7 @@ Route::middleware('auth')->group(function () {
         ->whereNumber('transaction')
         ->name('transactions.show');
 
+    Route::get('/vouchers/check', [VoucherController::class, 'check'])->name('vouchers.check');
     Route::get('/customers/search', [CustomerController::class, 'search'])->name('customers.search');
     Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
     Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store');
@@ -157,6 +159,10 @@ Route::middleware('auth')->group(function () {
         Route::post('/purchases/{purchase}/payments', [PurchaseController::class, 'storePayment'])
             ->whereNumber('purchase')
             ->name('purchases.payments.store');
+
+        Route::resource('vouchers', VoucherController::class)
+            ->except(['show', 'create'])
+            ->whereNumber('voucher');
 
         Route::resource('categories', CategoryController::class)
             ->except(['show', 'create', 'edit'])

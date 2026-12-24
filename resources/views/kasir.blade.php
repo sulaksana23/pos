@@ -322,6 +322,26 @@
                             <span>Diskon<span x-show="discountMode === 'percent'"> (<span x-text="discountValue || 0"></span>%)</span></span>
                             <span class="tabular-nums" x-text="'- ' + priceFormat(discountAmount())"></span>
                         </div>
+                        <div class="pt-1">
+                            <template x-if="!voucher">
+                                <div class="flex gap-1">
+                                    <input type="text" x-model="voucherCode" @keydown.enter.prevent="applyVoucher()" maxlength="32" placeholder="Kode voucher"
+                                           class="h-7 min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-2 font-mono text-[11px] uppercase text-slate-700 outline-none focus:border-cyan-500" />
+                                    <button type="button" @click="applyVoucher()" :disabled="!voucherCode.trim() || voucherChecking || cart.length === 0"
+                                            class="h-7 rounded-md border border-slate-200 bg-white px-2 text-[11px] font-semibold text-slate-600 transition hover:border-cyan-400 hover:text-cyan-700 disabled:opacity-40">Pakai</button>
+                                </div>
+                            </template>
+                            <template x-if="voucher">
+                                <div class="flex items-center justify-between gap-2 text-[11px] font-medium text-violet-700">
+                                    <span class="flex min-w-0 items-center gap-1">
+                                        <span class="truncate font-mono" x-text="voucher.code"></span>
+                                        <button type="button" @click="removeVoucher()" title="Lepas voucher" class="text-slate-400 hover:text-rose-600"><x-icon name="x-mark" class="h-3 w-3" /></button>
+                                    </span>
+                                    <span class="tabular-nums" x-text="voucherDiscount() > 0 ? '- ' + priceFormat(voucherDiscount()) : 'min. ' + priceFormat(voucher.min_spend)"></span>
+                                </div>
+                            </template>
+                            <p x-show="voucherError" x-cloak class="mt-0.5 text-[10px] text-rose-600" x-text="voucherError"></p>
+                        </div>
                         <div x-show="customer && loyalty.point_value > 0 && customer.points > 0" x-cloak class="flex items-center justify-between gap-2 text-[11px] font-medium text-cyan-700">
                             <span class="flex items-center gap-1">
                                 Tukar poin
@@ -651,6 +671,7 @@
                     <div class="space-y-1 text-[11px] font-medium text-slate-600">
                         <div class="flex justify-between"><span>Subtotal</span><span class="tabular-nums" x-text="priceFormat(receipt?.subtotal || 0)"></span></div>
                         <div x-show="(receipt?.discount || 0) > 0" class="flex justify-between text-rose-600"><span>Total diskon</span><span class="tabular-nums" x-text="'- ' + priceFormat(receipt?.discount || 0)"></span></div>
+ <div x-show="(receipt?.voucher_discount || 0) > 0" class="flex justify-between text-[10px] text-violet-700"><span x-text="'termasuk voucher ' + (receipt?.voucher_code || '')"></span><span class="tabular-nums" x-text="priceFormat(receipt?.voucher_discount || 0)"></span></div>
                         <div x-show="(receipt?.points_discount || 0) > 0" class="flex justify-between text-[10px] text-cyan-700"><span x-text="'termasuk tukar ' + (receipt?.points_redeemed || 0) + ' poin'"></span><span class="tabular-nums" x-text="priceFormat(receipt?.points_discount || 0)"></span></div>
                         <div x-show="(receipt?.tax || 0) > 0" class="flex justify-between"><span>PPN <span x-text="receipt?.tax_rate || 0"></span>%</span><span class="tabular-nums" x-text="priceFormat(receipt?.tax || 0)"></span></div>
                         <div class="flex justify-between border-t border-dashed border-slate-200 pt-1"><span>Total</span><span class="tabular-nums" x-text="priceFormat(receipt?.total || 0)"></span></div>
@@ -732,6 +753,10 @@
                 customerSearching: false,
                 customerSaving: false,
                 redeemPoints: null,
+                voucher: null,
+                voucherCode: '',
+                voucherChecking: false,
+                voucherError: null,
 
                 init() {
                     if (this.prefill?.table_number) {
@@ -1166,9 +1191,50 @@
                     return Math.min(subtotal, Math.max(0, amount));
                 },
 
+                voucherDiscount() {
+                    if (!this.voucher) return 0;
+                    const base = Math.max(0, this.netSubtotalPrice() - this.discountAmount());
+                    if (base < (this.voucher.min_spend || 0)) return 0;
+                    let amount = this.voucher.type === 'percent'
+                        ? Math.round(base * Math.min(this.voucher.value, 100) / 100)
+                        : this.voucher.value;
+                    if (this.voucher.type === 'percent' && this.voucher.max_discount) amount = Math.min(amount, this.voucher.max_discount);
+                    return Math.max(0, Math.min(base, amount));
+                },
+
+                async applyVoucher() {
+                    const code = this.voucherCode.trim();
+                    if (!code || this.voucherChecking) return;
+                    this.voucherChecking = true;
+                    this.voucherError = null;
+                    try {
+                        const spend = Math.max(0, this.netSubtotalPrice() - this.discountAmount());
+                        const response = await fetch(@json(route('vouchers.check')) + '?code=' + encodeURIComponent(code) + '&spend=' + spend, {
+                            headers: { 'Accept': 'application/json' },
+                        });
+                        const data = await response.json();
+                        if (!response.ok) {
+                            this.voucherError = data.message || 'Voucher tidak bisa dipakai.';
+                            return;
+                        }
+                        this.voucher = data;
+                        this.voucherCode = '';
+                    } catch (error) {
+                        this.voucherError = 'Tidak dapat terhubung ke server.';
+                    } finally {
+                        this.voucherChecking = false;
+                    }
+                },
+
+                removeVoucher() {
+                    this.voucher = null;
+                    this.voucherCode = '';
+                    this.voucherError = null;
+                },
+
                 maxRedeemablePoints() {
                     if (!this.customer || this.loyalty.point_value <= 0) return 0;
-                    const remaining = Math.max(0, this.netSubtotalPrice() - this.discountAmount());
+                    const remaining = Math.max(0, this.netSubtotalPrice() - this.discountAmount() - this.voucherDiscount());
                     return Math.min(this.customer.points, Math.floor(remaining / this.loyalty.point_value));
                 },
 
@@ -1179,11 +1245,11 @@
 
                 taxAmount() {
                     const rate = Math.max(0, Math.min(100, Number(this.taxRate) || 0));
-                    return Math.round((this.netSubtotalPrice() - this.discountAmount() - this.pointsDiscount()) * rate / 100);
+                    return Math.round((this.netSubtotalPrice() - this.discountAmount() - this.voucherDiscount() - this.pointsDiscount()) * rate / 100);
                 },
 
                 grandTotal() {
-                    return this.netSubtotalPrice() - this.discountAmount() - this.pointsDiscount() + this.taxAmount();
+                    return this.netSubtotalPrice() - this.discountAmount() - this.voucherDiscount() - this.pointsDiscount() + this.taxAmount();
                 },
 
                 async searchCustomers() {
@@ -1333,6 +1399,7 @@
                                 ...this.orderPayload(),
                                 open_bill_id: this.activeBill?.id || null,
                                 customer_id: this.customer?.id || null,
+                                voucher_code: this.voucher && this.voucherDiscount() > 0 ? this.voucher.code : null,
                                 redeem_points: this.pointsDiscount() > 0 ? Math.min(Number(this.redeemPoints) || 0, this.maxRedeemablePoints()) : 0,
                             }),
                         });
@@ -1372,6 +1439,7 @@
                     this.resetOrderFields();
                     this.clearCart();
                     this.clearCustomer();
+                    this.removeVoucher();
                 },
             };
         }

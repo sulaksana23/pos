@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\KitchenTicket;
 use App\Models\Product;
 use App\Models\Transaction;
+use App\Models\Voucher;
 use App\Services\ReturnService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -134,6 +135,11 @@ class TransactionController extends Controller
 
             foreach ($locked->items as $item) {
                 Product::whereKey($item->product_id)->increment('stock', $item->qty);
+            }
+
+            // Kuota voucher yang terpakai dikembalikan.
+            if ($locked->voucher_id) {
+                Voucher::whereKey($locked->voucher_id)->where('used_count', '>', 0)->decrement('used_count');
             }
 
             // Poin pelanggan dikembalikan: poin yang ditukar kembali, poin yang didapat ditarik.

@@ -152,6 +152,12 @@
                             <dd class="font-medium"><a href="{{ route('customers.show', $transaction->customer) }}" class="text-cyan-700 hover:text-cyan-800">{{ $transaction->customer->name }}</a></dd>
                         </div>
                     @endif
+                    @if ($transaction->voucher_code)
+                        <div class="flex justify-between">
+                            <dt class="text-slate-500">Voucher</dt>
+                            <dd class="font-medium text-violet-700"><span class="font-mono">{{ $transaction->voucher_code }}</span> · Rp {{ number_format($transaction->voucher_discount, 0, ',', '.') }}</dd>
+                        </div>
+                    @endif
                     @if ($transaction->points_earned > 0 || $transaction->points_redeemed > 0)
                         <div class="flex justify-between">
                             <dt class="text-slate-500">Poin</dt>

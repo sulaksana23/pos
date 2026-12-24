@@ -112,6 +112,7 @@ class KasirController extends Controller
             'open_bill_id' => ['nullable', 'integer', 'exists:open_bills,id'],
             'customer_id' => ['nullable', 'integer', 'exists:customers,id'],
             'redeem_points' => ['nullable', 'integer', 'min:0', 'max:100000000'],
+            'voucher_code' => ['nullable', 'string', 'max:32'],
         ]);
 
         $paymentMethod = $validated['payment_method'] ?? 'cash';
@@ -164,6 +165,7 @@ class KasirController extends Controller
                 'order_note' => $validated['order_note'] ?? null,
                 'customer_id' => $validated['customer_id'] ?? null,
                 'redeem_points' => (int) ($validated['redeem_points'] ?? 0),
+                'voucher_code' => $validated['voucher_code'] ?? null,
             ],
         );
 
@@ -213,6 +215,8 @@ class KasirController extends Controller
             'points_earned' => (int) $transaction->points_earned,
             'points_redeemed' => (int) $transaction->points_redeemed,
             'points_discount' => (int) $transaction->points_discount,
+            'voucher_code' => $transaction->voucher_code,
+            'voucher_discount' => (int) $transaction->voucher_discount,
             'payments' => $transaction->payments->map(fn ($payment) => [
                 'method' => $payment->method,
                 'method_label' => $payment->methodLabel(),
