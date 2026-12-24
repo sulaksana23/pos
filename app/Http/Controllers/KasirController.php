@@ -10,7 +10,6 @@ use App\Models\Product;
 use App\Models\Setting;
 use App\Models\Transaction;
 use App\Services\KitchenTicketService;
-use App\Services\ModifierResolver;
 use App\Services\SaleService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -99,26 +98,7 @@ class KasirController extends Controller
             ], $validated['payments']);
         }
 
-        // Baris dengan produk, catatan & pilihan modifier sama digabung (diskon dijumlahkan);
-        // selain itu tetap jadi baris terpisah.
-        $lines = [];
-
-        foreach ($validated['items'] as $item) {
-            $note = filled($item['note'] ?? null) ? trim((string) $item['note']) : null;
-            $modifierKey = ModifierResolver::key($item['modifier_ids'] ?? null);
-            $key = $item['product_id'].'|'.($note ?? '').'|'.$modifierKey;
-            $lines[$key] ??= [
-                'product_id' => (int) $item['product_id'],
-                'qty' => 0,
-                'discount' => 0,
-                'note' => $note,
-                'modifier_ids' => $modifierKey === '' ? [] : array_map('intval', explode(',', $modifierKey)),
-            ];
-            $lines[$key]['qty'] += (int) $item['qty'];
-            $lines[$key]['discount'] += (int) ($item['discount'] ?? 0);
-        }
-
-        $lines = array_values($lines);
+        $lines = $request->cartLines();
 
         $transaction = $sales->createWithRetry(
             $lines,

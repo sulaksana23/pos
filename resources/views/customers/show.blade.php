@@ -34,11 +34,11 @@
     <div class="mt-3 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         <div class="card p-3">
             <p class="text-[11px] text-slate-500">Saldo poin</p>
-            <p class="mt-0.5 text-lg font-bold text-cyan-700 tabular-nums">{{ number_format($customer->points, 0, ',', '.') }}</p>
+            <p class="mt-0.5 text-lg font-bold text-cyan-700 tabular-nums">@angka($customer->points)</p>
         </div>
         <div class="card p-3">
             <p class="text-[11px] text-slate-500">Total belanja</p>
-            <p class="mt-0.5 text-lg font-bold text-slate-900 tabular-nums">Rp {{ number_format($stats['total'], 0, ',', '.') }}</p>
+            <p class="mt-0.5 text-lg font-bold text-slate-900 tabular-nums">@rupiah($stats['total'])</p>
         </div>
         <div class="card p-3">
             <p class="text-[11px] text-slate-500">Jumlah transaksi</p>
@@ -75,7 +75,7 @@
                             <td class="td"><a href="{{ route('transactions.show', $transaction) }}" class="font-mono font-medium text-cyan-700 hover:text-cyan-800">{{ $transaction->receipt_no }}</a></td>
                             <td class="td tabular-nums text-slate-500">{{ $transaction->created_at->format('d/m/Y H:i') }}</td>
                             <td class="td text-slate-600">{{ $transaction->user?->name }}</td>
-                            <td class="td text-right tabular-nums">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td>
+                            <td class="td text-right tabular-nums">@rupiah($transaction->total)</td>
                             <td class="td text-right tabular-nums text-slate-500">
                                 @if ($transaction->points_earned > 0)<span class="text-emerald-600">+{{ $transaction->points_earned }}</span>@endif
                                 @if ($transaction->points_redeemed > 0)<span class="text-rose-600">-{{ $transaction->points_redeemed }}</span>@endif

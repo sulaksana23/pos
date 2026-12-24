@@ -36,7 +36,7 @@
                                 <td class="td">
                                     {{ $item->valueLabel() }}
                                     @if ($item->min_spend > 0)
-                                        <span class="block text-[11px] text-slate-400">min. Rp {{ number_format($item->min_spend, 0, ',', '.') }}</span>
+                                        <span class="block text-[11px] text-slate-400">min. @rupiah($item->min_spend)</span>
                                     @endif
                                 </td>
                                 <td class="td tabular-nums text-slate-500">

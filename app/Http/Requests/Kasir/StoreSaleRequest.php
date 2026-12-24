@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Kasir;
 
+use App\Http\Requests\Concerns\MergesCartLines;
 use App\Models\DiningTable;
 use App\Models\Transaction;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -13,6 +14,8 @@ use Illuminate\Validation\Rule;
  */
 class StoreSaleRequest extends FormRequest
 {
+    use MergesCartLines;
+
     /**
      * Otorisasi ditangani middleware `auth` di route.
      */

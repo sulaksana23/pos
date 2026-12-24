@@ -7,9 +7,8 @@ use App\Models\ActivityLog;
 use App\Models\Transaction;
 use App\Services\ReturnService;
 use App\Services\SaleService;
-use Illuminate\Database\UniqueConstraintViolationException;
+use App\Support\RetryOnDuplicate;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -50,43 +49,29 @@ class ExchangeController extends Controller
             $lines[$productId]['qty'] += (int) $row['qty'];
         }
 
-        $attempt = 0;
-
         try {
-            while (true) {
-                try {
-                    $newTransaction = DB::transaction(function () use ($request, $transaction, $validated, $requested, $lines) {
-                        $locked = Transaction::query()->whereKey($transaction->id)->lockForUpdate()->firstOrFail();
+            $newTransaction = RetryOnDuplicate::transaction(function () use ($request, $transaction, $validated, $requested, $lines) {
+                $locked = Transaction::query()->whereKey($transaction->id)->lockForUpdate()->firstOrFail();
 
-                        if ($locked->isVoided()) {
-                            throw ValidationException::withMessages([
-                                'items' => 'Transaksi yang sudah dibatalkan tidak dapat ditukar.',
-                            ]);
-                        }
-
-                        $this->returns->record($locked, $requested, trim($validated['reason']), (int) $request->user()->id);
-
-                        return $this->sales->create(
-                            $lines,
-                            (int) ($validated['cash'] ?? 0),
-                            (int) $request->user()->id,
-                            $validated['payment_method'],
-                            0,
-                            0.0,
-                            null,
-                            $locked->id,
-                        );
-                    });
-
-                    break;
-                } catch (UniqueConstraintViolationException $exception) {
-                    if (++$attempt >= 5) {
-                        throw $exception;
-                    }
-
-                    usleep(random_int(10_000, 50_000));
+                if ($locked->isVoided()) {
+                    throw ValidationException::withMessages([
+                        'items' => 'Transaksi yang sudah dibatalkan tidak dapat ditukar.',
+                    ]);
                 }
-            }
+
+                $this->returns->record($locked, $requested, trim($validated['reason']), (int) $request->user()->id);
+
+                return $this->sales->create(
+                    $lines,
+                    (int) ($validated['cash'] ?? 0),
+                    (int) $request->user()->id,
+                    $validated['payment_method'],
+                    0,
+                    0.0,
+                    null,
+                    $locked->id,
+                );
+            });
         } catch (HttpExceptionInterface $exception) {
             throw ValidationException::withMessages(['exchange' => $exception->getMessage()]);
         }

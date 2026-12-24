@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\SelfOrder;
 
+use App\Http\Requests\Concerns\MergesCartLines;
 use App\Models\DiningTable;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -11,6 +12,8 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class StoreSelfOrderRequest extends FormRequest
 {
+    use MergesCartLines;
+
     /**
      * Halaman publik via token meja; resolusi token tetap di controller.
      */

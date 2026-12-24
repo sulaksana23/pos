@@ -5,7 +5,7 @@ namespace App\Services;
 use App\Models\KitchenTicket;
 use App\Models\OpenBill;
 use App\Models\Transaction;
-use Illuminate\Database\UniqueConstraintViolationException;
+use App\Support\RetryOnDuplicate;
 use Illuminate\Support\Collection;
 
 class KitchenTicketService
@@ -169,26 +169,16 @@ class KitchenTicketService
      */
     private function create(array $attributes, array $rows): KitchenTicket
     {
-        $attempt = 0;
+        return RetryOnDuplicate::run(function () use ($attributes, $rows) {
+            $ticket = KitchenTicket::create(array_merge($attributes, [
+                'ticket_no' => KitchenTicket::nextTicketNo(),
+                'status' => KitchenTicket::STATUS_PENDING,
+            ]));
 
-        while (true) {
-            try {
-                $ticket = KitchenTicket::create(array_merge($attributes, [
-                    'ticket_no' => KitchenTicket::nextTicketNo(),
-                    'status' => KitchenTicket::STATUS_PENDING,
-                ]));
+            $ticket->items()->createMany($rows);
 
-                $ticket->items()->createMany($rows);
-
-                return $ticket->load('items');
-            } catch (UniqueConstraintViolationException $exception) {
-                if (++$attempt >= 5) {
-                    throw $exception;
-                }
-
-                usleep(random_int(10_000, 50_000));
-            }
-        }
+            return $ticket->load('items');
+        });
     }
 
     /**

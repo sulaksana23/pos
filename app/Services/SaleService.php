@@ -7,7 +7,7 @@ use App\Models\Product;
 use App\Models\Setting;
 use App\Models\Transaction;
 use App\Models\Voucher;
-use Illuminate\Database\UniqueConstraintViolationException;
+use App\Support\RetryOnDuplicate;
 use Illuminate\Support\Facades\DB;
 
 class SaleService
@@ -33,29 +33,17 @@ class SaleService
         ?int $exchangeOfTransactionId = null,
         array $order = [],
     ): Transaction {
-        $attempt = 0;
-
-        while (true) {
-            try {
-                return DB::transaction(fn () => $this->create(
-                    $lines,
-                    $cashInput,
-                    $userId,
-                    $paymentMethod,
-                    $discount,
-                    $taxRate,
-                    $payments,
-                    $exchangeOfTransactionId,
-                    $order,
-                ));
-            } catch (UniqueConstraintViolationException $exception) {
-                if (++$attempt >= 5) {
-                    throw $exception;
-                }
-
-                usleep(random_int(10_000, 50_000));
-            }
-        }
+        return RetryOnDuplicate::transaction(fn () => $this->create(
+            $lines,
+            $cashInput,
+            $userId,
+            $paymentMethod,
+            $discount,
+            $taxRate,
+            $payments,
+            $exchangeOfTransactionId,
+            $order,
+        ));
     }
 
     /**

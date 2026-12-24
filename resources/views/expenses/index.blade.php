@@ -46,13 +46,13 @@
             <div class="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
                 <span class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-1">
                     <span class="h-1.5 w-1.5 rounded-full bg-cyan-500"></span>
-                    {{ number_format($summary['count'], 0, ',', '.') }} beban
+                    @angka($summary['count']) beban
                 </span>
                 <span class="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2 py-1 text-rose-700">
-                    Total Rp {{ number_format($summary['total'], 0, ',', '.') }}
+                    Total @rupiah($summary['total'])
                 </span>
                 <span class="hidden items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-1 text-slate-500 sm:inline-flex">
-                    Tunai Rp {{ number_format($summary['cash'], 0, ',', '.') }} &middot; non-tunai Rp {{ number_format($summary['non_cash'], 0, ',', '.') }}
+                    Tunai @rupiah($summary['cash']) &middot; non-tunai @rupiah($summary['non_cash'])
                 </span>
             </div>
         </div>
@@ -97,7 +97,7 @@
                                 @endif
                             </td>
                             <td class="td text-slate-500">{{ $expense->user->name ?? '—' }}</td>
-                            <td class="td text-right font-semibold text-slate-800 tabular-nums">Rp {{ number_format($expense->amount, 0, ',', '.') }}</td>
+                            <td class="td text-right font-semibold text-slate-800 tabular-nums">@rupiah($expense->amount)</td>
                             <td class="td text-right whitespace-nowrap">
                                 <div class="inline-flex items-center overflow-hidden rounded-lg border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
                                     <a href="{{ route('expenses.edit', $expense) }}" class="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-cyan-700 transition hover:bg-cyan-50"><x-icon name="pencil" class="h-3 w-3" /> Edit</a>

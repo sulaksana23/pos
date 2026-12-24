@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -22,6 +23,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Blade::directive('rupiah', fn (string $expression) => "<?php echo e(\\App\\Support\\Money::rupiah({$expression})); ?>");
+        Blade::directive('angka', fn (string $expression) => "<?php echo e(\\App\\Support\\Money::number({$expression})); ?>");
+
         RateLimiter::for('login', function (Request $request): array {
             $email = strtolower((string) $request->input('email'));
 

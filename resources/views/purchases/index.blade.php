@@ -35,7 +35,7 @@
         </div>
         <div class="card p-3">
             <p class="text-[11px] text-slate-500">Total hutang supplier</p>
-            <p class="mt-0.5 text-lg font-bold text-rose-600 tabular-nums">Rp {{ number_format($summary['debt'], 0, ',', '.') }}</p>
+            <p class="mt-0.5 text-lg font-bold text-rose-600 tabular-nums">@rupiah($summary['debt'])</p>
         </div>
         <div class="card p-3">
             <p class="text-[11px] text-slate-500">Lewat jatuh tempo</p>
@@ -66,7 +66,7 @@
                             <td class="td">
                                 <span class="badge {{ ['ordered' => 'badge-amber', 'received' => 'badge-emerald', 'cancelled' => 'badge-slate'][$purchase->status] ?? 'badge-slate' }}">{{ $purchase->statusLabel() }}</span>
                             </td>
-                            <td class="td text-right tabular-nums">Rp {{ number_format($purchase->total, 0, ',', '.') }}</td>
+                            <td class="td text-right tabular-nums">@rupiah($purchase->total)</td>
                             <td class="td text-right tabular-nums {{ $purchase->outstanding() > 0 ? 'font-semibold text-rose-600' : 'text-slate-400' }}">
                                 {{ $purchase->outstanding() > 0 ? 'Rp '.number_format($purchase->outstanding(), 0, ',', '.') : 'Lunas' }}
                             </td>

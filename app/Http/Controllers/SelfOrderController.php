@@ -10,7 +10,7 @@ use App\Models\OpenBill;
 use App\Models\Product;
 use App\Services\KitchenTicketService;
 use App\Services\ModifierResolver;
-use Illuminate\Database\UniqueConstraintViolationException;
+use App\Support\RetryOnDuplicate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -95,23 +95,7 @@ class SelfOrderController extends Controller
 
         $validated = $request->validated();
 
-        // Baris dengan produk, catatan & pilihan modifier sama digabung.
-        $lines = [];
-
-        foreach ($validated['items'] as $item) {
-            $note = filled($item['note'] ?? null) ? trim((string) $item['note']) : null;
-            $modifierKey = ModifierResolver::key($item['modifier_ids'] ?? null);
-            $key = $item['product_id'].'|'.($note ?? '').'|'.$modifierKey;
-            $lines[$key] ??= [
-                'product_id' => (int) $item['product_id'],
-                'qty' => 0,
-                'note' => $note,
-                'modifier_ids' => $modifierKey === '' ? [] : array_map('intval', explode(',', $modifierKey)),
-            ];
-            $lines[$key]['qty'] += (int) $item['qty'];
-        }
-
-        $lines = array_values($lines);
+        $lines = $request->cartLines();
 
         $products = Product::query()
             ->whereIn('id', collect($lines)->pluck('product_id')->unique())
@@ -145,90 +129,76 @@ class SelfOrderController extends Controller
             $lines[$index]['modifiers'] = $resolved['modifiers'];
         }
 
-        $attempt = 0;
+        $bill = RetryOnDuplicate::transaction(function () use ($table, $validated, $lines) {
+            $bill = OpenBill::query()
+                ->where('table_number', $table->number)
+                ->where('source', OpenBill::SOURCE_QR)
+                ->latest('id')
+                ->lockForUpdate()
+                ->first();
 
-        while (true) {
-            try {
-                $bill = DB::transaction(function () use ($table, $validated, $lines) {
-                    $bill = OpenBill::query()
-                        ->where('table_number', $table->number)
-                        ->where('source', OpenBill::SOURCE_QR)
-                        ->latest('id')
-                        ->lockForUpdate()
-                        ->first();
+            if (! $bill) {
+                $bill = OpenBill::create([
+                    'code' => OpenBill::nextCode(),
+                    'order_type' => 'dine_in',
+                    'table_number' => $table->number,
+                    'customer_name' => filled($validated['customer_name'] ?? null) ? trim((string) $validated['customer_name']) : null,
+                    'note' => filled($validated['note'] ?? null) ? trim((string) $validated['note']) : null,
+                    'source' => OpenBill::SOURCE_QR,
+                    'user_id' => null,
+                ]);
+            } else {
+                $updates = [];
 
-                    if (! $bill) {
-                        $bill = OpenBill::create([
-                            'code' => OpenBill::nextCode(),
-                            'order_type' => 'dine_in',
-                            'table_number' => $table->number,
-                            'customer_name' => filled($validated['customer_name'] ?? null) ? trim((string) $validated['customer_name']) : null,
-                            'note' => filled($validated['note'] ?? null) ? trim((string) $validated['note']) : null,
-                            'source' => OpenBill::SOURCE_QR,
-                            'user_id' => null,
-                        ]);
-                    } else {
-                        $updates = [];
-
-                        if (filled($validated['customer_name'] ?? null)) {
-                            $updates['customer_name'] = trim((string) $validated['customer_name']);
-                        }
-
-                        if (filled($validated['note'] ?? null)) {
-                            $updates['note'] = trim((string) $validated['note']);
-                        }
-
-                        if ($updates !== []) {
-                            $bill->update($updates);
-                        }
-                    }
-
-                    $bill->load('items');
-
-                    foreach ($lines as $line) {
-                        $product = $line['product'];
-
-                        $existing = $bill->items->first(fn ($item) => (int) $item->product_id === $product->id
-                            && (int) $item->discount === 0
-                            && (string) $item->note === (string) $line['note']
-                            && $item->modifierIds() === $line['modifier_ids']);
-
-                        $qtyInBill = $existing ? $existing->qty : 0;
-
-                        if ($qtyInBill + $line['qty'] > $product->stock) {
-                            throw ValidationException::withMessages([
-                                'items' => "Stok {$product->name} tidak cukup (tersisa {$product->stock}).",
-                            ]);
-                        }
-
-                        if ($existing) {
-                            $existing->update(['qty' => $existing->qty + $line['qty']]);
-                        } else {
-                            $bill->items()->create([
-                                'product_id' => $product->id,
-                                'product_name' => $product->name,
-                                'product_category' => $product->category,
-                                'price' => $line['price'],
-                                'qty' => $line['qty'],
-                                'discount' => 0,
-                                'note' => $line['note'],
-                                'modifiers' => $line['modifiers'],
-                            ]);
-                        }
-                    }
-
-                    return $bill->load('items');
-                });
-
-                break;
-            } catch (UniqueConstraintViolationException $exception) {
-                if (++$attempt >= 5) {
-                    throw $exception;
+                if (filled($validated['customer_name'] ?? null)) {
+                    $updates['customer_name'] = trim((string) $validated['customer_name']);
                 }
 
-                usleep(random_int(10_000, 50_000));
+                if (filled($validated['note'] ?? null)) {
+                    $updates['note'] = trim((string) $validated['note']);
+                }
+
+                if ($updates !== []) {
+                    $bill->update($updates);
+                }
             }
-        }
+
+            $bill->load('items');
+
+            foreach ($lines as $line) {
+                $product = $line['product'];
+
+                $existing = $bill->items->first(fn ($item) => (int) $item->product_id === $product->id
+                    && (int) $item->discount === 0
+                    && (string) $item->note === (string) $line['note']
+                    && $item->modifierIds() === $line['modifier_ids']);
+
+                $qtyInBill = $existing ? $existing->qty : 0;
+
+                if ($qtyInBill + $line['qty'] > $product->stock) {
+                    throw ValidationException::withMessages([
+                        'items' => "Stok {$product->name} tidak cukup (tersisa {$product->stock}).",
+                    ]);
+                }
+
+                if ($existing) {
+                    $existing->update(['qty' => $existing->qty + $line['qty']]);
+                } else {
+                    $bill->items()->create([
+                        'product_id' => $product->id,
+                        'product_name' => $product->name,
+                        'product_category' => $product->category,
+                        'price' => $line['price'],
+                        'qty' => $line['qty'],
+                        'discount' => 0,
+                        'note' => $line['note'],
+                        'modifiers' => $line['modifiers'],
+                    ]);
+                }
+            }
+
+            return $bill->load('items');
+        });
 
         $this->kitchen->syncForOpenBill($bill);
 

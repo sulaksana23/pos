@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Money;
 use Database\Factories\VoucherFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -57,10 +58,10 @@ class Voucher extends Model
     public function valueLabel(): string
     {
         if ($this->type === self::TYPE_PERCENT) {
-            return $this->value.'%'.($this->max_discount ? ' (maks Rp '.number_format($this->max_discount, 0, ',', '.').')' : '');
+            return $this->value.'%'.($this->max_discount ? ' (maks '.Money::rupiah($this->max_discount).')' : '');
         }
 
-        return 'Rp '.number_format($this->value, 0, ',', '.');
+        return Money::rupiah($this->value);
     }
 
     /**
@@ -85,7 +86,7 @@ class Voucher extends Model
         }
 
         if ($spend < $this->min_spend) {
-            return 'Minimal belanja Rp '.number_format($this->min_spend, 0, ',', '.').' untuk voucher ini.';
+            return 'Minimal belanja '.Money::rupiah($this->min_spend).' untuk voucher ini.';
         }
 
         return null;

@@ -14,14 +14,14 @@
         <div class="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
             <span class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-1">
                 <span class="h-1.5 w-1.5 rounded-full bg-cyan-500"></span>
-                {{ number_format($summary['count'], 0, ',', '.') }} transaksi
+                @angka($summary['count']) transaksi
             </span>
             <span class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-1">
                 <span class="h-1.5 w-1.5 rounded-full bg-slate-300"></span>
-                {{ number_format($summary['items'], 0, ',', '.') }} item
+                @angka($summary['items']) item
             </span>
             <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-emerald-700">
-                Omzet Rp {{ number_format($summary['total'], 0, ',', '.') }}
+                Omzet @rupiah($summary['total'])
             </span>
             @if ($summary['void_count'] > 0)
                 <span class="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2 py-1 text-rose-700">
@@ -97,7 +97,7 @@
                                     @endif
                                 @endif
                             </td>
-                            <td class="td text-right font-semibold tabular-nums {{ $transaction->isVoided() ? 'text-slate-400 line-through' : 'text-slate-800' }}">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td>
+                            <td class="td text-right font-semibold tabular-nums {{ $transaction->isVoided() ? 'text-slate-400 line-through' : 'text-slate-800' }}">@rupiah($transaction->total)</td>
                             <td class="td text-right whitespace-nowrap">
                                 <div class="inline-flex items-center overflow-hidden rounded-lg border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
                                     <a href="{{ route('transactions.show', $transaction) }}" class="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-cyan-700 transition hover:bg-cyan-50"><x-icon name="document-text" class="h-3 w-3" /> Detail</a>

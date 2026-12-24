@@ -114,20 +114,20 @@
                                         <span class="mt-0.5 block text-[10px] font-normal text-cyan-700">{{ $item->modifierSummary() }}</span>
                                     @endif
                                     @if ($item->discount > 0)
-                                        <span class="mt-0.5 block text-[10px] font-normal text-rose-500 tabular-nums">Diskon item - Rp {{ number_format($item->discount, 0, ',', '.') }}</span>
+                                        <span class="mt-0.5 block text-[10px] font-normal text-rose-500 tabular-nums">Diskon item - @rupiah($item->discount)</span>
                                     @endif
                                     @if (filled($item->note))
                                         <span class="mt-0.5 block text-[10px] font-normal text-slate-500">Catatan: {{ $item->note }}</span>
                                     @endif
                                 </td>
-                                <td class="td text-right tabular-nums">Rp {{ number_format($item->price, 0, ',', '.') }}</td>
+                                <td class="td text-right tabular-nums">@rupiah($item->price)</td>
                                 <td class="td text-center tabular-nums">{{ $item->qty }}</td>
                                 <td class="td text-center tabular-nums {{ ($returnedQty[$item->id] ?? 0) > 0 ? 'font-semibold text-amber-600' : 'text-slate-300' }}">
                                     {{ $returnedQty[$item->id] ?? 0 }}
                                 </td>
-                                <td class="td text-right font-semibold text-slate-800 tabular-nums">Rp {{ number_format($item->subtotal, 0, ',', '.') }}</td>
+                                <td class="td text-right font-semibold text-slate-800 tabular-nums">@rupiah($item->subtotal)</td>
                                 @if (auth()->user()->isAdmin())
-                                    <td class="td text-right tabular-nums text-emerald-700">Rp {{ number_format($item->netSubtotal() - $item->cost * $item->qty, 0, ',', '.') }}</td>
+                                    <td class="td text-right tabular-nums text-emerald-700">@rupiah($item->netSubtotal() - $item->cost * $item->qty)</td>
                                 @endif
                             </tr>
                         @endforeach
@@ -155,7 +155,7 @@
                     @if ($transaction->voucher_code)
                         <div class="flex justify-between">
                             <dt class="text-slate-500">Voucher</dt>
-                            <dd class="font-medium text-violet-700"><span class="font-mono">{{ $transaction->voucher_code }}</span> · Rp {{ number_format($transaction->voucher_discount, 0, ',', '.') }}</dd>
+                            <dd class="font-medium text-violet-700"><span class="font-mono">{{ $transaction->voucher_code }}</span> · @rupiah($transaction->voucher_discount)</dd>
                         </div>
                     @endif
                     @if ($transaction->points_earned > 0 || $transaction->points_redeemed > 0)
@@ -163,7 +163,7 @@
                             <dt class="text-slate-500">Poin</dt>
                             <dd class="font-medium text-slate-800 tabular-nums">
                                 @if ($transaction->points_earned > 0)<span class="text-emerald-600">+{{ $transaction->points_earned }}</span>@endif
-                                @if ($transaction->points_redeemed > 0)<span class="ml-1 text-rose-600">-{{ $transaction->points_redeemed }} (Rp {{ number_format($transaction->points_discount, 0, ',', '.') }})</span>@endif
+                                @if ($transaction->points_redeemed > 0)<span class="ml-1 text-rose-600">-{{ $transaction->points_redeemed }} (@rupiah($transaction->points_discount))</span>@endif
                             </dd>
                         </div>
                     @endif
@@ -178,46 +178,46 @@
                     <div class="border-t border-dashed border-slate-200 pt-1.5"></div>
                     <div class="flex justify-between">
                         <dt class="text-slate-500">Subtotal</dt>
-                        <dd class="font-medium text-slate-800 tabular-nums">Rp {{ number_format($transaction->subtotal, 0, ',', '.') }}</dd>
+                        <dd class="font-medium text-slate-800 tabular-nums">@rupiah($transaction->subtotal)</dd>
                     </div>
                     @if ($transaction->discount > 0)
                         <div class="flex justify-between">
                             <dt class="text-slate-500">Diskon</dt>
-                            <dd class="font-medium text-rose-600 tabular-nums">- Rp {{ number_format($transaction->discount, 0, ',', '.') }}</dd>
+                            <dd class="font-medium text-rose-600 tabular-nums">- @rupiah($transaction->discount)</dd>
                         </div>
                     @endif
                     @if ($transaction->tax > 0)
                         <div class="flex justify-between">
                             <dt class="text-slate-500">PPN {{ rtrim(rtrim(number_format($transaction->tax_rate, 2, ',', '.'), '0'), ',') }}%</dt>
-                            <dd class="font-medium text-slate-800 tabular-nums">Rp {{ number_format($transaction->tax, 0, ',', '.') }}</dd>
+                            <dd class="font-medium text-slate-800 tabular-nums">@rupiah($transaction->tax)</dd>
                         </div>
                     @endif
                     <div class="flex justify-between border-t border-slate-100 pt-1">
                         <dt class="text-slate-500">Total</dt>
-                        <dd class="font-semibold text-slate-900 tabular-nums">Rp {{ number_format($transaction->total, 0, ',', '.') }}</dd>
+                        <dd class="font-semibold text-slate-900 tabular-nums">@rupiah($transaction->total)</dd>
                     </div>
                     @if ($transaction->payments->count() > 1)
                         @foreach ($transaction->payments as $payment)
                             <div class="flex justify-between">
                                 <dt class="text-slate-500">{{ $payment->methodLabel() }}</dt>
-                                <dd class="font-medium text-slate-800 tabular-nums">Rp {{ number_format($payment->amount, 0, ',', '.') }}</dd>
+                                <dd class="font-medium text-slate-800 tabular-nums">@rupiah($payment->amount)</dd>
                             </div>
                         @endforeach
                         @if ($transaction->change > 0)
                             <div class="flex justify-between">
                                 <dt class="text-slate-500">Kembalian</dt>
-                                <dd class="font-semibold text-emerald-700 tabular-nums">Rp {{ number_format($transaction->change, 0, ',', '.') }}</dd>
+                                <dd class="font-semibold text-emerald-700 tabular-nums">@rupiah($transaction->change)</dd>
                             </div>
                         @endif
                     @else
                         <div class="flex justify-between">
                             <dt class="text-slate-500">{{ $transaction->payment_method === 'cash' ? 'Tunai' : 'Dibayar' }}</dt>
-                            <dd class="font-medium text-slate-800 tabular-nums">Rp {{ number_format($transaction->cash, 0, ',', '.') }}</dd>
+                            <dd class="font-medium text-slate-800 tabular-nums">@rupiah($transaction->cash)</dd>
                         </div>
                         @if ($transaction->payment_method === 'cash')
                             <div class="flex justify-between">
                                 <dt class="text-slate-500">Kembalian</dt>
-                                <dd class="font-semibold text-emerald-700 tabular-nums">Rp {{ number_format($transaction->change, 0, ',', '.') }}</dd>
+                                <dd class="font-semibold text-emerald-700 tabular-nums">@rupiah($transaction->change)</dd>
                             </div>
                         @endif
                     @endif
@@ -225,11 +225,11 @@
                         <div class="border-t border-dashed border-slate-200 pt-1.5"></div>
                         <div class="flex justify-between text-amber-700">
                             <dt>Sudah diretur</dt>
-                            <dd class="font-semibold tabular-nums">- Rp {{ number_format($returnedTotal, 0, ',', '.') }}</dd>
+                            <dd class="font-semibold tabular-nums">- @rupiah($returnedTotal)</dd>
                         </div>
                         <div class="flex justify-between">
                             <dt class="text-slate-500">Sisa bersih</dt>
-                            <dd class="font-semibold text-slate-900 tabular-nums">Rp {{ number_format(max(0, $transaction->total - $returnedTotal), 0, ',', '.') }}</dd>
+                            <dd class="font-semibold text-slate-900 tabular-nums">@rupiah(max(0, $transaction->total - $returnedTotal))</dd>
                         </div>
                     @endif
                 </dl>
@@ -287,7 +287,7 @@
                                 @continue($remainingQty[$item->id] <= 0)
                                 <tr>
                                     <td class="td font-medium text-slate-800">{{ $item->product_name }}</td>
-                                    <td class="td text-right tabular-nums">Rp {{ number_format($item->price, 0, ',', '.') }}</td>
+                                    <td class="td text-right tabular-nums">@rupiah($item->price)</td>
                                     <td class="td text-center tabular-nums">{{ $item->qty }}</td>
                                     <td class="td text-center tabular-nums">{{ $returnedQty[$item->id] ?? 0 }}</td>
                                     <td class="td text-center font-semibold text-slate-800 tabular-nums">{{ $remainingQty[$item->id] }}</td>
@@ -346,7 +346,7 @@
                                 @continue($remainingQty[$item->id] <= 0)
                                 <tr>
                                     <td class="td font-medium text-slate-800">{{ $item->product_name }}</td>
-                                    <td class="td text-right tabular-nums">Rp {{ number_format($item->price, 0, ',', '.') }}</td>
+                                    <td class="td text-right tabular-nums">@rupiah($item->price)</td>
                                     <td class="td text-center font-semibold text-slate-800 tabular-nums">{{ $remainingQty[$item->id] }}</td>
                                     <td class="td text-center">
                                         <input type="number" name="items[{{ $item->id }}]" min="0" max="{{ $remainingQty[$item->id] }}" step="1"
@@ -485,7 +485,7 @@
                                     @endforeach
                                 </td>
                                 <td class="td text-slate-500">{{ $return->reason }}</td>
-                                <td class="td text-right font-semibold text-amber-700 tabular-nums">Rp {{ number_format($return->refund_total, 0, ',', '.') }}</td>
+                                <td class="td text-right font-semibold text-amber-700 tabular-nums">@rupiah($return->refund_total)</td>
                             </tr>
                         @endforeach
                     </tbody>

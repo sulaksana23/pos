@@ -11,7 +11,7 @@
         </div>
         <div class="flex items-center gap-1.5">
             <span class="inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[11px] font-medium {{ $totalDebt > 0 ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-slate-200 bg-white text-slate-500' }}">
-                Total hutang Rp {{ number_format($totalDebt, 0, ',', '.') }}
+                Total hutang @rupiah($totalDebt)
             </span>
             <a href="{{ route('purchases.create') }}" class="btn btn-primary"><x-icon name="plus-circle" /> Pembelian Baru</a>
         </div>
@@ -73,7 +73,7 @@
                             <td class="td text-center tabular-nums">
                                 <a href="{{ route('purchases.index', ['supplier_id' => $supplier->id]) }}" class="font-medium text-cyan-600 hover:text-cyan-700">{{ $supplier->purchases_count }}</a>
                             </td>
-                            <td class="td text-right tabular-nums {{ $debt > 0 ? 'font-semibold text-rose-600' : 'text-slate-400' }}">Rp {{ number_format($debt, 0, ',', '.') }}</td>
+                            <td class="td text-right tabular-nums {{ $debt > 0 ? 'font-semibold text-rose-600' : 'text-slate-400' }}">@rupiah($debt)</td>
                             <td class="td whitespace-nowrap text-right">
                                 <button type="submit" form="supplier-update-{{ $supplier->id }}" class="btn btn-ghost btn-sm"><x-icon name="check" /> Simpan</button>
                                 <form method="POST" action="{{ route('suppliers.destroy', $supplier) }}" class="ml-1 inline" onsubmit="return confirm('Hapus supplier {{ $supplier->name }}?')">

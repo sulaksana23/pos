@@ -11,7 +11,8 @@ use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\StockAdjustment;
 use App\Models\Supplier;
-use Illuminate\Database\UniqueConstraintViolationException;
+use App\Support\Money;
+use App\Support\RetryOnDuplicate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -66,54 +67,40 @@ class PurchaseController extends Controller
         $validated = $request->validated();
 
         $products = Product::whereIn('id', collect($validated['items'])->pluck('product_id'))->get()->keyBy('id');
-        $attempt = 0;
+        $purchase = RetryOnDuplicate::transaction(function () use ($validated, $request, $products) {
+            $purchase = Purchase::create([
+                'code' => Purchase::nextCode(),
+                'supplier_id' => $validated['supplier_id'],
+                'user_id' => $request->user()->id,
+                'status' => Purchase::STATUS_ORDERED,
+                'ordered_at' => $validated['ordered_at'],
+                'due_date' => $validated['due_date'] ?? null,
+                'note' => filled($validated['note'] ?? null) ? trim($validated['note']) : null,
+            ]);
 
-        while (true) {
-            try {
-                $purchase = DB::transaction(function () use ($validated, $request, $products) {
-                    $purchase = Purchase::create([
-                        'code' => Purchase::nextCode(),
-                        'supplier_id' => $validated['supplier_id'],
-                        'user_id' => $request->user()->id,
-                        'status' => Purchase::STATUS_ORDERED,
-                        'ordered_at' => $validated['ordered_at'],
-                        'due_date' => $validated['due_date'] ?? null,
-                        'note' => filled($validated['note'] ?? null) ? trim($validated['note']) : null,
-                    ]);
+            $total = 0;
 
-                    $total = 0;
+            foreach ($validated['items'] as $row) {
+                $subtotal = (int) $row['qty'] * (int) $row['cost'];
+                $total += $subtotal;
 
-                    foreach ($validated['items'] as $row) {
-                        $subtotal = (int) $row['qty'] * (int) $row['cost'];
-                        $total += $subtotal;
-
-                        $purchase->items()->create([
-                            'product_id' => (int) $row['product_id'],
-                            'product_name' => $products->get((int) $row['product_id'])->name,
-                            'qty' => (int) $row['qty'],
-                            'cost' => (int) $row['cost'],
-                            'subtotal' => $subtotal,
-                        ]);
-                    }
-
-                    $purchase->update(['total' => $total]);
-
-                    if ($request->boolean('receive_now')) {
-                        $this->receiveLocked($purchase, (int) $request->user()->id);
-                    }
-
-                    return $purchase;
-                });
-
-                break;
-            } catch (UniqueConstraintViolationException $exception) {
-                if (++$attempt >= 5) {
-                    throw $exception;
-                }
-
-                usleep(random_int(10_000, 50_000));
+                $purchase->items()->create([
+                    'product_id' => (int) $row['product_id'],
+                    'product_name' => $products->get((int) $row['product_id'])->name,
+                    'qty' => (int) $row['qty'],
+                    'cost' => (int) $row['cost'],
+                    'subtotal' => $subtotal,
+                ]);
             }
-        }
+
+            $purchase->update(['total' => $total]);
+
+            if ($request->boolean('receive_now')) {
+                $this->receiveLocked($purchase, (int) $request->user()->id);
+            }
+
+            return $purchase;
+        });
 
         return redirect()->route('purchases.show', $purchase)->with('success', "Pembelian {$purchase->code} berhasil dibuat.");
     }
@@ -188,7 +175,7 @@ class PurchaseController extends Controller
 
             if ((int) $validated['amount'] > $locked->outstanding()) {
                 throw ValidationException::withMessages([
-                    'amount' => 'Pembayaran melebihi sisa hutang (Rp '.number_format($locked->outstanding(), 0, ',', '.').').',
+                    'amount' => 'Pembayaran melebihi sisa hutang ('.Money::rupiah($locked->outstanding()).').',
                 ]);
             }
 

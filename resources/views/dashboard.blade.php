@@ -80,7 +80,7 @@
             <div class="card-head">
                 <h2 class="card-title flex items-center gap-1.5"><x-icon name="chart-bar" class="h-4 w-4 shrink-0 text-slate-400" /> Penjualan 7 hari terakhir</h2>
                 <span class="rounded-full bg-slate-50 px-2 py-0.5 text-[11px] text-slate-500">
-                    Total <span class="font-semibold text-slate-800 tabular-nums">Rp {{ number_format($weeklyTotal, 0, ',', '.') }}</span>
+                    Total <span class="font-semibold text-slate-800 tabular-nums">@rupiah($weeklyTotal)</span>
                 </span>
             </div>
             <div class="p-4">
@@ -104,7 +104,7 @@
                                 @foreach ($weekly as $day)
                                     @php($barPx = $day['total'] > 0 ? max(6, (int) round($day['total'] / $maxWeekly * $chartHeight)) : 3)
                                     <div class="group flex h-full flex-1 flex-col items-center justify-end"
-                                         title="{{ $day['day'] }}: Rp {{ number_format($day['total'], 0, ',', '.') }}">
+                                         title="{{ $day['day'] }}: @rupiah($day['total'])">
                                         <span class="mb-1.5 text-[10px] font-semibold tabular-nums {{ $day['is_today'] ? 'text-cyan-700' : 'text-slate-400' }}">
                                             {{ $day['total'] > 0 ? number_format($day['total'] / 1000, 0) . 'k' : '0' }}
                                         </span>
@@ -142,13 +142,13 @@
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center justify-between gap-2">
                                 <p class="truncate text-xs font-medium text-slate-800">{{ $item->product_name }}</p>
-                                <span class="shrink-0 text-xs font-semibold text-slate-700 tabular-nums">Rp {{ number_format($item->revenue, 0, ',', '.') }}</span>
+                                <span class="shrink-0 text-xs font-semibold text-slate-700 tabular-nums">@rupiah($item->revenue)</span>
                             </div>
                             <div class="mt-1 flex items-center gap-2">
                                 <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
                                     <div class="h-1.5 rounded-full bg-cyan-500" style="width: {{ max(6, round($item->qty_sum / $maxQty * 100)) }}%"></div>
                                 </div>
-                                <span class="shrink-0 text-[10px] font-medium text-slate-400 tabular-nums">{{ number_format($item->qty_sum, 0, ',', '.') }} terjual</span>
+                                <span class="shrink-0 text-[10px] font-medium text-slate-400 tabular-nums">@angka($item->qty_sum) terjual</span>
                             </div>
                         </div>
                     </li>
@@ -217,7 +217,7 @@
                                 <td class="td whitespace-nowrap tabular-nums">{{ $trx->created_at->format('H:i') }}</td>
                                 <td class="td">{{ $trx->items_count }} item</td>
                                 <td class="td text-slate-500">{{ $trx->paymentMethodLabel() }}</td>
-                                <td class="td text-right font-semibold text-slate-800 tabular-nums">Rp {{ number_format($trx->total, 0, ',', '.') }}</td>
+                                <td class="td text-right font-semibold text-slate-800 tabular-nums">@rupiah($trx->total)</td>
                                 <td class="td text-center">
                                     @if ($trx->isVoided())
                                         <span class="badge badge-rose">Dibatalkan</span>

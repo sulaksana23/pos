@@ -139,15 +139,15 @@
                             @if ($item->modifiers)
                                 <div class="item-detail">+ {{ $item->modifierSummary() }}</div>
                             @endif
-                            <div class="item-detail">{{ $item->qty }} x Rp {{ number_format($item->price, 0, ',', '.') }}</div>
+                            <div class="item-detail">{{ $item->qty }} x @rupiah($item->price)</div>
                             @if ($item->discount > 0)
-                                <div class="item-detail">Diskon item - Rp {{ number_format($item->discount, 0, ',', '.') }}</div>
+                                <div class="item-detail">Diskon item - @rupiah($item->discount)</div>
                             @endif
                             @if (filled($item->note))
                                 <div class="item-detail">Catatan: {{ $item->note }}</div>
                             @endif
                         </td>
-                        <td class="right">Rp {{ number_format($item->subtotal, 0, ',', '.') }}</td>
+                        <td class="right">@rupiah($item->subtotal)</td>
                     </tr>
                 @endforeach
             </tbody>
@@ -156,28 +156,28 @@
         <hr class="dashed">
 
         <div class="totals">
-            <div class="row"><span>Subtotal</span><span>Rp {{ number_format($transaction->subtotal, 0, ',', '.') }}</span></div>
+            <div class="row"><span>Subtotal</span><span>@rupiah($transaction->subtotal)</span></div>
             @if ($transaction->discount > 0)
-                <div class="row"><span>Diskon</span><span>- Rp {{ number_format($transaction->discount, 0, ',', '.') }}</span></div>
+                <div class="row"><span>Diskon</span><span>- @rupiah($transaction->discount)</span></div>
             @endif
             @if ($transaction->tax > 0)
-                <div class="row"><span>PPN {{ rtrim(rtrim(number_format($transaction->tax_rate, 2, ',', '.'), '0'), ',') }}%</span><span>Rp {{ number_format($transaction->tax, 0, ',', '.') }}</span></div>
+                <div class="row"><span>PPN {{ rtrim(rtrim(number_format($transaction->tax_rate, 2, ',', '.'), '0'), ',') }}%</span><span>@rupiah($transaction->tax)</span></div>
             @endif
-            <div class="row grand"><span>Total</span><span>Rp {{ number_format($transaction->total, 0, ',', '.') }}</span></div>
+            <div class="row grand"><span>Total</span><span>@rupiah($transaction->total)</span></div>
             @if (($returnedTotal ?? 0) > 0)
-                <div class="row"><span>Retur</span><span>- Rp {{ number_format($returnedTotal, 0, ',', '.') }}</span></div>
+                <div class="row"><span>Retur</span><span>- @rupiah($returnedTotal)</span></div>
             @endif
             @if ($transaction->payments->count() > 1)
                 @foreach ($transaction->payments as $payment)
-                    <div class="row"><span>{{ $payment->methodLabel() }}</span><span>Rp {{ number_format($payment->amount, 0, ',', '.') }}</span></div>
+                    <div class="row"><span>{{ $payment->methodLabel() }}</span><span>@rupiah($payment->amount)</span></div>
                 @endforeach
                 @if ($transaction->change > 0)
-                    <div class="row change"><span>Kembalian</span><span>Rp {{ number_format($transaction->change, 0, ',', '.') }}</span></div>
+                    <div class="row change"><span>Kembalian</span><span>@rupiah($transaction->change)</span></div>
                 @endif
             @else
-                <div class="row"><span>{{ $transaction->payment_method === 'cash' ? 'Tunai' : 'Dibayar' }}</span><span>Rp {{ number_format($transaction->cash, 0, ',', '.') }}</span></div>
+                <div class="row"><span>{{ $transaction->payment_method === 'cash' ? 'Tunai' : 'Dibayar' }}</span><span>@rupiah($transaction->cash)</span></div>
                 @if ($transaction->payment_method === 'cash')
-                    <div class="row change"><span>Kembalian</span><span>Rp {{ number_format($transaction->change, 0, ',', '.') }}</span></div>
+                    <div class="row change"><span>Kembalian</span><span>@rupiah($transaction->change)</span></div>
                 @endif
             @endif
         </div>
@@ -185,7 +185,7 @@
         @if ($transaction->voucher_code)
             <hr class="dashed">
             <div class="totals">
-                <div class="row"><span>Voucher {{ $transaction->voucher_code }}</span><span>- Rp {{ number_format($transaction->voucher_discount, 0, ',', '.') }}</span></div>
+                <div class="row"><span>Voucher {{ $transaction->voucher_code }}</span><span>- @rupiah($transaction->voucher_discount)</span></div>
             </div>
         @endif
 
@@ -194,7 +194,7 @@
             <div class="totals">
                 <div class="row"><span>Member</span><span>{{ $transaction->customer->name }}</span></div>
                 @if ($transaction->points_redeemed > 0)
-                    <div class="row"><span>Poin ditukar</span><span>{{ $transaction->points_redeemed }} (Rp {{ number_format($transaction->points_discount, 0, ',', '.') }})</span></div>
+                    <div class="row"><span>Poin ditukar</span><span>{{ $transaction->points_redeemed }} (@rupiah($transaction->points_discount))</span></div>
                 @endif
                 @if ($transaction->points_earned > 0)
                     <div class="row"><span>Poin didapat</span><span>+{{ $transaction->points_earned }}</span></div>

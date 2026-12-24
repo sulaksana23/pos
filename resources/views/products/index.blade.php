@@ -84,7 +84,7 @@
                                 </div>
                             </td>
                             <td class="td text-slate-500">{{ $product->category ?? '—' }}</td>
-                            <td class="td text-right font-semibold text-slate-800 tabular-nums">Rp {{ number_format($product->price, 0, ',', '.') }}</td>
+                            <td class="td text-right font-semibold text-slate-800 tabular-nums">@rupiah($product->price)</td>
                             <td class="td text-center">
                                 @if ($product->is_active && $product->stock <= 0)
                                     <span class="badge badge-rose tabular-nums">Habis</span>

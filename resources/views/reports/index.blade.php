@@ -65,24 +65,24 @@
     <div class="mt-2.5 grid grid-cols-2 gap-2.5 xl:grid-cols-4">
         <div class="card p-3">
             <p class="text-[11px] font-medium text-slate-500">Omzet</p>
-            <p class="mt-1 text-lg font-semibold tracking-tight text-slate-900 tabular-nums">Rp {{ number_format($summary['revenue'], 0, ',', '.') }}</p>
-            <p class="mt-1 text-[11px] font-medium text-slate-400">{{ number_format($summary['count'], 0, ',', '.') }} transaksi &middot; {{ number_format($summary['items_sold'], 0, ',', '.') }} item</p>
+            <p class="mt-1 text-lg font-semibold tracking-tight text-slate-900 tabular-nums">@rupiah($summary['revenue'])</p>
+            <p class="mt-1 text-[11px] font-medium text-slate-400">@angka($summary['count']) transaksi &middot; @angka($summary['items_sold']) item</p>
         </div>
         <div class="card p-3">
             <p class="text-[11px] font-medium text-slate-500">Laba kotor</p>
-            <p class="mt-1 text-lg font-semibold tracking-tight text-emerald-700 tabular-nums">Rp {{ number_format($summary['profit'], 0, ',', '.') }}</p>
+            <p class="mt-1 text-lg font-semibold tracking-tight text-emerald-700 tabular-nums">@rupiah($summary['profit'])</p>
             <p class="mt-1 text-[11px] font-medium text-slate-400">Margin {{ number_format($summary['margin'], 1, ',', '.') }}%</p>
         </div>
         <div class="card p-3">
             <p class="text-[11px] font-medium text-slate-500">Beban operasional</p>
             <p class="mt-1 text-lg font-semibold tracking-tight tabular-nums {{ $summary['expenses'] > 0 ? 'text-rose-600' : 'text-slate-400' }}">
-                {{ $summary['expenses'] > 0 ? '- ' : '' }}Rp {{ number_format($summary['expenses'], 0, ',', '.') }}
+                {{ $summary['expenses'] > 0 ? '- ' : '' }}@rupiah($summary['expenses'])
             </p>
             <p class="mt-1 text-[11px] font-medium text-slate-400">Listrik, sewa, gaji, dll.</p>
         </div>
         <div class="card p-3">
             <p class="text-[11px] font-medium text-slate-500">Laba bersih</p>
-            <p class="mt-1 text-lg font-semibold tracking-tight tabular-nums {{ $summary['net_profit'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">Rp {{ number_format($summary['net_profit'], 0, ',', '.') }}</p>
+            <p class="mt-1 text-lg font-semibold tracking-tight tabular-nums {{ $summary['net_profit'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">@rupiah($summary['net_profit'])</p>
             <p class="mt-1 text-[11px] font-medium text-slate-400">Laba kotor &minus; beban operasional</p>
         </div>
     </div>
@@ -90,31 +90,31 @@
     <div class="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
         <div class="card px-3.5 py-2.5">
             <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Penjualan kotor</p>
-            <p class="mt-1 text-[13px] font-semibold text-slate-800 tabular-nums">Rp {{ number_format($summary['gross'], 0, ',', '.') }}</p>
+            <p class="mt-1 text-[13px] font-semibold text-slate-800 tabular-nums">@rupiah($summary['gross'])</p>
         </div>
         <div class="card px-3.5 py-2.5">
             <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Total diskon</p>
             <p class="mt-1 text-[13px] font-semibold tabular-nums {{ $summary['discount'] > 0 ? 'text-rose-600' : 'text-slate-400' }}">
-                {{ $summary['discount'] > 0 ? '- ' : '' }}Rp {{ number_format($summary['discount'], 0, ',', '.') }}
+                {{ $summary['discount'] > 0 ? '- ' : '' }}@rupiah($summary['discount'])
             </p>
         </div>
         <div class="card px-3.5 py-2.5">
             <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Total PPN</p>
-            <p class="mt-1 text-[13px] font-semibold tabular-nums {{ $summary['tax'] > 0 ? 'text-slate-800' : 'text-slate-400' }}">Rp {{ number_format($summary['tax'], 0, ',', '.') }}</p>
+            <p class="mt-1 text-[13px] font-semibold tabular-nums {{ $summary['tax'] > 0 ? 'text-slate-800' : 'text-slate-400' }}">@rupiah($summary['tax'])</p>
         </div>
         <div class="card px-3.5 py-2.5">
             <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Total retur</p>
             <p class="mt-1 text-[13px] font-semibold tabular-nums {{ $summary['returns'] > 0 ? 'text-amber-700' : 'text-slate-400' }}">
-                {{ $summary['returns'] > 0 ? '- ' : '' }}Rp {{ number_format($summary['returns'], 0, ',', '.') }}
+                {{ $summary['returns'] > 0 ? '- ' : '' }}@rupiah($summary['returns'])
             </p>
         </div>
         <div class="card px-3.5 py-2.5">
             <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Modal terjual</p>
-            <p class="mt-1 text-[13px] font-semibold text-slate-800 tabular-nums">Rp {{ number_format($summary['cost'], 0, ',', '.') }}</p>
+            <p class="mt-1 text-[13px] font-semibold text-slate-800 tabular-nums">@rupiah($summary['cost'])</p>
         </div>
         <div class="card px-3.5 py-2.5">
             <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Rata-rata / transaksi</p>
-            <p class="mt-1 text-[13px] font-semibold text-slate-800 tabular-nums">Rp {{ number_format($summary['average'], 0, ',', '.') }}</p>
+            <p class="mt-1 text-[13px] font-semibold text-slate-800 tabular-nums">@rupiah($summary['average'])</p>
         </div>
     </div>
 
@@ -128,7 +128,7 @@
                 @foreach ($expensesByCategory as $row)
                     <div class="rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2">
                         <p class="text-[11px] font-medium text-slate-500">{{ \App\Models\Expense::CATEGORIES[$row->category] ?? ucfirst((string) $row->category) }}</p>
-                        <p class="mt-0.5 text-[13px] font-semibold text-slate-800 tabular-nums">Rp {{ number_format($row->total, 0, ',', '.') }}</p>
+                        <p class="mt-0.5 text-[13px] font-semibold text-slate-800 tabular-nums">@rupiah($row->total)</p>
                     </div>
                 @endforeach
             </div>
@@ -150,7 +150,7 @@
                         @if (count($daily) > 31)
                             31 hari terakhir dari periode &middot;
                         @endif
-                        Total <span class="font-semibold text-slate-700 tabular-nums">Rp {{ number_format($dailyTotal, 0, ',', '.') }}</span>
+                        Total <span class="font-semibold text-slate-700 tabular-nums">@rupiah($dailyTotal)</span>
                     </span>
                 </div>
                 <div class="overflow-x-auto p-3.5">
@@ -171,7 +171,7 @@
                                 <div class="absolute inset-0 flex items-end gap-1">
                                     @foreach ($chartDays as $day)
                                         @php($barPx = $day['total'] > 0 ? max(5, (int) round($day['total'] / $maxDaily * $chartHeight)) : 2)
-                                        <div class="group flex h-full flex-1 flex-col items-center justify-end" title="{{ $day['date']->format('d/m/Y') }}: Rp {{ number_format($day['total'], 0, ',', '.') }} ({{ $day['count'] }} trx)">
+                                        <div class="group flex h-full flex-1 flex-col items-center justify-end" title="{{ $day['date']->format('d/m/Y') }}: @rupiah($day['total']) ({{ $day['count'] }} trx)">
                                             <div class="w-full max-w-6 rounded-t-md transition-all duration-300 {{ $day['total'] === 0 ? 'bg-slate-200/80' : 'bg-gradient-to-t from-cyan-600 to-cyan-400 group-hover:from-cyan-700 group-hover:to-cyan-500' }}"
                                                  style="height: {{ $barPx }}px"></div>
                                         </div>
@@ -203,15 +203,15 @@
                             <div class="min-w-0 flex-1">
                                 <div class="flex items-center justify-between gap-2">
                                     <p class="truncate text-xs font-medium text-slate-800">{{ $item->product_name }}</p>
-                                    <span class="shrink-0 text-xs font-semibold text-slate-700 tabular-nums">Rp {{ number_format($item->revenue, 0, ',', '.') }}</span>
+                                    <span class="shrink-0 text-xs font-semibold text-slate-700 tabular-nums">@rupiah($item->revenue)</span>
                                 </div>
                                 <div class="mt-1 flex items-center gap-2">
                                     <div class="h-1 flex-1 overflow-hidden rounded-full bg-slate-100">
                                         <div class="h-1 rounded-full bg-cyan-500" style="width: {{ max(4, round($item->qty_sum / $maxQty * 100)) }}%"></div>
                                     </div>
-                                    <span class="shrink-0 text-[10px] font-medium text-slate-400 tabular-nums">{{ number_format($item->qty_sum, 0, ',', '.') }}x</span>
+                                    <span class="shrink-0 text-[10px] font-medium text-slate-400 tabular-nums">@angka($item->qty_sum)x</span>
                                 </div>
-                                <p class="mt-0.5 text-[10px] text-emerald-600 tabular-nums">Laba Rp {{ number_format($item->profit, 0, ',', '.') }}</p>
+                                <p class="mt-0.5 text-[10px] text-emerald-600 tabular-nums">Laba @rupiah($item->profit)</p>
                             </div>
                         </li>
                     @empty
@@ -237,12 +237,12 @@
                                 <p class="truncate text-xs font-semibold text-slate-800">{{ $row->category }}</p>
                                 <span class="shrink-0 text-[11px] font-semibold text-cyan-700 tabular-nums">{{ number_format($row->share, 1, ',', '.') }}%</span>
                             </div>
-                            <p class="mt-1 text-[15px] font-semibold tracking-tight text-slate-900 tabular-nums">Rp {{ number_format($row->revenue, 0, ',', '.') }}</p>
+                            <p class="mt-1 text-[15px] font-semibold tracking-tight text-slate-900 tabular-nums">@rupiah($row->revenue)</p>
                             <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200/70">
                                 <div class="h-1.5 rounded-full bg-gradient-to-r from-cyan-600 to-cyan-400" style="width: {{ max(4, $row->share) }}%"></div>
                             </div>
                             <p class="mt-1.5 text-[10px] font-medium text-slate-400 tabular-nums">
-                                {{ number_format($row->qty_sum, 0, ',', '.') }} item &middot; <span class="text-emerald-600">Laba Rp {{ number_format($row->profit, 0, ',', '.') }}</span>
+                                @angka($row->qty_sum) item &middot; <span class="text-emerald-600">Laba @rupiah($row->profit)</span>
                             </p>
                         </div>
                     @endforeach
@@ -263,9 +263,9 @@
                         <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
                             <div class="flex items-center justify-between gap-2">
                                 <p class="text-xs font-semibold text-slate-800">{{ $label }}</p>
-                                <span class="text-[11px] font-medium text-slate-500 tabular-nums">{{ number_format($row->trx_count, 0, ',', '.') }} trx</span>
+                                <span class="text-[11px] font-medium text-slate-500 tabular-nums">@angka($row->trx_count) trx</span>
                             </div>
-                            <p class="mt-1 text-[15px] font-semibold tracking-tight text-slate-900 tabular-nums">Rp {{ number_format($row->total, 0, ',', '.') }}</p>
+                            <p class="mt-1 text-[15px] font-semibold tracking-tight text-slate-900 tabular-nums">@rupiah($row->total)</p>
                             <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200/70">
                                 <div class="h-1.5 rounded-full bg-gradient-to-r from-cyan-600 to-cyan-400" style="width: {{ max(4, round($row->total / $maxOrderType * 100)) }}%"></div>
                             </div>
@@ -295,8 +295,8 @@
                             @forelse ($byCashier as $row)
                                 <tr>
                                     <td class="td font-medium text-slate-800">{{ $row->cashier }}</td>
-                                    <td class="td text-center tabular-nums">{{ number_format($row->trx_count, 0, ',', '.') }}</td>
-                                    <td class="td text-right font-semibold text-slate-800 tabular-nums">Rp {{ number_format($row->total, 0, ',', '.') }}</td>
+                                    <td class="td text-center tabular-nums">@angka($row->trx_count)</td>
+                                    <td class="td text-right font-semibold text-slate-800 tabular-nums">@rupiah($row->total)</td>
                                     <td class="td">
                                         <div class="h-1.5 overflow-hidden rounded-full bg-slate-100">
                                             <div class="h-1.5 rounded-full bg-cyan-500" style="width: {{ max(4, round($row->total / $maxCashier * 100)) }}%"></div>
@@ -324,13 +324,13 @@
                         <div class="mb-3 last:mb-0">
                             <div class="flex items-center justify-between gap-2 text-xs">
                                 <span class="font-medium text-slate-800">{{ $label }}</span>
-                                <span class="font-semibold text-slate-800 tabular-nums">Rp {{ number_format($row->total, 0, ',', '.') }}</span>
+                                <span class="font-semibold text-slate-800 tabular-nums">@rupiah($row->total)</span>
                             </div>
                             <div class="mt-1.5 flex items-center gap-2">
                                 <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
                                     <div class="h-1.5 rounded-full bg-cyan-500" style="width: {{ max(4, round($row->total / $maxPayment * 100)) }}%"></div>
                                 </div>
-                                <span class="shrink-0 text-[10px] font-medium text-slate-400 tabular-nums">{{ number_format($row->trx_count, 0, ',', '.') }} trx</span>
+                                <span class="shrink-0 text-[10px] font-medium text-slate-400 tabular-nums">@angka($row->trx_count) trx</span>
                             </div>
                         </div>
                     @empty
@@ -359,7 +359,7 @@
                                 <tr class="{{ $day['total'] === 0 ? 'text-slate-400' : '' }}">
                                     <td class="td tabular-nums">{{ $day['date']->translatedFormat('D, d M Y') }}</td>
                                     <td class="td text-center tabular-nums">{{ $day['count'] }}</td>
-                                    <td class="td text-right font-medium tabular-nums">Rp {{ number_format($day['total'], 0, ',', '.') }}</td>
+                                    <td class="td text-right font-medium tabular-nums">@rupiah($day['total'])</td>
                                 </tr>
                             @endforeach
                         </tbody>

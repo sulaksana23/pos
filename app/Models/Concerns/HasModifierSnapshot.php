@@ -2,6 +2,8 @@
 
 namespace App\Models\Concerns;
 
+use App\Support\Money;
+
 /**
  * Baris item yang menyimpan snapshot varian/modifier di kolom JSON `modifiers`.
  */
@@ -19,7 +21,7 @@ trait HasModifierSnapshot
         }
 
         return collect($modifiers)
-            ->map(fn (array $modifier) => $modifier['name'].((int) ($modifier['price'] ?? 0) > 0 ? ' (+Rp '.number_format((int) $modifier['price'], 0, ',', '.').')' : ''))
+            ->map(fn (array $modifier) => $modifier['name'].((int) ($modifier['price'] ?? 0) > 0 ? ' (+'.Money::rupiah($modifier['price']).')' : ''))
             ->implode(', ');
     }
 

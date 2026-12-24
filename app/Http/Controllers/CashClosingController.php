@@ -11,6 +11,7 @@ use App\Models\PurchasePayment;
 use App\Models\Transaction;
 use App\Models\TransactionPayment;
 use App\Models\TransactionReturn;
+use App\Support\Money;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Carbon;
@@ -94,7 +95,7 @@ class CashClosingController extends Controller
         ]);
 
         return redirect()->route('cash-closings.index', ['date' => $date->toDateString()])
-            ->with('success', "Tutup kasir {$date->format('d/m/Y')} disimpan (selisih {$status} Rp ".number_format(abs($difference), 0, ',', '.').').');
+            ->with('success', "Tutup kasir {$date->format('d/m/Y')} disimpan (selisih {$status} ".Money::rupiah(abs($difference)).').');
     }
 
     /**

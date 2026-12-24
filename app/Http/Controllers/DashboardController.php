@@ -7,7 +7,7 @@ use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Models\TransactionReturn;
 use App\Models\TransactionReturnItem;
-use Illuminate\Support\Carbon;
+use App\Support\Money;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -49,21 +49,21 @@ class DashboardController extends Controller
         $stats = [
             [
                 'label' => 'Penjualan hari ini',
-                'value' => 'Rp '.number_format($salesToday, 0, ',', '.'),
+                'value' => Money::rupiah($salesToday),
                 'change' => $salesTrendLabel,
                 'up' => $salesToday >= $salesYesterday,
                 'icon' => 'wallet',
             ],
             [
                 'label' => 'Transaksi hari ini',
-                'value' => number_format($trxToday, 0, ',', '.'),
+                'value' => Money::number($trxToday),
                 'change' => $trxToday > 0 ? "$trxToday struk tercetak" : 'belum ada transaksi',
                 'up' => $trxToday > 0,
                 'icon' => 'receipt',
             ],
             [
                 'label' => 'Produk terjual',
-                'value' => number_format($itemsSoldToday, 0, ',', '.'),
+                'value' => Money::number($itemsSoldToday),
                 'change' => $itemsSoldToday > 0 ? 'item terjual hari ini' : 'belum ada penjualan',
                 'up' => $itemsSoldToday > 0,
                 'icon' => 'box',
@@ -101,9 +101,9 @@ class DashboardController extends Controller
 
         // Produk terlaris 7 hari terakhir.
         $topProducts = TransactionItem::whereHas(
-                'transaction',
-                fn ($q) => $q->completed()->where('created_at', '>=', $today->copy()->subDays(6)->startOfDay())
-            )
+            'transaction',
+            fn ($q) => $q->completed()->where('created_at', '>=', $today->copy()->subDays(6)->startOfDay())
+        )
             ->selectRaw('product_name, SUM(qty) as qty_sum, SUM(subtotal - discount) as revenue')
             ->groupBy('product_name')
             ->orderByDesc('qty_sum')

@@ -29,7 +29,7 @@
                         <span class="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] {{ $modifier->is_active ? 'border-slate-200 text-slate-700' : 'border-dashed border-slate-200 text-slate-400 line-through' }}">
                             {{ $modifier->name }}
                             @if ($modifier->price > 0)
-                                <span class="tabular-nums text-slate-400">+{{ number_format($modifier->price, 0, ',', '.') }}</span>
+                                <span class="tabular-nums text-slate-400">+@angka($modifier->price)</span>
                             @endif
                         </span>
                     @endforeach

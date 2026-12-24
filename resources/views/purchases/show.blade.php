@@ -54,16 +54,16 @@
                         @foreach ($purchase->items as $item)
                             <tr>
                                 <td class="td font-medium text-slate-800">{{ $item->product_name }}</td>
-                                <td class="td text-right tabular-nums">{{ number_format($item->qty, 0, ',', '.') }}</td>
-                                <td class="td text-right tabular-nums">Rp {{ number_format($item->cost, 0, ',', '.') }}</td>
-                                <td class="td text-right tabular-nums">Rp {{ number_format($item->subtotal, 0, ',', '.') }}</td>
+                                <td class="td text-right tabular-nums">@angka($item->qty)</td>
+                                <td class="td text-right tabular-nums">@rupiah($item->cost)</td>
+                                <td class="td text-right tabular-nums">@rupiah($item->subtotal)</td>
                             </tr>
                         @endforeach
                     </tbody>
                     <tfoot class="border-t border-slate-200">
                         <tr>
                             <td colspan="3" class="td text-right font-semibold text-slate-700">Total</td>
-                            <td class="td text-right font-semibold text-slate-900 tabular-nums">Rp {{ number_format($purchase->total, 0, ',', '.') }}</td>
+                            <td class="td text-right font-semibold text-slate-900 tabular-nums">@rupiah($purchase->total)</td>
                         </tr>
                     </tfoot>
                 </table>
@@ -72,11 +72,11 @@
 
         <div class="space-y-2.5">
             <div class="card p-3.5 text-xs">
-                <div class="flex justify-between"><span class="text-slate-500">Total</span><span class="font-semibold tabular-nums">Rp {{ number_format($purchase->total, 0, ',', '.') }}</span></div>
-                <div class="mt-1 flex justify-between"><span class="text-slate-500">Dibayar</span><span class="font-semibold text-emerald-700 tabular-nums">Rp {{ number_format($purchase->paid_amount, 0, ',', '.') }}</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">Total</span><span class="font-semibold tabular-nums">@rupiah($purchase->total)</span></div>
+                <div class="mt-1 flex justify-between"><span class="text-slate-500">Dibayar</span><span class="font-semibold text-emerald-700 tabular-nums">@rupiah($purchase->paid_amount)</span></div>
                 <div class="mt-1 flex justify-between border-t border-dashed border-slate-200 pt-1">
                     <span class="text-slate-500">Sisa hutang</span>
-                    <span class="font-bold {{ $purchase->outstanding() > 0 ? 'text-rose-600' : 'text-slate-400' }} tabular-nums">Rp {{ number_format($purchase->outstanding(), 0, ',', '.') }}</span>
+                    <span class="font-bold {{ $purchase->outstanding() > 0 ? 'text-rose-600' : 'text-slate-400' }} tabular-nums">@rupiah($purchase->outstanding())</span>
                 </div>
                 @if ($purchase->due_date)
                     <p class="mt-1 text-[11px] {{ $purchase->isOverdue() ? 'font-semibold text-rose-600' : 'text-slate-400' }}">
@@ -125,7 +125,7 @@
                                 <p class="font-medium text-slate-700">{{ $payment->paid_at->format('d/m/Y') }} · {{ $payment->methodLabel() }}</p>
                                 <p class="text-[11px] text-slate-400">{{ $payment->user?->name }}{{ $payment->note ? ' · '.$payment->note : '' }}</p>
                             </div>
-                            <span class="font-semibold text-emerald-700 tabular-nums">Rp {{ number_format($payment->amount, 0, ',', '.') }}</span>
+                            <span class="font-semibold text-emerald-700 tabular-nums">@rupiah($payment->amount)</span>
                         </div>
                     @empty
                         <p class="px-3.5 py-4 text-center text-[11px] text-slate-400">Belum ada pembayaran.</p>

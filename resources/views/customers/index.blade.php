@@ -34,8 +34,8 @@
                                     <span class="block text-[11px] text-slate-400">{{ $customer->phone ?: 'Tanpa no. HP' }}</span>
                                 </td>
                                 <td class="td text-center tabular-nums">{{ $customer->transactions_count }}</td>
-                                <td class="td text-right tabular-nums">Rp {{ number_format((int) $customer->transactions_sum_total, 0, ',', '.') }}</td>
-                                <td class="td text-right font-semibold text-cyan-700 tabular-nums">{{ number_format($customer->points, 0, ',', '.') }}</td>
+                                <td class="td text-right tabular-nums">@rupiah((int) $customer->transactions_sum_total)</td>
+                                <td class="td text-right font-semibold text-cyan-700 tabular-nums">@angka($customer->points)</td>
                             </tr>
                         @empty
                             <tr>

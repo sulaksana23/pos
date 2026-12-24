@@ -17,7 +17,7 @@
             <h2 class="mt-0.5 text-[17px] font-semibold tracking-tight text-slate-900">Arus Kas</h2>
             <p class="mt-0.5 text-xs text-slate-500">
                 Periode {{ $from->translatedFormat('d M Y') }} &ndash; {{ $to->translatedFormat('d M Y') }}
-                &middot; {{ number_format($summary['sales_count'], 0, ',', '.') }} transaksi selesai.
+                &middot; @angka($summary['sales_count']) transaksi selesai.
             </p>
         </div>
 
@@ -56,12 +56,12 @@
     <div class="mt-2.5 grid grid-cols-2 gap-2.5 xl:grid-cols-5">
         <div class="card p-3.5">
             <p class="text-[11px] font-medium text-slate-500">Kas masuk tunai</p>
-            <p class="mt-1 text-lg font-semibold tracking-tight text-slate-900 tabular-nums">Rp {{ number_format($summary['cash_in'], 0, ',', '.') }}</p>
+            <p class="mt-1 text-lg font-semibold tracking-tight text-slate-900 tabular-nums">@rupiah($summary['cash_in'])</p>
             <p class="mt-1 text-[11px] font-medium text-slate-400">Tunai diterima &minus; kembalian</p>
         </div>
         <div class="card p-3.5">
             <p class="text-[11px] font-medium text-slate-500">Kas masuk non-tunai</p>
-            <p class="mt-1 text-lg font-semibold tracking-tight text-slate-900 tabular-nums">Rp {{ number_format($summary['non_cash_in'], 0, ',', '.') }}</p>
+            <p class="mt-1 text-lg font-semibold tracking-tight text-slate-900 tabular-nums">@rupiah($summary['non_cash_in'])</p>
             <p class="mt-1 text-[11px] font-medium text-slate-400">QRIS / transfer / kartu</p>
         </div>
         <div class="card p-3.5">
@@ -70,7 +70,7 @@
                 {{ $totalRefund > 0 ? '- ' : '' }}{{ $rupiah($totalRefund) }}
             </p>
             <p class="mt-1 text-[11px] font-medium text-slate-400">
-                Tunai Rp {{ number_format($summary['cash_refund'], 0, ',', '.') }} &middot; non-tunai Rp {{ number_format($summary['non_cash_refund'], 0, ',', '.') }}
+                Tunai @rupiah($summary['cash_refund']) &middot; non-tunai @rupiah($summary['non_cash_refund'])
             </p>
         </div>
         <div class="card p-3.5">
@@ -79,7 +79,7 @@
                 {{ $summary['expenses'] > 0 ? '- ' : '' }}{{ $rupiah($summary['expenses']) }}
             </p>
             <p class="mt-1 text-[11px] font-medium text-slate-400">
-                Tunai Rp {{ number_format($summary['cash_expenses'], 0, ',', '.') }} &middot; non-tunai Rp {{ number_format($summary['non_cash_expenses'], 0, ',', '.') }}
+                Tunai @rupiah($summary['cash_expenses']) &middot; non-tunai @rupiah($summary['non_cash_expenses'])
             </p>
         </div>
         <div class="card p-3.5">
@@ -140,13 +140,13 @@
                         <div class="mb-3 last:mb-0">
                             <div class="flex items-center justify-between gap-2 text-xs">
                                 <span class="font-medium text-slate-800">{{ $label }}</span>
-                                <span class="font-semibold text-slate-800 tabular-nums">Rp {{ number_format($row->total, 0, ',', '.') }}</span>
+                                <span class="font-semibold text-slate-800 tabular-nums">@rupiah($row->total)</span>
                             </div>
                             <div class="mt-1.5 flex items-center gap-2">
                                 <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
                                     <div class="h-1.5 rounded-full bg-cyan-500" style="width: {{ max(4, round($row->total / $maxMethod * 100)) }}%"></div>
                                 </div>
-                                <span class="shrink-0 text-[10px] font-medium text-slate-400 tabular-nums">{{ number_format($row->total, 0, ',', '.') }}</span>
+                                <span class="shrink-0 text-[10px] font-medium text-slate-400 tabular-nums">@angka($row->total)</span>
                             </div>
                         </div>
                     @empty
@@ -167,13 +167,13 @@
                             <div class="mb-3 last:mb-0">
                                 <div class="flex items-center justify-between gap-2 text-xs">
                                     <span class="font-medium text-slate-800">{{ \App\Models\Expense::CATEGORIES[$row->category] ?? ucfirst((string) $row->category) }}</span>
-                                    <span class="font-semibold text-slate-800 tabular-nums">Rp {{ number_format($row->total, 0, ',', '.') }}</span>
+                                    <span class="font-semibold text-slate-800 tabular-nums">@rupiah($row->total)</span>
                                 </div>
                                 <div class="mt-1.5 flex items-center gap-2">
                                     <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
                                         <div class="h-1.5 rounded-full bg-rose-400" style="width: {{ max(4, round($row->total / $maxCategory * 100)) }}%"></div>
                                     </div>
-                                    <span class="shrink-0 text-[10px] font-medium text-slate-400 tabular-nums">{{ number_format($row->total, 0, ',', '.') }}</span>
+                                    <span class="shrink-0 text-[10px] font-medium text-slate-400 tabular-nums">@angka($row->total)</span>
                                 </div>
                             </div>
                         @endforeach

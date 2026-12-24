@@ -16,10 +16,10 @@
                     {{ $summary['count'] }} penyesuaian
                 </span>
                 <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-emerald-700">
-                    +{{ number_format($summary['in'], 0, ',', '.') }} masuk
+                    +@angka($summary['in']) masuk
                 </span>
                 <span class="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2 py-1 text-rose-700">
-                    -{{ number_format($summary['out'], 0, ',', '.') }} keluar
+                    -@angka($summary['out']) keluar
                 </span>
             </div>
         </div>

@@ -13,7 +13,7 @@ use App\Models\OpenBillItem;
 use App\Models\Product;
 use App\Services\KitchenTicketService;
 use App\Services\ModifierResolver;
-use Illuminate\Database\UniqueConstraintViolationException;
+use App\Support\RetryOnDuplicate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -52,52 +52,38 @@ class OpenBillController extends Controller
             }
         }
 
-        $attempt = 0;
+        $bill = RetryOnDuplicate::transaction(function () use ($request, $validated, $products, $resolvedModifiers) {
+            $bill = ! empty($validated['open_bill_id'])
+                ? OpenBill::query()->lockForUpdate()->findOrFail($validated['open_bill_id'])
+                : new OpenBill(['code' => OpenBill::nextCode()]);
 
-        while (true) {
-            try {
-                $bill = DB::transaction(function () use ($request, $validated, $products, $resolvedModifiers) {
-                    $bill = ! empty($validated['open_bill_id'])
-                        ? OpenBill::query()->lockForUpdate()->findOrFail($validated['open_bill_id'])
-                        : new OpenBill(['code' => OpenBill::nextCode()]);
+            $bill->fill([
+                'order_type' => $validated['order_type'],
+                'table_number' => filled($validated['table_number'] ?? null) ? trim($validated['table_number']) : null,
+                'customer_name' => filled($validated['customer_name'] ?? null) ? trim($validated['customer_name']) : null,
+                'note' => filled($validated['note'] ?? null) ? trim($validated['note']) : null,
+                'user_id' => $bill->user_id ?? $request->user()->id,
+            ])->save();
 
-                    $bill->fill([
-                        'order_type' => $validated['order_type'],
-                        'table_number' => filled($validated['table_number'] ?? null) ? trim($validated['table_number']) : null,
-                        'customer_name' => filled($validated['customer_name'] ?? null) ? trim($validated['customer_name']) : null,
-                        'note' => filled($validated['note'] ?? null) ? trim($validated['note']) : null,
-                        'user_id' => $bill->user_id ?? $request->user()->id,
-                    ])->save();
+            $bill->items()->delete();
 
-                    $bill->items()->delete();
+            foreach ($validated['items'] as $index => $row) {
+                $product = $products->get((int) $row['product_id']);
 
-                    foreach ($validated['items'] as $index => $row) {
-                        $product = $products->get((int) $row['product_id']);
-
-                        $bill->items()->create([
-                            'product_id' => $product->id,
-                            'product_name' => $product->name,
-                            'product_category' => $product->category,
-                            'price' => (int) $product->price + $resolvedModifiers[$index]['extra'],
-                            'qty' => (int) $row['qty'],
-                            'discount' => (int) ($row['discount'] ?? 0),
-                            'note' => filled($row['note'] ?? null) ? trim($row['note']) : null,
-                            'modifiers' => $resolvedModifiers[$index]['modifiers'],
-                        ]);
-                    }
-
-                    return $bill->load('items');
-                });
-
-                break;
-            } catch (UniqueConstraintViolationException $exception) {
-                if (++$attempt >= 5) {
-                    throw $exception;
-                }
-
-                usleep(random_int(10_000, 50_000));
+                $bill->items()->create([
+                    'product_id' => $product->id,
+                    'product_name' => $product->name,
+                    'product_category' => $product->category,
+                    'price' => (int) $product->price + $resolvedModifiers[$index]['extra'],
+                    'qty' => (int) $row['qty'],
+                    'discount' => (int) ($row['discount'] ?? 0),
+                    'note' => filled($row['note'] ?? null) ? trim($row['note']) : null,
+                    'modifiers' => $resolvedModifiers[$index]['modifiers'],
+                ]);
             }
-        }
+
+            return $bill->load('items');
+        });
 
         $this->kitchen->syncForOpenBill($bill);
 
@@ -210,95 +196,81 @@ class OpenBillController extends Controller
     {
         $validated = $request->validated();
 
-        $attempt = 0;
+        [$original, $split] = RetryOnDuplicate::transaction(function () use ($openBill, $validated) {
+            $bill = OpenBill::query()->lockForUpdate()->findOrFail($openBill->id);
+            $bill->load('items');
 
-        while (true) {
-            try {
-                [$original, $split] = DB::transaction(function () use ($openBill, $validated) {
-                    $bill = OpenBill::query()->lockForUpdate()->findOrFail($openBill->id);
-                    $bill->load('items');
+            $itemsById = $bill->items->keyBy('id');
+            $moves = [];
 
-                    $itemsById = $bill->items->keyBy('id');
-                    $moves = [];
+            foreach ($validated['items'] as $index => $row) {
+                $itemId = (int) $row['open_bill_item_id'];
+                $item = $itemsById->get($itemId);
 
-                    foreach ($validated['items'] as $index => $row) {
-                        $itemId = (int) $row['open_bill_item_id'];
-                        $item = $itemsById->get($itemId);
-
-                        if (! $item) {
-                            throw ValidationException::withMessages([
-                                "items.$index.open_bill_item_id" => 'Item tidak ditemukan pada pesanan ini.',
-                            ]);
-                        }
-
-                        $moves[$itemId] = ($moves[$itemId] ?? 0) + (int) $row['qty'];
-
-                        if ($moves[$itemId] > $item->qty) {
-                            throw ValidationException::withMessages([
-                                "items.$index.qty" => "Jumlah pisah {$item->product_name} melebihi qty pesanan.",
-                            ]);
-                        }
-                    }
-
-                    $remainingQty = $bill->items->sum(fn (OpenBillItem $item) => $item->qty - ($moves[$item->id] ?? 0));
-
-                    if ($remainingQty < 1) {
-                        throw ValidationException::withMessages([
-                            'items' => 'Sisakan minimal satu item di pesanan asal.',
-                        ]);
-                    }
-
-                    $split = OpenBill::create([
-                        'code' => OpenBill::nextCode(),
-                        'order_type' => $bill->order_type,
-                        'table_number' => $bill->table_number,
-                        'customer_name' => $bill->customer_name,
-                        'note' => $bill->note,
-                        'user_id' => $bill->user_id,
-                        'skip_kitchen_ticket' => true,
+                if (! $item) {
+                    throw ValidationException::withMessages([
+                        "items.$index.open_bill_item_id" => 'Item tidak ditemukan pada pesanan ini.',
                     ]);
-
-                    foreach ($moves as $itemId => $qtyToMove) {
-                        $item = $itemsById->get($itemId);
-
-                        if ($qtyToMove === $item->qty) {
-                            $item->update(['open_bill_id' => $split->id]);
-
-                            continue;
-                        }
-
-                        // Diskon nominal dibagi proporsional sesuai qty yang dipisah.
-                        $discountMoved = (int) floor($item->discount * $qtyToMove / $item->qty);
-
-                        $split->items()->create([
-                            'product_id' => $item->product_id,
-                            'product_name' => $item->product_name,
-                            'product_category' => $item->product_category,
-                            'price' => $item->price,
-                            'qty' => $qtyToMove,
-                            'discount' => $discountMoved,
-                            'note' => $item->note,
-                            'modifiers' => $item->modifiers,
-                        ]);
-
-                        $item->update([
-                            'qty' => $item->qty - $qtyToMove,
-                            'discount' => $item->discount - $discountMoved,
-                        ]);
-                    }
-
-                    return [$bill->fresh('items'), $split->fresh('items')];
-                });
-
-                break;
-            } catch (UniqueConstraintViolationException $exception) {
-                if (++$attempt >= 5) {
-                    throw $exception;
                 }
 
-                usleep(random_int(10_000, 50_000));
+                $moves[$itemId] = ($moves[$itemId] ?? 0) + (int) $row['qty'];
+
+                if ($moves[$itemId] > $item->qty) {
+                    throw ValidationException::withMessages([
+                        "items.$index.qty" => "Jumlah pisah {$item->product_name} melebihi qty pesanan.",
+                    ]);
+                }
             }
-        }
+
+            $remainingQty = $bill->items->sum(fn (OpenBillItem $item) => $item->qty - ($moves[$item->id] ?? 0));
+
+            if ($remainingQty < 1) {
+                throw ValidationException::withMessages([
+                    'items' => 'Sisakan minimal satu item di pesanan asal.',
+                ]);
+            }
+
+            $split = OpenBill::create([
+                'code' => OpenBill::nextCode(),
+                'order_type' => $bill->order_type,
+                'table_number' => $bill->table_number,
+                'customer_name' => $bill->customer_name,
+                'note' => $bill->note,
+                'user_id' => $bill->user_id,
+                'skip_kitchen_ticket' => true,
+            ]);
+
+            foreach ($moves as $itemId => $qtyToMove) {
+                $item = $itemsById->get($itemId);
+
+                if ($qtyToMove === $item->qty) {
+                    $item->update(['open_bill_id' => $split->id]);
+
+                    continue;
+                }
+
+                // Diskon nominal dibagi proporsional sesuai qty yang dipisah.
+                $discountMoved = (int) floor($item->discount * $qtyToMove / $item->qty);
+
+                $split->items()->create([
+                    'product_id' => $item->product_id,
+                    'product_name' => $item->product_name,
+                    'product_category' => $item->product_category,
+                    'price' => $item->price,
+                    'qty' => $qtyToMove,
+                    'discount' => $discountMoved,
+                    'note' => $item->note,
+                    'modifiers' => $item->modifiers,
+                ]);
+
+                $item->update([
+                    'qty' => $item->qty - $qtyToMove,
+                    'discount' => $item->discount - $discountMoved,
+                ]);
+            }
+
+            return [$bill->fresh('items'), $split->fresh('items')];
+        });
 
         return response()->json([
             'open_bill' => $original->toPayload(),

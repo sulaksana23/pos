@@ -18,22 +18,22 @@
     <div class="mt-3 grid grid-cols-2 gap-2.5 xl:grid-cols-5">
         <div class="card p-3">
             <p class="text-[11px] font-medium text-slate-500">Penjualan tunai</p>
-            <p class="mt-1 text-lg font-semibold tracking-tight text-slate-900 tabular-nums">Rp {{ number_format($summary['cash_sales'], 0, ',', '.') }}</p>
+            <p class="mt-1 text-lg font-semibold tracking-tight text-slate-900 tabular-nums">@rupiah($summary['cash_sales'])</p>
             <p class="mt-1 text-[11px] font-medium text-slate-400">{{ $summary['transaction_count'] }} transaksi selesai</p>
         </div>
         <div class="card p-3">
             <p class="text-[11px] font-medium text-slate-500">Beban &amp; bayar supplier tunai</p>
-            <p class="mt-1 text-lg font-semibold tracking-tight text-rose-600 tabular-nums">- Rp {{ number_format($summary['cash_expenses'], 0, ',', '.') }}</p>
+            <p class="mt-1 text-lg font-semibold tracking-tight text-rose-600 tabular-nums">- @rupiah($summary['cash_expenses'])</p>
             <p class="mt-1 text-[11px] font-medium text-slate-400">Beban operasional dibayar tunai</p>
         </div>
         <div class="card p-3">
             <p class="text-[11px] font-medium text-slate-500">Retur tunai</p>
-            <p class="mt-1 text-lg font-semibold tracking-tight text-amber-700 tabular-nums">- Rp {{ number_format($summary['cash_refunds'], 0, ',', '.') }}</p>
+            <p class="mt-1 text-lg font-semibold tracking-tight text-amber-700 tabular-nums">- @rupiah($summary['cash_refunds'])</p>
             <p class="mt-1 text-[11px] font-medium text-slate-400">Kas keluar untuk refund tunai</p>
         </div>
         <div class="card p-3">
             <p class="text-[11px] font-medium text-slate-500">Penjualan non-tunai</p>
-            <p class="mt-1 text-lg font-semibold tracking-tight text-slate-900 tabular-nums">Rp {{ number_format($summary['non_cash_sales'], 0, ',', '.') }}</p>
+            <p class="mt-1 text-lg font-semibold tracking-tight text-slate-900 tabular-nums">@rupiah($summary['non_cash_sales'])</p>
             <p class="mt-1 text-[11px] font-medium text-slate-400">QRIS / transfer / kartu (tidak di laci)</p>
         </div>
         <div class="card p-3">
@@ -56,25 +56,25 @@
                 @if ($closing->difference === 0)
                     <span class="badge badge-emerald">Sesuai</span>
                 @elseif ($closing->difference > 0)
-                    <span class="badge badge-amber">Lebih Rp {{ number_format($closing->difference, 0, ',', '.') }}</span>
+                    <span class="badge badge-amber">Lebih @rupiah($closing->difference)</span>
                 @else
-                    <span class="badge badge-rose">Kurang Rp {{ number_format(abs($closing->difference), 0, ',', '.') }}</span>
+                    <span class="badge badge-rose">Kurang @rupiah(abs($closing->difference))</span>
                 @endif
             </div>
             <div class="grid gap-3 p-3.5 text-xs sm:grid-cols-2 lg:grid-cols-3">
                 <dl class="space-y-1.5">
-                    <div class="flex justify-between"><dt class="text-slate-500">Kas awal</dt><dd class="font-medium text-slate-800 tabular-nums">Rp {{ number_format($closing->opening_cash, 0, ',', '.') }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Penjualan tunai</dt><dd class="font-medium text-slate-800 tabular-nums">Rp {{ number_format($closing->cash_sales, 0, ',', '.') }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Retur tunai</dt><dd class="font-medium text-amber-700 tabular-nums">- Rp {{ number_format($closing->cash_refunds, 0, ',', '.') }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Beban tunai</dt><dd class="font-medium text-rose-600 tabular-nums">- Rp {{ number_format($closing->cash_expenses, 0, ',', '.') }}</dd></div>
+                    <div class="flex justify-between"><dt class="text-slate-500">Kas awal</dt><dd class="font-medium text-slate-800 tabular-nums">@rupiah($closing->opening_cash)</dd></div>
+                    <div class="flex justify-between"><dt class="text-slate-500">Penjualan tunai</dt><dd class="font-medium text-slate-800 tabular-nums">@rupiah($closing->cash_sales)</dd></div>
+                    <div class="flex justify-between"><dt class="text-slate-500">Retur tunai</dt><dd class="font-medium text-amber-700 tabular-nums">- @rupiah($closing->cash_refunds)</dd></div>
+                    <div class="flex justify-between"><dt class="text-slate-500">Beban tunai</dt><dd class="font-medium text-rose-600 tabular-nums">- @rupiah($closing->cash_expenses)</dd></div>
                 </dl>
                 <dl class="space-y-1.5">
-                    <div class="flex justify-between"><dt class="text-slate-500">Kas seharusnya</dt><dd class="font-semibold text-slate-900 tabular-nums">Rp {{ number_format($closing->expected_cash, 0, ',', '.') }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Kas dihitung</dt><dd class="font-semibold text-slate-900 tabular-nums">Rp {{ number_format($closing->counted_cash, 0, ',', '.') }}</dd></div>
+                    <div class="flex justify-between"><dt class="text-slate-500">Kas seharusnya</dt><dd class="font-semibold text-slate-900 tabular-nums">@rupiah($closing->expected_cash)</dd></div>
+                    <div class="flex justify-between"><dt class="text-slate-500">Kas dihitung</dt><dd class="font-semibold text-slate-900 tabular-nums">@rupiah($closing->counted_cash)</dd></div>
                     <div class="flex justify-between">
                         <dt class="text-slate-500">Selisih</dt>
                         <dd class="font-semibold tabular-nums {{ $closing->difference === 0 ? 'text-emerald-700' : ($closing->difference > 0 ? 'text-amber-700' : 'text-rose-700') }}">
-                            {{ $closing->difference > 0 ? '+' : '' }}Rp {{ number_format($closing->difference, 0, ',', '.') }}
+                            {{ $closing->difference > 0 ? '+' : '' }}@rupiah($closing->difference)
                         </dd>
                     </div>
                 </dl>
@@ -93,10 +93,10 @@
                     Transaksi dan beban non-tunai tidak dihitung karena uangnya tidak masuk/keluar dari laci kas.
                 </p>
                 <div class="mt-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs">
-                    <div class="flex justify-between py-0.5"><span class="text-slate-500">Penjualan tunai</span><span class="font-medium text-slate-800 tabular-nums">Rp {{ number_format($summary['cash_sales'], 0, ',', '.') }}</span></div>
-                    <div class="flex justify-between py-0.5"><span class="text-slate-500">Retur tunai</span><span class="font-medium text-amber-700 tabular-nums">- Rp {{ number_format($summary['cash_refunds'], 0, ',', '.') }}</span></div>
-                    <div class="flex justify-between py-0.5"><span class="text-slate-500">Beban tunai</span><span class="font-medium text-rose-600 tabular-nums">- Rp {{ number_format($summary['cash_expenses'], 0, ',', '.') }}</span></div>
-                    <div class="mt-1 flex justify-between border-t border-dashed border-slate-200 pt-1.5"><span class="font-semibold text-slate-700">Bersih tunai</span><span class="font-semibold text-slate-900 tabular-nums">Rp {{ number_format($summary['cash_sales'] - $summary['cash_refunds'] - $summary['cash_expenses'], 0, ',', '.') }}</span></div>
+                    <div class="flex justify-between py-0.5"><span class="text-slate-500">Penjualan tunai</span><span class="font-medium text-slate-800 tabular-nums">@rupiah($summary['cash_sales'])</span></div>
+                    <div class="flex justify-between py-0.5"><span class="text-slate-500">Retur tunai</span><span class="font-medium text-amber-700 tabular-nums">- @rupiah($summary['cash_refunds'])</span></div>
+                    <div class="flex justify-between py-0.5"><span class="text-slate-500">Beban tunai</span><span class="font-medium text-rose-600 tabular-nums">- @rupiah($summary['cash_expenses'])</span></div>
+                    <div class="mt-1 flex justify-between border-t border-dashed border-slate-200 pt-1.5"><span class="font-semibold text-slate-700">Bersih tunai</span><span class="font-semibold text-slate-900 tabular-nums">@rupiah($summary['cash_sales'] - $summary['cash_refunds'] - $summary['cash_expenses'])</span></div>
                 </div>
             </div>
 
@@ -174,19 +174,19 @@
                                 <a href="{{ route('cash-closings.index', ['date' => $item->date->format('Y-m-d')]) }}" class="hover:text-cyan-700">{{ $item->date->format('d/m/Y') }}</a>
                             </td>
                             <td class="td">{{ $item->user->name ?? '—' }}</td>
-                            <td class="td text-right tabular-nums">Rp {{ number_format($item->opening_cash, 0, ',', '.') }}</td>
-                            <td class="td text-right tabular-nums">Rp {{ number_format($item->cash_sales, 0, ',', '.') }}</td>
-                            <td class="td text-right tabular-nums text-amber-700">- Rp {{ number_format($item->cash_refunds, 0, ',', '.') }}</td>
-                            <td class="td text-right tabular-nums text-rose-600">- Rp {{ number_format($item->cash_expenses, 0, ',', '.') }}</td>
-                            <td class="td text-right font-medium text-slate-800 tabular-nums">Rp {{ number_format($item->expected_cash, 0, ',', '.') }}</td>
-                            <td class="td text-right font-medium text-slate-800 tabular-nums">Rp {{ number_format($item->counted_cash, 0, ',', '.') }}</td>
+                            <td class="td text-right tabular-nums">@rupiah($item->opening_cash)</td>
+                            <td class="td text-right tabular-nums">@rupiah($item->cash_sales)</td>
+                            <td class="td text-right tabular-nums text-amber-700">- @rupiah($item->cash_refunds)</td>
+                            <td class="td text-right tabular-nums text-rose-600">- @rupiah($item->cash_expenses)</td>
+                            <td class="td text-right font-medium text-slate-800 tabular-nums">@rupiah($item->expected_cash)</td>
+                            <td class="td text-right font-medium text-slate-800 tabular-nums">@rupiah($item->counted_cash)</td>
                             <td class="td text-right">
                                 @if ($item->difference === 0)
                                     <span class="badge badge-emerald">Sesuai</span>
                                 @elseif ($item->difference > 0)
-                                    <span class="badge badge-amber">+Rp {{ number_format($item->difference, 0, ',', '.') }}</span>
+                                    <span class="badge badge-amber">+@rupiah($item->difference)</span>
                                 @else
-                                    <span class="badge badge-rose">-Rp {{ number_format(abs($item->difference), 0, ',', '.') }}</span>
+                                    <span class="badge badge-rose">-@rupiah(abs($item->difference))</span>
                                 @endif
                             </td>
                             <td class="td max-w-[200px] truncate text-slate-500" title="{{ $item->note }}">{{ $item->note ?: '—' }}</td>
