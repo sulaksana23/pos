@@ -1,0 +1,737 @@
+export default function kasir(config) {
+    return {
+        products: config.products,
+        defaultTaxRate: config.defaultTaxRate,
+        keyword: '',
+        activeCategory: 'all',
+        cart: [],
+        lineSeq: 0,
+        discountValue: null,
+        discountMode: 'nominal',
+        taxRate: config.defaultTaxRate,
+        payments: [{ method: 'cash', amount: null }],
+        paymentMethods: [
+            { value: 'cash', label: 'Tunai' },
+            { value: 'qris', label: 'QRIS' },
+            { value: 'transfer', label: 'Transfer' },
+            { value: 'card', label: 'Kartu' },
+        ],
+        orderType: 'dine_in',
+        orderTypeList: config.orderTypeList,
+        tableNumber: '',
+        customerName: '',
+        orderNote: '',
+        tables: config.tables,
+        prefill: config.prefill,
+        openBills: config.openBills,
+        activeBill: null,
+        movingBillId: null,
+        mergingBillId: null,
+        splittingBillId: null,
+        splitSelection: {},
+        splittingBusy: false,
+        billModalOpen: false,
+        savingBill: false,
+        flash: null,
+        submitting: false,
+        receipt: null,
+        mobileCartOpen: false,
+        modifierProduct: null,
+        modifierSelection: {},
+        loyalty: config.loyalty,
+        customer: null,
+        customerQuery: '',
+        customerResults: [],
+        customerSearching: false,
+        customerSaving: false,
+        redeemPoints: null,
+        voucher: null,
+        voucherCode: '',
+        voucherChecking: false,
+        voucherError: null,
+
+        init() {
+            if (this.prefill?.table_number) {
+                this.orderType = 'dine_in';
+                this.tableNumber = this.prefill.table_number;
+            }
+
+            if (this.prefill?.customer_name) {
+                this.customerName = this.prefill.customer_name;
+            }
+        },
+
+        filteredProducts() {
+            const q = this.keyword.toLowerCase().trim();
+            const category = this.activeCategory;
+            return this.products.filter(p =>
+                (category === 'all' || (p.category || '') === category) &&
+                (!q ||
+                    p.name.toLowerCase().includes(q) ||
+                    (p.category || '').toLowerCase().includes(q) ||
+                    p.sku.toLowerCase().includes(q))
+            );
+        },
+
+        categories() {
+            return [...new Set(this.products.map(p => (p.category || '').trim()).filter(Boolean))].sort();
+        },
+
+        cartQty(productId) {
+            return this.cart.filter(i => i.id === productId).reduce((sum, i) => sum + i.qty, 0);
+        },
+
+        addToCart(product) {
+            if (this.cartQty(product.id) >= product.stock) return;
+
+            if ((product.modifier_groups || []).length > 0) {
+                this.modifierProduct = product;
+                this.modifierSelection = {};
+                return;
+            }
+
+            this.pushCartLine(product, [], '', 0);
+        },
+
+        pushCartLine(product, modifierIds, modifierLabel, extra) {
+            const key = modifierIds.join(',');
+            // Produk sama dengan pilihan sama & tanpa catatan digabung ke baris yang ada.
+            const item = this.cart.find(i => i.id === product.id && !i.note && (i.modifierIds || []).join(',') === key);
+            if (item) {
+                item.qty++;
+                return;
+            }
+            this.cart.push({
+                lineId: ++this.lineSeq, id: product.id, name: product.name, price: product.price + extra,
+                stock: product.stock, qty: 1, discountValue: null, discountMode: 'nominal', note: '',
+                modifierIds, modifierLabel,
+            });
+        },
+
+        toggleModifier(group, option) {
+            const current = this.modifierSelection[group.id] || [];
+            let next;
+            if (group.is_multiple) {
+                next = current.includes(option.id) ? current.filter(id => id !== option.id) : [...current, option.id];
+            } else {
+                next = current.includes(option.id) && !group.is_required ? [] : [option.id];
+            }
+            this.modifierSelection = { ...this.modifierSelection, [group.id]: next };
+        },
+
+        selectedModifierOptions() {
+            return (this.modifierProduct?.modifier_groups || []).flatMap(group =>
+                group.options.filter(option => (this.modifierSelection[group.id] || []).includes(option.id))
+            );
+        },
+
+        modifierSelectionExtra() {
+            return this.selectedModifierOptions().reduce((sum, option) => sum + option.price, 0);
+        },
+
+        modifierSelectionValid() {
+            return (this.modifierProduct?.modifier_groups || []).every(group =>
+                !group.is_required || (this.modifierSelection[group.id] || []).length > 0
+            );
+        },
+
+        confirmModifiers() {
+            if (!this.modifierProduct || !this.modifierSelectionValid()) return;
+            const options = this.selectedModifierOptions();
+            const ids = options.map(option => option.id).sort((a, b) => a - b);
+            const label = options.map(option => option.name).join(', ');
+            this.pushCartLine(this.modifierProduct, ids, label, this.modifierSelectionExtra());
+            this.modifierProduct = null;
+        },
+
+        changeQty(item, delta) {
+            const others = this.cart.filter(i => i.id === item.id && i !== item).reduce((sum, i) => sum + i.qty, 0);
+            const max = Math.max(0, item.stock - others);
+            item.qty = Math.min(max, item.qty + delta);
+            if (item.qty <= 0) this.cart = this.cart.filter(i => i !== item);
+        },
+
+        clearCart() {
+            this.cart = [];
+            this.payments = [{ method: 'cash', amount: null }];
+            this.discountValue = null;
+        },
+
+        resetOrderFields() {
+            this.orderType = 'dine_in';
+            this.tableNumber = '';
+            this.customerName = '';
+            this.orderNote = '';
+        },
+
+        orderPayload() {
+            return {
+                order_type: this.orderType,
+                table_number: this.orderType === 'dine_in' ? (this.tableNumber || null) : null,
+                customer_name: this.customerName || null,
+                order_note: this.orderNote || null,
+            };
+        },
+
+        async saveBill() {
+            if (this.cart.length === 0 || this.savingBill) return;
+
+            if (this.needsTable()) {
+                alert('Pilih meja dulu untuk pesanan dine-in.');
+                return;
+            }
+
+            this.savingBill = true;
+
+            try {
+                const response = await fetch(config.routes.openBillsStore, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        open_bill_id: this.activeBill?.id || null,
+                        ...this.orderPayload(),
+                        note: this.orderNote || null,
+                        items: this.cart.map(i => ({
+                            product_id: i.id,
+                            qty: i.qty,
+                            discount: this.itemDiscountAmount(i),
+                            note: i.note || null,
+                            modifier_ids: i.modifierIds || [],
+                        })),
+                    }),
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    alert(data.message || 'Terjadi kesalahan.');
+                    return;
+                }
+
+                const bill = data.open_bill;
+                const index = this.openBills.findIndex(b => b.id === bill.id);
+                if (index >= 0) this.openBills.splice(index, 1, bill);
+                else this.openBills.unshift(bill);
+
+                this.activeBill = null;
+                this.resetOrderFields();
+                this.clearCart();
+                this.flash = 'Pesanan ' + bill.code + ' disimpan (belum dibayar).';
+                setTimeout(() => { this.flash = null; }, 4000);
+            } catch (error) {
+                alert('Tidak dapat terhubung ke server.');
+            } finally {
+                this.savingBill = false;
+            }
+        },
+
+        openBill(bill) {
+            this.cart = bill.items.map(item => {
+                const product = this.products.find(p => p.id === item.product_id);
+
+                return {
+                    lineId: ++this.lineSeq,
+                    id: item.product_id,
+                    name: product?.name || item.name,
+                    // Harga baris dengan modifier sudah termasuk harga tambahan.
+                    price: (item.modifier_ids || []).length ? item.price : (product?.price ?? item.price),
+                    stock: product?.stock ?? item.qty,
+                    qty: item.qty,
+                    discountValue: item.discount || null,
+                    discountMode: 'nominal',
+                    note: item.note || '',
+                    modifierIds: item.modifier_ids || [],
+                    modifierLabel: item.modifiers || '',
+                };
+            });
+            this.orderType = bill.order_type || 'dine_in';
+            this.tableNumber = bill.table_number || '';
+            this.customerName = bill.customer_name || '';
+            this.orderNote = bill.note || '';
+            this.activeBill = { id: bill.id, code: bill.code };
+            this.billModalOpen = false;
+            this.payments = [{ method: 'cash', amount: null }];
+            this.discountValue = null;
+        },
+
+        releaseBill() {
+            this.activeBill = null;
+        },
+
+        isTableOccupied(number) {
+            return this.openBills.some(b => b.table_number === number);
+        },
+
+        needsTable() {
+            return this.orderType === 'dine_in' && this.tables.length > 0 && !this.tableNumber;
+        },
+
+        async moveBill(bill, tableNumber) {
+            try {
+                const response = await fetch(config.routes.openBillsMove.replace('ID', bill.id), {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json',
+                    },
+                    body: JSON.stringify({ table_number: tableNumber }),
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    alert(data.message || 'Gagal memindahkan meja.');
+                    return;
+                }
+
+                const index = this.openBills.findIndex(b => b.id === bill.id);
+                if (index >= 0) this.openBills.splice(index, 1, data.open_bill);
+                if (this.activeBill?.id === bill.id) this.tableNumber = data.open_bill.table_number || '';
+                this.movingBillId = null;
+            } catch (error) {
+                alert('Tidak dapat terhubung ke server.');
+            }
+        },
+
+        replaceBill(bill) {
+            const index = this.openBills.findIndex(b => b.id === bill.id);
+            if (index >= 0) this.openBills.splice(index, 1, bill);
+            else this.openBills.unshift(bill);
+        },
+
+        toggleMerge(bill) {
+            this.splittingBillId = null;
+            this.movingBillId = null;
+            this.mergingBillId = this.mergingBillId === bill.id ? null : bill.id;
+        },
+
+        toggleSplit(bill) {
+            this.mergingBillId = null;
+            this.movingBillId = null;
+
+            if (this.splittingBillId === bill.id) {
+                this.splittingBillId = null;
+                return;
+            }
+
+            this.splittingBillId = bill.id;
+            this.splitSelection = {};
+        },
+
+        splitQty(item) {
+            return this.splitSelection[item.id] || 0;
+        },
+
+        changeSplitQty(item, delta) {
+            const current = this.splitSelection[item.id] || 0;
+            const next = Math.min(item.qty, Math.max(0, current + delta));
+            this.splitSelection = { ...this.splitSelection, [item.id]: next };
+        },
+
+        splitSelectedCount() {
+            return Object.values(this.splitSelection).reduce((sum, qty) => sum + (Number(qty) || 0), 0);
+        },
+
+        async mergeBill(target, source) {
+            if (!confirm('Gabungkan ' + source.code + ' ke ' + target.code + '? Pesanan ' + source.code + ' akan dihapus.')) return;
+
+            try {
+                const response = await fetch(config.routes.openBillsMerge.replace('ID', target.id), {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json',
+                    },
+                    body: JSON.stringify({ source_bill_id: source.id }),
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    alert(data.message || 'Gagal menggabungkan pesanan.');
+                    return;
+                }
+
+                this.replaceBill(data.open_bill);
+                this.openBills = this.openBills.filter(b => b.id !== source.id);
+                this.mergingBillId = null;
+
+                if (this.activeBill?.id === target.id || this.activeBill?.id === source.id) {
+                    this.openBill(data.open_bill);
+                }
+
+                this.flash = 'Pesanan ' + source.code + ' digabung ke ' + data.open_bill.code + '.';
+                setTimeout(() => { this.flash = null; }, 4000);
+            } catch (error) {
+                alert('Tidak dapat terhubung ke server.');
+            }
+        },
+
+        async splitBill(bill) {
+            const items = Object.entries(this.splitSelection)
+                .map(([itemId, qty]) => ({ open_bill_item_id: Number(itemId), qty: Number(qty) || 0 }))
+                .filter(row => row.qty > 0);
+
+            if (items.length === 0 || this.splittingBusy) return;
+
+            this.splittingBusy = true;
+
+            try {
+                const response = await fetch(config.routes.openBillsSplit.replace('ID', bill.id), {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json',
+                    },
+                    body: JSON.stringify({ items }),
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    alert(data.message || 'Gagal memisah pesanan.');
+                    return;
+                }
+
+                this.replaceBill(data.open_bill);
+                this.openBills.unshift(data.split_bill);
+                this.splittingBillId = null;
+                this.splitSelection = {};
+
+                if (this.activeBill?.id === bill.id) {
+                    this.openBill(data.open_bill);
+                }
+
+                this.flash = 'Pesanan dipisah ke ' + data.split_bill.code + '.';
+                setTimeout(() => { this.flash = null; }, 4000);
+            } catch (error) {
+                alert('Tidak dapat terhubung ke server.');
+            } finally {
+                this.splittingBusy = false;
+            }
+        },
+
+        async deleteBill(bill) {
+            if (!confirm('Hapus pesanan ' + bill.code + '?')) return;
+
+            try {
+                const response = await fetch(config.routes.openBillsDestroy.replace('ID', bill.id), {
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json',
+                    },
+                });
+
+                if (!response.ok) {
+                    alert('Gagal menghapus pesanan.');
+                    return;
+                }
+
+                this.openBills = this.openBills.filter(b => b.id !== bill.id);
+                if (this.activeBill?.id === bill.id) this.activeBill = null;
+            } catch (error) {
+                alert('Tidak dapat terhubung ke server.');
+            }
+        },
+
+        itemsCount() {
+            return this.cart.reduce((sum, i) => sum + i.qty, 0);
+        },
+
+        subtotalPrice() {
+            return this.cart.reduce((sum, i) => sum + i.price * i.qty, 0);
+        },
+
+        // Diskon nominal satu baris keranjang (mode Rp atau %).
+        itemDiscountAmount(item) {
+            const gross = item.price * item.qty;
+            const value = Number(item.discountValue) || 0;
+            if (value <= 0 || gross <= 0) return 0;
+            const amount = item.discountMode === 'percent'
+                ? Math.round(gross * Math.min(value, 100) / 100)
+                : Math.round(value);
+            return Math.min(gross, Math.max(0, amount));
+        },
+
+        itemDiscountTotal() {
+            return this.cart.reduce((sum, item) => sum + this.itemDiscountAmount(item), 0);
+        },
+
+        itemNet(item) {
+            return item.price * item.qty - this.itemDiscountAmount(item);
+        },
+
+        netSubtotalPrice() {
+            return this.subtotalPrice() - this.itemDiscountTotal();
+        },
+
+        discountAmount() {
+            const subtotal = this.netSubtotalPrice();
+            const value = Number(this.discountValue) || 0;
+            if (value <= 0 || subtotal <= 0) return 0;
+            const amount = this.discountMode === 'percent'
+                ? Math.round(subtotal * Math.min(value, 100) / 100)
+                : Math.round(value);
+            return Math.min(subtotal, Math.max(0, amount));
+        },
+
+        voucherDiscount() {
+            if (!this.voucher) return 0;
+            const base = Math.max(0, this.netSubtotalPrice() - this.discountAmount());
+            if (base < (this.voucher.min_spend || 0)) return 0;
+            let amount = this.voucher.type === 'percent'
+                ? Math.round(base * Math.min(this.voucher.value, 100) / 100)
+                : this.voucher.value;
+            if (this.voucher.type === 'percent' && this.voucher.max_discount) amount = Math.min(amount, this.voucher.max_discount);
+            return Math.max(0, Math.min(base, amount));
+        },
+
+        async applyVoucher() {
+            const code = this.voucherCode.trim();
+            if (!code || this.voucherChecking) return;
+            this.voucherChecking = true;
+            this.voucherError = null;
+            try {
+                const spend = Math.max(0, this.netSubtotalPrice() - this.discountAmount());
+                const response = await fetch(config.routes.vouchersCheck + '?code=' + encodeURIComponent(code) + '&spend=' + spend, {
+                    headers: { 'Accept': 'application/json' },
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    this.voucherError = data.message || 'Voucher tidak bisa dipakai.';
+                    return;
+                }
+                this.voucher = data;
+                this.voucherCode = '';
+            } catch (error) {
+                this.voucherError = 'Tidak dapat terhubung ke server.';
+            } finally {
+                this.voucherChecking = false;
+            }
+        },
+
+        removeVoucher() {
+            this.voucher = null;
+            this.voucherCode = '';
+            this.voucherError = null;
+        },
+
+        maxRedeemablePoints() {
+            if (!this.customer || this.loyalty.point_value <= 0) return 0;
+            const remaining = Math.max(0, this.netSubtotalPrice() - this.discountAmount() - this.voucherDiscount());
+            return Math.min(this.customer.points, Math.floor(remaining / this.loyalty.point_value));
+        },
+
+        pointsDiscount() {
+            const points = Math.min(Number(this.redeemPoints) || 0, this.maxRedeemablePoints());
+            return points * this.loyalty.point_value;
+        },
+
+        taxAmount() {
+            const rate = Math.max(0, Math.min(100, Number(this.taxRate) || 0));
+            return Math.round((this.netSubtotalPrice() - this.discountAmount() - this.voucherDiscount() - this.pointsDiscount()) * rate / 100);
+        },
+
+        grandTotal() {
+            return this.netSubtotalPrice() - this.discountAmount() - this.voucherDiscount() - this.pointsDiscount() + this.taxAmount();
+        },
+
+        async searchCustomers() {
+            const query = this.customerQuery.trim();
+            if (query === '') {
+                this.customerResults = [];
+                return;
+            }
+            this.customerSearching = true;
+            try {
+                const response = await fetch(config.routes.customersSearch + '?q=' + encodeURIComponent(query), {
+                    headers: { 'Accept': 'application/json' },
+                });
+                const data = await response.json();
+                if (query === this.customerQuery.trim()) this.customerResults = data.customers || [];
+            } catch (error) {
+                this.customerResults = [];
+            } finally {
+                this.customerSearching = false;
+            }
+        },
+
+        selectCustomer(customer) {
+            this.customer = customer;
+            this.customerQuery = '';
+            this.customerResults = [];
+            this.redeemPoints = null;
+            if (!this.customerName) this.customerName = customer.name;
+        },
+
+        clearCustomer() {
+            this.customer = null;
+            this.redeemPoints = null;
+        },
+
+        async quickAddCustomer() {
+            const query = this.customerQuery.trim();
+            if (query === '' || this.customerSaving) return;
+            // Input berupa angka dianggap no. HP, selain itu nama.
+            const isPhone = /^[0-9+\s-]{6,}$/.test(query);
+            const name = isPhone ? (this.customerName || 'Pelanggan') : query;
+            this.customerSaving = true;
+            try {
+                const response = await fetch(config.routes.customersStore, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json',
+                    },
+                    body: JSON.stringify({ name, phone: isPhone ? query : null }),
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    alert(data.message || 'Gagal menambah pelanggan.');
+                    return;
+                }
+                this.selectCustomer(data.customer);
+            } catch (error) {
+                alert('Tidak dapat terhubung ke server.');
+            } finally {
+                this.customerSaving = false;
+            }
+        },
+
+        toggleDiscountMode() {
+            this.discountMode = this.discountMode === 'nominal' ? 'percent' : 'nominal';
+            this.discountValue = null;
+        },
+
+        toggleItemDiscount(item) {
+            item.discountMode = item.discountMode === 'nominal' ? 'percent' : 'nominal';
+            item.discountValue = null;
+        },
+
+        paidTotal() {
+            return this.payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+        },
+
+        nonCashTotal() {
+            return this.payments.reduce((sum, p) => sum + (p.method !== 'cash' ? (Number(p.amount) || 0) : 0), 0);
+        },
+
+        change() {
+            return Math.max(0, this.paidTotal() - this.grandTotal());
+        },
+
+        addPayment() {
+            const remaining = Math.max(0, this.grandTotal() - this.paidTotal());
+            this.payments.push({ method: 'qris', amount: remaining > 0 ? remaining : null });
+        },
+
+        removePayment(index) {
+            if (this.payments.length > 1) this.payments.splice(index, 1);
+        },
+
+        canSubmit() {
+            return this.cart.length > 0
+                && this.payments.length > 0
+                && this.payments.every(p => Number(p.amount) > 0)
+                && this.paidTotal() >= this.grandTotal()
+                && this.nonCashTotal() <= this.grandTotal();
+        },
+
+        priceFormat(value) {
+            return 'Rp ' + this.numberFormat(value);
+        },
+
+        numberFormat(value) {
+            return Number(value || 0).toLocaleString('id-ID');
+        },
+
+        parseNumber(value) {
+            const digits = String(value).replace(/\D/g, '');
+            return digits ? parseInt(digits, 10) : null;
+        },
+
+        async submit() {
+            if (!this.canSubmit() || this.submitting) return;
+
+            if (this.needsTable()) {
+                alert('Pilih meja dulu untuk pesanan dine-in.');
+                return;
+            }
+
+            this.submitting = true;
+
+            try {
+                const response = await fetch(config.routes.store, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        items: this.cart.map(i => ({
+                            product_id: i.id,
+                            qty: i.qty,
+                            discount: this.itemDiscountAmount(i),
+                            note: i.note || null,
+                            modifier_ids: i.modifierIds || [],
+                        })),
+                        payments: this.payments.map(p => ({ method: p.method, amount: Number(p.amount) || 0 })),
+                        discount: this.discountAmount(),
+                        tax_rate: Number(this.taxRate) || 0,
+                        ...this.orderPayload(),
+                        open_bill_id: this.activeBill?.id || null,
+                        customer_id: this.customer?.id || null,
+                        voucher_code: this.voucher && this.voucherDiscount() > 0 ? this.voucher.code : null,
+                        redeem_points: this.pointsDiscount() > 0 ? Math.min(Number(this.redeemPoints) || 0, this.maxRedeemablePoints()) : 0,
+                    }),
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    alert(data.message || 'Terjadi kesalahan.');
+                    return;
+                }
+
+                // Kurangi stok lokal agar tampilan ikut berkurang.
+                this.cart.forEach(item => {
+                    const product = this.products.find(p => p.id === item.id);
+                    if (product) product.stock -= item.qty;
+                });
+
+                if (this.activeBill) {
+                    this.openBills = this.openBills.filter(b => b.id !== this.activeBill.id);
+                    this.activeBill = null;
+                }
+
+                this.receipt = data;
+            } catch (error) {
+                alert('Tidak dapat terhubung ke server.');
+            } finally {
+                this.submitting = false;
+            }
+        },
+
+        newSale() {
+            this.receipt = null;
+            this.taxRate = this.defaultTaxRate;
+            this.discountMode = 'nominal';
+            this.activeBill = null;
+            this.flash = null;
+            this.resetOrderFields();
+            this.clearCart();
+            this.clearCustomer();
+            this.removeVoucher();
+        },
+    };
+}

@@ -1,6 +1,11 @@
 import Alpine from 'alpinejs';
+import kasir from './pages/kasir';
+import selfOrder from './pages/self-order';
 
 window.Alpine = Alpine;
+
+Alpine.data('kasir', kasir);
+Alpine.data('selfOrder', selfOrder);
 
 Alpine.start();
 
