@@ -43,8 +43,7 @@ impl Printer {
     }
 
     fn emphasis(&mut self, on: bool) {
-        self.buf
-            .extend_from_slice(if on { b"\x1bE\x01" } else { b"\x1bE\x00" });
+        self.buf.extend_from_slice(if on { b"\x1bE\x01" } else { b"\x1bE\x00" });
     }
 
     /// ESC ! n: 0x08 emphasized, 0x10 double height, 0x20 double width.
@@ -282,10 +281,7 @@ pub async fn print_receipt(transaction_id: u64) -> Result<(), String> {
     printer.separator();
 
     printer.row("No. Struk", &transaction.receipt_no);
-    printer.row(
-        "Tanggal",
-        &transaction.created_at.format("%d/%m/%Y %H:%M").to_string(),
-    );
+    printer.row("Tanggal", &transaction.created_at.format("%d/%m/%Y %H:%M").to_string());
     printer.row("Kasir", &transaction.user.name);
     printer.row("Metode", transaction.payment_method.label());
     printer.row("Tipe", &transaction.order_label());
@@ -524,7 +520,9 @@ pub async fn print_kitchen_ticket(ticket_id: u64) -> Result<(), String> {
 
 /// Auto prints a new kitchen ticket when the setting is on; printer trouble never breaks the sale.
 pub async fn auto_print_kitchen_ticket(ticket_id: u64) {
-    if !matches!(Setting::printer_enabled().await, Ok(true)) || !matches!(Setting::printer_auto_kitchen().await, Ok(true)) {
+    if !matches!(Setting::printer_enabled().await, Ok(true))
+        || !matches!(Setting::printer_auto_kitchen().await, Ok(true))
+    {
         return;
     }
 

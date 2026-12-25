@@ -28,7 +28,8 @@ const PRECACHE_URLS = [
 // Install: simpan halaman offline & ikon, langsung aktif.
 self.addEventListener('install', (event) => {
     event.waitUntil(
-        caches.open(PRECACHE)
+        caches
+            .open(PRECACHE)
             .then((cache) => cache.addAll(PRECACHE_URLS))
             .then(() => self.skipWaiting()),
     );
@@ -38,7 +39,8 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
     const keep = [PRECACHE, RUNTIME];
     event.waitUntil(
-        caches.keys()
+        caches
+            .keys()
             .then((keys) => Promise.all(keys.filter((key) => !keep.includes(key)).map((key) => caches.delete(key))))
             .then(() => self.clients.claim()),
     );
@@ -70,13 +72,17 @@ self.addEventListener('fetch', (event) => {
     // Aset statis: cache-first, simpan respons sukses ke runtime cache.
     if (isStaticAsset(url)) {
         event.respondWith(
-            caches.match(request).then((cached) => cached || fetch(request).then((response) => {
-                if (response.ok) {
-                    const copy = response.clone();
-                    caches.open(RUNTIME).then((cache) => cache.put(request, copy));
-                }
-                return response;
-            })),
+            caches.match(request).then(
+                (cached) =>
+                    cached ||
+                    fetch(request).then((response) => {
+                        if (response.ok) {
+                            const copy = response.clone();
+                            caches.open(RUNTIME).then((cache) => cache.put(request, copy));
+                        }
+                        return response;
+                    }),
+            ),
         );
     }
 

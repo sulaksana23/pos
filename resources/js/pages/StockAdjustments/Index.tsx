@@ -39,7 +39,11 @@ export default function Index({
 
     function apply(event: React.FormEvent) {
         event.preventDefault();
-        router.get('/stock-adjustments', query ? { q: query } : {}, { preserveState: true, preserveScroll: true, replace: true });
+        router.get('/stock-adjustments', query ? { q: query } : {}, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        });
     }
 
     return (
@@ -82,7 +86,10 @@ export default function Index({
                 </div>
             </div>
 
-            <form onSubmit={apply} className="mt-3 flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-3">
+            <form
+                onSubmit={apply}
+                className="mt-3 flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-3"
+            >
                 <div className="min-w-[200px] flex-1">
                     <label htmlFor="q" className="mb-1 block text-[11px] font-medium text-slate-600">
                         Cari nama atau SKU produk

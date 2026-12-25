@@ -135,7 +135,10 @@ pub async fn create() -> laravel::Result<Page> {
     ))
 }
 
-pub async fn store(Authenticated(actor): Authenticated<User>, Valid(form): Valid<StoreUserForm>) -> laravel::Result<Redirect> {
+pub async fn store(
+    Authenticated(actor): Authenticated<User>,
+    Valid(form): Valid<StoreUserForm>,
+) -> laravel::Result<Redirect> {
     let active = form.active.unwrap_or(true);
 
     let user = create!(User {

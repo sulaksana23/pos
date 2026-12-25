@@ -1,8 +1,8 @@
 use laravel::db::{self, Condition};
 use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::prelude::*;
-use laravel::time::civil::Date;
 use laravel::time::Timestamp;
+use laravel::time::civil::Date;
 use serde::{Deserialize, Serialize};
 
 use crate::models::{PaymentMethod, Product, Supplier, User};

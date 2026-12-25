@@ -2,9 +2,9 @@ use std::collections::HashMap;
 
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 use laravel::time::tz::TimeZone;
-use laravel::time::Timestamp;
 use serde_json::json;
 
 use crate::models::{Product, Transaction, TransactionReturn, TransactionStatus, User};

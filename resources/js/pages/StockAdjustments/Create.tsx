@@ -7,13 +7,7 @@ import AppLayout from '../../layouts/AppLayout';
 type ProductOption = { id: number; sku: string; name: string; stock: number };
 type ReasonOption = { value: string; label: string };
 
-export default function Create({
-    products,
-    reasons,
-}: {
-    products: ProductOption[];
-    reasons: ReasonOption[];
-}) {
+export default function Create({ products, reasons }: { products: ProductOption[]; reasons: ReasonOption[] }) {
     const [productId, setProductId] = useState('');
     const [mode, setMode] = useState<'add' | 'subtract' | 'set'>('add');
     const [qty, setQty] = useState('');
@@ -194,8 +188,11 @@ export default function Create({
 
                         {selected && preview !== null && (
                             <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
-                                Stok {selected.name}: <span className="font-semibold tabular-nums">{selected.stock}</span> →{' '}
-                                <span className={`font-semibold tabular-nums ${preview < 0 ? 'text-rose-600' : 'text-slate-900'}`}>
+                                Stok {selected.name}:{' '}
+                                <span className="font-semibold tabular-nums">{selected.stock}</span> →{' '}
+                                <span
+                                    className={`font-semibold tabular-nums ${preview < 0 ? 'text-rose-600' : 'text-slate-900'}`}
+                                >
                                     {preview}
                                 </span>
                             </p>

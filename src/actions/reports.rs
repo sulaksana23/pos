@@ -2,9 +2,9 @@ use std::cmp::Reverse;
 use std::collections::{BTreeMap, HashMap};
 
 use laravel::prelude::*;
+use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 use laravel::time::tz::TimeZone;
-use laravel::time::Timestamp;
 use serde_json::{Value, json};
 
 use crate::models::{Expense, PaymentMethod, Product, Transaction, TransactionReturn, TransactionStatus};
@@ -40,7 +40,10 @@ async fn load(from: Date, to: Date) -> laravel::Result<Dataset> {
         .get()
         .await?;
 
-    let return_tx_ids: Vec<u64> = returns.iter().map(|transaction_return| transaction_return.transaction_id).collect();
+    let return_tx_ids: Vec<u64> = returns
+        .iter()
+        .map(|transaction_return| transaction_return.transaction_id)
+        .collect();
     let return_methods: HashMap<u64, PaymentMethod> = if return_tx_ids.is_empty() {
         HashMap::new()
     } else {
@@ -248,11 +251,13 @@ pub async fn sales_report(from: Date, to: Date) -> laravel::Result<Value> {
 
     for transaction_return in &data.returns {
         for item in &transaction_return.items {
-            let entry = returned_by_product.entry(item.product_name.clone()).or_insert(ReturnAgg {
-                qty: 0,
-                revenue: 0,
-                cost: 0,
-            });
+            let entry = returned_by_product
+                .entry(item.product_name.clone())
+                .or_insert(ReturnAgg {
+                    qty: 0,
+                    revenue: 0,
+                    cost: 0,
+                });
             entry.qty += item.qty;
             entry.revenue += item.subtotal - item.discount_share;
             entry.cost += item.cost * item.qty;
@@ -261,9 +266,11 @@ pub async fn sales_report(from: Date, to: Date) -> laravel::Result<Value> {
                 .get(&item.transaction_item_id)
                 .cloned()
                 .unwrap_or_else(|| "Tanpa kategori".into());
-            let entry = returned_by_category
-                .entry(category)
-                .or_insert(ReturnAgg { qty: 0, revenue: 0, cost: 0 });
+            let entry = returned_by_category.entry(category).or_insert(ReturnAgg {
+                qty: 0,
+                revenue: 0,
+                cost: 0,
+            });
             entry.qty += item.qty;
             entry.revenue += item.subtotal - item.discount_share;
             entry.cost += item.cost * item.qty;
@@ -317,7 +324,9 @@ pub async fn sales_report(from: Date, to: Date) -> laravel::Result<Value> {
         cashier.0 += 1;
         cashier.1 += transaction.total;
 
-        let order_type = order_type_aggs.entry(transaction.order_type.label().to_owned()).or_default();
+        let order_type = order_type_aggs
+            .entry(transaction.order_type.label().to_owned())
+            .or_default();
         order_type.0 += 1;
         order_type.1 += transaction.total;
 
@@ -446,7 +455,9 @@ pub async fn sales_report(from: Date, to: Date) -> laravel::Result<Value> {
 
     let mut expense_by_category: HashMap<String, i64> = HashMap::new();
     for expense in &data.expenses {
-        *expense_by_category.entry(expense.category_label().to_owned()).or_default() += expense.amount;
+        *expense_by_category
+            .entry(expense.category_label().to_owned())
+            .or_default() += expense.amount;
     }
     let mut expenses_by_category: Vec<(String, i64)> = expense_by_category.into_iter().collect();
     expenses_by_category.sort_by_key(|item| Reverse(item.1));

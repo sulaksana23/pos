@@ -193,7 +193,8 @@ pub async fn tables() -> laravel::Result<Vec<String>> {
 pub async fn create() -> laravel::Result<String> {
     let dir = directory();
 
-    fs::create_dir_all(&dir).map_err(|error| laravel::Error::msg(format!("Tidak bisa membuat folder backup: {error}")))?;
+    fs::create_dir_all(&dir)
+        .map_err(|error| laravel::Error::msg(format!("Tidak bisa membuat folder backup: {error}")))?;
 
     let moment = laravel::now();
     let mut candidate = moment;
@@ -240,19 +241,23 @@ pub async fn create() -> laravel::Result<String> {
 
     let payload = json!({ "meta": meta, "tables": Value::Object(tables_value) });
     let encoded = serde_json::to_vec(&payload).map_err(|error| laravel::Error::msg(error.to_string()))?;
-    let file = fs::File::create(&path).map_err(|error| laravel::Error::msg(format!("Tidak bisa menulis file backup: {error}")))?;
+    let file = fs::File::create(&path)
+        .map_err(|error| laravel::Error::msg(format!("Tidak bisa menulis file backup: {error}")))?;
     let mut encoder = GzEncoder::new(file, Compression::new(6));
     encoder
         .write_all(&encoded)
         .map_err(|error| laravel::Error::msg(error.to_string()))?;
-    encoder.finish().map_err(|error| laravel::Error::msg(error.to_string()))?;
+    encoder
+        .finish()
+        .map_err(|error| laravel::Error::msg(error.to_string()))?;
 
     Ok(path.to_string_lossy().to_string())
 }
 
 /// Restores a backup file, replacing the rows of every table it contains.
 pub async fn restore(path: &Path) -> laravel::Result<HashMap<String, usize>> {
-    let bytes = fs::read(path).map_err(|error| laravel::Error::msg(format!("File backup tidak dapat dibaca: {error}")))?;
+    let bytes =
+        fs::read(path).map_err(|error| laravel::Error::msg(format!("File backup tidak dapat dibaca: {error}")))?;
     let mut decoder = GzDecoder::new(&bytes[..]);
     let mut text = String::new();
     decoder

@@ -1,7 +1,7 @@
 use laravel::model::{BelongsTo, model};
 use laravel::prelude::*;
-use laravel::time::civil::Date;
 use laravel::time::Timestamp;
+use laravel::time::civil::Date;
 use serde::{Deserialize, Serialize};
 
 use crate::models::{PaymentMethod, User};

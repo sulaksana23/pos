@@ -62,14 +62,19 @@ export default function Index({
                         </span>
                         Audit Log
                     </h2>
-                    <p className="mt-0.5 text-xs text-slate-500">Jejak aksi sensitif: void, retur, tukar, harga, pengguna, dan backup.</p>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                        Jejak aksi sensitif: void, retur, tukar, harga, pengguna, dan backup.
+                    </p>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-500">
                     {logs.total} catatan
                 </span>
             </div>
 
-            <form onSubmit={apply} className="mt-3 flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-3">
+            <form
+                onSubmit={apply}
+                className="mt-3 flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-3"
+            >
                 <div>
                     <label htmlFor="action" className={labelClass}>
                         Aksi
@@ -159,7 +164,9 @@ export default function Index({
                         )}
                         {logs.data.map((log) => (
                             <tr key={log.id}>
-                                <td className="whitespace-nowrap px-3 py-2 tabular-nums text-slate-500">{log.created_at}</td>
+                                <td className="whitespace-nowrap px-3 py-2 tabular-nums text-slate-500">
+                                    {log.created_at}
+                                </td>
                                 <td className="px-3 py-2 text-slate-700">{log.user ?? 'Sistem'}</td>
                                 <td className="px-3 py-2">
                                     <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-600">

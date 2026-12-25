@@ -62,7 +62,13 @@ async fn sale(
     Ok(transaction)
 }
 
-async fn expense(user: &User, date: &str, category: ExpenseCategory, amount: i64, method: PaymentMethod) -> laravel::Result<Expense> {
+async fn expense(
+    user: &User,
+    date: &str,
+    category: ExpenseCategory,
+    amount: i64,
+    method: PaymentMethod,
+) -> laravel::Result<Expense> {
     create!(Expense {
         date: date.parse::<Date>()?,
         category,
@@ -87,7 +93,11 @@ async fn kasir_cannot_access_reports(app: Application) -> laravel::Result<()> {
 
 #[laravel::test]
 async fn admin_sees_report_summary_for_period(app: Application) -> laravel::Result<()> {
-    let admin = User::factory().admin().state(|user, _| user.name("Admin Toko")).create().await?;
+    let admin = User::factory()
+        .admin()
+        .state(|user, _| user.name("Admin Toko"))
+        .create()
+        .await?;
     let kasir = User::factory().state(|user, _| user.name("Kasir A")).create().await?;
 
     sale(&kasir, "TRX-IN-0001", "2026-12-10T10:00:00Z", 18_000, 9_000, 2).await?;
@@ -212,10 +222,31 @@ async fn sales_report_includes_expenses_and_net_profit(app: Application) -> lara
 
     sale(&kasir, "TRX-EXP-0001", "2026-12-10T10:00:00Z", 20_000, 8_000, 2).await?;
 
-    expense(&admin, "2026-12-10", ExpenseCategory::Listrik, 5_000, PaymentMethod::Cash).await?;
-    expense(&admin, "2026-12-11", ExpenseCategory::Gaji, 7_000, PaymentMethod::Transfer).await?;
+    expense(
+        &admin,
+        "2026-12-10",
+        ExpenseCategory::Listrik,
+        5_000,
+        PaymentMethod::Cash,
+    )
+    .await?;
+    expense(
+        &admin,
+        "2026-12-11",
+        ExpenseCategory::Gaji,
+        7_000,
+        PaymentMethod::Transfer,
+    )
+    .await?;
     // Di luar periode, tidak dihitung.
-    expense(&admin, "2026-11-01", ExpenseCategory::Sewa, 999_999, PaymentMethod::Cash).await?;
+    expense(
+        &admin,
+        "2026-11-01",
+        ExpenseCategory::Sewa,
+        999_999,
+        PaymentMethod::Cash,
+    )
+    .await?;
 
     app.get("/reports?from=2026-12-01&to=2026-12-31")
         .acting_as(&admin)
@@ -227,8 +258,12 @@ async fn sales_report_includes_expenses_and_net_profit(app: Application) -> lara
         })
         .satisfies("expensesByCategory", |rows: Vec<Value>| {
             rows.len() == 2
-                && rows.iter().any(|row| row["category"] == "Gaji karyawan" && row["total"] == 7_000)
-                && rows.iter().any(|row| row["category"] == "Listrik" && row["total"] == 5_000)
+                && rows
+                    .iter()
+                    .any(|row| row["category"] == "Gaji karyawan" && row["total"] == 7_000)
+                && rows
+                    .iter()
+                    .any(|row| row["category"] == "Listrik" && row["total"] == 5_000)
         });
 
     Ok(())
@@ -279,8 +314,22 @@ async fn cash_flow_report_subtracts_expenses(app: Application) -> laravel::Resul
     })
     .await?;
 
-    expense(&admin, "2026-12-10", ExpenseCategory::Listrik, 12_000, PaymentMethod::Cash).await?;
-    expense(&admin, "2026-12-10", ExpenseCategory::Bahan, 8_000, PaymentMethod::Transfer).await?;
+    expense(
+        &admin,
+        "2026-12-10",
+        ExpenseCategory::Listrik,
+        12_000,
+        PaymentMethod::Cash,
+    )
+    .await?;
+    expense(
+        &admin,
+        "2026-12-10",
+        ExpenseCategory::Bahan,
+        8_000,
+        PaymentMethod::Transfer,
+    )
+    .await?;
 
     app.get("/reports/cash-flow?from=2026-12-10&to=2026-12-10")
         .acting_as(&admin)
@@ -303,8 +352,12 @@ async fn cash_flow_report_subtracts_expenses(app: Application) -> laravel::Resul
         })
         .satisfies("byCategory", |rows: Vec<Value>| {
             rows.len() == 2
-                && rows.iter().any(|row| row["category"] == "Listrik" && row["total"] == 12_000)
-                && rows.iter().any(|row| row["category"] == "Bahan baku" && row["total"] == 8_000)
+                && rows
+                    .iter()
+                    .any(|row| row["category"] == "Listrik" && row["total"] == 12_000)
+                && rows
+                    .iter()
+                    .any(|row| row["category"] == "Bahan baku" && row["total"] == 8_000)
         });
 
     Ok(())
@@ -326,7 +379,9 @@ async fn voided_transactions_are_hidden_from_reports(app: Application) -> larave
         .await
         .assert_inertia()
         .component("Reports/Index")
-        .satisfies("summary", |summary: Value| summary["count"] == 0 && summary["revenue"] == 0);
+        .satisfies("summary", |summary: Value| {
+            summary["count"] == 0 && summary["revenue"] == 0
+        });
 
     Ok(())
 }

@@ -228,7 +228,9 @@ export default function Index({
                                 <th className="px-3 py-2 text-[11px] font-semibold text-slate-500">Metode</th>
                                 <th className="px-3 py-2 text-[11px] font-semibold text-slate-500">Deskripsi</th>
                                 <th className="px-3 py-2 text-[11px] font-semibold text-slate-500">Petugas</th>
-                                <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">Jumlah</th>
+                                <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">
+                                    Jumlah
+                                </th>
                                 <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">Aksi</th>
                             </tr>
                         </thead>
@@ -283,10 +285,7 @@ export default function Index({
                             {expenses.data.length === 0 && (
                                 <tr>
                                     <td colSpan={7} className="px-4 py-10 text-center text-xs text-slate-400">
-                                        <Icon
-                                            name="banknotes"
-                                            className="mx-auto mb-2 block h-6 w-6 text-slate-300"
-                                        />
+                                        <Icon name="banknotes" className="mx-auto mb-2 block h-6 w-6 text-slate-300" />
                                         Belum ada beban operasional. Klik &quot;Catat Beban&quot; untuk menambah.
                                     </td>
                                 </tr>

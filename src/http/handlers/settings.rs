@@ -71,30 +71,32 @@ impl SettingForm {
             ("store_address", Self::cleaned(&self.store_address)),
             ("store_phone", Self::cleaned(&self.store_phone)),
             ("receipt_footer", Self::cleaned(&self.receipt_footer)),
-            (
-                "default_tax_rate",
-                self.default_tax_rate.normalized().to_string(),
-            ),
+            ("default_tax_rate", self.default_tax_rate.normalized().to_string()),
             ("loyalty_earn_per", self.loyalty_earn_per.unwrap_or(0).to_string()),
-            (
-                "loyalty_point_value",
-                self.loyalty_point_value.unwrap_or(0).to_string(),
-            ),
+            ("loyalty_point_value", self.loyalty_point_value.unwrap_or(0).to_string()),
             (
                 "printer_enabled",
-                if self.printer_enabled.unwrap_or(false) { "1" } else { "0" }.to_owned(),
+                if self.printer_enabled.unwrap_or(false) {
+                    "1"
+                } else {
+                    "0"
+                }
+                .to_owned(),
             ),
             ("printer_host", Self::cleaned(&self.printer_host)),
             ("printer_port", self.printer_port.unwrap_or(9100).to_string()),
             (
                 "printer_paper_width",
-                self.printer_paper_width
-                    .clone()
-                    .unwrap_or_else(|| "80".to_owned()),
+                self.printer_paper_width.clone().unwrap_or_else(|| "80".to_owned()),
             ),
             (
                 "printer_auto_kitchen",
-                if self.printer_auto_kitchen.unwrap_or(false) { "1" } else { "0" }.to_owned(),
+                if self.printer_auto_kitchen.unwrap_or(false) {
+                    "1"
+                } else {
+                    "0"
+                }
+                .to_owned(),
             ),
         ]
     }
@@ -129,14 +131,14 @@ pub async fn edit() -> laravel::Result<Page> {
     ))
 }
 
-pub async fn update(Authenticated(user): Authenticated<User>, Valid(form): Valid<SettingForm>) -> laravel::Result<Redirect> {
+pub async fn update(
+    Authenticated(user): Authenticated<User>,
+    Valid(form): Valid<SettingForm>,
+) -> laravel::Result<Redirect> {
     let mut before: Map<String, Value> = Map::new();
 
     for key in KEYS {
-        before.insert(
-            key.to_owned(),
-            json!(Setting::get(key).await?.unwrap_or_default()),
-        );
+        before.insert(key.to_owned(), json!(Setting::get(key).await?.unwrap_or_default()));
     }
 
     let settings = form.settings();

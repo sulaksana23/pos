@@ -73,7 +73,9 @@ export default function Edit({ settings }: { settings: Settings }) {
                         </span>
                         Pengaturan Toko
                     </h2>
-                    <p className="mt-0.5 text-xs text-slate-500">Identitas toko, pajak, poin member, dan printer thermal.</p>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                        Identitas toko, pajak, poin member, dan printer thermal.
+                    </p>
                 </div>
             </div>
 
@@ -105,7 +107,9 @@ export default function Edit({ settings }: { settings: Settings }) {
                                 onChange={(event) => setForm({ ...form, store_address: event.target.value })}
                                 className={`${inputClass} h-16 py-2`}
                             />
-                            {errors.store_address && <p className="mt-1 text-[11px] text-rose-600">{errors.store_address}</p>}
+                            {errors.store_address && (
+                                <p className="mt-1 text-[11px] text-rose-600">{errors.store_address}</p>
+                            )}
                         </div>
                         <div>
                             <label htmlFor="store_phone" className={labelClass}>
@@ -118,7 +122,9 @@ export default function Edit({ settings }: { settings: Settings }) {
                                 onChange={(event) => setForm({ ...form, store_phone: event.target.value })}
                                 className={inputClass}
                             />
-                            {errors.store_phone && <p className="mt-1 text-[11px] text-rose-600">{errors.store_phone}</p>}
+                            {errors.store_phone && (
+                                <p className="mt-1 text-[11px] text-rose-600">{errors.store_phone}</p>
+                            )}
                         </div>
                         <div>
                             <label htmlFor="receipt_footer" className={labelClass}>
@@ -131,7 +137,9 @@ export default function Edit({ settings }: { settings: Settings }) {
                                 onChange={(event) => setForm({ ...form, receipt_footer: event.target.value })}
                                 className={inputClass}
                             />
-                            {errors.receipt_footer && <p className="mt-1 text-[11px] text-rose-600">{errors.receipt_footer}</p>}
+                            {errors.receipt_footer && (
+                                <p className="mt-1 text-[11px] text-rose-600">{errors.receipt_footer}</p>
+                            )}
                         </div>
                     </div>
                 </div>
@@ -190,7 +198,9 @@ export default function Edit({ settings }: { settings: Settings }) {
                                 )}
                             </div>
                         </div>
-                        <p className="mt-1 text-[11px] text-slate-400">Isi 0 untuk menonaktifkan perolehan atau penukaran poin.</p>
+                        <p className="mt-1 text-[11px] text-slate-400">
+                            Isi 0 untuk menonaktifkan perolehan atau penukaran poin.
+                        </p>
                     </div>
 
                     <div className="rounded-xl border border-slate-200 bg-white p-3">
@@ -220,7 +230,9 @@ export default function Edit({ settings }: { settings: Settings }) {
                                     className={inputClass}
                                     placeholder="mis. 192.168.1.100"
                                 />
-                                {errors.printer_host && <p className="mt-1 text-[11px] text-rose-600">{errors.printer_host}</p>}
+                                {errors.printer_host && (
+                                    <p className="mt-1 text-[11px] text-rose-600">{errors.printer_host}</p>
+                                )}
                             </div>
                             <div>
                                 <label htmlFor="printer_port" className={labelClass}>
@@ -235,7 +247,9 @@ export default function Edit({ settings }: { settings: Settings }) {
                                     onChange={(event) => setForm({ ...form, printer_port: event.target.value })}
                                     className={`${inputClass} tabular-nums`}
                                 />
-                                {errors.printer_port && <p className="mt-1 text-[11px] text-rose-600">{errors.printer_port}</p>}
+                                {errors.printer_port && (
+                                    <p className="mt-1 text-[11px] text-rose-600">{errors.printer_port}</p>
+                                )}
                             </div>
                         </div>
 
@@ -261,7 +275,9 @@ export default function Edit({ settings }: { settings: Settings }) {
                                 <input
                                     type="checkbox"
                                     checked={form.printer_auto_kitchen}
-                                    onChange={(event) => setForm({ ...form, printer_auto_kitchen: event.target.checked })}
+                                    onChange={(event) =>
+                                        setForm({ ...form, printer_auto_kitchen: event.target.checked })
+                                    }
                                     className="h-4 w-4 rounded border-slate-300 text-cyan-600"
                                 />
                                 Cetak tiket dapur otomatis

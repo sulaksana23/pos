@@ -158,7 +158,10 @@ pub async fn create() -> laravel::Result<Page> {
     ))
 }
 
-pub async fn store(Authenticated(user): Authenticated<User>, Valid(form): Valid<ExpenseForm>) -> laravel::Result<Redirect> {
+pub async fn store(
+    Authenticated(user): Authenticated<User>,
+    Valid(form): Valid<ExpenseForm>,
+) -> laravel::Result<Redirect> {
     let date = form.parsed_date()?;
 
     create!(Expense {

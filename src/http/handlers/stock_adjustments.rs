@@ -66,11 +66,13 @@ pub async fn index(Query(filters): Query<StockAdjustmentFilters>) -> laravel::Re
         let mut query = StockAdjustment::query();
 
         if let Some(term) = search.clone() {
-            query = query.filter(StockAdjustment::product_id.is_in(
-                Product::query()
-                    .filter(Product::name.contains(&term) | Product::sku.contains(&term))
-                    .select_column(Product::id),
-            ));
+            query = query.filter(
+                StockAdjustment::product_id.is_in(
+                    Product::query()
+                        .filter(Product::name.contains(&term) | Product::sku.contains(&term))
+                        .select_column(Product::id),
+                ),
+            );
         }
 
         query
@@ -177,9 +179,7 @@ pub async fn store(
         };
 
         if mode == "subtract" && qty > before {
-            return Ok(Some(format!(
-                "Jumlah pengurangan melebihi stok saat ini ({before})."
-            )));
+            return Ok(Some(format!("Jumlah pengurangan melebihi stok saat ini ({before}).")));
         }
 
         if after == before {

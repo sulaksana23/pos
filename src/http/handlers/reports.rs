@@ -75,7 +75,10 @@ pub async fn export(Query(filters): Query<ReportFilters>) -> laravel::Result<Res
     let (from, to) = date_range(&filters)?;
     let rows = reports::export_rows(from, to).await?;
 
-    let headers: Vec<String> = reports::EXPORT_HEADERS.iter().map(|header| (*header).to_owned()).collect();
+    let headers: Vec<String> = reports::EXPORT_HEADERS
+        .iter()
+        .map(|header| (*header).to_owned())
+        .collect();
     let mut csv = String::from('\u{feff}');
     csv.push_str(&reports::csv_line(&headers));
     csv.push('\n');
@@ -85,7 +88,11 @@ pub async fn export(Query(filters): Query<ReportFilters>) -> laravel::Result<Res
         csv.push('\n');
     }
 
-    let filename = format!("laporan-penjualan-{}-{}.csv", from.format("%Y%m%d"), to.format("%Y%m%d"));
+    let filename = format!(
+        "laporan-penjualan-{}-{}.csv",
+        from.format("%Y%m%d"),
+        to.format("%Y%m%d")
+    );
 
     Ok(csv.with_headers([
         ("content-type", "text/csv; charset=UTF-8".to_owned()),

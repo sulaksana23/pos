@@ -1,6 +1,4 @@
-use app::models::{
-    ActivityLog, Product, Purchase, PurchaseStatus, StockAdjustment, Supplier, User,
-};
+use app::models::{ActivityLog, Product, Purchase, PurchaseStatus, StockAdjustment, Supplier, User};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
@@ -61,7 +59,10 @@ async fn kasir_cannot_manage_purchases(app: Application) -> laravel::Result<()> 
     let purchase = latest().await?;
     response.assert_redirect_to(format!("/purchases/{}", purchase.id));
 
-    app.get(format!("/purchases/{}", purchase.id)).acting_as(&kasir).await.assert_forbidden();
+    app.get(format!("/purchases/{}", purchase.id))
+        .acting_as(&kasir)
+        .await
+        .assert_forbidden();
     app.post(format!("/purchases/{}/receive", purchase.id))
         .acting_as(&kasir)
         .await
@@ -108,7 +109,10 @@ async fn creating_a_purchase_computes_total_and_code(app: Application) -> larave
     let purchase = latest().await?;
     response
         .assert_redirect_to(format!("/purchases/{}", purchase.id))
-        .assert_session_has("inertia.flash_data.success", format!("Pembelian {first_code} berhasil dibuat."));
+        .assert_session_has(
+            "inertia.flash_data.success",
+            format!("Pembelian {first_code} berhasil dibuat."),
+        );
 
     assert_eq!(purchase.code, first_code);
     assert_eq!(purchase.status, PurchaseStatus::Ordered);
@@ -116,7 +120,10 @@ async fn creating_a_purchase_computes_total_and_code(app: Application) -> larave
     assert_eq!(purchase.paid_amount, 0);
     assert_eq!(purchase.outstanding(), 151_000);
     assert_eq!(purchase.note.as_deref(), Some("Kirim pagi"));
-    assert_eq!(purchase.due_date.map(|date| date.to_string()).as_deref(), Some("2099-01-05"));
+    assert_eq!(
+        purchase.due_date.map(|date| date.to_string()).as_deref(),
+        Some("2099-01-05")
+    );
     assert_eq!(purchase.user_id, admin.id);
 
     // Stok belum bertambah sebelum barang diterima.
@@ -155,7 +162,10 @@ async fn creating_a_purchase_computes_total_and_code(app: Application) -> larave
 async fn purchase_validation_rejects_bad_payload(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
     let supplier = Supplier::factory().create().await?;
-    let inactive = Supplier::factory().state(|supplier, _| supplier.is_active(false)).create().await?;
+    let inactive = Supplier::factory()
+        .state(|supplier, _| supplier.is_active(false))
+        .create()
+        .await?;
     let coffee = product("Kopi", 5, 10_000).await?;
     let day = today();
 
@@ -255,7 +265,10 @@ async fn receiving_a_purchase_updates_stock_and_weighted_cost(app: Application) 
     assert_eq!(adjustment.qty_change, 10);
     assert_eq!(adjustment.qty_after, 20);
     assert_eq!(adjustment.reason_label(), "Pembelian dari supplier");
-    assert_eq!(adjustment.note.as_deref(), Some(format!("Pembelian {}", purchase.code).as_str()));
+    assert_eq!(
+        adjustment.note.as_deref(),
+        Some(format!("Pembelian {}", purchase.code).as_str())
+    );
     assert_eq!(adjustment.user_id, admin.id);
 
     // Menerima dua kali ditolak dan stok tidak berubah.
@@ -263,7 +276,10 @@ async fn receiving_a_purchase_updates_stock_and_weighted_cost(app: Application) 
         .acting_as(&admin)
         .await
         .assert_redirect_to(format!("/purchases/{}", purchase.id))
-        .assert_session_has("inertia.flash_data.error", "Pembelian ini sudah diterima atau dibatalkan.");
+        .assert_session_has(
+            "inertia.flash_data.error",
+            "Pembelian ini sudah diterima atau dibatalkan.",
+        );
 
     assert_eq!(Product::find_or_fail(coffee.id).await?.stock, 20);
     assert_eq!(StockAdjustment::query().count().await?, 1);
@@ -331,7 +347,10 @@ async fn purchase_can_be_cancelled_only_when_unpaid_and_not_received(app: Applic
             "Pesanan yang sudah dibayar sebagian tidak bisa dibatalkan.",
         );
 
-    assert_eq!(Purchase::find_or_fail(purchase.id).await?.status, PurchaseStatus::Ordered);
+    assert_eq!(
+        Purchase::find_or_fail(purchase.id).await?.status,
+        PurchaseStatus::Ordered
+    );
 
     // PO lain yang belum dibayar bisa dibatalkan dan tercatat di audit log.
     app.post("/purchases")
@@ -349,7 +368,10 @@ async fn purchase_can_be_cancelled_only_when_unpaid_and_not_received(app: Applic
         .acting_as(&admin)
         .await
         .assert_redirect_to(format!("/purchases/{}", second.id))
-        .assert_session_has("inertia.flash_data.success", format!("Pembelian {} dibatalkan.", second.code));
+        .assert_session_has(
+            "inertia.flash_data.success",
+            format!("Pembelian {} dibatalkan.", second.code),
+        );
 
     let cancelled = Purchase::find_or_fail(second.id).await?;
     assert_eq!(cancelled.status, PurchaseStatus::Cancelled);

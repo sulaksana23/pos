@@ -95,7 +95,9 @@ export default function Show({
                     <div>
                         <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
                             {purchase.code}
-                            <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${statusClass[purchase.status]}`}>
+                            <span
+                                className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${statusClass[purchase.status]}`}
+                            >
                                 {purchase.status_label}
                             </span>
                         </h2>
@@ -146,7 +148,9 @@ export default function Show({
                                     <tr key={index}>
                                         <td className="px-3 py-2 font-medium text-slate-800">{item.product_name}</td>
                                         <td className="px-3 py-2 text-right tabular-nums text-slate-600">{item.qty}</td>
-                                        <td className="px-3 py-2 text-right tabular-nums text-slate-600">{rupiah(item.cost)}</td>
+                                        <td className="px-3 py-2 text-right tabular-nums text-slate-600">
+                                            {rupiah(item.cost)}
+                                        </td>
                                         <td className="px-3 py-2 text-right tabular-nums font-medium text-slate-800">
                                             {rupiah(item.subtotal)}
                                         </td>
@@ -155,7 +159,10 @@ export default function Show({
                             </tbody>
                             <tfoot className="bg-slate-50">
                                 <tr>
-                                    <td colSpan={3} className="px-3 py-2 text-right text-[11px] font-medium uppercase text-slate-500">
+                                    <td
+                                        colSpan={3}
+                                        className="px-3 py-2 text-right text-[11px] font-medium uppercase text-slate-500"
+                                    >
                                         Total
                                     </td>
                                     <td className="px-3 py-2 text-right text-sm font-semibold tabular-nums text-slate-900">
@@ -208,11 +215,15 @@ export default function Show({
                             </div>
                             <div className="flex justify-between">
                                 <dt className="text-slate-500">Dibayar</dt>
-                                <dd className="tabular-nums font-medium text-emerald-700">{rupiah(purchase.paid_amount)}</dd>
+                                <dd className="tabular-nums font-medium text-emerald-700">
+                                    {rupiah(purchase.paid_amount)}
+                                </dd>
                             </div>
                             <div className="flex justify-between border-t border-slate-100 pt-1.5">
                                 <dt className="font-medium text-slate-700">Sisa hutang</dt>
-                                <dd className="tabular-nums font-semibold text-rose-600">{rupiah(purchase.outstanding)}</dd>
+                                <dd className="tabular-nums font-semibold text-rose-600">
+                                    {rupiah(purchase.outstanding)}
+                                </dd>
                             </div>
                         </dl>
                         <p className="mt-2 text-[11px] text-slate-400">Dibuat oleh {purchase.created_by}</p>
@@ -254,7 +265,9 @@ export default function Show({
                                         className={`${inputClass} tabular-nums`}
                                         required
                                     />
-                                    {errors.paid_at && <p className="mt-1 text-[11px] text-rose-600">{errors.paid_at}</p>}
+                                    {errors.paid_at && (
+                                        <p className="mt-1 text-[11px] text-rose-600">{errors.paid_at}</p>
+                                    )}
                                 </div>
                                 <div>
                                     <label htmlFor="payment_method" className={labelClass}>

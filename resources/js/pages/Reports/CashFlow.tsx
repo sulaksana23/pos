@@ -269,9 +269,7 @@ export default function CashFlow({
                                             <td className={`${td} whitespace-nowrap tabular-nums`}>
                                                 {longDate(day.date)}
                                             </td>
-                                            <td className={`${td} text-right tabular-nums`}>
-                                                {rupiah(day.cash_in)}
-                                            </td>
+                                            <td className={`${td} text-right tabular-nums`}>{rupiah(day.cash_in)}</td>
                                             <td className={`${td} text-right tabular-nums`}>
                                                 {rupiah(day.non_cash_in)}
                                             </td>

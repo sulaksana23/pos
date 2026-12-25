@@ -507,7 +507,7 @@ export default function Show({
                                         type="button"
                                         disabled={soldOut}
                                         onClick={() => pickProduct(product)}
-                                        className={`overflow-hidden rounded-2xl border bg-white text-left transition ${
+                                        className={`flex flex-col overflow-hidden rounded-2xl border bg-white text-left transition ${
                                             soldOut
                                                 ? 'cursor-not-allowed border-slate-200 opacity-60'
                                                 : 'border-slate-200 hover:-translate-y-0.5 hover:border-cyan-300 hover:shadow-[0_14px_30px_-18px_rgba(8,145,178,0.45)]'

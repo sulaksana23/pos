@@ -41,9 +41,7 @@ export default function Index({
 
         router.get(
             '/users',
-            Object.fromEntries(
-                Object.entries({ q: query, role: selectedRole }).filter(([, value]) => value !== ''),
-            ),
+            Object.fromEntries(Object.entries({ q: query, role: selectedRole }).filter(([, value]) => value !== '')),
             { preserveState: true, preserveScroll: true, replace: true },
         );
     }
@@ -66,7 +64,9 @@ export default function Index({
                         </span>
                         Pengguna
                     </h2>
-                    <p className="mt-0.5 text-xs text-slate-500">Kelola akun admin dan kasir yang bisa masuk ke aplikasi.</p>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                        Kelola akun admin dan kasir yang bisa masuk ke aplikasi.
+                    </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-slate-500">
@@ -91,7 +91,10 @@ export default function Index({
                 </div>
             </div>
 
-            <form onSubmit={apply} className="mt-3 flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-3">
+            <form
+                onSubmit={apply}
+                className="mt-3 flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-3"
+            >
                 <div className="min-w-[180px] flex-1">
                     <label htmlFor="q" className="mb-1 block text-[11px] font-medium text-slate-600">
                         Cari nama atau email
@@ -165,13 +168,17 @@ export default function Index({
                                 <td className="px-3 py-2 text-center">
                                     <span
                                         className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                                            user.active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-200 text-slate-600'
+                                            user.active
+                                                ? 'bg-emerald-50 text-emerald-700'
+                                                : 'bg-slate-200 text-slate-600'
                                         }`}
                                     >
                                         {user.active ? 'Aktif' : 'Nonaktif'}
                                     </span>
                                 </td>
-                                <td className="px-3 py-2 text-right tabular-nums text-slate-600">{user.transactions_count}</td>
+                                <td className="px-3 py-2 text-right tabular-nums text-slate-600">
+                                    {user.transactions_count}
+                                </td>
                                 <td className="px-3 py-2">
                                     <div className="flex justify-end gap-1">
                                         <Link

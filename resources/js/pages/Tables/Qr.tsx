@@ -107,7 +107,9 @@ export default function Qr({
                             </div>
 
                             <div className="relative mt-6">
-                                <p className="text-[10px] font-semibold tracking-[0.34em] text-cyan-300 uppercase">Meja</p>
+                                <p className="text-[10px] font-semibold tracking-[0.34em] text-cyan-300 uppercase">
+                                    Meja
+                                </p>
                                 <p className="mt-0.5 text-[56px] leading-none font-black tracking-tight">
                                     {table.number}
                                 </p>
@@ -162,9 +164,7 @@ export default function Qr({
                         </div>
 
                         <div className="border-t border-slate-100 bg-slate-50/70 px-6 py-3.5 text-center">
-                            {contact !== '' && (
-                                <p className="text-[10px] font-medium text-slate-500">{contact}</p>
-                            )}
+                            {contact !== '' && <p className="text-[10px] font-medium text-slate-500">{contact}</p>}
                             <p className="mt-0.5 text-[10px] text-slate-400">
                                 Pesanan langsung masuk ke kasir &amp; dapur.
                             </p>
@@ -172,8 +172,8 @@ export default function Qr({
                     </div>
 
                     <p className="max-w-sm text-center text-[10px] leading-relaxed text-slate-400 print:hidden">
-                        Alamat QR mengikuti alamat yang sedang dibuka. Untuk scan dari HP pelanggan, buka halaman
-                        ini lewat IP LAN server (mis. <span className="font-mono">{lanExample}</span>), bukan{' '}
+                        Alamat QR mengikuti alamat yang sedang dibuka. Untuk scan dari HP pelanggan, buka halaman ini
+                        lewat IP LAN server (mis. <span className="font-mono">{lanExample}</span>), bukan{' '}
                         <span className="font-mono">localhost</span>.
                     </p>
                     {copied && <span className="text-[11px] font-semibold text-emerald-600">Link tersalin!</span>}

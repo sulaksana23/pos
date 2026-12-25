@@ -107,7 +107,10 @@ async fn supplier_with_purchase_history_cannot_be_deleted(app: Application) -> l
         .assert_redirect_to("/suppliers")
         .assert_session_has(
             "inertia.flash_data.error",
-            format!("Supplier {} sudah punya riwayat pembelian. Nonaktifkan saja.", supplier.name),
+            format!(
+                "Supplier {} sudah punya riwayat pembelian. Nonaktifkan saja.",
+                supplier.name
+            ),
         );
 
     assert_eq!(Supplier::query().count().await?, 1);
@@ -128,7 +131,10 @@ async fn supplier_with_purchase_history_cannot_be_deleted(app: Application) -> l
 #[laravel::test]
 async fn supplier_validation_rejects_duplicate_and_empty_name(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
-    let supplier = Supplier::factory().state(|supplier, _| supplier.name("CV Kembar")).create().await?;
+    let supplier = Supplier::factory()
+        .state(|supplier, _| supplier.name("CV Kembar"))
+        .create()
+        .await?;
 
     app.post("/suppliers")
         .acting_as(&admin)

@@ -94,7 +94,9 @@ export default function Create({ suppliers, products }: { suppliers: SupplierOpt
                                         </option>
                                     ))}
                                 </select>
-                                {errors.supplier_id && <p className="mt-1 text-[11px] text-rose-600">{errors.supplier_id}</p>}
+                                {errors.supplier_id && (
+                                    <p className="mt-1 text-[11px] text-rose-600">{errors.supplier_id}</p>
+                                )}
                             </div>
                             <div>
                                 <label htmlFor="ordered_at" className={labelClass}>
@@ -108,7 +110,9 @@ export default function Create({ suppliers, products }: { suppliers: SupplierOpt
                                     className={`${inputClass} tabular-nums`}
                                     required
                                 />
-                                {errors.ordered_at && <p className="mt-1 text-[11px] text-rose-600">{errors.ordered_at}</p>}
+                                {errors.ordered_at && (
+                                    <p className="mt-1 text-[11px] text-rose-600">{errors.ordered_at}</p>
+                                )}
                             </div>
                             <div>
                                 <label htmlFor="due_date" className={labelClass}>
@@ -196,7 +200,9 @@ export default function Create({ suppliers, products }: { suppliers: SupplierOpt
                                             type="text"
                                             inputMode="numeric"
                                             value={item.cost}
-                                            onChange={(event) => updateItem(index, { cost: parseNumber(event.target.value) })}
+                                            onChange={(event) =>
+                                                updateItem(index, { cost: parseNumber(event.target.value) })
+                                            }
                                             className={`${inputClass} tabular-nums`}
                                             required
                                         />

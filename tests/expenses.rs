@@ -4,7 +4,13 @@ use laravel::testing::prelude::*;
 use laravel::time::civil::Date;
 use serde_json::{Value, json};
 
-async fn expense(user: &User, date: &str, category: ExpenseCategory, description: &str, amount: i64) -> laravel::Result<Expense> {
+async fn expense(
+    user: &User,
+    date: &str,
+    category: ExpenseCategory,
+    description: &str,
+    amount: i64,
+) -> laravel::Result<Expense> {
     create!(Expense {
         date: date.parse::<Date>()?,
         category,
@@ -20,7 +26,14 @@ async fn expense(user: &User, date: &str, category: ExpenseCategory, description
 async fn kasir_cannot_manage_expenses(app: Application) -> laravel::Result<()> {
     let kasir = User::factory().create().await?;
     let admin = User::factory().admin().create().await?;
-    let existing = expense(&admin, "2026-12-10", ExpenseCategory::Listrik, "Tagihan listrik", 250_000).await?;
+    let existing = expense(
+        &admin,
+        "2026-12-10",
+        ExpenseCategory::Listrik,
+        "Tagihan listrik",
+        250_000,
+    )
+    .await?;
 
     app.get("/expenses").acting_as(&kasir).await.assert_forbidden();
     app.get("/expenses/create").acting_as(&kasir).await.assert_forbidden();
@@ -183,13 +196,27 @@ async fn index_filters_by_search_category_and_date_and_summarizes(app: Applicati
     let admin = User::factory().admin().create().await?;
     let kasir = User::factory().state(|user, _| user.name("Kasir A")).create().await?;
 
-    expense(&kasir, "2026-12-05", ExpenseCategory::Listrik, "Tagihan listrik", 300_000).await?;
+    expense(
+        &kasir,
+        "2026-12-05",
+        ExpenseCategory::Listrik,
+        "Tagihan listrik",
+        300_000,
+    )
+    .await?;
     let transfer = expense(&admin, "2026-12-12", ExpenseCategory::Gaji, "Gaji kasir", 1_200_000).await?;
     update!(Expense::query().filter(Expense::id.eq(transfer.id)) {
         payment_method: PaymentMethod::Transfer,
     })
     .await?;
-    expense(&admin, "2026-11-20", ExpenseCategory::Listrik, "Listrik November", 280_000).await?;
+    expense(
+        &admin,
+        "2026-11-20",
+        ExpenseCategory::Listrik,
+        "Listrik November",
+        280_000,
+    )
+    .await?;
 
     app.get("/expenses")
         .acting_as(&admin)
@@ -209,7 +236,9 @@ async fn index_filters_by_search_category_and_date_and_summarizes(app: Applicati
         .await
         .assert_inertia()
         .component("Expenses/Index")
-        .satisfies("summary", |summary: Value| summary["count"] == 1 && summary["total"] == 1_200_000)
+        .satisfies("summary", |summary: Value| {
+            summary["count"] == 1 && summary["total"] == 1_200_000
+        })
         .satisfies("expenses.data", |rows: Vec<Value>| {
             rows.len() == 1 && rows[0]["description"] == "Gaji kasir"
         });
@@ -235,7 +264,9 @@ async fn index_filters_by_search_category_and_date_and_summarizes(app: Applicati
         .await
         .assert_inertia()
         .component("Expenses/Index")
-        .satisfies("summary", |summary: Value| summary["count"] == 2 && summary["total"] == 1_500_000);
+        .satisfies("summary", |summary: Value| {
+            summary["count"] == 2 && summary["total"] == 1_500_000
+        });
 
     // Tanggal terbalik otomatis ditukar.
     app.get("/expenses?from=2026-12-31&to=2026-12-01")
@@ -243,7 +274,9 @@ async fn index_filters_by_search_category_and_date_and_summarizes(app: Applicati
         .await
         .assert_inertia()
         .component("Expenses/Index")
-        .satisfies("summary", |summary: Value| summary["count"] == 2 && summary["total"] == 1_500_000);
+        .satisfies("summary", |summary: Value| {
+            summary["count"] == 2 && summary["total"] == 1_500_000
+        });
 
     Ok(())
 }
@@ -251,7 +284,14 @@ async fn index_filters_by_search_category_and_date_and_summarizes(app: Applicati
 #[laravel::test]
 async fn expense_forms_render_categories_and_methods(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
-    let saved = expense(&admin, "2026-12-10", ExpenseCategory::Listrik, "Tagihan listrik", 250_000).await?;
+    let saved = expense(
+        &admin,
+        "2026-12-10",
+        ExpenseCategory::Listrik,
+        "Tagihan listrik",
+        250_000,
+    )
+    .await?;
 
     app.get("/expenses/create")
         .acting_as(&admin)

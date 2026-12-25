@@ -98,7 +98,8 @@ export default function Index({
                         Tutup Kasir
                     </h2>
                     <p className="mt-0.5 text-xs text-slate-500">
-                        Cocokkan uang tunai di laci dengan penjualan tunai, retur, dan beban tunai pada tanggal terpilih.
+                        Cocokkan uang tunai di laci dengan penjualan tunai, retur, dan beban tunai pada tanggal
+                        terpilih.
                     </p>
                 </div>
 
@@ -147,15 +148,15 @@ export default function Index({
                     <p className="mt-1 text-lg font-semibold tracking-tight text-slate-900 tabular-nums">
                         {rupiah(summary.non_cash_sales)}
                     </p>
-                    <p className="mt-1 text-[11px] font-medium text-slate-400">QRIS / transfer / kartu (tidak di laci)</p>
+                    <p className="mt-1 text-[11px] font-medium text-slate-400">
+                        QRIS / transfer / kartu (tidak di laci)
+                    </p>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-white p-3">
                     <p className="text-[11px] font-medium text-slate-500">Status tanggal ini</p>
                     {closing ? (
                         <>
-                            <p className="mt-1 text-lg font-semibold tracking-tight text-emerald-700">
-                                Sudah ditutup
-                            </p>
+                            <p className="mt-1 text-lg font-semibold tracking-tight text-emerald-700">Sudah ditutup</p>
                             <p className="mt-1 text-[11px] font-medium text-slate-400">
                                 oleh {closing.cashier || '—'} · {closing.created_at}
                             </p>
@@ -256,9 +257,9 @@ export default function Index({
                             {formatDate(date)}
                         </h2>
                         <p className="mt-1 text-xs text-slate-500">
-                            Kas seharusnya = kas awal + penjualan tunai - retur tunai - beban tunai - pembayaran supplier
-                            tunai. Transaksi dan beban non-tunai tidak dihitung karena uangnya tidak masuk/keluar dari
-                            laci kas.
+                            Kas seharusnya = kas awal + penjualan tunai - retur tunai - beban tunai - pembayaran
+                            supplier tunai. Transaksi dan beban non-tunai tidak dihitung karena uangnya tidak
+                            masuk/keluar dari laci kas.
                         </p>
                         <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs">
                             <div className="flex justify-between py-0.5">
@@ -334,7 +335,9 @@ export default function Index({
                             <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 text-xs">
                                 <div className="flex justify-between py-0.5">
                                     <span className="text-slate-500">Kas seharusnya</span>
-                                    <span className="font-semibold text-slate-900 tabular-nums">{rupiah(expected)}</span>
+                                    <span className="font-semibold text-slate-900 tabular-nums">
+                                        {rupiah(expected)}
+                                    </span>
                                 </div>
                                 <div className="flex justify-between py-0.5">
                                     <span className="text-slate-500">Selisih</span>
@@ -402,15 +405,21 @@ export default function Index({
                             <tr>
                                 <th className="px-3 py-2 text-[11px] font-semibold text-slate-500">Tanggal</th>
                                 <th className="px-3 py-2 text-[11px] font-semibold text-slate-500">Petugas</th>
-                                <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">Kas awal</th>
+                                <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">
+                                    Kas awal
+                                </th>
                                 <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">Tunai</th>
                                 <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">Retur</th>
                                 <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">Beban</th>
                                 <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">
                                     Seharusnya
                                 </th>
-                                <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">Dihitung</th>
-                                <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">Selisih</th>
+                                <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">
+                                    Dihitung
+                                </th>
+                                <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">
+                                    Selisih
+                                </th>
                                 <th className="px-3 py-2 text-[11px] font-semibold text-slate-500">Catatan</th>
                             </tr>
                         </thead>
@@ -418,10 +427,7 @@ export default function Index({
                             {history.data.map((item) => (
                                 <tr key={item.id} className="transition hover:bg-slate-50/70">
                                     <td className="px-3 py-2 font-medium whitespace-nowrap text-slate-800 tabular-nums">
-                                        <Link
-                                            href={`/cash-closings?date=${item.date}`}
-                                            className="hover:text-cyan-700"
-                                        >
+                                        <Link href={`/cash-closings?date=${item.date}`} className="hover:text-cyan-700">
                                             {formatDate(item.date)}
                                         </Link>
                                     </td>

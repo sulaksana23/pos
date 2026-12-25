@@ -1,6 +1,4 @@
-use app::models::{
-    PaymentMethod, Product, Transaction, TransactionReturn, TransactionStatus, User,
-};
+use app::models::{PaymentMethod, Product, Transaction, TransactionReturn, TransactionStatus, User};
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
@@ -105,10 +103,7 @@ async fn dashboard_summarizes_todays_sales_returns_low_stock_and_latest_transact
                 && stats[3]["value"] == "1 produk"
         })
         .satisfies("weekly", |days: Vec<Value>| {
-            days.len() == 7
-                && days[6]["total"] == 20_000
-                && days[6]["is_today"] == true
-                && days[0]["total"] == 0
+            days.len() == 7 && days[6]["total"] == 20_000 && days[6]["is_today"] == true && days[0]["total"] == 0
         })
         .equals("weeklyTotal", 20_000)
         .satisfies("topProducts", |rows: Vec<Value>| {
@@ -123,7 +118,11 @@ async fn dashboard_summarizes_todays_sales_returns_low_stock_and_latest_transact
             rows.len() == 1 && rows[0]["name"] == "Keripik" && rows[0]["stock"] == 3
         });
 
-    app.get("/dashboard").acting_as(&kasir).await.assert_inertia().component("Dashboard");
+    app.get("/dashboard")
+        .acting_as(&kasir)
+        .await
+        .assert_inertia()
+        .component("Dashboard");
 
     Ok(())
 }

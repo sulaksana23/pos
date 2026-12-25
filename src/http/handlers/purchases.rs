@@ -10,8 +10,8 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::models::{
-    ActivityLog, PaymentMethod, Product, Purchase, PurchaseItem, PurchasePayment, PurchaseStatus,
-    StockAdjustment, StockAdjustmentReason, Supplier, User,
+    ActivityLog, PaymentMethod, Product, Purchase, PurchaseItem, PurchasePayment, PurchaseStatus, StockAdjustment,
+    StockAdjustmentReason, Supplier, User,
 };
 use crate::support::money;
 
@@ -203,10 +203,7 @@ pub async fn store(
     }
 
     let product_ids: Vec<u64> = form.items.iter().map(|item| item.product_id).collect();
-    let products: Vec<Product> = Product::query()
-        .filter(Product::id.is_in(&product_ids))
-        .get()
-        .await?;
+    let products: Vec<Product> = Product::query().filter(Product::id.is_in(&product_ids)).get().await?;
 
     let purchase = db::transaction(async |_| {
         let purchase = create!(Purchase {
@@ -336,7 +333,10 @@ pub async fn receive(Authenticated(user): Authenticated<User>, purchase: Purchas
     .await?;
 
     if received {
-        inertia::flash("success", "Barang diterima. Stok dan harga beli produk sudah diperbarui.")?;
+        inertia::flash(
+            "success",
+            "Barang diterima. Stok dan harga beli produk sudah diperbarui.",
+        )?;
     } else {
         inertia::flash("error", "Pembelian ini sudah diterima atau dibatalkan.")?;
     }
@@ -452,8 +452,8 @@ async fn receive_locked(purchase_id: u64, user_id: u64) -> laravel::Result<()> {
         let base = before.max(0);
         let after = before + item.qty;
         let average_cost = if base + item.qty > 0 {
-            ((base as f64 * product.cost as f64 + item.qty as f64 * item.cost as f64) / (base + item.qty) as f64).round()
-                as i64
+            ((base as f64 * product.cost as f64 + item.qty as f64 * item.cost as f64) / (base + item.qty) as f64)
+                .round() as i64
         } else {
             item.cost
         };

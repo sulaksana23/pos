@@ -87,7 +87,9 @@ export default function Index({ suppliers, totalDebt }: { suppliers: SupplierRow
                         </span>
                         Supplier
                     </h2>
-                    <p className="mt-0.5 text-xs text-slate-500">Daftar pemasok barang beserta sisa hutang pembelian.</p>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                        Daftar pemasok barang beserta sisa hutang pembelian.
+                    </p>
                 </div>
 
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-medium text-rose-700">
@@ -116,10 +118,15 @@ export default function Index({ suppliers, totalDebt }: { suppliers: SupplierRow
                                 </tr>
                             )}
                             {suppliers.map((supplier) => (
-                                <tr key={supplier.id} className={supplier.is_active ? '' : 'bg-slate-50/60 text-slate-400'}>
+                                <tr
+                                    key={supplier.id}
+                                    className={supplier.is_active ? '' : 'bg-slate-50/60 text-slate-400'}
+                                >
                                     <td className="px-3 py-2">
                                         <p className="font-medium text-slate-800">{supplier.name}</p>
-                                        {supplier.address && <p className="text-[11px] text-slate-500">{supplier.address}</p>}
+                                        {supplier.address && (
+                                            <p className="text-[11px] text-slate-500">{supplier.address}</p>
+                                        )}
                                         {!supplier.is_active && (
                                             <span className="mt-0.5 inline-block rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
                                                 Nonaktif
@@ -130,7 +137,9 @@ export default function Index({ suppliers, totalDebt }: { suppliers: SupplierRow
                                         {supplier.phone ?? '-'}
                                         {supplier.note && <p className="text-[11px] text-slate-400">{supplier.note}</p>}
                                     </td>
-                                    <td className="px-3 py-2 text-right tabular-nums text-slate-600">{supplier.purchases_count}</td>
+                                    <td className="px-3 py-2 text-right tabular-nums text-slate-600">
+                                        {supplier.purchases_count}
+                                    </td>
                                     <td className="px-3 py-2 text-right tabular-nums font-medium text-rose-600">
                                         {rupiah(supplier.debt)}
                                     </td>

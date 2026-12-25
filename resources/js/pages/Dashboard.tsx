@@ -153,7 +153,8 @@ export default function Dashboard({
                             Penjualan 7 hari terakhir
                         </h2>
                         <span className="rounded-full bg-slate-50 px-2 py-0.5 text-[11px] text-slate-500">
-                            Total <span className="font-semibold text-slate-800 tabular-nums">{rupiah(weeklyTotal)}</span>
+                            Total{' '}
+                            <span className="font-semibold text-slate-800 tabular-nums">{rupiah(weeklyTotal)}</span>
                         </span>
                     </div>
                     <div className="p-4">
@@ -309,9 +310,7 @@ export default function Dashboard({
                                 </div>
                                 <span
                                     className={`rounded-full px-2 py-0.5 text-[10px] font-semibold tabular-nums ${
-                                        product.stock <= 0
-                                            ? 'bg-rose-50 text-rose-700'
-                                            : 'bg-amber-50 text-amber-700'
+                                        product.stock <= 0 ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700'
                                     }`}
                                 >
                                     {product.stock <= 0 ? 'habis' : `sisa ${product.stock}`}
@@ -319,9 +318,7 @@ export default function Dashboard({
                             </li>
                         ))}
                         {lowStockProducts.length === 0 && (
-                            <li className="px-4 py-8 text-center text-xs text-emerald-600">
-                                Semua stok aman ✓
-                            </li>
+                            <li className="px-4 py-8 text-center text-xs text-emerald-600">Semua stok aman ✓</li>
                         )}
                     </ul>
                 </div>
@@ -369,9 +366,7 @@ export default function Dashboard({
                                             {transaction.created_at.slice(-5)}
                                         </td>
                                         <td className="px-3 py-2">{transaction.items_count} item</td>
-                                        <td className="px-3 py-2 text-slate-500">
-                                            {transaction.payment_method_label}
-                                        </td>
+                                        <td className="px-3 py-2 text-slate-500">{transaction.payment_method_label}</td>
                                         <td className="px-3 py-2 text-right font-semibold text-slate-800 tabular-nums">
                                             {rupiah(transaction.total)}
                                         </td>
@@ -396,7 +391,10 @@ export default function Dashboard({
                                                 className="mx-auto mb-2 block h-6 w-6 text-slate-300"
                                             />
                                             Belum ada transaksi. Mulai dari menu{' '}
-                                            <Link href="/kasir" className="font-semibold text-cyan-600 hover:text-cyan-700">
+                                            <Link
+                                                href="/kasir"
+                                                className="font-semibold text-cyan-600 hover:text-cyan-700"
+                                            >
                                                 Kasir
                                             </Link>
                                             .

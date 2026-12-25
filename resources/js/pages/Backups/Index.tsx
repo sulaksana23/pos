@@ -11,15 +11,7 @@ type BackupRow = {
     created_at: string;
 };
 
-export default function Index({
-    backups,
-    keep,
-    time,
-}: {
-    backups: BackupRow[];
-    keep: number;
-    time: string;
-}) {
+export default function Index({ backups, keep, time }: { backups: BackupRow[]; keep: number; time: string }) {
     const [processing, setProcessing] = useState(false);
 
     function create() {
@@ -84,7 +76,9 @@ export default function Index({
                             <tr key={backup.name}>
                                 <td className="px-3 py-2 font-mono text-[11px] text-slate-700">{backup.name}</td>
                                 <td className="px-3 py-2 tabular-nums text-slate-600">{backup.created_at}</td>
-                                <td className="px-3 py-2 text-right tabular-nums text-slate-600">{backup.size_label}</td>
+                                <td className="px-3 py-2 text-right tabular-nums text-slate-600">
+                                    {backup.size_label}
+                                </td>
                                 <td className="px-3 py-2 text-right">
                                     <a
                                         href={`/backups/${backup.name}`}
