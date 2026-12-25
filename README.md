@@ -1,4 +1,4 @@
-# POS
+# POS Laravel Rust
 
 English | [Bahasa Indonesia](README.id.md)
 
