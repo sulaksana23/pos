@@ -6,6 +6,8 @@
 
 Aplikasi kasir untuk kafe dan restoran: kasir, pesan mandiri lewat QR meja, layar dapur, stok, pembelian, dan laporan. Dibuat dengan Laravel for Rust, React, dan PostgreSQL.
 
+Versi PHP ada di [cabang `php-laravel` pada repositori pos](https://github.com/sulaksana23/pos/tree/php-laravel).
+
 ![Layar kasir dengan menu dan keranjang](docs/images/kasir.png)
 
 [Fitur](#fitur) | [Alur](#alur) | [Mulai cepat](#mulai-cepat) | [Teknologi](#teknologi) | [Batas saat ini](#batas-saat-ini)
@@ -75,9 +77,40 @@ Catat pembelian ke supplier dan hutangnya, lalu cocokkan uang di laci setiap har
 
 ![Pembelian](docs/images/pembelian.png)
 
+![Halaman masuk](docs/images/login.png)
+
+![Pelanggan dan poin](docs/images/pelanggan.png)
+
+![Kategori](docs/images/kategori.png)
+
+![Penyesuaian stok](docs/images/stok.png)
+
+![Supplier](docs/images/supplier.png)
+
+![Beban operasional](docs/images/beban.png)
+
+![Pengguna](docs/images/pengguna.png)
+
+![Pengaturan toko dan printer](docs/images/pengaturan.png)
+
+![Log aktivitas](docs/images/log-aktivitas.png)
+
+![Backup](docs/images/backup.png)
+
 </details>
 
 Tersedia juga: penyesuaian stok dengan impor dan ekspor CSV, printer termal ESC/POS, log aktivitas, backup terjadwal, pengguna dengan peran admin dan kasir, serta pemasangan ke layar utama (PWA).
+
+### Hak akses
+
+| Bagian | Admin | Kasir |
+| --- | --- | --- |
+| Dashboard, kasir, pesanan terbuka, reservasi, dapur | Ya | Ya |
+| Riwayat transaksi | Semua | Miliknya sendiri |
+| Void, retur, dan tukar barang | Ya | Tidak |
+| Produk, stok, supplier, dan pembelian | Ya | Tidak |
+| Laporan, beban, dan tutup kasir | Ya | Tidak |
+| Pengguna, pengaturan, log, dan backup | Ya | Tidak |
 
 ## Alur
 

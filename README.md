@@ -6,6 +6,8 @@ English | [Bahasa Indonesia](README.id.md)
 
 A point of sale for cafes and restaurants: cashier, table QR ordering, kitchen board, stock, purchasing and reports. Built with Laravel for Rust, React and PostgreSQL. The interface is in Indonesian.
 
+The PHP version is on the [`php-laravel` branch of pos](https://github.com/sulaksana23/pos/tree/php-laravel).
+
 ![Cashier screen with menu and basket](docs/images/kasir.png)
 
 [Features](#features) | [Flow](#flow) | [Quick start](#quick-start) | [Technology](#technology) | [Current limits](#current-limits)
@@ -75,9 +77,40 @@ Record supplier purchases and what you owe, then match the cash drawer each day.
 
 ![Purchases](docs/images/pembelian.png)
 
+![Sign in](docs/images/login.png)
+
+![Customers and points](docs/images/pelanggan.png)
+
+![Categories](docs/images/kategori.png)
+
+![Stock adjustments](docs/images/stok.png)
+
+![Suppliers](docs/images/supplier.png)
+
+![Operating expenses](docs/images/beban.png)
+
+![Users](docs/images/pengguna.png)
+
+![Store and printer settings](docs/images/pengaturan.png)
+
+![Activity log](docs/images/log-aktivitas.png)
+
+![Backup](docs/images/backup.png)
+
 </details>
 
 Also included: stock adjustments with CSV import and export, ESC/POS thermal printing, an activity log, scheduled backups, administrator and cashier roles, and home-screen install (PWA).
+
+### Access
+
+| Area | Administrator | Cashier |
+| --- | --- | --- |
+| Dashboard, cashier, open bills, reservations, kitchen | Yes | Yes |
+| Sales history | All | Their own |
+| Voids, returns and exchanges | Yes | No |
+| Products, stock, suppliers and purchases | Yes | No |
+| Reports, expenses and cash closing | Yes | No |
+| Users, settings, log and backups | Yes | No |
 
 ## Flow
 
