@@ -12,6 +12,9 @@ use crate::http::middleware::{ensure_active, ensure_admin, throttle_self_order};
 pub fn routes(route: &mut Router) {
     route.get("/", home::show);
 
+    // Printable QR per table: opened without signing in so staff can show or print it quickly.
+    route.get("/tables/{dining_table}/qr", tables::qr_page);
+
     route.get("/order/{token}", self_order::show);
     route.get("/order/{token}/status", self_order::status);
     route
@@ -64,8 +67,6 @@ pub fn routes(route: &mut Router) {
         route.post("/open-bills/{open_bill}/merge", open_bills::merge);
         route.post("/open-bills/{open_bill}/split", open_bills::split);
         route.delete("/open-bills/{open_bill}", open_bills::destroy);
-
-        route.get("/tables/{dining_table}/qr", tables::qr_page);
 
         route.middleware(ensure_admin).group(|route| {
             resource!(categories::{index, store, update, destroy});

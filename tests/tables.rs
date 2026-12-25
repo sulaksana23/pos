@@ -283,6 +283,20 @@ async fn the_tables_page_shows_occupancy_and_reservations(app: Application) -> l
 }
 
 #[laravel::test]
+async fn the_qr_page_opens_without_signing_in(app: Application) -> laravel::Result<()> {
+    let table = table("5").await?;
+
+    app.get(format!("/tables/{}/qr", table.id))
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Tables/Qr")
+        .equals("table.number", "5");
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn the_qr_page_exposes_the_order_url_and_svg(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
     let table = table("5").await?;
