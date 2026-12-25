@@ -3,10 +3,12 @@ use laravel::model::create;
 use laravel::prelude::*;
 use laravel::time::civil::Date;
 use laravel::time::tz::TimeZone;
+use laravel::validation::ValidRequest;
 use serde_json::json;
 
 use crate::models::{
-    CashClosing, Expense, PaymentMethod, Transaction, TransactionPayment, TransactionReturn, TransactionStatus, User,
+    ActivityLog, CashClosing, Expense, PaymentMethod, Transaction, TransactionPayment, TransactionReturn,
+    TransactionStatus, User,
 };
 use crate::support::money;
 
@@ -38,10 +40,7 @@ pub struct CashSummary {
 
 pub async fn summary_for_date(date: Date) -> laravel::Result<CashSummary> {
     let start = date.to_zoned_datetime(TimeZone::UTC)?.timestamp();
-    let end = date
-        .tomorrow()?
-        .to_zoned_datetime(TimeZone::UTC)?
-        .timestamp();
+    let end = date.tomorrow()?.to_zoned_datetime(TimeZone::UTC)?.timestamp();
 
     let transactions: Vec<Transaction> = Transaction::query()
         .filter(
@@ -94,11 +93,7 @@ pub async fn summary_for_date(date: Date) -> laravel::Result<CashSummary> {
     }
 
     let cash_expenses: i64 = Expense::query()
-        .filter(
-            Expense::payment_method.eq(PaymentMethod::Cash)
-                & Expense::date.ge(date)
-                & Expense::date.le(date),
-        )
+        .filter(Expense::payment_method.eq(PaymentMethod::Cash) & Expense::date.ge(date) & Expense::date.le(date))
         .get()
         .await?
         .iter()
@@ -191,7 +186,11 @@ pub async fn index(Query(filters): Query<CashClosingFilters>) -> laravel::Result
     ))
 }
 
-pub async fn store(Authenticated(user): Authenticated<User>, Valid(form): Valid<CashClosingForm>) -> laravel::Result<Redirect> {
+pub async fn store(
+    Authenticated(user): Authenticated<User>,
+    input: ValidRequest<CashClosingForm>,
+) -> laravel::Result<Redirect> {
+    let (form, request) = input.into_parts();
     let today = laravel::time::today();
     let date = match form.date.trim().parse::<Date>() {
         Ok(date) => date,
@@ -225,7 +224,7 @@ pub async fn store(Authenticated(user): Authenticated<User>, Valid(form): Valid<
         .map(|note| note.trim().to_owned())
         .filter(|note| !note.is_empty());
 
-    create!(CashClosing {
+    let closing = create!(CashClosing {
         date,
         user_id: user.id,
         opening_cash: form.opening_cash,
@@ -237,6 +236,21 @@ pub async fn store(Authenticated(user): Authenticated<User>, Valid(form): Valid<
         difference,
         note,
     })
+    .await?;
+
+    let ip = request.ip().to_string();
+    ActivityLog::record(
+        Some(user.id),
+        Some(&ip),
+        "cash_closing.create",
+        format!("Tutup kasir {} (selisih {})", date.format("%d/%m/%Y"), status),
+        Some(("cash_closings", closing.id)),
+        Some(json!({
+            "expected_cash": expected,
+            "counted_cash": form.counted_cash,
+            "difference": difference,
+        })),
+    )
     .await?;
 
     inertia::flash(

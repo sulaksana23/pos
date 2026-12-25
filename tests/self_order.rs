@@ -1,6 +1,7 @@
 use app::models::{
     DiningTable, KitchenStatus, KitchenTicket, Modifier, ModifierGroup, OpenBill, OpenBillSource, Product, User,
 };
+use laravel::broadcast;
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use serde_json::json;
@@ -274,6 +275,50 @@ async fn the_status_endpoint_tracks_the_kitchen_and_the_paid_state(app: Applicat
         .assert_ok()
         .assert_json_path("open_bill", serde_json::Value::Null)
         .assert_json_path("paid", true);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_qr_order_broadcasts_its_status_changes(app: Application) -> laravel::Result<()> {
+    let broadcasts = broadcast::fake();
+    let table = table("5", true).await?;
+    let coffee = product("KP-001", "Kopi Susu", 10_000, 20).await?;
+    let token = table.public_token.clone().unwrap();
+
+    app.post(format!("/order/{token}"))
+        .json(json!({
+            "customer_name": "Budi",
+            "items": [{ "product_id": coffee.id, "qty": 1 }],
+        }))
+        .await
+        .assert_ok();
+
+    let records = broadcasts.broadcast_named("status.changed");
+    assert!(!records.is_empty());
+    assert_eq!(records[0].channels, [format!("self-order.{token}")]);
+    assert_eq!(records[0].payload, json!({}));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn qr_order_submissions_are_rate_limited_per_table(app: Application) -> laravel::Result<()> {
+    let table = table("5", true).await?;
+    let coffee = product("KP-001", "Kopi Susu", 10_000, 20).await?;
+    let token = table.public_token.clone().unwrap();
+
+    for _ in 0..10 {
+        app.post(format!("/order/{token}"))
+            .json(json!({ "items": [{ "product_id": coffee.id, "qty": 1 }] }))
+            .await
+            .assert_ok();
+    }
+
+    app.post(format!("/order/{token}"))
+        .json(json!({ "items": [{ "product_id": coffee.id, "qty": 1 }] }))
+        .await
+        .assert_too_many_requests();
 
     Ok(())
 }

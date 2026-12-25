@@ -2,6 +2,7 @@ import { Head, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
 import Icon from '../../components/Icon';
+import { echo, echoConnected } from '../../echo';
 import AppLayout from '../../layouts/AppLayout';
 import { patchJson } from '../../lib/http';
 
@@ -66,14 +67,37 @@ export default function Index({ columns, stats, signature }: { columns: Columns;
     const [error, setError] = useState('');
 
     useEffect(() => {
-        const timer = window.setInterval(async () => {
+        let lastPolledAt = 0;
+
+        async function poll() {
+            if (document.hidden) return;
+
+            lastPolledAt = Date.now();
+
             const result = await getFeed();
             if (result && result.signature !== signature) {
                 router.reload({ only: ['columns', 'stats', 'signature'] });
             }
-        }, 5000);
+        }
 
-        return () => window.clearInterval(timer);
+        // Fallback polling: every 8 seconds, or every 30 while the WebSocket is connected.
+        const timer = window.setInterval(() => {
+            const interval = echoConnected() ? 30000 : 8000;
+
+            if (Date.now() - lastPolledAt >= interval - 500) {
+                void poll();
+            }
+        }, 8000);
+
+        const channel = echo?.private('kitchen');
+        channel?.listen('.kitchen.changed', () => {
+            void poll();
+        });
+
+        return () => {
+            window.clearInterval(timer);
+            if (channel) echo?.leave('kitchen');
+        };
     }, [signature]);
 
     async function getFeed(): Promise<{ signature: string } | null> {

@@ -3,20 +3,20 @@ pub mod receipt;
 use std::collections::HashMap;
 
 use laravel::db::{self, Builder};
+use laravel::http::StatusCode;
 use laravel::inertia::{self, Page, props};
 use laravel::model::update;
 use laravel::prelude::*;
-use laravel::http::StatusCode;
 use laravel::time::civil::Date;
 use laravel::time::tz::TimeZone;
-use laravel::validation::invalid;
+use laravel::validation::{ValidRequest, invalid};
 use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::actions::returns;
 use crate::actions::sales::{self, Sale, SaleLine};
 use crate::models::{
-    Customer, KitchenStatus, KitchenTicket, PaymentMethod, Product, Setting, Transaction, TransactionItem,
+    ActivityLog, Customer, KitchenStatus, KitchenTicket, PaymentMethod, Product, Setting, Transaction, TransactionItem,
     TransactionPolicy, TransactionReturn, TransactionStatus, User, Voucher,
 };
 
@@ -279,8 +279,11 @@ pub struct VoidForm {
 pub async fn void(
     Authenticated(user): Authenticated<User>,
     transaction: Transaction,
-    Valid(form): Valid<VoidForm>,
+    input: ValidRequest<VoidForm>,
 ) -> laravel::Result<Redirect> {
+    let (form, request) = input.into_parts();
+    let ip = request.ip().to_string();
+
     enum Outcome {
         Voided,
         HasReturns,
@@ -361,6 +364,18 @@ pub async fn void(
         })
         .await?;
 
+        crate::events::KitchenTicketsChanged::notify("updated", vec![], locked.table_number.as_deref()).await;
+
+        ActivityLog::record(
+            Some(user.id),
+            Some(&ip),
+            "transaction.void",
+            format!("Void transaksi {}", locked.receipt_no),
+            Some(("transactions", locked.id)),
+            Some(json!({ "reason": form.reason.trim(), "total": locked.total })),
+        )
+        .await?;
+
         Ok(Outcome::Done)
     })
     .await?;
@@ -395,8 +410,10 @@ pub struct ReturnForm {
 pub async fn store_return(
     Authenticated(user): Authenticated<User>,
     transaction: Transaction,
-    Valid(form): Valid<ReturnForm>,
+    input: ValidRequest<ReturnForm>,
 ) -> laravel::Result<Redirect> {
+    let (form, request) = input.into_parts();
+    let ip = request.ip().to_string();
     let requested: Vec<(u64, i64)> = form
         .items
         .iter()
@@ -422,7 +439,21 @@ pub async fn store_return(
             return Ok(Some("Transaksi yang sudah dibatalkan tidak dapat diretur."));
         }
 
-        returns::record(&locked, &requested, form.reason.trim(), user.id).await?;
+        let transaction_return = returns::record(&locked, &requested, form.reason.trim(), user.id).await?;
+
+        ActivityLog::record(
+            Some(user.id),
+            Some(&ip),
+            "transaction.return",
+            format!("Retur barang dari transaksi {}", locked.receipt_no),
+            Some(("transactions", locked.id)),
+            Some(json!({
+                "reason": form.reason.trim(),
+                "return_id": transaction_return.id,
+                "items": requested,
+            })),
+        )
+        .await?;
 
         Ok(None)
     })
@@ -463,8 +494,10 @@ pub struct ExchangeLineForm {
 pub async fn exchange(
     Authenticated(user): Authenticated<User>,
     transaction: Transaction,
-    Valid(form): Valid<ExchangeForm>,
+    input: ValidRequest<ExchangeForm>,
 ) -> laravel::Result<Redirect> {
+    let (form, request) = input.into_parts();
+    let ip = request.ip().to_string();
     let requested: Vec<(u64, i64)> = form
         .items
         .iter()
@@ -520,7 +553,22 @@ pub async fn exchange(
         sale.exchange_of_transaction_id = Some(locked.id);
 
         match sales::create(&sale, &user).await {
-            Ok(transaction) => Ok(transaction),
+            Ok(new_transaction) => {
+                ActivityLog::record(
+                    Some(user.id),
+                    Some(&ip),
+                    "transaction.exchange",
+                    format!("Tukar barang {} → {}", locked.receipt_no, new_transaction.receipt_no),
+                    Some(("transactions", locked.id)),
+                    Some(json!({
+                        "reason": form.reason.trim(),
+                        "new_transaction_id": new_transaction.id,
+                    })),
+                )
+                .await?;
+
+                Ok(new_transaction)
+            }
             Err(error) => {
                 invalid!(exchange => error.to_string());
             }

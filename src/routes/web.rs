@@ -7,15 +7,19 @@ use crate::http::handlers::{
     logout, modifier_groups, open_bills, products, purchases, register, reports, reservations, self_order, settings,
     stock_adjustments, suppliers, tables, transactions, users, vouchers,
 };
-use crate::http::middleware::{ensure_active, ensure_admin};
+use crate::http::middleware::{ensure_active, ensure_admin, throttle_self_order};
 
 pub fn routes(route: &mut Router) {
     route.get("/", home::show);
 
     route.get("/order/{token}", self_order::show);
     route.get("/order/{token}/status", self_order::status);
-    route.post("/order/{token}", self_order::store);
-    route.post("/order/{token}/cancel", self_order::cancel);
+    route
+        .post("/order/{token}", self_order::store)
+        .middleware(throttle_self_order);
+    route
+        .post("/order/{token}/cancel", self_order::cancel)
+        .middleware(throttle_self_order);
 
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", login::create);

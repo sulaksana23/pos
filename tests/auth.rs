@@ -216,3 +216,28 @@ async fn created_accounts_default_to_the_kasir_role(_app: Application) -> larave
 
     Ok(())
 }
+
+#[laravel::test]
+async fn login_attempts_are_limited_per_ip_across_emails(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    for attempt in 0..20 {
+        app.post("/login")
+            .from("/login")
+            .form([
+                ("email", format!("orang{attempt}@example.com")),
+                ("password", "wrong-password".to_owned()),
+            ])
+            .await
+            .assert_redirect_back_with_errors(&["email"]);
+    }
+
+    app.post("/login")
+        .from("/login")
+        .form([("email", user.email.as_str()), ("password", "password")])
+        .await
+        .assert_redirect_back_with_errors(&["email"])
+        .assert_guest();
+
+    Ok(())
+}

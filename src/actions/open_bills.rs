@@ -5,6 +5,7 @@ use laravel::model::{create, update};
 use laravel::validation::invalid;
 
 use crate::actions::{kitchen, modifiers};
+use crate::events::KitchenTicketsChanged;
 use crate::models::{
     KitchenStatus, KitchenTicket, ModifierSnapshot, OpenBill, OpenBillItem, OpenBillSource, OrderType, Product, User,
 };
@@ -232,6 +233,8 @@ pub async fn move_to(bill: &OpenBill, table_number: &str) -> laravel::Result<Ope
         })
         .await?;
 
+        KitchenTicketsChanged::notify("updated", vec![], Some(target)).await;
+
         Ok(())
     })
     .await?;
@@ -331,6 +334,8 @@ pub async fn merge(bill: &OpenBill, source_bill_id: u64) -> laravel::Result<Open
             .await?;
 
         OpenBill::query().filter(OpenBill::id.eq(source.id)).delete().await?;
+
+        KitchenTicketsChanged::notify("deleted", vec![], source.table_number.as_deref()).await;
 
         Ok(())
     })
@@ -450,6 +455,8 @@ pub async fn delete(bill: &OpenBill) -> laravel::Result<()> {
             .await?;
 
         OpenBill::query().filter(OpenBill::id.eq(bill.id)).delete().await?;
+
+        KitchenTicketsChanged::notify("deleted", vec![], bill.table_number.as_deref()).await;
 
         Ok(())
     })

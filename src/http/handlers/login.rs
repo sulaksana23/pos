@@ -33,6 +33,14 @@ pub async fn create() -> laravel::Result<Page> {
 pub async fn store(auth: Auth<User>, input: ValidRequest<Login>) -> laravel::Result<Redirect> {
     let (form, request) = input.into_parts();
     let throttle_key = format!("login:{}|{}", form.email, request.ip_network());
+    let ip_throttle_key = format!("login-ip:{}", request.ip_network());
+
+    if let Err(error) = rate_limit::attempt(&ip_throttle_key, Limit::per_minute(20)).await? {
+        invalid!(email => format!(
+            "Terlalu banyak percobaan masuk. Coba lagi dalam {} detik.",
+            error.retry_after().as_millis().div_ceil(1000).max(1),
+        ));
+    }
 
     if let Err(error) = rate_limit::attempt(&throttle_key, Limit::per_minute(5)).await? {
         invalid!(email => format!(

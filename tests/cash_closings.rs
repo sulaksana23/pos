@@ -5,8 +5,8 @@ use app::models::{
 use laravel::db;
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
-use laravel::time::civil::Date;
 use laravel::time::Timestamp;
+use laravel::time::civil::Date;
 use serde_json::{Value, json};
 
 async fn sale(user: &User, receipt_no: &str, total: i64, method: PaymentMethod) -> laravel::Result<Transaction> {
@@ -132,6 +132,13 @@ async fn admin_can_close_cashier_and_cash_summary_excludes_non_cash_void_and_sub
     assert_eq!(closing.difference, 0);
     assert_eq!(closing.note.as_deref(), Some("Pas"));
 
+    let log = app::models::ActivityLog::query()
+        .filter(app::models::ActivityLog::action.eq("cash_closing.create"))
+        .first_or_fail()
+        .await?;
+    assert_eq!(log.subject_id, Some(closing.id));
+    assert_eq!(log.description, "Tutup kasir 17/12/2026 (selisih sesuai)");
+
     Ok(())
 }
 
@@ -211,7 +218,10 @@ async fn difference_is_stored_when_counted_cash_is_less_or_more(app: Application
             "counted_cash": 142_000,
         }))
         .await
-        .assert_session_has("inertia.flash_data.success", "Tutup kasir 17/12/2026 disimpan (selisih kurang Rp 8.000).");
+        .assert_session_has(
+            "inertia.flash_data.success",
+            "Tutup kasir 17/12/2026 disimpan (selisih kurang Rp 8.000).",
+        );
 
     let closing = CashClosing::query().first_or_fail().await?;
     assert_eq!(closing.difference, -8_000);
@@ -233,7 +243,10 @@ async fn difference_is_stored_when_counted_cash_is_less_or_more(app: Application
             "counted_cash": 25_000,
         }))
         .await
-        .assert_session_has("inertia.flash_data.success", "Tutup kasir 16/12/2026 disimpan (selisih lebih Rp 5.000).");
+        .assert_session_has(
+            "inertia.flash_data.success",
+            "Tutup kasir 16/12/2026 disimpan (selisih lebih Rp 5.000).",
+        );
 
     let second = CashClosing::query()
         .filter(CashClosing::date.eq("2026-12-16".parse::<Date>()?))

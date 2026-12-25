@@ -1,4 +1,4 @@
-use app::models::{Category, Product, Transaction, User};
+use app::models::{ActivityLog, Category, Product, StockAdjustment, StockAdjustmentReason, Transaction, User};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
@@ -313,6 +313,75 @@ async fn a_product_can_keep_its_inactive_category_on_update(app: Application) ->
         .assert_redirect_to("/products");
 
     assert_eq!(Product::find_or_fail(coffee.id).await?.name, "Kopi Baru");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn editing_a_product_logs_price_and_stock_changes_and_blocks_deleting(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let coffee = product("KP-001", "Kopi Susu", None).await?;
+
+    app.put(format!("/products/{}", coffee.id))
+        .acting_as(&admin)
+        .form([
+            ("sku", "KP-001".to_owned()),
+            ("name", "Kopi Susu".to_owned()),
+            ("price", "20000".to_owned()),
+            ("cost", "9500".to_owned()),
+            ("stock", "14".to_owned()),
+        ])
+        .await
+        .assert_redirect_to("/products");
+
+    let adjustment = StockAdjustment::query().first_or_fail().await?;
+    assert_eq!(adjustment.product_id, coffee.id);
+    assert_eq!(adjustment.qty_before, 10);
+    assert_eq!(adjustment.qty_change, 4);
+    assert_eq!(adjustment.qty_after, 14);
+    assert_eq!(adjustment.reason, StockAdjustmentReason::Other);
+    assert_eq!(adjustment.note.as_deref(), Some("Diubah lewat form edit produk"));
+
+    let price_log = ActivityLog::query()
+        .filter(ActivityLog::action.eq("product.price_change"))
+        .first_or_fail()
+        .await?;
+    assert_eq!(price_log.user_id, Some(admin.id));
+    assert_eq!(price_log.subject_id, Some(coffee.id));
+
+    app.delete(format!("/products/{}", coffee.id))
+        .acting_as(&admin)
+        .await
+        .assert_redirect_to("/products");
+
+    assert!(Product::query().filter(Product::id.eq(coffee.id)).exists().await?);
+    assert!(
+        !ActivityLog::query()
+            .filter(ActivityLog::action.eq("product.delete"))
+            .exists()
+            .await?
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn deleting_an_unused_product_records_the_action(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let coffee = product("KP-002", "Americano", None).await?;
+
+    app.delete(format!("/products/{}", coffee.id))
+        .acting_as(&admin)
+        .await
+        .assert_redirect_to("/products");
+
+    assert!(!Product::query().filter(Product::id.eq(coffee.id)).exists().await?);
+
+    let log = ActivityLog::query()
+        .filter(ActivityLog::action.eq("product.delete"))
+        .first_or_fail()
+        .await?;
+    assert_eq!(log.description, "Hapus produk Americano (KP-002)");
 
     Ok(())
 }

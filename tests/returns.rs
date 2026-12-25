@@ -1,6 +1,6 @@
 use app::models::{
-    Customer, KitchenStatus, KitchenTicket, Product, Setting, Transaction, TransactionReturn, TransactionStatus, User,
-    Voucher, VoucherType,
+    ActivityLog, Customer, KitchenStatus, KitchenTicket, Product, Setting, Transaction, TransactionReturn,
+    TransactionStatus, User, Voucher, VoucherType,
 };
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -74,6 +74,20 @@ async fn admin_records_a_partial_return_and_stock_comes_back(app: Application) -
     assert_eq!(transaction_return.reason, "Satu gelas tumpah");
     assert_eq!(transaction_return.user_id, admin.id);
     assert_eq!(transaction_return.items[0].qty, 1);
+
+    let return_log = ActivityLog::query()
+        .filter(ActivityLog::action.eq("transaction.return"))
+        .first_or_fail()
+        .await?;
+    assert_eq!(return_log.user_id, Some(admin.id));
+    assert_eq!(return_log.subject_id, Some(transaction_id));
+    assert_eq!(
+        return_log
+            .properties
+            .as_ref()
+            .map(|properties| properties.0["return_id"].clone()),
+        Some(json!(transaction_return.id)),
+    );
 
     app.get(format!("/transactions/{transaction_id}"))
         .acting_as(&admin)
@@ -275,6 +289,20 @@ async fn voiding_restores_stock_voucher_points_and_closes_the_kitchen_ticket(app
     let ticket = KitchenTicket::query().first_or_fail().await?;
     assert_eq!(ticket.status, KitchenStatus::Completed);
 
+    let void_log = ActivityLog::query()
+        .filter(ActivityLog::action.eq("transaction.void"))
+        .first_or_fail()
+        .await?;
+    assert_eq!(void_log.user_id, Some(admin.id));
+    assert_eq!(void_log.subject_id, Some(transaction_id));
+    assert_eq!(
+        void_log
+            .properties
+            .as_ref()
+            .map(|properties| properties.0["reason"].clone()),
+        Some(json!("Salah input")),
+    );
+
     app.post(format!("/transactions/{transaction_id}/void"))
         .acting_as(&admin)
         .json(json!({ "reason": "Lagi" }))
@@ -440,6 +468,19 @@ async fn exchanging_items_records_a_return_and_creates_the_replacement_sale(app:
     assert_eq!(Product::find_or_fail(coffee.id).await?.stock, 9);
     assert_eq!(Product::find_or_fail(tea.id).await?.stock, 9);
     assert_eq!(TransactionReturn::query().count().await?, 1);
+
+    let exchange_log = ActivityLog::query()
+        .filter(ActivityLog::action.eq("transaction.exchange"))
+        .first_or_fail()
+        .await?;
+    assert_eq!(exchange_log.subject_id, Some(original_id));
+    assert_eq!(
+        exchange_log
+            .properties
+            .as_ref()
+            .map(|properties| properties.0["new_transaction_id"].clone()),
+        Some(json!(replacement_id)),
+    );
 
     app.get(format!("/transactions/{original_id}"))
         .acting_as(&admin)

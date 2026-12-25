@@ -449,6 +449,16 @@ async fn deleting_an_open_bill_removes_its_items_and_ticket(app: Application) ->
     assert_eq!(OpenBillItem::query().count().await?, 0);
     assert_eq!(KitchenTicket::query().count().await?, 0);
 
+    let log = app::models::ActivityLog::query()
+        .filter(app::models::ActivityLog::action.eq("open_bill.delete"))
+        .first_or_fail()
+        .await?;
+    assert_eq!(log.subject_id, None);
+    assert_eq!(
+        log.description,
+        format!("Hapus pesanan terbuka {}", bill["code"].as_str().unwrap())
+    );
+
     Ok(())
 }
 

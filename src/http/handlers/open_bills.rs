@@ -2,7 +2,7 @@ use laravel::prelude::*;
 use serde_json::{Value, json};
 
 use crate::actions::open_bills::{self, OpenBillDraft, OpenBillLine};
-use crate::models::{OpenBill, OrderType, User};
+use crate::models::{ActivityLog, OpenBill, OpenBillItem, OrderType, User};
 
 fn payload(bill: &OpenBill) -> Value {
     json!({
@@ -153,7 +153,35 @@ pub async fn split(open_bill: OpenBill, Valid(form): Valid<SplitForm>) -> larave
     })))
 }
 
-pub async fn destroy(open_bill: OpenBill) -> laravel::Result<Json<Value>> {
+pub async fn destroy(
+    open_bill: OpenBill,
+    Authenticated(user): Authenticated<User>,
+    request: Request,
+) -> laravel::Result<Json<Value>> {
+    let items: Vec<OpenBillItem> = OpenBillItem::query()
+        .filter(OpenBillItem::open_bill_id.eq(open_bill.id))
+        .get()
+        .await?;
+
+    let ip = request.ip().to_string();
+    ActivityLog::record(
+        Some(user.id),
+        Some(&ip),
+        "open_bill.delete",
+        format!("Hapus pesanan terbuka {}", open_bill.code),
+        None,
+        Some(json!({
+            "code": open_bill.code,
+            "table_number": open_bill.table_number,
+            "items": items.iter().map(|item| json!({
+                "product_name": item.product_name,
+                "qty": item.qty,
+                "price": item.price,
+            })).collect::<Vec<_>>(),
+        })),
+    )
+    .await?;
+
     open_bills::delete(&open_bill).await?;
 
     Ok(Json(json!({ "deleted": true })))

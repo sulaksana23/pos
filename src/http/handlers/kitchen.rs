@@ -150,6 +150,8 @@ pub async fn update_status(mut ticket: KitchenTicket, Valid(form): Valid<StatusF
 
     ticket.transition_to(target).await?;
 
+    crate::events::KitchenTicketsChanged::notify("status", vec![ticket.id], ticket.table_number.as_deref()).await;
+
     let ticket = KitchenTicket::query()
         .filter(KitchenTicket::id.eq(ticket.id))
         .with(KitchenTicket::items)

@@ -1,5 +1,6 @@
 use laravel::model::{create, update};
 
+use crate::events::KitchenTicketsChanged;
 use crate::models::{
     KitchenStatus, KitchenTicket, KitchenTicketItem, ModifierSnapshot, OpenBill, OpenBillItem, OrderType, Transaction,
     TransactionItem,
@@ -100,6 +101,8 @@ pub async fn sync_for_open_bill(bill: &OpenBill) -> laravel::Result<Option<Kitch
                 note: bill.note.clone(),
             })
             .await?;
+
+            KitchenTicketsChanged::notify("updated", vec![existing.id], bill.table_number.as_deref()).await;
         }
 
         return Ok(Some(existing));
@@ -134,6 +137,8 @@ pub async fn sync_for_open_bill(bill: &OpenBill) -> laravel::Result<Option<Kitch
     .await?;
 
     existing.status = KitchenStatus::Pending;
+
+    KitchenTicketsChanged::notify("updated", vec![existing.id], bill.table_number.as_deref()).await;
 
     Ok(Some(existing))
 }
@@ -236,6 +241,8 @@ pub async fn link_open_bill_ticket(
     })
     .await?;
 
+    KitchenTicketsChanged::notify("updated", vec![ticket.id], bill.table_number.as_deref()).await;
+
     Ok(Some(ticket))
 }
 
@@ -291,6 +298,8 @@ async fn create_with(
         })
         .await?;
     }
+
+    KitchenTicketsChanged::notify("created", vec![ticket.id], ticket.table_number.as_deref()).await;
 
     Ok(ticket)
 }

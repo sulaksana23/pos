@@ -2,10 +2,11 @@ use laravel::db::{self, Condition};
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
-use laravel::validation::{Rule, Rules};
+use laravel::validation::{Rule, Rules, ValidRequest};
 use serde::Serialize;
+use serde_json::json;
 
-use crate::models::{Category, Product};
+use crate::models::{ActivityLog, Category, Product, StockAdjustment, StockAdjustmentReason, User};
 
 #[laravel::query]
 #[derive(Serialize)]
@@ -141,7 +142,17 @@ pub async fn edit(product: Product) -> laravel::Result<Page> {
     ))
 }
 
-pub async fn update(product: Product, Valid(input): Valid<ProductForm>) -> laravel::Result<Redirect> {
+pub async fn update(
+    Authenticated(user): Authenticated<User>,
+    product: Product,
+    input: ValidRequest<ProductForm>,
+) -> laravel::Result<Redirect> {
+    let (form, request) = input.into_parts();
+    let ip = request.ip().to_string();
+    let new_price = form.price;
+    let new_cost = form.cost.unwrap_or(0);
+    let new_stock = form.stock;
+
     db::transaction(async |_| {
         let mut locked = Product::query()
             .filter(Product::id.eq(product.id))
@@ -149,13 +160,45 @@ pub async fn update(product: Product, Valid(input): Valid<ProductForm>) -> larav
             .first_or_fail()
             .await?;
 
+        let stock_before = locked.stock;
+        let price_before = locked.price;
+        let cost_before = locked.cost;
+
         update!(locked {
-            cost: input.cost.unwrap_or(0),
-            stock_alert: input.stock_alert.unwrap_or(5),
-            is_active: input.is_active.unwrap_or(false),
-            ..&input
+            cost: new_cost,
+            stock_alert: form.stock_alert.unwrap_or(5),
+            is_active: form.is_active.unwrap_or(false),
+            ..&form
         })
         .await?;
+
+        if new_price != price_before || new_cost != cost_before {
+            ActivityLog::record(
+                Some(user.id),
+                Some(&ip),
+                "product.price_change",
+                format!("Ubah harga {}", locked.name),
+                Some(("products", locked.id)),
+                Some(json!({
+                    "before": { "price": price_before, "cost": cost_before },
+                    "after": { "price": new_price, "cost": new_cost },
+                })),
+            )
+            .await?;
+        }
+
+        if new_stock != stock_before {
+            create!(StockAdjustment {
+                product_id: locked.id,
+                user_id: user.id,
+                qty_before: stock_before,
+                qty_change: new_stock - stock_before,
+                qty_after: new_stock,
+                reason: StockAdjustmentReason::Other,
+                note: Some("Diubah lewat form edit produk".to_owned()),
+            })
+            .await?;
+        }
 
         Ok(())
     })
@@ -166,18 +209,37 @@ pub async fn update(product: Product, Valid(input): Valid<ProductForm>) -> larav
     Ok(redirect!(index))
 }
 
-pub async fn destroy(product: Product) -> laravel::Result<Redirect> {
-    if product.transaction_items().exists().await? {
+pub async fn destroy(
+    Authenticated(user): Authenticated<User>,
+    product: Product,
+    request: Request,
+) -> laravel::Result<Redirect> {
+    if product.transaction_items().exists().await? || product.stock_adjustments().exists().await? {
         inertia::flash(
             "error",
             format!(
-                "Produk {} sudah punya riwayat transaksi. Nonaktifkan saja agar tidak tampil di kasir.",
+                "Produk {} sudah punya riwayat transaksi atau penyesuaian stok. Nonaktifkan saja agar tidak tampil di kasir.",
                 product.name,
             ),
         )?;
 
         return Ok(redirect!(index));
     }
+
+    let ip = request.ip().to_string();
+    ActivityLog::record(
+        Some(user.id),
+        Some(&ip),
+        "product.delete",
+        format!("Hapus produk {} ({})", product.name, product.sku),
+        None,
+        Some(json!({
+            "sku": product.sku,
+            "name": product.name,
+            "price": product.price,
+        })),
+    )
+    .await?;
 
     product.delete().await?;
 

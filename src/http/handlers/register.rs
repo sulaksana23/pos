@@ -3,7 +3,8 @@ use laravel::hash::Password;
 use laravel::inertia::{self, Page};
 use laravel::model::create;
 use laravel::prelude::*;
-use laravel::validation::ValidatesRequest;
+use laravel::rate_limit::{self, Limit};
+use laravel::validation::{ValidRequest, ValidatesRequest, invalid};
 
 use crate::config::pos::Pos;
 use crate::http::handlers::kasir;
@@ -38,7 +39,23 @@ pub async fn create() -> laravel::Result<Page> {
     Ok(inertia::render("Auth/Register", ()))
 }
 
-pub async fn store(auth: Auth<User>, Valid(form): Valid<Registration>) -> laravel::Result<Redirect> {
+pub async fn store(auth: Auth<User>, input: ValidRequest<Registration>) -> laravel::Result<Redirect> {
+    let (form, request) = input.into_parts();
+    let throttle_key = format!("register:{}|{}", form.email, request.ip_network());
+    let ip_throttle_key = format!("register-ip:{}", request.ip_network());
+
+    for (key, limit) in [
+        (&ip_throttle_key, Limit::per_minute(20)),
+        (&throttle_key, Limit::per_minute(5)),
+    ] {
+        if let Err(error) = rate_limit::attempt(key, limit).await? {
+            invalid!(email => format!(
+                "Terlalu banyak percobaan pendaftaran. Coba lagi dalam {} detik.",
+                error.retry_after().as_millis().div_ceil(1000).max(1),
+            ));
+        }
+    }
+
     let role = if User::query().exists().await? {
         Role::Kasir
     } else {

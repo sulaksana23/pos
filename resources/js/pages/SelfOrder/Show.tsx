@@ -2,6 +2,7 @@ import { Head } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
 
 import Icon from '../../components/Icon';
+import { echo, echoConnected } from '../../echo';
 import { number, rupiah } from '../../lib/format';
 import { errorMessage, getJson, postJson } from '../../lib/http';
 
@@ -82,16 +83,53 @@ export default function Show({
     const [selection, setSelection] = useState<Record<number, number[]>>({});
     const [lineNote, setLineNote] = useState('');
 
+    const hasBill = bill !== null;
+
     useEffect(() => {
-        if (!bill) return;
-        const timer = window.setInterval(async () => {
-            const result = await getJson<{ open_bill: Bill | null; paid: boolean }>(statusUrl);
-            if (!result.ok) return;
-            setBill(result.data.open_bill);
-            if (!result.data.open_bill && result.data.paid) setPaid(true);
-        }, 4000);
-        return () => window.clearInterval(timer);
-    }, [bill, statusUrl]);
+        if (!hasBill) return;
+
+        let lastPolledAt = 0;
+        let polling = false;
+
+        async function pollStatus() {
+            if (polling) return;
+
+            polling = true;
+            lastPolledAt = Date.now();
+
+            try {
+                const result = await getJson<{ open_bill: Bill | null; paid: boolean }>(statusUrl);
+                if (!result.ok) return;
+                setBill(result.data.open_bill);
+                if (!result.data.open_bill && result.data.paid) setPaid(true);
+            } finally {
+                polling = false;
+            }
+        }
+
+        // Fallback polling: every 5 seconds, or every 30 while the WebSocket is connected.
+        const timer = window.setInterval(() => {
+            if (document.hidden) return;
+
+            const interval = echoConnected() ? 30000 : 5000;
+
+            if (Date.now() - lastPolledAt >= interval - 500) {
+                void pollStatus();
+            }
+        }, 5000);
+
+        const match = /\/order\/([^/]+)\/status/.exec(new URL(statusUrl, window.location.href).pathname);
+        const channelName = match ? `self-order.${match[1]}` : null;
+        const channel = channelName ? echo?.channel(channelName) : null;
+        channel?.listen('.status.changed', () => {
+            void pollStatus();
+        });
+
+        return () => {
+            window.clearInterval(timer);
+            if (channelName) echo?.leaveChannel(channelName);
+        };
+    }, [hasBill, statusUrl]);
 
     const categories = useMemo(() => {
         const found = new Set<string>();

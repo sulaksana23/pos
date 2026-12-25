@@ -1,4 +1,5 @@
 use app::models::{KitchenStatus, KitchenTicket, OpenBill, Product, Transaction, User};
+use laravel::broadcast;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use serde_json::json;
@@ -258,6 +259,45 @@ async fn a_printable_kitchen_ticket_page_is_available(app: Application) -> larav
 async fn guests_cannot_open_the_kitchen_board(app: Application) -> laravel::Result<()> {
     app.get("/kitchen").await.assert_redirect_to("/login");
     app.get("/kitchen/feed").await.assert_redirect_to("/login");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn kitchen_changes_broadcast_to_the_kitchen_channel(app: Application) -> laravel::Result<()> {
+    let broadcasts = broadcast::fake();
+    let cashier = User::factory().create().await?;
+    let coffee = product("KP-001", "Kopi Susu").await?;
+
+    app.post("/kasir")
+        .acting_as(&cashier)
+        .json(json!({
+            "items": [{ "product_id": coffee.id, "qty": 1 }],
+            "cash": 10_000,
+            "order_type": "takeaway",
+        }))
+        .await
+        .assert_ok();
+
+    let ticket = KitchenTicket::query().first_or_fail().await?;
+    let created = broadcasts.broadcast_named("kitchen.changed");
+    assert_eq!(created.len(), 1);
+    assert_eq!(created[0].channels, ["private-kitchen"]);
+    assert_eq!(created[0].payload["action"], "created");
+    assert_eq!(created[0].payload["ticket_ids"], json!([ticket.id]));
+
+    app.patch(format!("/kitchen/{}/status", ticket.id))
+        .acting_as(&cashier)
+        .json(json!({ "status": "cooking" }))
+        .await
+        .assert_ok();
+
+    let actions: Vec<String> = broadcasts
+        .broadcast_named("kitchen.changed")
+        .into_iter()
+        .map(|record| record.payload["action"].as_str().unwrap_or_default().to_owned())
+        .collect();
+    assert_eq!(actions, ["created", "status"]);
 
     Ok(())
 }

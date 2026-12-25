@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 
 use crate::actions::kitchen;
 use crate::actions::modifiers;
+use crate::events::KitchenTicketsChanged;
 use crate::models::{
     DiningTable, KitchenStatus, KitchenTicket, OpenBill, OpenBillItem, OpenBillSource, OrderType, Product,
 };
@@ -203,6 +204,8 @@ pub async fn cancel(table: &DiningTable) -> laravel::Result<Option<String>> {
             .delete()
             .await?;
         OpenBill::query().filter(OpenBill::id.eq(locked.id)).delete().await?;
+
+        KitchenTicketsChanged::notify("deleted", vec![], locked.table_number.as_deref()).await;
 
         Ok(None)
     })
