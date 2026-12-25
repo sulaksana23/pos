@@ -169,7 +169,9 @@ async fn the_filter_summary_totals_follow_the_filter(app: Application) -> larave
 
     sale(&admin, "TRX-B-0001", 18_000).await?;
 
-    app.get("/transactions?from=2026-12-24&to=2026-12-24")
+    let today = laravel::time::today().to_string();
+
+    app.get(format!("/transactions?from={today}&to={today}"))
         .acting_as(&admin)
         .await
         .assert_inertia()

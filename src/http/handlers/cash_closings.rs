@@ -1,0 +1,253 @@
+use laravel::inertia::{self, Page, props};
+use laravel::model::create;
+use laravel::prelude::*;
+use laravel::time::civil::Date;
+use laravel::time::tz::TimeZone;
+use serde_json::json;
+
+use crate::models::{
+    CashClosing, Expense, PaymentMethod, Transaction, TransactionPayment, TransactionReturn, TransactionStatus, User,
+};
+use crate::support::money;
+
+#[laravel::query]
+pub struct CashClosingFilters {
+    pub date: Option<String>,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct CashClosingForm {
+    #[validate(required)]
+    pub date: String,
+    #[validate(required, min_value(0), max_value(1_000_000_000))]
+    pub opening_cash: i64,
+    #[validate(required, min_value(0), max_value(1_000_000_000))]
+    pub counted_cash: i64,
+    #[validate(max_length(255))]
+    pub note: Option<String>,
+}
+
+pub struct CashSummary {
+    pub cash_sales: i64,
+    pub non_cash_sales: i64,
+    pub cash_refunds: i64,
+    pub cash_expenses: i64,
+    pub transaction_count: i64,
+}
+
+pub async fn summary_for_date(date: Date) -> laravel::Result<CashSummary> {
+    let start = date.to_zoned_datetime(TimeZone::UTC)?.timestamp();
+    let end = date
+        .tomorrow()?
+        .to_zoned_datetime(TimeZone::UTC)?
+        .timestamp();
+
+    let transactions: Vec<Transaction> = Transaction::query()
+        .filter(
+            Transaction::status.eq(TransactionStatus::Completed)
+                & Transaction::created_at.ge(start)
+                & Transaction::created_at.lt(end),
+        )
+        .get()
+        .await?;
+
+    let transaction_ids: Vec<u64> = transactions.iter().map(|transaction| transaction.id).collect();
+
+    let payments: Vec<TransactionPayment> = if transaction_ids.is_empty() {
+        Vec::new()
+    } else {
+        TransactionPayment::query()
+            .filter(TransactionPayment::transaction_id.is_in(&transaction_ids))
+            .get()
+            .await?
+    };
+
+    let cash_tendered: i64 = payments
+        .iter()
+        .filter(|payment| payment.method == PaymentMethod::Cash)
+        .map(|payment| payment.amount)
+        .sum();
+    let cash_change: i64 = transactions.iter().map(|transaction| transaction.change).sum();
+    let cash_sales = cash_tendered - cash_change;
+    let non_cash_sales: i64 = payments
+        .iter()
+        .filter(|payment| payment.method != PaymentMethod::Cash)
+        .map(|payment| payment.amount)
+        .sum();
+
+    let returns: Vec<TransactionReturn> = TransactionReturn::query()
+        .filter(TransactionReturn::created_at.ge(start) & TransactionReturn::created_at.lt(end))
+        .get()
+        .await?;
+
+    let mut cash_refunds = 0;
+
+    for transaction_return in &returns {
+        if let Some(transaction) = transactions
+            .iter()
+            .find(|transaction| transaction.id == transaction_return.transaction_id)
+            && matches!(transaction.payment_method, PaymentMethod::Cash | PaymentMethod::Mixed)
+        {
+            cash_refunds += transaction_return.refund_total;
+        }
+    }
+
+    let cash_expenses: i64 = Expense::query()
+        .filter(
+            Expense::payment_method.eq(PaymentMethod::Cash)
+                & Expense::date.ge(date)
+                & Expense::date.le(date),
+        )
+        .get()
+        .await?
+        .iter()
+        .map(|expense| expense.amount)
+        .sum();
+
+    Ok(CashSummary {
+        cash_sales,
+        non_cash_sales,
+        cash_refunds,
+        cash_expenses,
+        transaction_count: transactions.len() as i64,
+    })
+}
+
+pub async fn index(Query(filters): Query<CashClosingFilters>) -> laravel::Result<Page> {
+    let today = laravel::time::today();
+    let mut date = filters
+        .date
+        .as_deref()
+        .and_then(|value| value.parse::<Date>().ok())
+        .unwrap_or(today);
+
+    if date > today {
+        date = today;
+    }
+
+    let summary = summary_for_date(date).await?;
+    let closing = CashClosing::query()
+        .filter(CashClosing::date.eq(date))
+        .with(CashClosing::user)
+        .first()
+        .await?;
+
+    let history = CashClosing::query()
+        .with(CashClosing::user)
+        .order_by(CashClosing::date.desc())
+        .paginate(12)
+        .await?
+        .with_query_string()
+        .map(|closing| {
+            json!({
+                "id": closing.id,
+                "date": closing.date.to_string(),
+                "cashier": closing.user.name,
+                "opening_cash": closing.opening_cash,
+                "cash_sales": closing.cash_sales,
+                "cash_refunds": closing.cash_refunds,
+                "cash_expenses": closing.cash_expenses,
+                "expected_cash": closing.expected_cash,
+                "counted_cash": closing.counted_cash,
+                "difference": closing.difference,
+                "difference_label": closing.difference_label(),
+                "note": closing.note,
+            })
+        });
+
+    let closing_payload = closing.map(|closing| {
+        json!({
+            "id": closing.id,
+            "date": closing.date.to_string(),
+            "cashier": closing.user.name,
+            "opening_cash": closing.opening_cash,
+            "cash_sales": closing.cash_sales,
+            "cash_refunds": closing.cash_refunds,
+            "cash_expenses": closing.cash_expenses,
+            "expected_cash": closing.expected_cash,
+            "counted_cash": closing.counted_cash,
+            "difference": closing.difference,
+            "difference_label": closing.difference_label(),
+            "note": closing.note,
+            "created_at": closing.created_at.format("%d/%m/%Y %H:%M").to_string(),
+        })
+    });
+
+    Ok(inertia::render(
+        "CashClosings/Index",
+        props! {
+            date => date.to_string(),
+            summary => json!({
+                "cash_sales": summary.cash_sales,
+                "non_cash_sales": summary.non_cash_sales,
+                "cash_refunds": summary.cash_refunds,
+                "cash_expenses": summary.cash_expenses,
+                "transaction_count": summary.transaction_count,
+            }),
+            closing => closing_payload,
+            history,
+        },
+    ))
+}
+
+pub async fn store(Authenticated(user): Authenticated<User>, Valid(form): Valid<CashClosingForm>) -> laravel::Result<Redirect> {
+    let today = laravel::time::today();
+    let date = match form.date.trim().parse::<Date>() {
+        Ok(date) => date,
+        Err(_) => {
+            laravel::validation::invalid!(date => "Tanggal tutup kasir tidak valid.");
+        }
+    };
+
+    if date > today {
+        laravel::validation::invalid!(date => "Tanggal tutup kasir tidak boleh di masa depan.");
+    }
+
+    let already_closed = CashClosing::query().filter(CashClosing::date.eq(date)).exists().await?;
+
+    if already_closed {
+        laravel::validation::invalid!(date => "Tanggal ini sudah ditutup. Pilih tanggal lain.");
+    }
+
+    let summary = summary_for_date(date).await?;
+    let expected = form.opening_cash + summary.cash_sales - summary.cash_refunds - summary.cash_expenses;
+    let difference = form.counted_cash - expected;
+    let status = if difference == 0 {
+        "sesuai"
+    } else if difference > 0 {
+        "lebih"
+    } else {
+        "kurang"
+    };
+    let note = form
+        .note
+        .map(|note| note.trim().to_owned())
+        .filter(|note| !note.is_empty());
+
+    create!(CashClosing {
+        date,
+        user_id: user.id,
+        opening_cash: form.opening_cash,
+        cash_sales: summary.cash_sales,
+        cash_refunds: summary.cash_refunds,
+        cash_expenses: summary.cash_expenses,
+        expected_cash: expected,
+        counted_cash: form.counted_cash,
+        difference,
+        note,
+    })
+    .await?;
+
+    inertia::flash(
+        "success",
+        format!(
+            "Tutup kasir {} disimpan (selisih {} {}).",
+            date.format("%d/%m/%Y"),
+            status,
+            money::rupiah(difference.abs()),
+        ),
+    )?;
+
+    Ok(Redirect::to(format!("/cash-closings?date={date}")))
+}

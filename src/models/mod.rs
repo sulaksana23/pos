@@ -1,6 +1,8 @@
+pub mod cash_closing;
 pub mod category;
 pub mod customer;
 pub mod dining_table;
+pub mod expense;
 pub mod kitchen_ticket;
 pub mod modifier;
 pub mod modifier_group;
@@ -13,7 +15,9 @@ pub mod transaction_return;
 pub mod user;
 pub mod voucher;
 
+pub use cash_closing::CashClosing;
 pub use category::{Category, CategoryFactory};
+pub use expense::{Expense, ExpenseCategory};
 pub use customer::{Customer, CustomerFactory};
 pub use dining_table::{DiningTable, DiningTableFactory};
 pub use kitchen_ticket::{KitchenStatus, KitchenTicket, KitchenTicketFactory, KitchenTicketItem};

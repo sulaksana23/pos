@@ -3,8 +3,8 @@ use laravel::prelude::*;
 use laravel::routing::resource;
 
 use crate::http::handlers::{
-    categories, customers, home, kasir, kitchen, login, logout, modifier_groups, open_bills, products, register,
-    reservations, self_order, tables, transactions, vouchers,
+    cash_closings, categories, customers, dashboard, expenses, home, kasir, kitchen, login, logout, modifier_groups,
+    open_bills, products, register, reports, reservations, self_order, tables, transactions, vouchers,
 };
 use crate::http::middleware::{ensure_active, ensure_admin};
 
@@ -26,6 +26,7 @@ pub fn routes(route: &mut Router) {
     route.post("/logout", logout::store);
 
     route.middleware((Authenticate, ensure_active)).group(|route| {
+        route.get("/dashboard", dashboard::show);
         route.get("/kasir", kasir::index);
         route.post("/kasir", kasir::store);
 
@@ -72,6 +73,12 @@ pub fn routes(route: &mut Router) {
             route.post("/transactions/{transaction}/void", transactions::void);
             route.post("/transactions/{transaction}/returns", transactions::store_return);
             route.post("/transactions/{transaction}/exchange", transactions::exchange);
+            route.get("/reports", reports::index);
+            route.get("/reports/export", reports::export);
+            route.get("/reports/cash-flow", reports::cash_flow);
+            route.get("/cash-closings", cash_closings::index);
+            route.post("/cash-closings", cash_closings::store);
+            resource!(expenses::{index, create, store, edit, update, destroy});
         });
     });
 

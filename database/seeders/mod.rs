@@ -1,12 +1,13 @@
 use laravel::db::seeder;
 use laravel::model::create;
+use laravel::prelude::*;
 
-use crate::models::{Category, Modifier, ModifierGroup, Product, Role, User};
+use crate::models::{Category, Expense, ExpenseCategory, Modifier, ModifierGroup, PaymentMethod, Product, Role, User};
 
 /// Keeps the demo accounts and sample catalog in place, so seeding twice is safe.
 #[seeder(default, without_events)]
 pub async fn database() -> laravel::Result<()> {
-    User::update_or_create(
+    let admin = User::update_or_create(
         User::email.eq("admin@pos.test"),
         create!(User {
             name: "Admin Toko",
@@ -19,7 +20,39 @@ pub async fn database() -> laravel::Result<()> {
 
     seed_categories().await?;
     seed_products().await?;
-    seed_modifier_groups().await
+    seed_modifier_groups().await?;
+    seed_expenses(admin.id).await
+}
+
+/// Sample operating expenses so profit and cash flow reports start out populated.
+async fn seed_expenses(user_id: u64) -> laravel::Result<()> {
+    if Expense::query().exists().await? {
+        return Ok(());
+    }
+
+    let samples = [
+        (6, ExpenseCategory::Listrik, "Token listrik", 200_000, PaymentMethod::Qris),
+        (5, ExpenseCategory::Bahan, "Belanja bahan baku", 350_000, PaymentMethod::Transfer),
+        (3, ExpenseCategory::Transport, "Ongkos kirim supplier", 75_000, PaymentMethod::Cash),
+        (1, ExpenseCategory::Perlengkapan, "Gelas & sedotan", 120_000, PaymentMethod::Cash),
+        (0, ExpenseCategory::Lainnya, "Kebersihan toko", 50_000, PaymentMethod::Cash),
+    ];
+
+    let today = laravel::time::today();
+
+    for (days_ago, category, description, amount, payment_method) in samples {
+        create!(Expense {
+            date: today.minus(days_ago.days()),
+            category,
+            description,
+            amount,
+            payment_method,
+            user_id,
+        })
+        .await?;
+    }
+
+    Ok(())
 }
 
 async fn seed_categories() -> laravel::Result<()> {

@@ -14,6 +14,7 @@ type NavItem = {
 };
 
 const navigation: NavItem[] = [
+    { href: '/dashboard', label: 'Dashboard', icon: 'grid', active: (path) => path === '/dashboard' },
     { href: '/kasir', label: 'Kasir', icon: 'calculator', active: (path) => path === '/kasir' },
     { href: '/kitchen', label: 'Dapur', icon: 'fire', active: (path) => path.startsWith('/kitchen') },
     { href: '/reservations', label: 'Reservasi', icon: 'calendar', active: (path) => path.startsWith('/reservations') },
@@ -52,6 +53,34 @@ const navigation: NavItem[] = [
         icon: 'tag',
         admin: true,
         active: (path) => path.startsWith('/vouchers'),
+    },
+    {
+        href: '/reports',
+        label: 'Laporan',
+        icon: 'chart-bar',
+        admin: true,
+        active: (path) => path === '/reports',
+    },
+    {
+        href: '/reports/cash-flow',
+        label: 'Arus Kas',
+        icon: 'arrows-right-left',
+        admin: true,
+        active: (path) => path.startsWith('/reports/cash-flow'),
+    },
+    {
+        href: '/expenses',
+        label: 'Beban',
+        icon: 'banknotes',
+        admin: true,
+        active: (path) => path.startsWith('/expenses'),
+    },
+    {
+        href: '/cash-closings',
+        label: 'Tutup Kasir',
+        icon: 'lock',
+        admin: true,
+        active: (path) => path.startsWith('/cash-closings'),
     },
 ];
 

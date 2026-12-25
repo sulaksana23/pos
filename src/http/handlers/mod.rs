@@ -1,7 +1,10 @@
+pub mod cash_closings;
 pub mod categories;
 pub mod customers;
+pub mod dashboard;
 pub mod home;
 pub mod kasir;
+pub mod expenses;
 pub mod kitchen;
 pub mod login;
 pub mod logout;
@@ -9,6 +12,7 @@ pub mod modifier_groups;
 pub mod open_bills;
 pub mod products;
 pub mod register;
+pub mod reports;
 pub mod reservations;
 pub mod self_order;
 pub mod tables;
