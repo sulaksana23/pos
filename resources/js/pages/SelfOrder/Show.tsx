@@ -12,9 +12,16 @@ type Product = {
     id: number;
     name: string;
     category: string | null;
+    image: string | null;
     price: number;
     stock: number;
     modifier_groups: Group[];
+};
+
+const fallbackArt: Record<string, { tone: string; emoji: string }> = {
+    Minuman: { tone: 'from-sky-400 to-cyan-500', emoji: '🥤' },
+    Makanan: { tone: 'from-amber-400 to-orange-500', emoji: '🍽️' },
+    Camilan: { tone: 'from-yellow-400 to-amber-500', emoji: '🍿' },
 };
 type BillItem = {
     id: number;
@@ -483,12 +490,16 @@ export default function Show({
                             </ul>
                         )}
 
-                        <div className="mt-3 grid grid-cols-2 gap-2.5">
+                        <div className="mt-3 grid grid-cols-2 gap-3">
                             {filtered.map((product) => {
                                 const soldOut = product.stock <= 0;
                                 const inCart = cart
                                     .filter((line) => line.productId === product.id)
                                     .reduce((sum, line) => sum + line.qty, 0);
+                                const art = fallbackArt[product.category ?? ''] ?? {
+                                    tone: 'from-slate-400 to-slate-500',
+                                    emoji: '🍴',
+                                };
 
                                 return (
                                     <button
@@ -496,35 +507,65 @@ export default function Show({
                                         type="button"
                                         disabled={soldOut}
                                         onClick={() => pickProduct(product)}
-                                        className={`rounded-xl border bg-white p-3 text-left transition ${
+                                        className={`overflow-hidden rounded-2xl border bg-white text-left transition ${
                                             soldOut
-                                                ? 'cursor-not-allowed border-slate-200 opacity-50'
-                                                : 'border-slate-200 hover:border-cyan-300 hover:shadow-sm'
+                                                ? 'cursor-not-allowed border-slate-200 opacity-60'
+                                                : 'border-slate-200 hover:-translate-y-0.5 hover:border-cyan-300 hover:shadow-[0_14px_30px_-18px_rgba(8,145,178,0.45)]'
                                         }`}
                                     >
-                                        <p className="text-sm font-semibold text-slate-800">{product.name}</p>
-                                        {product.category && (
-                                            <p className="text-[10px] text-slate-400">{product.category}</p>
-                                        )}
-                                        <div className="mt-1.5 flex items-center justify-between gap-2">
-                                            <span className="text-sm font-semibold text-slate-900 tabular-nums">
-                                                {rupiah(product.price)}
-                                            </span>
-                                            {inCart > 0 ? (
-                                                <span className="flex h-6 min-w-6 items-center justify-center rounded-lg bg-cyan-600 px-1 text-[11px] font-bold text-white">
-                                                    {inCart}
-                                                </span>
+                                        <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
+                                            {product.image ? (
+                                                <img
+                                                    src={product.image}
+                                                    alt={product.name}
+                                                    loading="lazy"
+                                                    className="h-full w-full object-cover"
+                                                />
                                             ) : (
-                                                <span className="flex h-6 w-6 items-center justify-center rounded-lg border border-slate-200 text-slate-400">
-                                                    +
+                                                <div
+                                                    className={`flex h-full w-full items-center justify-center bg-gradient-to-br ${art.tone} text-4xl`}
+                                                >
+                                                    {art.emoji}
+                                                </div>
+                                            )}
+                                            {soldOut && (
+                                                <span className="absolute inset-0 flex items-center justify-center bg-slate-900/55 text-xs font-bold tracking-wide text-white uppercase">
+                                                    Habis
+                                                </span>
+                                            )}
+                                            {inCart > 0 && !soldOut && (
+                                                <span className="absolute top-2 right-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-cyan-600 px-1.5 text-[11px] font-bold text-white shadow">
+                                                    {inCart}
                                                 </span>
                                             )}
                                         </div>
-                                        {product.modifier_groups.length > 0 && (
-                                            <p className="mt-1 text-[10px] font-medium text-cyan-600">
-                                                Ada pilihan varian
+                                        <div className="p-2.5">
+                                            <p className="line-clamp-2 text-sm leading-snug font-semibold text-slate-800">
+                                                {product.name}
                                             </p>
-                                        )}
+                                            {product.category && (
+                                                <p className="mt-0.5 text-[10px] text-slate-400">{product.category}</p>
+                                            )}
+                                            <div className="mt-1.5 flex items-center justify-between gap-2">
+                                                <span className="text-sm font-semibold text-slate-900 tabular-nums">
+                                                    {rupiah(product.price)}
+                                                </span>
+                                                <span
+                                                    className={`flex h-6 w-6 items-center justify-center rounded-lg border text-sm leading-none ${
+                                                        inCart > 0
+                                                            ? 'border-cyan-600 bg-cyan-600 text-white'
+                                                            : 'border-slate-200 text-slate-400'
+                                                    }`}
+                                                >
+                                                    +
+                                                </span>
+                                            </div>
+                                            {product.modifier_groups.length > 0 && (
+                                                <p className="mt-1 text-[10px] font-medium text-cyan-600">
+                                                    Ada pilihan varian
+                                                </p>
+                                            )}
+                                        </div>
                                     </button>
                                 );
                             })}
@@ -578,20 +619,30 @@ export default function Show({
                         </div>
 
                         <div className="mt-2 grid grid-cols-2 gap-1.5">
-                            <input
-                                value={customerName}
-                                onChange={(event) => setCustomerName(event.target.value)}
-                                placeholder="Nama (opsional)"
-                                maxLength={100}
-                                className="h-8 rounded-lg border border-slate-200 px-2 text-xs outline-none focus:border-cyan-500"
-                            />
-                            <input
-                                value={note}
-                                onChange={(event) => setNote(event.target.value)}
-                                placeholder="Catatan pesanan (opsional)"
-                                maxLength={255}
-                                className="h-8 rounded-lg border border-slate-200 px-2 text-xs outline-none focus:border-cyan-500"
-                            />
+                            <label className="flex flex-col gap-1">
+                                <span className="text-[10px] font-semibold tracking-wide text-slate-500 uppercase">
+                                    Nama pemesan
+                                </span>
+                                <input
+                                    value={customerName}
+                                    onChange={(event) => setCustomerName(event.target.value)}
+                                    placeholder="Mis. Budi (opsional)"
+                                    maxLength={100}
+                                    className="h-8 rounded-lg border border-slate-200 px-2 text-xs outline-none focus:border-cyan-500"
+                                />
+                            </label>
+                            <label className="flex flex-col gap-1">
+                                <span className="text-[10px] font-semibold tracking-wide text-slate-500 uppercase">
+                                    Catatan pesanan
+                                </span>
+                                <input
+                                    value={note}
+                                    onChange={(event) => setNote(event.target.value)}
+                                    placeholder="Mis. tanpa es (opsional)"
+                                    maxLength={255}
+                                    className="h-8 rounded-lg border border-slate-200 px-2 text-xs outline-none focus:border-cyan-500"
+                                />
+                            </label>
                         </div>
 
                         <button

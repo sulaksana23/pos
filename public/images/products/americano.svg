@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Americano">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e8dfd3"/>
+      <stop offset="1" stop-color="#c9b7a2"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.32" r="0.7">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <rect width="400" height="400" fill="url(#glow)"/>
+  <ellipse cx="200" cy="326" rx="112" ry="16" fill="#0f172a" opacity="0.12"/>
+
+  <ellipse cx="200" cy="316" rx="128" ry="24" fill="#f8fafc"/>
+  <ellipse cx="200" cy="312" rx="104" ry="17" fill="#e2e8f0"/>
+  <g fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" opacity="0.85">
+    <path d="M166 96 C156 76 176 66 166 46"/>
+    <path d="M200 88 C190 68 210 58 200 38"/>
+    <path d="M234 96 C224 76 244 66 234 46"/>
+  </g>
+  <circle cx="288" cy="236" r="27" fill="none" stroke="#e2e8f0" stroke-width="14"/>
+  <path d="M126 190 L274 190 Q268 250 232 292 Q216 310 200 310 Q184 310 168 292 Q132 250 126 190 Z" fill="#f8fafc"/>
+  <path d="M126 190 L274 190 Q272 204 268 218 L132 218 Q128 204 126 190 Z" fill="#e2e8f0" opacity="0.7"/>
+  <ellipse cx="200" cy="190" rx="74" ry="15" fill="#3f2a1d"/>
+  <ellipse cx="200" cy="188" rx="66" ry="11" fill="#5b3a24"/>
+  <ellipse cx="176" cy="186" rx="22" ry="5" fill="#7a5030" opacity="0.7"/>
+  <path d="M150 320 Q200 336 250 320 L250 326 Q200 342 150 326 Z" fill="#cbd5e1"/>
+
+</svg>

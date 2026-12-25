@@ -385,3 +385,41 @@ async fn deleting_an_unused_product_records_the_action(app: Application) -> lara
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_product_stores_and_clears_its_image_path(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+
+    app.post("/products")
+        .acting_as(&admin)
+        .form([
+            ("sku", "IMG-001".to_owned()),
+            ("name", "Es Kopi".to_owned()),
+            ("price", "18000".to_owned()),
+            ("stock", "5".to_owned()),
+            ("image", "/images/products/kopi-susu.svg".to_owned()),
+        ])
+        .await
+        .assert_redirect_to("/products");
+
+    let created = Product::query()
+        .filter(Product::sku.eq("IMG-001"))
+        .first_or_fail()
+        .await?;
+    assert_eq!(created.image.as_deref(), Some("/images/products/kopi-susu.svg"));
+
+    app.put(format!("/products/{}", created.id))
+        .acting_as(&admin)
+        .form([
+            ("sku", "IMG-001".to_owned()),
+            ("name", "Es Kopi".to_owned()),
+            ("price", "18000".to_owned()),
+            ("stock", "5".to_owned()),
+        ])
+        .await
+        .assert_redirect_to("/products");
+
+    assert_eq!(Product::find_or_fail(created.id).await?.image, None);
+
+    Ok(())
+}

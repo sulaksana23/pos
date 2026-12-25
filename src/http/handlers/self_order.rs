@@ -89,6 +89,7 @@ pub async fn show(Params(token): Params<String>) -> laravel::Result<Page> {
             "id": product.id,
             "name": product.name,
             "category": product.category,
+            "image": product.image,
             "price": product.price,
             "stock": product.stock,
             "modifier_groups": modifier_groups.iter().map(|group| json!({

@@ -20,6 +20,7 @@ async fn product(sku: &str, name: &str, price: i64, stock: i64) -> laravel::Resu
     create!(Product {
         sku,
         name,
+        image: Some("/images/products/kopi-susu.svg"),
         price,
         cost: price / 2,
         stock,
@@ -45,6 +46,7 @@ async fn the_menu_page_renders_for_an_active_table_token(app: Application) -> la
         .equals("existingBill", serde_json::Value::Null)
         .first("products", |row| {
             row.equals("name", "Kopi Susu")
+                .equals("image", "/images/products/kopi-susu.svg")
                 .equals("price", 10_000)
                 .equals("stock", 20)
                 .etc()

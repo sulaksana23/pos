@@ -26,6 +26,8 @@ pub struct ProductForm {
     pub name: String,
     #[validate(max_length(64))]
     pub category: Option<String>,
+    #[validate(max_length(255))]
+    pub image: Option<String>,
     #[validate(required, min_value(0))]
     pub price: i64,
     #[fill(skip)]

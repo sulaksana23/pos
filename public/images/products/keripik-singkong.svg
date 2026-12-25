@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Keripik Singkong">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fde3c0"/>
+      <stop offset="1" stop-color="#e9a75a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.32" r="0.7">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <rect width="400" height="400" fill="url(#glow)"/>
+  <ellipse cx="200" cy="328" rx="118" ry="16" fill="#0f172a" opacity="0.12"/>
+
+  <g transform="translate(0 6)">
+    <g transform="rotate(-26 142 178)">
+      <path d="M92 178 Q120 156 172 164 Q196 170 196 182 Q168 204 118 196 Q94 190 92 178 Z" fill="#f7c65a"/>
+      <path d="M102 178 Q130 166 184 174" fill="none" stroke="#e0a53c" stroke-width="4" opacity="0.75"/>
+      <path d="M106 184 Q136 186 176 182" fill="none" stroke="#ffe1a1" stroke-width="4" opacity="0.9"/>
+    </g>
+    <g transform="rotate(22 252 172)">
+      <path d="M196 170 Q224 148 272 158 Q292 164 290 176 Q262 196 214 190 Q196 184 196 170 Z" fill="#f2b23c"/>
+      <path d="M206 170 Q232 160 282 168" fill="none" stroke="#d99a3e" stroke-width="4" opacity="0.75"/>
+      <path d="M210 178 Q240 178 274 176" fill="none" stroke="#ffd27a" stroke-width="4" opacity="0.85"/>
+    </g>
+    <g transform="rotate(-4 196 136)">
+      <path d="M128 142 Q156 108 208 112 Q254 116 268 136 Q240 162 184 158 Q146 156 128 142 Z" fill="#ffd166"/>
+      <path d="M140 140 Q180 126 256 136" fill="none" stroke="#e0a53c" stroke-width="4" opacity="0.7"/>
+      <path d="M144 146 Q186 150 250 144" fill="none" stroke="#fff0c2" stroke-width="4" opacity="0.9"/>
+    </g>
+    <g transform="rotate(12 210 210)">
+      <path d="M138 206 Q168 180 224 186 Q262 192 264 208 Q238 232 186 228 Q150 226 138 206 Z" fill="#f6c04a"/>
+      <path d="M150 206 Q190 196 254 204" fill="none" stroke="#d99a3e" stroke-width="4" opacity="0.7"/>
+      <path d="M154 214 Q196 216 248 210" fill="none" stroke="#ffe1a1" stroke-width="4" opacity="0.9"/>
+    </g>
+    <g transform="rotate(-18 116 232)">
+      <path d="M64 236 Q90 214 136 222 Q156 228 156 240 Q132 258 86 252 Q66 246 64 236 Z" fill="#fbd27a"/>
+      <path d="M72 238 Q96 228 144 234" fill="none" stroke="#e0a53c" stroke-width="3.5" opacity="0.7"/>
+    </g>
+  </g>
+  <path d="M112 228 L288 228 Q280 304 234 324 Q218 332 200 332 Q182 332 166 324 Q120 304 112 228 Z" fill="#ffffff"/>
+  <path d="M112 228 L288 228 Q287 240 284 252 L116 252 Q113 240 112 228 Z" fill="#e9eef4"/>
+  <path d="M122 262 Q200 278 278 262" fill="none" stroke="#e2e8f0" stroke-width="8" stroke-linecap="round"/>
+
+</svg>

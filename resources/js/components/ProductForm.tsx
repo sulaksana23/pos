@@ -7,6 +7,7 @@ export type ProductValues = {
     sku: string;
     name: string;
     category: string | null;
+    image: string | null;
     price: number;
     cost: number;
     stock: number;
@@ -26,6 +27,7 @@ export default function ProductForm({ product, categoryOptions, action, method }
         sku: product?.sku ?? '',
         name: product?.name ?? '',
         category: product?.category ?? '',
+        image: product?.image ?? '',
         price: product?.price ?? 0,
         cost: product?.cost ?? 0,
         stock: product?.stock ?? 0,
@@ -33,7 +35,11 @@ export default function ProductForm({ product, categoryOptions, action, method }
         is_active: product?.is_active ?? true,
     });
 
-    transform((values) => ({ ...values, category: values.category === '' ? null : values.category }));
+    transform((values) => ({
+        ...values,
+        category: values.category === '' ? null : values.category,
+        image: values.image.trim() === '' ? null : values.image.trim(),
+    }));
 
     function submit(event: React.FormEvent) {
         event.preventDefault();
@@ -101,6 +107,31 @@ export default function ProductForm({ product, categoryOptions, action, method }
                         ))}
                     </select>
                     {errors.category && <p className="mt-1 text-[11px] text-rose-600">{errors.category}</p>}
+                </div>
+
+                <div className="sm:col-span-2">
+                    <label htmlFor="image" className="mb-1 block text-[11px] font-medium text-slate-600">
+                        Gambar produk (URL atau path, opsional)
+                    </label>
+                    <div className="flex items-center gap-2">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 text-[10px] text-slate-400">
+                            {data.image.trim() !== '' ? (
+                                <img src={data.image.trim()} alt="" className="h-full w-full object-cover" />
+                            ) : (
+                                <Icon name="box" className="h-4 w-4" />
+                            )}
+                        </span>
+                        <input
+                            id="image"
+                            type="text"
+                            maxLength={255}
+                            value={data.image}
+                            placeholder="/images/products/kopi-susu.svg atau https://..."
+                            onChange={(event) => setData('image', event.target.value)}
+                            className={inputClass}
+                        />
+                    </div>
+                    {errors.image && <p className="mt-1 text-[11px] text-rose-600">{errors.image}</p>}
                 </div>
 
                 <div>

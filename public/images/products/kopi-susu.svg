@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Kopi Susu Gula Aren">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fde9cf"/>
+      <stop offset="1" stop-color="#f6c892"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.32" r="0.7">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <rect width="400" height="400" fill="url(#glow)"/>
+  <ellipse cx="200" cy="326" rx="112" ry="16" fill="#0f172a" opacity="0.12"/>
+
+  <path d="M258 64 L286 64 L262 176 L240 176 Z" fill="#f87171"/>
+  <path d="M258 64 L266 64 L244 176 L240 176 Z" fill="#fca5a5" opacity="0.6"/>
+  <defs>
+    <clipPath id="cup">
+      <path d="M140 150 L260 150 L244 318 Q243 326 234 326 L166 326 Q157 326 156 318 Z"/>
+    </clipPath>
+    <linearGradient id="coffee" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c1854f"/>
+      <stop offset="1" stop-color="#7a4a24"/>
+    </linearGradient>
+  </defs>
+  <path d="M140 150 L260 150 L244 318 Q243 326 234 326 L166 326 Q157 326 156 318 Z" fill="#ffffff" opacity="0.92"/>
+  <g clip-path="url(#cup)">
+    <rect x="130" y="188" width="140" height="150" fill="url(#coffee)"/>
+    <rect x="158" y="206" width="30" height="30" rx="7" fill="#ffffff" opacity="0.35"/>
+    <rect x="204" y="222" width="34" height="34" rx="8" fill="#ffffff" opacity="0.28"/>
+    <rect x="176" y="256" width="30" height="30" rx="7" fill="#ffffff" opacity="0.22"/>
+    <path d="M140 268 Q200 254 260 268 L260 330 L140 330 Z" fill="#f4a261" opacity="0.5"/>
+  </g>
+  <path d="M148 246 L252 246 L248 288 L152 288 Z" fill="#f59e0b"/>
+  <path d="M150 258 L250 258 L249 268 L151 268 Z" fill="#fbbf24" opacity="0.7"/>
+  <rect x="132" y="128" width="136" height="30" rx="14" fill="#e2e8f0"/>
+  <rect x="132" y="128" width="136" height="14" rx="7" fill="#f8fafc"/>
+  <rect x="236" y="136" width="22" height="8" rx="4" fill="#94a3b8"/>
+  <path d="M140 150 L260 150 L257 172 L143 172 Z" fill="#cbd5e1" opacity="0.55"/>
+
+</svg>

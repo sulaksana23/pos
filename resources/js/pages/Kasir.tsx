@@ -20,6 +20,7 @@ type KasirProduct = {
     sku: string;
     name: string;
     category: string | null;
+    image: string | null;
     price: number;
     stock: number;
     modifier_groups: ModifierGroup[];
@@ -657,9 +658,20 @@ export default function Kasir({
                                             >
                                                 {soldOut ? 'Habis' : `Stok ${product.stock}`}
                                             </span>
-                                            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-50 text-sm font-semibold text-cyan-700">
-                                                {product.name.slice(0, 1).toUpperCase()}
-                                            </div>
+                                            {product.image ? (
+                                                <div className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-slate-100">
+                                                    <img
+                                                        src={product.image}
+                                                        alt={product.name}
+                                                        loading="lazy"
+                                                        className="h-full w-full object-cover"
+                                                    />
+                                                </div>
+                                            ) : (
+                                                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-50 text-sm font-semibold text-cyan-700">
+                                                    {product.name.slice(0, 1).toUpperCase()}
+                                                </div>
+                                            )}
                                             <p
                                                 className="mt-2.5 truncate text-[13px] font-medium text-slate-800"
                                                 title={product.name}

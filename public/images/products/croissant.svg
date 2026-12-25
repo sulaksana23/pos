@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Croissant Butter">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbe2bd"/>
+      <stop offset="1" stop-color="#eeb061"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.32" r="0.7">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="pastry" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8d38f"/>
+      <stop offset="0.55" stop-color="#eab55c"/>
+      <stop offset="1" stop-color="#cf8d33"/>
+    </linearGradient>
+    <clipPath id="body">
+      <path d="M74 286 C58 178 128 96 200 96 C272 96 342 178 326 286 C322 276 316 268 306 264 C310 222 280 172 200 172 C120 172 90 222 94 264 C84 268 78 276 74 286 Z"/>
+    </clipPath>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <rect width="400" height="400" fill="url(#glow)"/>
+  <ellipse cx="200" cy="330" rx="120" ry="16" fill="#0f172a" opacity="0.12"/>
+  <ellipse cx="200" cy="314" rx="132" ry="22" fill="#ffffff"/>
+  <ellipse cx="200" cy="308" rx="106" ry="15" fill="#eef2f6"/>
+  <path d="M74 286 C58 178 128 96 200 96 C272 96 342 178 326 286 C322 276 316 268 306 264 C310 222 280 172 200 172 C120 172 90 222 94 264 C84 268 78 276 74 286 Z" fill="url(#pastry)" stroke="#b9772a" stroke-width="6" stroke-linejoin="round"/>
+  <g clip-path="url(#body)" fill="none" stroke-linecap="round">
+    <path d="M200 90 C120 100 70 170 62 278" stroke="#b9772a" stroke-width="5" opacity="0.55"/>
+    <path d="M200 90 C280 100 330 170 338 278" stroke="#b9772a" stroke-width="5" opacity="0.55"/>
+    <path d="M200 104 C140 110 96 162 86 252" stroke="#fbe0ad" stroke-width="9" opacity="0.85"/>
+    <path d="M200 104 C260 110 304 162 314 252" stroke="#fbe0ad" stroke-width="9" opacity="0.85"/>
+    <path d="M138 112 C120 150 114 200 122 258" stroke="#b9772a" stroke-width="7" opacity="0.8"/>
+    <path d="M262 112 C280 150 286 200 278 258" stroke="#b9772a" stroke-width="7" opacity="0.8"/>
+    <path d="M200 96 C194 128 192 168 196 214" stroke="#b9772a" stroke-width="8" opacity="0.85"/>
+    <path d="M170 102 C160 134 158 172 162 210" stroke="#c98732" stroke-width="5" opacity="0.6"/>
+    <path d="M230 102 C240 134 242 172 238 210" stroke="#c98732" stroke-width="5" opacity="0.6"/>
+  </g>
+  <path d="M118 118 Q150 100 200 98 Q250 100 282 118" fill="none" stroke="#fdeccb" stroke-width="8" stroke-linecap="round" opacity="0.85"/>
+</svg>

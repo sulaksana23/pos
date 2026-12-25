@@ -10,6 +10,7 @@ pub struct Product {
     pub sku: String,
     pub name: String,
     pub category: Option<String>,
+    pub image: Option<String>,
     #[default]
     pub price: i64,
     #[default]

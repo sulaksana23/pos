@@ -4,7 +4,6 @@ use laravel::db::seeder;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::time::ToSpan;
-use laravel::time::tz::TimeZone;
 
 use crate::actions::kitchen;
 use crate::models::{
@@ -180,19 +179,26 @@ async fn seed_transactions(user_id: u64) -> laravel::Result<()> {
 
     for days_ago in (0..=6i64).rev() {
         let date = today.minus(days_ago.days());
-        let start = date.to_zoned_datetime(TimeZone::UTC)?.timestamp();
-        let end = date.tomorrow()?.to_zoned_datetime(TimeZone::UTC)?.timestamp();
-        let existing = Transaction::query()
-            .filter(Transaction::created_at.ge(start) & Transaction::created_at.lt(end))
-            .count()
-            .await? as i64;
+        let prefix = format!("TRX-{}-", date.format("%Y%m%d"));
+        let receipts: Vec<String> = Transaction::query()
+            .filter(Transaction::receipt_no.starts_with(&prefix))
+            .pluck(Transaction::receipt_no)
+            .await?;
+        let existing = receipts.len() as i64;
         let target = if days_ago == 0 { 4 } else { 5 };
 
         if existing >= target {
             continue;
         }
 
-        for sequence in (existing + 1)..=target {
+        let mut next_sequence = receipts
+            .iter()
+            .filter_map(|receipt_no| receipt_no[prefix.len()..].parse::<u32>().ok())
+            .max()
+            .unwrap_or(0)
+            + 1;
+
+        for _ in (existing + 1)..=target {
             let mut lines: Vec<(&Product, i64)> = Vec::new();
             let wanted = 1 + roll(&mut seed) % 3;
 
@@ -229,7 +235,8 @@ async fn seed_transactions(user_id: u64) -> laravel::Result<()> {
             let hour = (8 + roll(&mut seed) % 13) as i8;
             let minute = (roll(&mut seed) % 60) as i8;
             let created_at = date.at(hour, minute, 0, 0).in_tz("UTC")?.timestamp();
-            let receipt_no = format!("TRX-{}-{sequence:04}", date.format("%Y%m%d"));
+            let receipt_no = format!("{prefix}{next_sequence:04}");
+            next_sequence += 1;
             let table_number = (order_type == OrderType::DineIn).then(|| (1 + roll(&mut seed) % 10).to_string());
             let customer_name =
                 (order_type == OrderType::Delivery).then(|| names[(roll(&mut seed) as usize) % 5].to_owned());
@@ -432,22 +439,95 @@ async fn seed_categories() -> laravel::Result<()> {
 
 async fn seed_products() -> laravel::Result<()> {
     let catalog = [
-        ("KP-001", "Kopi Susu Gula Aren", "Minuman", 18_000, 9_000, 40, 10),
-        ("KP-002", "Americano", "Minuman", 15_000, 6_000, 35, 10),
-        ("KP-003", "Matcha Latte", "Minuman", 22_000, 11_000, 25, 8),
-        ("MK-001", "Croissant Butter", "Makanan", 20_000, 10_000, 18, 5),
-        ("MK-002", "Roti Bakar Cokelat", "Makanan", 16_000, 7_000, 22, 5),
-        ("MK-003", "Kentang Goreng", "Makanan", 17_000, 8_000, 30, 8),
-        ("AT-001", "Air Mineral 600ml", "Minuman", 5_000, 2_500, 60, 15),
-        ("SN-001", "Keripik Singkong", "Camilan", 12_000, 6_000, 4, 5),
+        (
+            "KP-001",
+            "Kopi Susu Gula Aren",
+            "Minuman",
+            18_000,
+            9_000,
+            40,
+            10,
+            "/images/products/kopi-susu.svg",
+        ),
+        (
+            "KP-002",
+            "Americano",
+            "Minuman",
+            15_000,
+            6_000,
+            35,
+            10,
+            "/images/products/americano.svg",
+        ),
+        (
+            "KP-003",
+            "Matcha Latte",
+            "Minuman",
+            22_000,
+            11_000,
+            25,
+            8,
+            "/images/products/matcha-latte.svg",
+        ),
+        (
+            "MK-001",
+            "Croissant Butter",
+            "Makanan",
+            20_000,
+            10_000,
+            18,
+            5,
+            "/images/products/croissant.svg",
+        ),
+        (
+            "MK-002",
+            "Roti Bakar Cokelat",
+            "Makanan",
+            16_000,
+            7_000,
+            22,
+            5,
+            "/images/products/roti-bakar.svg",
+        ),
+        (
+            "MK-003",
+            "Kentang Goreng",
+            "Makanan",
+            17_000,
+            8_000,
+            30,
+            8,
+            "/images/products/kentang-goreng.svg",
+        ),
+        (
+            "AT-001",
+            "Air Mineral 600ml",
+            "Minuman",
+            5_000,
+            2_500,
+            60,
+            15,
+            "/images/products/air-mineral.svg",
+        ),
+        (
+            "SN-001",
+            "Keripik Singkong",
+            "Camilan",
+            12_000,
+            6_000,
+            4,
+            5,
+            "/images/products/keripik-singkong.svg",
+        ),
     ];
 
-    for (sku, name, category, price, cost, stock, stock_alert) in catalog {
-        Product::update_or_create(
+    for (sku, name, category, price, cost, stock, stock_alert, image) in catalog {
+        let product = Product::update_or_create(
             Product::sku.eq(sku),
             create!(Product {
                 name,
                 category,
+                image: Some(image),
                 price,
                 cost,
                 stock,
@@ -456,6 +536,10 @@ async fn seed_products() -> laravel::Result<()> {
             }),
         )
         .await?;
+
+        if product.image.as_deref() != Some(image) {
+            update!(Product::query().filter(Product::id.eq(product.id)) { image: Some(image) }).await?;
+        }
     }
 
     Ok(())

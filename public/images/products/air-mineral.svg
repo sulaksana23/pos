@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Air Mineral 600ml">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#cfe6ff"/>
+      <stop offset="1" stop-color="#7fb6f5"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.32" r="0.7">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <rect width="400" height="400" fill="url(#glow)"/>
+  <ellipse cx="200" cy="328" rx="118" ry="16" fill="#0f172a" opacity="0.12"/>
+
+  <rect x="182" y="64" width="36" height="24" rx="7" fill="#1e40af"/>
+  <rect x="186" y="88" width="28" height="16" fill="#bfdbfe"/>
+  <path d="M186 104 L214 104 Q236 118 236 140 L236 306 Q236 326 214 326 L186 326 Q164 326 164 306 L164 140 Q164 118 186 104 Z" fill="#f0f9ff" opacity="0.95"/>
+  <path d="M186 104 L214 104 Q236 118 236 140 L236 306 Q236 326 214 326 L186 326 Q164 326 164 306 L164 140 Q164 118 186 104 Z" fill="none" stroke="#3b82f6" stroke-width="7"/>
+  <path d="M164 212 L236 212 L236 274 L164 274 Z" fill="#2563eb"/>
+  <path d="M164 212 L236 212 L236 224 L164 224 Z" fill="#60a5fa"/>
+  <path d="M164 264 L236 264 L236 274 L164 274 Z" fill="#1d4ed8" opacity="0.7"/>
+  <path d="M172 238 Q182 228 192 238 Q202 248 212 238 Q222 230 232 236" fill="none" stroke="#dbeafe" stroke-width="7" stroke-linecap="round"/>
+  <rect x="174" y="144" width="12" height="176" rx="6" fill="#ffffff" opacity="0.75"/>
+
+</svg>
