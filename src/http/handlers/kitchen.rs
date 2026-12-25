@@ -1,6 +1,7 @@
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
+use laravel::http::StatusCode;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::time::tz::TimeZone;
@@ -171,6 +172,31 @@ pub async fn print_ticket(ticket: KitchenTicket) -> laravel::Result<Page> {
         props! {
             ticket => ticket_payload(&ticket),
             storeName => store_name,
+            printerEnabled => Setting::printer_enabled().await?,
         },
     ))
+}
+
+/// Sends a kitchen ticket straight to the configured thermal printer.
+pub async fn print_thermal(ticket: KitchenTicket, request: Request) -> laravel::Result<Response> {
+    match crate::support::thermal::print_kitchen_ticket(ticket.id).await {
+        Ok(()) => {
+            if request.wants_json() {
+                return Ok(Json(json!({ "printed": true })).into_response());
+            }
+
+            inertia::flash("success", "Tiket dapur berhasil dikirim ke printer.")?;
+
+            Ok(Redirect::back().into_response())
+        }
+        Err(message) => {
+            if request.wants_json() {
+                return Ok((StatusCode::UNPROCESSABLE_ENTITY, Json(json!({ "message": message }))).into_response());
+            }
+
+            inertia::flash("error", message)?;
+
+            Ok(Redirect::back().into_response())
+        }
+    }
 }

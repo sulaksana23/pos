@@ -3,8 +3,9 @@ use laravel::prelude::*;
 use laravel::routing::resource;
 
 use crate::http::handlers::{
-    cash_closings, categories, customers, dashboard, expenses, home, kasir, kitchen, login, logout, modifier_groups,
-    open_bills, products, register, reports, reservations, self_order, tables, transactions, vouchers,
+    activity_logs, backups, cash_closings, categories, customers, dashboard, expenses, home, kasir, kitchen, login,
+    logout, modifier_groups, open_bills, products, purchases, register, reports, reservations, self_order, settings,
+    stock_adjustments, suppliers, tables, transactions, users, vouchers,
 };
 use crate::http::middleware::{ensure_active, ensure_admin};
 
@@ -51,6 +52,8 @@ pub fn routes(route: &mut Router) {
         route.get("/kitchen/feed", kitchen::feed);
         route.patch("/kitchen/{kitchen_ticket}/status", kitchen::update_status);
         route.get("/kitchen/{kitchen_ticket}/print", kitchen::print_ticket);
+        route.post("/kitchen/{kitchen_ticket}/print-thermal", kitchen::print_thermal);
+        route.post("/transactions/{transaction}/print-thermal", transactions::print_thermal);
 
         route.post("/open-bills", open_bills::store);
         route.patch("/open-bills/{open_bill}/move", open_bills::move_bill);
@@ -79,6 +82,24 @@ pub fn routes(route: &mut Router) {
             route.get("/cash-closings", cash_closings::index);
             route.post("/cash-closings", cash_closings::store);
             resource!(expenses::{index, create, store, edit, update, destroy});
+
+            resource!(suppliers::{index, store, update, destroy});
+            resource!(users::{index, create, store, edit, update, destroy});
+            route.get("/settings", settings::edit);
+            route.put("/settings", settings::update);
+            route.get("/stock-adjustments", stock_adjustments::index);
+            route.get("/stock-adjustments/create", stock_adjustments::create);
+            route.post("/stock-adjustments", stock_adjustments::store);
+            route.get("/stock-adjustments/export", stock_adjustments::export);
+            route.post("/stock-adjustments/import", stock_adjustments::import);
+            route.get("/backups", backups::index);
+            route.post("/backups", backups::store);
+            route.get("/backups/{name}", backups::download);
+            route.get("/activity-logs", activity_logs::index);
+            resource!(purchases::{index, create, store, show});
+            route.post("/purchases/{purchase}/receive", purchases::receive);
+            route.post("/purchases/{purchase}/cancel", purchases::cancel);
+            route.post("/purchases/{purchase}/payments", purchases::store_payment);
         });
     });
 

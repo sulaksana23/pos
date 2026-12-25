@@ -61,6 +61,8 @@ pub async fn show(Authenticated(user): Authenticated<User>, mut transaction: Tra
                 "points": customer.points,
             })),
             show_url => route!(super::show, &transaction)?,
+            printer_enabled => Setting::printer_enabled().await?,
+            print_url => route!(super::print_thermal, &transaction)?,
         },
     ))
 }

@@ -1,0 +1,485 @@
+use app::models::{
+    ActivityLog, Product, Purchase, PurchaseStatus, StockAdjustment, Supplier, User,
+};
+use laravel::model::create;
+use laravel::testing::prelude::*;
+use serde_json::{Value, json};
+
+fn today() -> String {
+    laravel::time::today().to_string()
+}
+
+fn stamp() -> String {
+    laravel::time::today().format("%Y%m%d").to_string()
+}
+
+async fn product(name: &str, stock: i64, cost: i64) -> laravel::Result<Product> {
+    create!(Product {
+        name,
+        sku: format!("SKU-{}", name.to_uppercase().replace(' ', "-")),
+        price: cost * 2,
+        cost,
+        stock,
+        is_active: true,
+    })
+    .await
+}
+
+async fn latest() -> laravel::Result<Purchase> {
+    Purchase::query().order_by(Purchase::id.desc()).first_or_fail().await
+}
+
+#[laravel::test]
+async fn kasir_cannot_manage_purchases(app: Application) -> laravel::Result<()> {
+    let kasir = User::factory().create().await?;
+    let admin = User::factory().admin().create().await?;
+    let supplier = Supplier::factory().create().await?;
+    let item = product("Kopi", 5, 10_000).await?;
+    let day = today();
+
+    app.get("/purchases").acting_as(&kasir).await.assert_forbidden();
+    app.get("/purchases/create").acting_as(&kasir).await.assert_forbidden();
+    app.post("/purchases")
+        .acting_as(&kasir)
+        .json(json!({
+            "supplier_id": supplier.id,
+            "ordered_at": day,
+            "items": [{ "product_id": item.id, "qty": 2, "cost": 9_000 }],
+        }))
+        .await
+        .assert_forbidden();
+
+    let response = app
+        .post("/purchases")
+        .acting_as(&admin)
+        .json(json!({
+            "supplier_id": supplier.id,
+            "ordered_at": day,
+            "items": [{ "product_id": item.id, "qty": 2, "cost": 9_000 }],
+        }))
+        .await;
+    let purchase = latest().await?;
+    response.assert_redirect_to(format!("/purchases/{}", purchase.id));
+
+    app.get(format!("/purchases/{}", purchase.id)).acting_as(&kasir).await.assert_forbidden();
+    app.post(format!("/purchases/{}/receive", purchase.id))
+        .acting_as(&kasir)
+        .await
+        .assert_forbidden();
+    app.post(format!("/purchases/{}/cancel", purchase.id))
+        .acting_as(&kasir)
+        .await
+        .assert_forbidden();
+    app.post(format!("/purchases/{}/payments", purchase.id))
+        .acting_as(&kasir)
+        .json(json!({ "amount": 1_000, "paid_at": day, "payment_method": "cash" }))
+        .await
+        .assert_forbidden();
+
+    assert_eq!(Purchase::query().count().await?, 1);
+    assert_eq!(StockAdjustment::query().count().await?, 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn creating_a_purchase_computes_total_and_code(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let supplier = Supplier::factory().create().await?;
+    let coffee = product("Kopi", 5, 10_000).await?;
+    let milk = product("Susu", 2, 15_000).await?;
+    let day = today();
+    let first_code = format!("PO-{}-0001", stamp());
+
+    let response = app
+        .post("/purchases")
+        .acting_as(&admin)
+        .json(json!({
+            "supplier_id": supplier.id,
+            "ordered_at": day,
+            "due_date": "2099-01-05",
+            "note": "  Kirim pagi  ",
+            "items": [
+                { "product_id": coffee.id, "qty": 10, "cost": 9_500 },
+                { "product_id": milk.id, "qty": 4, "cost": 14_000 },
+            ],
+        }))
+        .await;
+    let purchase = latest().await?;
+    response
+        .assert_redirect_to(format!("/purchases/{}", purchase.id))
+        .assert_session_has("inertia.flash_data.success", format!("Pembelian {first_code} berhasil dibuat."));
+
+    assert_eq!(purchase.code, first_code);
+    assert_eq!(purchase.status, PurchaseStatus::Ordered);
+    assert_eq!(purchase.total, 151_000);
+    assert_eq!(purchase.paid_amount, 0);
+    assert_eq!(purchase.outstanding(), 151_000);
+    assert_eq!(purchase.note.as_deref(), Some("Kirim pagi"));
+    assert_eq!(purchase.due_date.map(|date| date.to_string()).as_deref(), Some("2099-01-05"));
+    assert_eq!(purchase.user_id, admin.id);
+
+    // Stok belum bertambah sebelum barang diterima.
+    assert_eq!(Product::find_or_fail(coffee.id).await?.stock, 5);
+    assert_eq!(StockAdjustment::query().count().await?, 0);
+
+    app.get(format!("/purchases/{}", purchase.id))
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .component("Purchases/Show")
+        .equals("purchase.code", first_code.as_str())
+        .satisfies("purchase.items", |items: Vec<Value>| {
+            items.len() == 2 && items[0]["product_name"] == "Kopi" && items[0]["subtotal"] == 95_000
+        })
+        .satisfies("paymentMethods", |methods: Vec<Value>| methods.len() == 4);
+
+    // Kode berikutnya berurutan.
+    let response = app
+        .post("/purchases")
+        .acting_as(&admin)
+        .json(json!({
+            "supplier_id": supplier.id,
+            "ordered_at": day,
+            "items": [{ "product_id": coffee.id, "qty": 1, "cost": 9_500 }],
+        }))
+        .await;
+    let second = latest().await?;
+    response.assert_redirect_to(format!("/purchases/{}", second.id));
+    assert_eq!(second.code, format!("PO-{}-0002", stamp()));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn purchase_validation_rejects_bad_payload(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let supplier = Supplier::factory().create().await?;
+    let inactive = Supplier::factory().state(|supplier, _| supplier.is_active(false)).create().await?;
+    let coffee = product("Kopi", 5, 10_000).await?;
+    let day = today();
+
+    app.post("/purchases")
+        .acting_as(&admin)
+        .json(json!({ "supplier_id": supplier.id, "ordered_at": day, "items": [] }))
+        .await
+        .assert_invalid(&["items"]);
+
+    app.post("/purchases")
+        .acting_as(&admin)
+        .json(json!({
+            "supplier_id": supplier.id,
+            "ordered_at": "2099-01-01",
+            "items": [{ "product_id": coffee.id, "qty": 1, "cost": 9_000 }],
+        }))
+        .await
+        .assert_invalid(&["ordered_at"]);
+
+    app.post("/purchases")
+        .acting_as(&admin)
+        .json(json!({
+            "supplier_id": inactive.id,
+            "ordered_at": day,
+            "items": [{ "product_id": coffee.id, "qty": 1, "cost": 9_000 }],
+        }))
+        .await
+        .assert_invalid(&["supplier_id"]);
+
+    app.post("/purchases")
+        .acting_as(&admin)
+        .json(json!({
+            "supplier_id": supplier.id,
+            "ordered_at": day,
+            "items": [{ "product_id": coffee.id, "qty": 0, "cost": 9_000 }],
+        }))
+        .await
+        .assert_invalid(&["items.0.qty"]);
+
+    app.post("/purchases")
+        .acting_as(&admin)
+        .json(json!({
+            "supplier_id": supplier.id,
+            "ordered_at": day,
+            "items": [
+                { "product_id": coffee.id, "qty": 1, "cost": 9_000 },
+                { "product_id": coffee.id, "qty": 2, "cost": 9_000 },
+            ],
+        }))
+        .await
+        .assert_invalid(&["items"]);
+
+    assert_eq!(Purchase::query().count().await?, 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn receiving_a_purchase_updates_stock_and_weighted_cost(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let supplier = Supplier::factory().create().await?;
+    let coffee = product("Kopi", 10, 10_000).await?;
+    let day = today();
+
+    app.post("/purchases")
+        .acting_as(&admin)
+        .json(json!({
+            "supplier_id": supplier.id,
+            "ordered_at": day,
+            "items": [{ "product_id": coffee.id, "qty": 10, "cost": 12_000 }],
+        }))
+        .await;
+
+    let purchase = latest().await?;
+
+    app.post(format!("/purchases/{}/receive", purchase.id))
+        .acting_as(&admin)
+        .await
+        .assert_redirect_to(format!("/purchases/{}", purchase.id))
+        .assert_session_has(
+            "inertia.flash_data.success",
+            "Barang diterima. Stok dan harga beli produk sudah diperbarui.",
+        );
+
+    let received = Purchase::find_or_fail(purchase.id).await?;
+    assert_eq!(received.status, PurchaseStatus::Received);
+    assert_eq!(received.received_by, Some(admin.id));
+    assert!(received.received_at.is_some());
+
+    let updated = Product::find_or_fail(coffee.id).await?;
+    assert_eq!(updated.stock, 20);
+    assert_eq!(updated.cost, 11_000);
+
+    let adjustment = StockAdjustment::query().first_or_fail().await?;
+    assert_eq!(adjustment.product_id, coffee.id);
+    assert_eq!(adjustment.qty_before, 10);
+    assert_eq!(adjustment.qty_change, 10);
+    assert_eq!(adjustment.qty_after, 20);
+    assert_eq!(adjustment.reason_label(), "Pembelian dari supplier");
+    assert_eq!(adjustment.note.as_deref(), Some(format!("Pembelian {}", purchase.code).as_str()));
+    assert_eq!(adjustment.user_id, admin.id);
+
+    // Menerima dua kali ditolak dan stok tidak berubah.
+    app.post(format!("/purchases/{}/receive", purchase.id))
+        .acting_as(&admin)
+        .await
+        .assert_redirect_to(format!("/purchases/{}", purchase.id))
+        .assert_session_has("inertia.flash_data.error", "Pembelian ini sudah diterima atau dibatalkan.");
+
+    assert_eq!(Product::find_or_fail(coffee.id).await?.stock, 20);
+    assert_eq!(StockAdjustment::query().count().await?, 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn receive_now_adds_stock_immediately(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let supplier = Supplier::factory().create().await?;
+    let coffee = product("Kopi", 0, 0).await?;
+
+    let response = app
+        .post("/purchases")
+        .acting_as(&admin)
+        .json(json!({
+            "supplier_id": supplier.id,
+            "ordered_at": today(),
+            "receive_now": true,
+            "items": [{ "product_id": coffee.id, "qty": 8, "cost": 7_500 }],
+        }))
+        .await;
+    let purchase = latest().await?;
+    response.assert_redirect_to(format!("/purchases/{}", purchase.id));
+    assert_eq!(purchase.status, PurchaseStatus::Received);
+
+    let updated = Product::find_or_fail(coffee.id).await?;
+    assert_eq!(updated.stock, 8);
+    assert_eq!(updated.cost, 7_500);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn purchase_can_be_cancelled_only_when_unpaid_and_not_received(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let supplier = Supplier::factory().create().await?;
+    let coffee = product("Kopi", 5, 10_000).await?;
+    let day = today();
+
+    app.post("/purchases")
+        .acting_as(&admin)
+        .json(json!({
+            "supplier_id": supplier.id,
+            "ordered_at": day,
+            "items": [{ "product_id": coffee.id, "qty": 2, "cost": 9_000 }],
+        }))
+        .await;
+
+    let purchase = latest().await?;
+
+    app.post(format!("/purchases/{}/payments", purchase.id))
+        .acting_as(&admin)
+        .json(json!({ "amount": 5_000, "paid_at": day, "payment_method": "transfer" }))
+        .await
+        .assert_redirect_to(format!("/purchases/{}", purchase.id));
+
+    app.post(format!("/purchases/{}/cancel", purchase.id))
+        .acting_as(&admin)
+        .await
+        .assert_redirect_to(format!("/purchases/{}", purchase.id))
+        .assert_session_has(
+            "inertia.flash_data.error",
+            "Pesanan yang sudah dibayar sebagian tidak bisa dibatalkan.",
+        );
+
+    assert_eq!(Purchase::find_or_fail(purchase.id).await?.status, PurchaseStatus::Ordered);
+
+    // PO lain yang belum dibayar bisa dibatalkan dan tercatat di audit log.
+    app.post("/purchases")
+        .acting_as(&admin)
+        .json(json!({
+            "supplier_id": supplier.id,
+            "ordered_at": day,
+            "items": [{ "product_id": coffee.id, "qty": 1, "cost": 9_000 }],
+        }))
+        .await;
+
+    let second = latest().await?;
+
+    app.post(format!("/purchases/{}/cancel", second.id))
+        .acting_as(&admin)
+        .await
+        .assert_redirect_to(format!("/purchases/{}", second.id))
+        .assert_session_has("inertia.flash_data.success", format!("Pembelian {} dibatalkan.", second.code));
+
+    let cancelled = Purchase::find_or_fail(second.id).await?;
+    assert_eq!(cancelled.status, PurchaseStatus::Cancelled);
+    assert_eq!(cancelled.outstanding(), 0);
+
+    let log = ActivityLog::query().first_or_fail().await?;
+    assert_eq!(log.action, "purchase.cancel");
+    assert_eq!(log.action_label(), "Batalkan pembelian");
+    assert_eq!(log.description, format!("Batalkan pembelian {}", second.code));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn payments_reduce_outstanding_and_reject_overpayment(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let supplier = Supplier::factory().create().await?;
+    let coffee = product("Kopi", 5, 10_000).await?;
+    let day = today();
+
+    app.post("/purchases")
+        .acting_as(&admin)
+        .json(json!({
+            "supplier_id": supplier.id,
+            "ordered_at": day,
+            "items": [{ "product_id": coffee.id, "qty": 10, "cost": 9_000 }],
+        }))
+        .await;
+
+    let purchase = latest().await?;
+
+    app.post(format!("/purchases/{}/payments", purchase.id))
+        .acting_as(&admin)
+        .json(json!({ "amount": 50_000, "paid_at": day, "payment_method": "transfer", "note": " Cicilan 1 " }))
+        .await
+        .assert_redirect_to(format!("/purchases/{}", purchase.id))
+        .assert_session_has("inertia.flash_data.success", "Pembayaran ke supplier tercatat.");
+
+    let paid = Purchase::find_or_fail(purchase.id).await?;
+    assert_eq!(paid.paid_amount, 50_000);
+    assert_eq!(paid.outstanding(), 40_000);
+
+    app.post(format!("/purchases/{}/payments", purchase.id))
+        .acting_as(&admin)
+        .json(json!({ "amount": 45_000, "paid_at": day, "payment_method": "cash" }))
+        .await
+        .assert_invalid(&["amount"]);
+
+    assert_eq!(Purchase::find_or_fail(purchase.id).await?.paid_amount, 50_000);
+
+    app.get(format!("/purchases/{}", purchase.id))
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .component("Purchases/Show")
+        .equals("purchase.paid_amount", 50_000)
+        .equals("purchase.outstanding", 40_000)
+        .satisfies("purchase.payments", |payments: Vec<Value>| {
+            payments.len() == 1
+                && payments[0]["amount"] == 50_000
+                && payments[0]["method_label"] == "Transfer"
+                && payments[0]["note"] == "Cicilan 1"
+        });
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn index_filters_by_status_supplier_and_unpaid(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let first = Supplier::factory().create().await?;
+    let second = Supplier::factory().create().await?;
+    let coffee = product("Kopi", 5, 10_000).await?;
+    let day = today();
+
+    for (supplier, qty) in [(&first, 2), (&first, 3), (&second, 1)] {
+        app.post("/purchases")
+            .acting_as(&admin)
+            .json(json!({
+                "supplier_id": supplier.id,
+                "ordered_at": day,
+                "items": [{ "product_id": coffee.id, "qty": qty, "cost": 9_000 }],
+            }))
+            .await;
+    }
+
+    let purchases = Purchase::query().order_by(Purchase::id).get().await?;
+    app.post(format!("/purchases/{}/payments", purchases[0].id))
+        .acting_as(&admin)
+        .json(json!({ "amount": 18_000, "paid_at": day, "payment_method": "cash" }))
+        .await;
+    app.post(format!("/purchases/{}/receive", purchases[1].id))
+        .acting_as(&admin)
+        .await;
+    app.post(format!("/purchases/{}/cancel", purchases[2].id))
+        .acting_as(&admin)
+        .await;
+
+    // Sisa hutang: PO pertama lunas, PO kedua 27.000 belum dibayar, PO ketiga dibatalkan.
+    app.get("/purchases")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .component("Purchases/Index")
+        .satisfies("summary", |summary: Value| {
+            summary["ordered"] == 1 && summary["debt"] == 27_000 && summary["overdue"] == 0
+        })
+        .satisfies("purchases.data", |rows: Vec<Value>| rows.len() == 3);
+
+    app.get(format!("/purchases?supplier_id={}", first.id))
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .component("Purchases/Index")
+        .satisfies("purchases.data", |rows: Vec<Value>| rows.len() == 2);
+
+    app.get("/purchases?status=received")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .component("Purchases/Index")
+        .satisfies("purchases.data", |rows: Vec<Value>| rows.len() == 1);
+
+    app.get("/purchases?unpaid=1")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .component("Purchases/Index")
+        .satisfies("purchases.data", |rows: Vec<Value>| rows.len() == 1)
+        .satisfies("filters", |filters: Value| filters["unpaid"] == true);
+
+    Ok(())
+}

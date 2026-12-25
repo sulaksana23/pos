@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { useEffect } from 'react';
 
 import Icon from '../../components/Icon';
@@ -24,7 +24,15 @@ type TicketData = {
     items: KitchenItem[];
 };
 
-export default function Ticket({ ticket, storeName }: { ticket: TicketData; storeName: string }) {
+export default function Ticket({
+    ticket,
+    storeName,
+    printerEnabled,
+}: {
+    ticket: TicketData;
+    storeName: string;
+    printerEnabled: boolean;
+}) {
     useEffect(() => {
         const timer = window.setTimeout(() => window.print(), 300);
         return () => window.clearTimeout(timer);
@@ -75,6 +83,15 @@ export default function Ticket({ ticket, storeName }: { ticket: TicketData; stor
                 >
                     <Icon name="printer" className="h-3.5 w-3.5" /> Cetak
                 </button>
+                {printerEnabled && (
+                    <button
+                        type="button"
+                        onClick={() => router.post(`/kitchen/${ticket.id}/print-thermal`, {}, { preserveScroll: true })}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-600 hover:border-cyan-300 hover:text-cyan-700"
+                    >
+                        <Icon name="printer" className="h-3.5 w-3.5" /> Cetak ke Printer
+                    </button>
+                )}
             </div>
         </div>
     );

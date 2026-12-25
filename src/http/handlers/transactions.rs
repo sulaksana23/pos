@@ -6,6 +6,7 @@ use laravel::db::{self, Builder};
 use laravel::inertia::{self, Page, props};
 use laravel::model::update;
 use laravel::prelude::*;
+use laravel::http::StatusCode;
 use laravel::time::civil::Date;
 use laravel::time::tz::TimeZone;
 use laravel::validation::invalid;
@@ -15,8 +16,8 @@ use serde_json::{Value, json};
 use crate::actions::returns;
 use crate::actions::sales::{self, Sale, SaleLine};
 use crate::models::{
-    Customer, KitchenStatus, KitchenTicket, PaymentMethod, Product, Transaction, TransactionItem, TransactionPolicy,
-    TransactionReturn, TransactionStatus, User, Voucher,
+    Customer, KitchenStatus, KitchenTicket, PaymentMethod, Product, Setting, Transaction, TransactionItem,
+    TransactionPolicy, TransactionReturn, TransactionStatus, User, Voucher,
 };
 
 #[laravel::query]
@@ -262,6 +263,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, transaction: Transac
                 "returns": returns_payload,
             }),
             exchangeProducts => exchange_products,
+            printerEnabled => Setting::printer_enabled().await?,
         },
     ))
 }
@@ -582,4 +584,36 @@ fn date_range(from: Option<Date>, to: Option<Date>) -> (Option<Date>, Option<Dat
 
 fn start_of(date: Date) -> laravel::Result<laravel::time::Timestamp> {
     Ok(date.to_zoned_datetime(TimeZone::UTC)?.timestamp())
+}
+
+/// Sends a receipt straight to the configured thermal printer over the network.
+pub async fn print_thermal(
+    Authenticated(user): Authenticated<User>,
+    transaction: Transaction,
+    request: Request,
+) -> laravel::Result<Response> {
+    if !user.is_admin() && transaction.user_id != user.id {
+        laravel::abort!(403);
+    }
+
+    match crate::support::thermal::print_receipt(transaction.id).await {
+        Ok(()) => {
+            if request.wants_json() {
+                return Ok(Json(json!({ "printed": true })).into_response());
+            }
+
+            inertia::flash("success", "Struk berhasil dikirim ke printer.")?;
+
+            Ok(Redirect::back().into_response())
+        }
+        Err(message) => {
+            if request.wants_json() {
+                return Ok((StatusCode::UNPROCESSABLE_ENTITY, Json(json!({ "message": message }))).into_response());
+            }
+
+            inertia::flash("error", message)?;
+
+            Ok(Redirect::back().into_response())
+        }
+    }
 }

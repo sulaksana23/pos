@@ -10,4 +10,16 @@ pub struct Pos {
     /// Opens public registration even after the first (admin) account exists.
     #[env("POS_ALLOW_REGISTRATION", default = false)]
     pub allow_registration: bool,
+
+    /// Hour of the daily automatic backup, in HH:MM.
+    #[env("POS_BACKUP_TIME", default = "23:30".to_owned())]
+    pub backup_time: String,
+
+    /// How many recent backup files to keep.
+    #[env("POS_BACKUP_KEEP", default = 14)]
+    pub backup_keep: i64,
+
+    /// Directory holding backup files; defaults to storage/app/backups.
+    #[env("POS_BACKUP_PATH")]
+    pub backup_path: Option<String>,
 }

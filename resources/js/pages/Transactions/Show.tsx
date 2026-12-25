@@ -86,9 +86,11 @@ const input =
 export default function Show({
     transaction,
     exchangeProducts,
+    printerEnabled,
 }: {
     transaction: Transaction;
     exchangeProducts: ExchangeProduct[];
+    printerEnabled: boolean;
 }) {
     const isAdmin = exchangeProducts.length > 0;
     const [voidReason, setVoidReason] = useState('');
@@ -212,6 +214,15 @@ export default function Show({
                     >
                         <Icon name="arrow-left" className="h-3.5 w-3.5" /> Kembali
                     </Link>
+                    {printerEnabled && (
+                        <button
+                            type="button"
+                            onClick={() => router.post(`/transactions/${transaction.id}/print-thermal`, {}, { preserveScroll: true })}
+                            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700"
+                        >
+                            <Icon name="printer" className="h-3.5 w-3.5" /> Cetak ke Printer
+                        </button>
+                    )}
                     <a
                         href={`/transactions/${transaction.id}/receipt`}
                         target="_blank"

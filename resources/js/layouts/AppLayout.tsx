@@ -76,6 +76,20 @@ const navigation: NavItem[] = [
         active: (path) => path.startsWith('/expenses'),
     },
     {
+        href: '/suppliers',
+        label: 'Supplier',
+        icon: 'inbox',
+        admin: true,
+        active: (path) => path.startsWith('/suppliers'),
+    },
+    {
+        href: '/purchases',
+        label: 'Pembelian',
+        icon: 'box',
+        admin: true,
+        active: (path) => path.startsWith('/purchases'),
+    },
+    {
         href: '/cash-closings',
         label: 'Tutup Kasir',
         icon: 'lock',
