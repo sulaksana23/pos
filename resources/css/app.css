@@ -6,6 +6,21 @@
 @source not '../../storage';
 @source not '../../target';
 
+.qr-page {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+@media print {
+    body {
+        background: #fff !important;
+    }
+
+    @page {
+        margin: 10mm;
+    }
+}
+
 @theme {
     --font-sans:
         'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',

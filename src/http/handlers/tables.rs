@@ -275,6 +275,8 @@ pub async fn qr_page(table: DiningTable, request: Request) -> laravel::Result<Pa
     let svg = qr::svg(&order_url, 8, 4)?;
 
     let store_name = Setting::store_name().await.unwrap_or_else(|_| "POS".into());
+    let store_address = Setting::get("store_address").await?.unwrap_or_default();
+    let store_phone = Setting::get("store_phone").await?.unwrap_or_default();
 
     Ok(inertia::render(
         "Tables/Qr",
@@ -283,10 +285,13 @@ pub async fn qr_page(table: DiningTable, request: Request) -> laravel::Result<Pa
                 "id": table.id,
                 "number": table.number,
                 "label": table.label(),
+                "is_active": table.is_active,
             }),
             orderUrl => order_url,
             qrSvg => svg,
             storeName => store_name,
+            storeAddress => store_address,
+            storePhone => store_phone,
         },
     ))
 }

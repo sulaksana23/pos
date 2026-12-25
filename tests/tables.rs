@@ -1,4 +1,4 @@
-use app::models::{DiningTable, KitchenTicket, Product, TableReservation, User};
+use app::models::{DiningTable, KitchenTicket, Product, Setting, TableReservation, User};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use serde_json::Value;
@@ -287,12 +287,19 @@ async fn the_qr_page_exposes_the_order_url_and_svg(app: Application) -> laravel:
     let admin = User::factory().admin().create().await?;
     let table = table("5").await?;
     let token = table.public_token.clone().unwrap();
+    Setting::set("store_name", "Kopi Bayu").await?;
+    Setting::set("store_address", "Jl. Melati 1").await?;
+    Setting::set("store_phone", "08123").await?;
 
     app.get(format!("/tables/{}/qr", table.id))
         .acting_as(&admin)
         .await
         .assert_inertia()
         .component("Tables/Qr")
+        .equals("storeName", "Kopi Bayu")
+        .equals("storeAddress", "Jl. Melati 1")
+        .equals("storePhone", "08123")
+        .equals("table.is_active", true)
         .satisfies("orderUrl", move |url: String| url.ends_with(&format!("/order/{token}")))
         .satisfies("qrSvg", |svg: String| svg.starts_with("<svg") && svg.contains("<path"));
 
