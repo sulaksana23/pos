@@ -1,6 +1,6 @@
 # Fitur Lengkap
 
-Dokumen ini berisi deskripsi rinci setiap fitur aplikasi POS. Ringkasannya ada di [README](../README.md); tangkapan layar ada di [Galeri](galeri.md).
+Dokumen ini berisi deskripsi rinci setiap fitur aplikasi POS. Ringkasannya ada di [README](../README.id.md); tangkapan layar ada di [Galeri](galeri.md).
 
 ## Daftar Isi
 

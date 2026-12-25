@@ -39,7 +39,7 @@ docker compose exec -T app php artisan test --compact
 
 ## Continuous Integration (CI)
 
-Workflow GitHub Actions [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) berjalan pada setiap push ke `main` dan setiap pull request (run lama pada branch yang sama dibatalkan otomatis). Ada dua job:
+Workflow GitHub Actions [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) berjalan pada setiap push ke `main` atau `php-laravel` dan setiap pull request (run lama pada branch yang sama dibatalkan otomatis). Ada dua job:
 
 1. **Lint & analisis statis** (PHP 8.4): `composer install` → Pint (`--test`) → Larastan → `composer audit`.
 2. **Test (PHP 8.4)**: `composer install` → `npm ci` + `npm run build` (Node 22) → salin `.env.example` + `key:generate` → `php artisan test --compact`.

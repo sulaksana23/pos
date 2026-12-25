@@ -1,114 +1,150 @@
-# POS — Point of Sale Sederhana
+# POS: Point of Sale for Shops and Restaurants
 
-Aplikasi **Point of Sale (POS)** open-source berbasis **Laravel 13** untuk toko, kedai, dan restoran kecil–menengah. Satu aplikasi untuk kasir cepat, pesanan dine-in/takeaway/delivery per meja, **pesan mandiri lewat QR meja**, **layar dapur real-time**, **cetak langsung ke printer thermal**, stok & pembelian dari supplier, member & voucher, hingga laporan laba bersih dan arus kas untuk pemilik — berjalan di jaringan toko Anda sendiri lewat Docker.
+English | [Bahasa Indonesia](README.id.md)
 
-[![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml)
+> This is the **Laravel (PHP)** version, on the `php-laravel` branch. The Rust version is at [pos-rust](https://github.com/sulaksana23/pos-rust).
+
+A self-hosted point of sale for small and medium shops, cafes and restaurants, built with **Laravel 13**. It covers fast counter sales, table orders, **QR self-ordering**, a **live kitchen board**, **thermal printing**, stock and purchasing, members and vouchers, and profit and cash flow reports. It runs on your own network with Docker. The interface is in Indonesian.
+
+[![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg?branch=php-laravel)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml?query=branch%3Aphp-laravel)
 ![Tests](https://img.shields.io/badge/tests-247_passed-16a34a)
 ![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
 ![PHP](https://img.shields.io/badge/PHP-8.4-777BB4?logo=php&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker_Compose-ready-2496ED?logo=docker&logoColor=white)
-![Trakteer](https://img.shields.io/badge/dukung-Trakteer-ff5c5c?logo=heart&logoColor=white)
 
-![Dashboard POS](docs/screenshots/02-dashboard.png)
+![Dashboard](docs/screenshots/02-dashboard.png)
 
-## Daftar Isi
+[Features](#features) | [Screenshots](#screenshots) | [Flow](#flow) | [Quick start](#quick-start-docker) | [Configuration](#configuration) | [Access](#access) | [Documentation](#documentation) | [Tests](#tests-and-quality) | [Current limits](#current-limits)
 
-- [Kenapa POS ini](#kenapa-pos-ini)
-- [Fitur](#fitur)
-- [Tangkapan Layar](#tangkapan-layar)
-- [Mulai Cepat (Docker)](#mulai-cepat-docker)
-- [Kebutuhan Sistem](#kebutuhan-sistem)
-- [Konfigurasi](#konfigurasi)
-- [Peran & Hak Akses](#peran--hak-akses)
-- [Dokumentasi](#dokumentasi)
-- [Pengujian & Kualitas](#pengujian--kualitas)
-- [Batasan & Rencana Lanjutan](#batasan--rencana-lanjutan)
-- [Dukung Pengembangan](#dukung-pengembangan)
+*Names, sales and figures in the screenshots are demo data.*
 
-## Kenapa POS ini
+## Features
 
-- **Lengkap untuk resto & toko** — kasir, meja, reservasi, QR self-order, layar dapur, stok, pembelian, member, voucher, dan laporan dalam satu aplikasi.
-- **Real-time** — tiket dapur dan status pesanan pelanggan langsung ter-update lewat WebSocket (Laravel Reverb), dengan polling otomatis sebagai cadangan.
-- **Cetak langsung** — struk dan tiket dapur ke printer thermal jaringan (ESC/POS, 58/80 mm), termasuk cetak otomatis tiket dapur.
-- **Angka yang bisa dipercaya** — stok dikunci per transaksi (tanpa oversell), snapshot harga/modal/kategori, retur & void atomik, laba bersih dan arus kas yang konsisten dengan tutup kasir.
-- **Aman untuk dipakai sehari-hari** — peran admin/kasir dijaga di server, rate limiting, audit log aksi sensitif, dan backup harian otomatis.
-- **Tanpa langganan & self-hosted** — data tetap di server Anda; satu `docker compose up` sudah cukup.
-- **Bisa dipasang seperti aplikasi** — PWA untuk tablet kasir/dapur dan HP.
-- **Teruji** — 247 test otomatis, Larastan level 5, dan CI GitHub Actions di setiap perubahan.
+**Sales**
 
-## Fitur
+- Product search, item and order discounts, tax and automatic change
+- Cash, QRIS, transfer, card or split payments, with an 80 mm or thermal receipt
+- Sales history, voids, partial returns and exchanges
 
-Rincian lengkap setiap fitur ada di **[docs/fitur.md](docs/fitur.md)**.
+**Restaurant and kitchen**
 
-### Penjualan & Kasir
-- Kasir cepat dengan pencarian (shortcut `/`), diskon per item & per transaksi, PPN, dan kembalian otomatis.
-- Pembayaran Tunai/QRIS/Transfer/Kartu, termasuk **split payment**; struk 80 mm atau printer thermal.
-- Riwayat transaksi, **void**, **retur sebagian**, dan **tukar barang** (khusus admin).
+- Dine-in, takeaway and delivery orders with item notes
+- Open bills per table that can be moved, merged or split
+- Table map, 90-minute reservation slots and QR self-ordering with order tracking
+- Live kitchen board, from queued to cooking to ready, with kitchen ticket printing
 
-### Restoran & Dapur
-- Pesanan dine-in/takeaway/delivery, catatan per item, **pesanan terbuka** per meja, pindah/gabung/pisah pesanan.
-- Master & **denah meja**, **reservasi** dengan slot 90 menit, dan **pesan mandiri lewat QR meja** dengan pelacakan status.
-- **Layar dapur (KDS)** Antri → Dimasak → Siap, real-time, dengan cetak tiket dapur.
+**Customers and promotions**
 
-### Pelanggan & Promo
-- **Member** dengan poin loyalti (dapat & tukar poin di kasir).
-- **Voucher** nominal/persen dengan minimal belanja, periode, dan kuota.
+- Members who earn and spend loyalty points
+- Fixed or percentage vouchers with minimum spend, dates and usage limits
 
-### Inventori & Pembelian
-- Produk, **kategori**, serta **varian & tambahan** berbayar (ukuran, level, topping).
-- Penyesuaian stok, stok opname, dan **impor/ekspor CSV** massal.
-- **Supplier & pembelian (PO)**: terima barang, HPP rata-rata tertimbang, dan hutang supplier.
+**Stock and purchasing**
 
-### Keuangan & Laporan
-- Dashboard harian, **laporan penjualan** (laba kotor & bersih, per kategori, per kasir, tipe pesanan) dan ekspor CSV.
-- **Arus kas**, **beban operasional**, dan **tutup kasir** (pencocokan uang laci).
+- Products, categories, and paid options and extras
+- Stock adjustments, stock counts, and CSV import and export
+- Suppliers and purchase orders, with weighted average cost and balances owed
 
-### Sistem & Keamanan
-- Peran Admin/Kasir, pengelolaan pengguna, pendaftaran publik tertutup, dan rate limiting.
-- **Audit log**, **backup harian otomatis** + restore, pengaturan toko & printer, dan **PWA** (bisa dipasang, layar offline).
+**Money and reports**
 
-## Tangkapan Layar
+- Daily dashboard and sales reports with gross and net profit, plus CSV export
+- Cash flow, operating expenses and daily cash closing
 
-| Kasir | Kasir: Varian & Tambahan |
-|---|---|
-| ![Kasir](docs/screenshots/03-kasir.png) | ![Kasir varian](docs/screenshots/19-kasir-varian.png) |
+**System and security**
 
-| Layar Dapur (KDS) | Denah Meja |
-|---|---|
-| ![Dapur](docs/screenshots/15-dapur.png) | ![Meja](docs/screenshots/16-meja.png) |
+- Administrator and cashier roles, rate limits and closed public registration
+- Audit log, automatic daily backups with restore, and home-screen install (PWA)
 
-| Pesan Mandiri via QR | Reservasi Meja |
-|---|---|
-| ![Pesan mandiri](docs/screenshots/18-pesan-mandiri.png) | ![Reservasi](docs/screenshots/14-reservasi.png) |
+## Screenshots
 
-| Detail Transaksi | Struk 80mm |
-|---|---|
-| ![Detail transaksi](docs/screenshots/06-detail-transaksi.png) | ![Struk](docs/screenshots/07-struk.png) |
+| Cashier | Options and extras |
+| --- | --- |
+| ![Cashier](docs/screenshots/03-kasir.png) | ![Options and extras](docs/screenshots/19-kasir-varian.png) |
 
-| Laporan Penjualan | Arus Kas |
-|---|---|
-| ![Laporan](docs/screenshots/08-laporan.png) | ![Arus kas](docs/screenshots/30-arus-kas.png) |
+| Kitchen board | Table map |
+| --- | --- |
+| ![Kitchen board](docs/screenshots/15-dapur.png) | ![Table map](docs/screenshots/16-meja.png) |
 
-| Pelanggan & Poin | Voucher Promo |
-|---|---|
-| ![Detail pelanggan](docs/screenshots/23-detail-pelanggan.png) | ![Voucher](docs/screenshots/24-voucher.png) |
+| Table QR ordering | Printable table QR |
+| --- | --- |
+| ![Table QR ordering](docs/screenshots/18-pesan-mandiri.png) | ![Printable table QR](docs/screenshots/17-qr-meja.png) |
 
-| Pembelian & Hutang Supplier | Pengaturan Toko & Printer |
-|---|---|
-| ![Detail pembelian](docs/screenshots/27-detail-pembelian.png) | ![Pengaturan](docs/screenshots/12-pengaturan.png) |
+| Reservations | Sale detail |
+| --- | --- |
+| ![Reservations](docs/screenshots/14-reservasi.png) | ![Sale detail](docs/screenshots/06-detail-transaksi.png) |
 
-| Penyesuaian Stok | Audit Log |
-|---|---|
-| ![Stok](docs/screenshots/11-stok.png) | ![Audit log](docs/screenshots/28-audit-log.png) |
+| Sales report | Cash flow |
+| --- | --- |
+| ![Sales report](docs/screenshots/08-laporan.png) | ![Cash flow](docs/screenshots/30-arus-kas.png) |
 
-Lihat **[galeri lengkap (30 tangkapan layar)](docs/galeri.md)**.
+| Cash closing | 80 mm receipt |
+| --- | --- |
+| ![Cash closing](docs/screenshots/13-tutup-kasir.png) | ![80 mm receipt](docs/screenshots/07-struk.png) |
 
-## Mulai Cepat (Docker)
+| Customer and points | Vouchers |
+| --- | --- |
+| ![Customer and points](docs/screenshots/23-detail-pelanggan.png) | ![Vouchers](docs/screenshots/24-voucher.png) |
+
+| Purchase and balance owed | Stock adjustments |
+| --- | --- |
+| ![Purchase and balance owed](docs/screenshots/27-detail-pembelian.png) | ![Stock adjustments](docs/screenshots/11-stok.png) |
+
+| Store and printer settings | Audit log |
+| --- | --- |
+| ![Store and printer settings](docs/screenshots/12-pengaturan.png) | ![Audit log](docs/screenshots/28-audit-log.png) |
+
+All 30 screenshots are in the [gallery](docs/galeri.md).
+
+## Flow
+
+From scanning the table code to payment:
+
+![Table ordering flow](docs/diagram/en/pesan-mandiri.png)
+
+<details>
+<summary>Sale at the counter</summary>
+
+![Sale at the counter](docs/diagram/en/penjualan.png)
+
+</details>
+
+<details>
+<summary>Kitchen ticket status</summary>
+
+![Kitchen ticket status](docs/diagram/en/tiket-dapur.png)
+
+</details>
+
+<details>
+<summary>Returns, exchanges and voids</summary>
+
+![Returns, exchanges and voids](docs/diagram/en/retur-void.png)
+
+</details>
+
+<details>
+<summary>Purchasing and cash closing</summary>
+
+![Purchasing and cash closing](docs/diagram/en/pembelian-tutup-kasir.png)
+
+</details>
+
+<details>
+<summary>Architecture</summary>
+
+![Architecture](docs/diagram/en/arsitektur.png)
+
+</details>
+
+All diagrams can be edited in [draw.io](https://app.diagrams.net) with [pos-en.drawio](docs/diagram/pos-en.drawio).
+
+## Quick start (Docker)
+
+You need Docker with Docker Compose, Node.js 22 and Git.
 
 ```bash
-git clone https://github.com/sulaksana23/pos.git && cd pos
+git clone -b php-laravel https://github.com/sulaksana23/pos.git && cd pos
 cp .env.example .env
 docker compose up -d --build
 docker compose exec -T app composer install
@@ -117,95 +153,71 @@ docker compose exec -T app php artisan migrate --seed --force
 npm install && npm run build
 ```
 
-Buka **http://localhost:8081** dan masuk dengan akun demo **`admin@pos.test`** / **`password`**.
+Open **http://localhost:8081** and sign in with the demo account `admin@pos.test` and the password `password`.
 
-> ⚠️ Ganti password akun demo (menu **Pengguna**) dan kredensial `REVERB_APP_*` sebelum dipakai di lingkungan nyata.
+> **Before real use,** change the demo password under **Pengguna** (Users) and replace the `REVERB_APP_*` credentials.
 
-Service yang berjalan: `app` (PHP-FPM), `scheduler` (backup harian), `reverb` (WebSocket, port `8082`), `nginx` (port `8081`), dan `db` (PostgreSQL, port `5433`). Instalasi tanpa Docker, setup Reverb untuk perangkat LAN, printer thermal, PWA, update, dan troubleshooting ada di **[docs/instalasi.md](docs/instalasi.md)**.
+This starts `app` (PHP-FPM), `scheduler` (daily backup), `reverb` (WebSocket, port 8082), `nginx` (port 8081) and `db` (PostgreSQL, port 5433). To run without Docker you need PHP 8.4, Composer 2, PostgreSQL 17 and Node.js 22; see the [installation guide](docs/instalasi.md).
 
-## Kebutuhan Sistem
+## Configuration
 
-- **Dengan Docker**: Docker + Docker Compose, Node.js 22 + npm, Git.
-- **Tanpa Docker**: PHP 8.4 (`pdo_pgsql`, `pgsql`, `mbstring`, `intl`, `zip`, `bcmath`, `pcntl`), Composer 2, PostgreSQL 17, Node.js 22.
-- **Opsional**: printer thermal jaringan ESC/POS (port 9100); browser modern (Chrome/Edge/Safari) untuk kasir, dapur, dan PWA.
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `POS_TAX_RATE` | `0` | Default tax rate (%) |
+| `POS_ALLOW_REGISTRATION` | `false` | Open public cashier registration |
+| `POS_BACKUP_TIME` | `23:30` | Daily backup time (UTC) |
+| `POS_BACKUP_KEEP` | `14` | Number of backups to keep |
+| `REVERB_APP_ID`, `_KEY`, `_SECRET` | `pos-local…` | Reverb credentials; change them in production |
+| `VITE_REVERB_APP_KEY` | `${REVERB_APP_KEY}` | Leave empty to turn live updates off and use polling |
+| `VITE_REVERB_HOST`, `VITE_REVERB_PORT` | `localhost`, `8082` | WebSocket address for browsers. Use the server's LAN address for other devices, then run `npm run build` |
 
-## Konfigurasi
+Store details, receipt footer, points and the thermal printer are set in the app under **Pengaturan** (Settings).
 
-Variabel `.env` yang penting (daftar lengkap di [docs/instalasi.md](docs/instalasi.md#konfigurasi-env)):
+## Access
 
-| Variabel | Default | Fungsi |
-|---|---|---|
-| `POS_TAX_RATE` | `0` | PPN default (%) |
-| `POS_ALLOW_REGISTRATION` | `false` | Buka pendaftaran kasir publik |
-| `POS_BACKUP_TIME` | `23:30` | Jam backup harian |
-| `POS_BACKUP_KEEP` | `14` | Jumlah backup yang disimpan |
-| `BROADCAST_CONNECTION` | `reverb` | Driver broadcast real-time |
-| `REVERB_APP_ID` / `_KEY` / `_SECRET` | `pos-local…` | Kredensial Reverb (ganti di produksi) |
-| `REVERB_HOST` / `REVERB_PORT` | `reverb` / `8080` | Alamat Reverb dari sisi server |
-| `VITE_REVERB_APP_KEY` | `${REVERB_APP_KEY}` | Kosongkan untuk mematikan real-time (tetap polling) |
-| `VITE_REVERB_HOST` / `VITE_REVERB_PORT` | `localhost` / `8082` | Alamat WebSocket dari browser — isi IP LAN untuk perangkat lain, lalu `npm run build` |
+| Area | Administrator | Cashier |
+| --- | --- | --- |
+| Dashboard, cashier, open bills, reservations, kitchen | Yes | Yes |
+| View products; view and add customers | Yes | Yes |
+| Sales history and receipts | All | Their own |
+| Voids, returns and exchanges | Yes | No |
+| Products, stock, suppliers and purchases | Yes | No |
+| Tables, vouchers, editing customers | Yes | No |
+| Reports, cash flow, expenses and cash closing | Yes | No |
+| Users, settings, audit log and backups | Yes | No |
 
-Identitas toko, footer struk, poin member, dan **printer thermal** diatur dari menu **Pengaturan** di aplikasi.
+The self-ordering page is public, but only opens with an active table's QR token.
 
-## Peran & Hak Akses
+## Documentation
 
-| Area | Admin | Kasir |
-|---|---|---|
-| Dashboard, kasir, pesanan terbuka, reservasi, layar dapur | ✅ | ✅ |
-| Lihat produk; lihat & tambah pelanggan; pakai poin/voucher | ✅ | ✅ |
-| Riwayat transaksi & struk | semua | miliknya sendiri |
-| Void, retur, tukar barang | ✅ | ❌ |
-| Produk, kategori, varian, stok, supplier, pembelian | ✅ | ❌ |
-| Meja, voucher, ubah/hapus pelanggan | ✅ | ❌ |
-| Laporan, arus kas, beban, tutup kasir | ✅ | ❌ |
-| Pengguna, pengaturan, audit log, backup | ✅ | ❌ |
+These documents are in Indonesian.
 
-Halaman pesan mandiri `/order/{token}` bersifat publik (hanya dengan token QR meja aktif). Matriks lengkap per aksi ada di [docs/fitur.md](docs/fitur.md#peran--hak-akses).
+| Document | Contents |
+| --- | --- |
+| [Features](docs/fitur.md) | Every feature and permission in detail |
+| [Installation](docs/instalasi.md) | Docker and local setup, live updates, printers, backups, troubleshooting |
+| [Architecture](docs/arsitektur.md) | Structure, database and technical notes |
+| [API](docs/api.md) | Routes and sample JSON |
+| [Testing](docs/pengujian.md) | Test suite and CI |
 
-## Dokumentasi
-
-| Dokumen | Isi |
-|---|---|
-| [docs/fitur.md](docs/fitur.md) | Deskripsi rinci semua fitur & hak akses |
-| [docs/instalasi.md](docs/instalasi.md) | Instalasi Docker/lokal, `.env`, Reverb, printer thermal, PWA, backup, update, troubleshooting |
-| [docs/arsitektur.md](docs/arsitektur.md) | Arsitektur, teknologi, struktur proyek, skema database, catatan teknis |
-| [docs/api.md](docs/api.md) | Daftar rute & contoh payload JSON |
-| [docs/pengujian.md](docs/pengujian.md) | Test suite, kualitas kode, dan CI |
-| [docs/galeri.md](docs/galeri.md) | Semua tangkapan layar |
-
-## Pengujian & Kualitas
+## Tests and quality
 
 ```bash
-php artisan test --compact                          # 247 test, SQLite in-memory
-vendor/bin/pint                                     # format kode
-vendor/bin/phpstan analyse --memory-limit=1G        # Larastan level 5
+php artisan test --compact                      # 247 tests, in-memory SQLite
+vendor/bin/pint                                 # code format
+vendor/bin/phpstan analyse --memory-limit=1G    # Larastan level 5
 ```
 
-Setiap push ke `main` dan pull request dijalankan oleh [GitHub Actions](.github/workflows/ci.yml): Pint, Larastan, `composer audit`, build aset, dan seluruh test. Detail per file test ada di [docs/pengujian.md](docs/pengujian.md). Kontribusi dipersilakan — pastikan CI hijau sebelum membuka pull request.
+[GitHub Actions](.github/workflows/ci.yml) runs these with `composer audit` and the asset build.
 
-## Batasan & Rencana Lanjutan
+## Current limits
 
-- Belum ada multi-toko/multi-cabang, transaksi offline, atau pembayaran online di halaman QR (pelanggan membayar di kasir).
-- Laporan berbasis laba & arus kas; belum ada neraca (aset/liabilitas).
-- Retur sebagian belum menyesuaikan poin member; pesanan terbuka belum menyimpan member; tukar barang belum mendukung varian.
-- Printer thermal hanya jenis jaringan (ESC/POS TCP); printer USB/Bluetooth lewat dialog cetak browser.
-- Belum ada uji browser end-to-end otomatis, reservasi berulang, atau editor denah meja bebas.
-- Backup tersimpan di server yang sama — simpan salinan di tempat lain secara berkala.
+- Dates and times use UTC (`config/app.php`). In Indonesia, "today" on the dashboard, reports and cash closing changes at 07:00 WIB, 08:00 WITA or 09:00 WIT.
+- No multiple branches, offline sales or online payment on the QR page. Customers pay at the counter.
+- Partial returns don't adjust member points, open bills don't store the member, and exchanges don't support options.
+- Direct thermal printing works with network ESC/POS printers. USB and Bluetooth printers use the browser's print dialog.
+- Backups stay on the same server, so keep copies elsewhere.
 
-Daftar lengkap ada di [docs/fitur.md](docs/fitur.md#batasan--rencana-lanjutan).
+## Support
 
-## Dukung Pengembangan
-
-Jika aplikasi ini membantu usaha Anda, dukungan bisa dikirim lewat Trakteer:
-
-[![Dukung di Trakteer](https://img.shields.io/badge/Trakteer-bali__techsolution-ff5c5c?style=for-the-badge&logo=heart&logoColor=white)](https://trakteer.id/bali_techsolution)
-
-👉 **[https://trakteer.id/bali_techsolution](https://trakteer.id/bali_techsolution)**
-
-Dukungan dipakai untuk biaya server, domain, dan pengembangan fitur baru. Terima kasih!
-
----
-
-Dibuat dengan ❤️ oleh **Bali Tech Solution** — [dukung di Trakteer](https://trakteer.id/bali_techsolution).
-
-Stack: Laravel 13, PostgreSQL 17, Tailwind CSS 4, Alpine.js.
+Made by **Bali Tech Solution**. If it helps your business, you can [support it on Trakteer](https://trakteer.id/bali_techsolution).

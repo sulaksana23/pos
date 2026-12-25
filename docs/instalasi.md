@@ -24,7 +24,7 @@
 ## Opsi A — Docker (disarankan)
 
 ```bash
-git clone https://github.com/sulaksana23/pos.git
+git clone -b php-laravel https://github.com/sulaksana23/pos.git
 cd pos
 
 cp .env.example .env
@@ -81,7 +81,7 @@ docker compose down -v       # hapus data database juga
 ## Opsi B — Tanpa Docker (lokal)
 
 ```bash
-git clone https://github.com/sulaksana23/pos.git
+git clone -b php-laravel https://github.com/sulaksana23/pos.git
 cd pos
 
 composer install
