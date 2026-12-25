@@ -2,7 +2,7 @@
 
 [English](README.md) | Bahasa Indonesia
 
-[![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml)
+[![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg?branch=rust)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml?query=branch%3Arust)
 
 Aplikasi kasir untuk kafe dan restoran: kasir, pesan mandiri lewat QR meja, layar dapur, stok, pembelian, dan laporan. Dibuat dengan Laravel for Rust, React, dan PostgreSQL.
 
@@ -160,7 +160,7 @@ Semua diagram bisa diedit di [draw.io](https://app.diagrams.net) lewat [pos-rust
 Perlu Rust 1.99 atau lebih baru, Node.js 22.18 atau lebih baru, dan PostgreSQL.
 
 ```sh
-git clone https://github.com/sulaksana23/pos.git
+git clone -b rust https://github.com/sulaksana23/pos.git
 cd pos
 npm install
 cp .env.example .env            # sesuaikan DATABASE_URL

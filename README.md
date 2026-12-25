@@ -2,7 +2,7 @@
 
 English | [Bahasa Indonesia](README.id.md)
 
-[![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml)
+[![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg?branch=rust)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml?query=branch%3Arust)
 
 A point of sale for cafes and restaurants: cashier, table QR ordering, kitchen board, stock, purchasing and reports. Built with Laravel for Rust, React and PostgreSQL. The interface is in Indonesian.
 
@@ -160,7 +160,7 @@ All diagrams can be edited in [draw.io](https://app.diagrams.net) with [pos-rust
 You need Rust 1.99 or later, Node.js 22.18 or later, and PostgreSQL.
 
 ```sh
-git clone https://github.com/sulaksana23/pos.git
+git clone -b rust https://github.com/sulaksana23/pos.git
 cd pos
 npm install
 cp .env.example .env            # set DATABASE_URL
