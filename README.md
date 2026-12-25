@@ -1,38 +1,180 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# POS Rust
 
-## About Laravel
+English | [Bahasa Indonesia](README.id.md)
 
-Laravel for Rust is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
+[![CI](https://github.com/sulaksana23/pos-rust/actions/workflows/ci.yml/badge.svg)](https://github.com/sulaksana23/pos-rust/actions/workflows/ci.yml)
 
-- [Simple, fast routing engine](https://laravel.com/rust/docs/routing).
-- Modern frontends in React or Vue with [Inertia](https://laravel.com/rust/docs/inertia).
-- Expressive [request validation](https://laravel.com/rust/docs/validation).
-- Multiple back-ends for [session](https://laravel.com/rust/docs/session) and [cache](https://laravel.com/rust/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/rust/docs/models).
-- Database agnostic [schema migrations](https://laravel.com/rust/docs/migrations).
-- [Robust background job processing](https://laravel.com/rust/docs/queues).
-- [Concurrent task management](https://laravel.com/rust/docs/tasks).
-- [Durable, fault-tolerant workflows](https://laravel.com/rust/docs/workflows).
-- [Real-time event broadcasting](https://laravel.com/rust/docs/broadcasting).
+A point of sale for cafes and restaurants: cashier, table QR ordering, kitchen board, stock, purchasing and reports. Built with Laravel for Rust, React and PostgreSQL. The interface is in Indonesian.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+![Cashier screen with menu and basket](docs/images/kasir.png)
 
-## Learning Laravel
+[Features](#features) | [Flow](#flow) | [Quick start](#quick-start) | [Technology](#technology) | [Current limits](#current-limits)
 
-Laravel for Rust has extensive and thorough [documentation](https://laravel.com/rust/docs), making it a breeze to get started with the framework. If you're new to Laravel for Rust, start with the [installation guide](https://laravel.com/rust/docs/installation).
+*Every name, sale and figure in these screenshots is sample data.*
 
-## Contributing
+## Features
 
-We welcome bug reports and feature ideas as [issues](https://github.com/laravel/rust/issues). This repository doesn't accept pull requests from outside contributors. Instead, once the Laravel team approves an issue, an agent makes the change and opens the pull request. To learn what makes a good issue and what happens after you open one, check out the [contribution guide](CONTRIBUTING.md).
+### Cashier
 
-## Code of Conduct
+Dine-in, takeaway and delivery, with options, notes, discounts, vouchers, member points and tax. Take cash, QRIS, transfer, card or a mix. Unpaid orders can be saved, moved to another table, merged or split.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+![Receipt after payment](docs/images/struk.png)
 
-## Security Vulnerabilities
+### Table QR ordering
 
-Please review [our security policy](https://github.com/laravel/rust/security/policy) on how to report security vulnerabilities.
+Customers scan the QR code on their table, choose items and options, and follow the order status. They pay at the counter.
 
-## License
+![Menu, options and order status on a phone](docs/images/pesan-mandiri.png)
 
-Laravel for Rust is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+![Table QR card ready to print](docs/images/qr.png)
+
+### Kitchen
+
+Tickets move from queued to cooking, ready and done, and new orders appear by themselves.
+
+![Kitchen ticket board](docs/images/dapur.png)
+
+### Tables and reservations
+
+See which tables are occupied or reserved, and record bookings.
+
+![Tables with open orders and reservations](docs/images/meja.png)
+
+### Dashboard and reports
+
+Sales, profit, best sellers, cash flow and CSV export.
+
+![Dashboard](docs/images/dashboard.png)
+
+![Sales report](docs/images/laporan.png)
+
+### Returns, exchanges and voids
+
+Stock, vouchers and points adjust automatically.
+
+![Sale detail with return, exchange and void](docs/images/detail.png)
+
+### Purchasing and cash closing
+
+Record supplier purchases and what you owe, then match the cash drawer each day.
+
+![Daily cash closing](docs/images/tutup-kasir.png)
+
+<details>
+<summary>More screens</summary>
+
+![Reservations](docs/images/reservasi.png)
+
+![Products](docs/images/produk.png)
+
+![Options and extras](docs/images/varian.png)
+
+![Voucher](docs/images/voucher.png)
+
+![Cash flow](docs/images/arus-kas.png)
+
+![Purchases](docs/images/pembelian.png)
+
+</details>
+
+Also included: stock adjustments with CSV import and export, ESC/POS thermal printing, an activity log, scheduled backups, administrator and cashier roles, and home-screen install (PWA).
+
+## Flow
+
+From scanning the table code to payment:
+
+![Table ordering flow](docs/diagram/en/pesan-mandiri.png)
+
+<details>
+<summary>Sale at the counter</summary>
+
+![Sale at the counter](docs/diagram/en/penjualan.png)
+
+</details>
+
+<details>
+<summary>Kitchen ticket status</summary>
+
+![Kitchen ticket status](docs/diagram/en/tiket-dapur.png)
+
+</details>
+
+<details>
+<summary>Returns, exchanges and voids</summary>
+
+![Returns, exchanges and voids](docs/diagram/en/retur-void.png)
+
+</details>
+
+<details>
+<summary>Purchasing and cash closing</summary>
+
+![Purchasing and cash closing](docs/diagram/en/pembelian-tutup-kasir.png)
+
+</details>
+
+<details>
+<summary>Architecture</summary>
+
+![Architecture](docs/diagram/en/arsitektur.png)
+
+</details>
+
+All diagrams can be edited in [draw.io](https://app.diagrams.net) with [pos-rust-en.drawio](docs/diagram/pos-rust-en.drawio).
+
+## Quick start
+
+You need Rust 1.99 or later, Node.js 22.18 or later, and PostgreSQL.
+
+```sh
+git clone https://github.com/sulaksana23/pos-rust.git
+cd pos-rust
+npm install
+cp .env.example .env            # set DATABASE_URL
+cargo run -- key:generate
+cargo run -- migrate
+cargo run -- db:seed            # sample data, for your own computer only
+npm run dev                     # http://localhost:8000
+```
+
+Sign in with `admin@pos.test` and the password `password`.
+
+> **Don't run `db:seed` on a live server.** It creates an administrator with the password shown here. Without sample data, the first account registered at `/register` becomes the administrator, then registration closes.
+
+| Command | What it does |
+| --- | --- |
+| `cargo run -- reverb:start` | Run live updates for the kitchen board |
+| `cargo run -- schedule:work` | Run the scheduled daily backup |
+| `cargo test` | Run the 167 tests; needs PostgreSQL |
+| `cargo clippy --all-targets` | Check the Rust code |
+| `npm run check` | Check frontend formatting and types |
+| `npm run build` | Build the frontend for production |
+| `cargo run -- pos:backup` | Create a backup |
+| `cargo run -- pos:restore <file>` | Restore a backup; replaces all current data |
+
+## Technology
+
+| Part | Uses |
+| --- | --- |
+| Server | Rust, Laravel for Rust 0.5 |
+| Interface | React, Inertia, TypeScript, Tailwind CSS |
+| Database | PostgreSQL |
+| Live updates | Reverb (WebSocket) |
+
+| Folder | Contents |
+| --- | --- |
+| `src/actions/` | Business rules: sales, orders, kitchen, returns, reports |
+| `src/http/handlers/` | Page and form handlers |
+| `src/models/` | Database models |
+| `resources/js/pages/` | React pages |
+| `database/` | Migrations and sample data |
+| `tests/` | Tests for each feature |
+
+## Current limits
+
+- **Time zone.** Dates and times still use UTC. In Indonesia, "today" on the dashboard, reports and cash closing changes at 07:00 WIB, 08:00 WITA or 09:00 WIT, and receipt times are 7 to 9 hours behind.
+- **QRIS, transfer and card** payments are recorded by the cashier. No payment provider is connected yet.
+
+## Licence
+
+[MIT](LICENSE.md)
