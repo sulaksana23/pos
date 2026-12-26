@@ -12,6 +12,7 @@ class StockAdjustment extends Model
         'restock' => 'Barang masuk / restock',
         'purchase' => 'Pembelian dari supplier',
         'damaged' => 'Rusak',
+        'expired' => 'Kedaluwarsa',
         'lost' => 'Hilang',
         'return' => 'Retur pelanggan',
         'import' => 'Impor massal',

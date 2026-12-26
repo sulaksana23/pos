@@ -26,6 +26,11 @@
          @keydown.escape.window="mobileCartOpen = false">
         {{-- Katalog produk --}}
         <div class="flex min-h-0 flex-col">
+            @if ($needsShift)
+                <a href="{{ route('shifts.index') }}" class="mb-2 block rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 transition hover:bg-amber-100">
+                    Shift Anda belum dibuka. <span class="font-semibold underline">Buka shift</span> dulu agar bisa mencatat penjualan.
+                </a>
+            @endif
             <div class="relative">
                 <div class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-3.5 w-3.5">
@@ -95,6 +100,7 @@
 
                                 <p class="mt-2.5 truncate text-[13px] font-medium text-slate-800" x-text="product.name" :title="product.name"></p>
                                 <p class="truncate text-[10px] text-slate-400" x-text="product.category || product.sku"></p>
+                                <p x-show="product.has_expired" class="truncate text-[10px] font-semibold text-rose-700">Cek tanggal: ada yang lewat</p>
 
                                 <div class="mt-1.5 flex items-center justify-between gap-2">
                                     <p class="text-sm font-semibold text-slate-900 tabular-nums" x-text="priceFormat(product.price)"></p>

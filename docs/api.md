@@ -81,6 +81,13 @@ Keterangan akses: **publik** = tanpa login, **guest** = hanya belum login, **aut
 | GET | `/customers/{customer}` | `customers.show` | auth |
 | POST | `/customers/{customer}/debt-payments` | `customers.debt-payments.store` | auth |
 | GET | `/debts` | `debts.index` | auth |
+| GET/POST | `/shifts` | `shifts.index` / `store` | auth (kasir: milik sendiri) |
+| GET | `/shifts/{shift}` | `shifts.show` | auth (kasir: milik sendiri) |
+| POST | `/shifts/{shift}/movements` | `shifts.movements.store` | auth (kasir: milik sendiri) |
+| POST | `/shifts/{shift}/close` | `shifts.close` | auth (kasir: milik sendiri) |
+| GET/POST | `/expiry` | `expiry.index` / `store` | admin |
+| POST | `/expiry/{batch}/discard` | `expiry.discard` | admin |
+| DELETE | `/expiry/{batch}` | `expiry.destroy` | admin |
 | GET | `/products/labels` | `products.labels` | admin |
 | GET/PUT/DELETE | `/customers/{customer}[/edit]` | `customers.edit` / `update` / `destroy` | admin |
 | GET | `/vouchers/check` | `vouchers.check` | auth (JSON) |

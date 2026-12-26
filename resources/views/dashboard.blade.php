@@ -48,6 +48,16 @@
         </div>
     </div>
 
+    @if ($expiredCount + $expiringCount > 0)
+        <a href="{{ route('expiry.index') }}" class="mt-3 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 transition hover:bg-amber-100">
+            <x-icon name="calendar" class="h-4 w-4 shrink-0" />
+            {{ implode(', ', array_filter([
+                $expiredCount > 0 ? "{$expiredCount} stok sudah kedaluwarsa" : null,
+                $expiringCount > 0 ? "{$expiringCount} stok akan kedaluwarsa dalam ".\App\Services\ExpiryService::WARNING_DAYS.' hari' : null,
+            ])) }}
+        </a>
+    @endif
+
     {{-- Kartu statistik --}}
     <div class="animate-rise-in mt-3.5 grid grid-cols-2 gap-2.5 xl:grid-cols-4">
         @foreach ($stats as $stat)

@@ -3,25 +3,29 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Purchase\PurchaseFilterRequest;
+use App\Http\Requests\Purchase\ReceivePurchaseRequest;
 use App\Http\Requests\Purchase\StorePurchasePaymentRequest;
 use App\Http\Requests\Purchase\StorePurchaseRequest;
 use App\Models\ActivityLog;
 use App\Models\Expense;
 use App\Models\Product;
+use App\Models\ProductBatch;
 use App\Models\Purchase;
 use App\Models\StockAdjustment;
 use App\Models\Supplier;
+use App\Services\ExpiryService;
 use App\Support\Money;
 use App\Support\RetryOnDuplicate;
 use App\Support\StoreClock;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class PurchaseController extends Controller
 {
+    public function __construct(private readonly ExpiryService $expiry) {}
+
     /**
      * Daftar pembelian dengan filter status, supplier, dan hutang.
      */
@@ -91,6 +95,7 @@ class PurchaseController extends Controller
                     'qty' => (int) $row['qty'],
                     'cost' => (int) $row['cost'],
                     'subtotal' => $subtotal,
+                    'expires_at' => $row['expires_at'] ?? null,
                 ]);
             }
 
@@ -119,13 +124,17 @@ class PurchaseController extends Controller
     /**
      * Terima barang: stok bertambah dan harga beli produk diperbarui (rata-rata tertimbang).
      */
-    public function receive(Request $request, Purchase $purchase): RedirectResponse
+    public function receive(ReceivePurchaseRequest $request, Purchase $purchase): RedirectResponse
     {
         $error = DB::transaction(function () use ($purchase, $request) {
             $locked = Purchase::query()->lockForUpdate()->findOrFail($purchase->id);
 
             if ($locked->status !== Purchase::STATUS_ORDERED) {
                 return 'Pembelian ini sudah diterima atau dibatalkan.';
+            }
+
+            foreach ($request->validated('expires') ?? [] as $itemId => $expiresAt) {
+                $locked->items()->whereKey($itemId)->update(['expires_at' => $expiresAt]);
             }
 
             $this->receiveLocked($locked, (int) $request->user()->id);
@@ -203,6 +212,7 @@ class PurchaseController extends Controller
 
         foreach ($purchase->items as $item) {
             $product = Product::query()->lockForUpdate()->findOrFail($item->product_id);
+            $this->expiry->settle($product);
             $before = (int) $product->stock;
             $base = max(0, $before);
             $after = $before + $item->qty;
@@ -222,6 +232,15 @@ class PurchaseController extends Controller
                 'reason' => 'purchase',
                 'note' => "Pembelian {$purchase->code}",
             ]);
+
+            if ($item->expires_at) {
+                ProductBatch::create([
+                    'product_id' => $product->id,
+                    'purchase_id' => $purchase->id,
+                    'expires_at' => $item->expires_at,
+                    'qty' => $item->qty,
+                ]);
+            }
         }
 
         $purchase->update([

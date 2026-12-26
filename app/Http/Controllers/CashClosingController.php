@@ -6,23 +6,21 @@ use App\Http\Requests\CashClosing\CashClosingFilterRequest;
 use App\Http\Requests\CashClosing\StoreCashClosingRequest;
 use App\Models\ActivityLog;
 use App\Models\CashClosing;
-use App\Models\DebtPayment;
 use App\Models\Expense;
 use App\Models\PurchasePayment;
-use App\Models\Transaction;
-use App\Models\TransactionPayment;
-use App\Models\TransactionReturn;
+use App\Services\DrawerService;
 use App\Support\Money;
 use App\Support\StoreClock;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class CashClosingController extends Controller
 {
+    public function __construct(private readonly DrawerService $drawer) {}
+
     /**
      * Halaman tutup kasir: ringkasan tanggal terpilih dan riwayat.
      */
@@ -109,32 +107,6 @@ class CashClosingController extends Controller
      */
     private function summaryForDate(Carbon $date): array
     {
-        $completed = Transaction::query()
-            ->completed()
-            ->whereBetween('created_at', StoreClock::range($date));
-
-        $paymentsToday = TransactionPayment::query()
-            ->join('transactions', 'transactions.id', '=', 'transaction_payments.transaction_id')
-            ->where('transactions.status', Transaction::STATUS_COMPLETED)
-            ->whereBetween('transactions.created_at', StoreClock::range($date));
-
-        $cashTendered = (int) (clone $paymentsToday)->where('transaction_payments.method', 'cash')->sum('transaction_payments.amount');
-        $cashChange = (int) (clone $completed)->sum('change');
-        $cashSales = $cashTendered - $cashChange;
-        $nonCashSales = (int) (clone $paymentsToday)->whereNotIn('transaction_payments.method', ['cash', Transaction::PAYMENT_CREDIT])->sum('transaction_payments.amount');
-        $creditSales = (int) (clone $paymentsToday)->where('transaction_payments.method', Transaction::PAYMENT_CREDIT)->sum('transaction_payments.amount');
-        $transactionCount = (clone $completed)->count();
-
-        $cashRefunds = (int) TransactionReturn::query()
-            ->whereBetween('created_at', StoreClock::range($date))
-            ->whereHas('transaction', fn ($query) => $query->whereIn('payment_method', Transaction::CASH_REFUND_METHODS))
-            ->sum(DB::raw('refund_total - debt_reduction'));
-
-        $cashDebtPayments = (int) DebtPayment::query()
-            ->where('method', 'cash')
-            ->whereBetween('created_at', StoreClock::range($date))
-            ->sum('amount');
-
         $cashExpenses = (int) Expense::query()
             ->where('payment_method', 'cash')
             ->whereDate('date', $date->toDateString())
@@ -146,14 +118,8 @@ class CashClosingController extends Controller
             ->whereDate('paid_at', $date->toDateString())
             ->sum('amount');
 
-        return [
-            'cash_sales' => $cashSales,
-            'non_cash_sales' => $nonCashSales,
-            'credit_sales' => $creditSales,
-            'cash_debt_payments' => $cashDebtPayments,
-            'cash_refunds' => $cashRefunds,
-            'cash_expenses' => $cashExpenses,
-            'transaction_count' => $transactionCount,
-        ];
+        [$from, $to] = StoreClock::range($date);
+
+        return $this->drawer->takings($from, $to) + ['cash_expenses' => $cashExpenses];
     }
 }

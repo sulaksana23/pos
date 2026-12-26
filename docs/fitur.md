@@ -20,9 +20,9 @@ Dokumen ini berisi deskripsi rinci setiap fitur aplikasi POS. Ringkasannya ada d
 - [Aplikasi Terpasang (PWA)](#aplikasi-terpasang-pwa)
 - [Produk](#produk) · [Kategori](#kategori-produk-admin) · [Varian & Tambahan](#varian--tambahan-menu-admin)
 - [Pelanggan / Member & Poin Loyalti](#pelanggan--member--poin-loyalti) · [Kasbon Pelanggan](#kasbon-pelanggan) · [Voucher Promo](#voucher-promo-admin)
-- [Supplier & Pembelian](#supplier--pembelian-admin) · [Manajemen Stok](#manajemen-stok-admin)
+- [Supplier & Pembelian](#supplier--pembelian-admin) · [Manajemen Stok](#manajemen-stok-admin) · [Kedaluwarsa](#kedaluwarsa-admin)
 - [Riwayat Transaksi & Struk](#riwayat-transaksi--struk) · [Laporan Penjualan](#laporan-penjualan-admin)
-- [Tutup Kasir](#tutup-kasir--cash-closing-admin) · [Beban Operasional](#beban-operasional-admin)
+- [Shift Kasir](#shift-kasir) · [Tutup Kasir](#tutup-kasir--cash-closing-admin) · [Beban Operasional](#beban-operasional-admin)
 - [Pengaturan Toko](#pengaturan-toko-admin) · [Audit Log](#audit-log-admin) · [Backup Data](#backup-data-admin)
 - [Demo Data](#demo-data)
 - [Peran & Hak Akses](#peran--hak-akses)
@@ -34,9 +34,9 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 
 | Grup | Menu |
 |---|---|
-| **Menu** | Dashboard, Kasir, Dapur, Reservasi, Transaksi, Pelanggan, Kasbon, Produk |
+| **Menu** | Dashboard, Kasir, Dapur, Reservasi, Transaksi, Pelanggan, Shift Kasir, Kasbon, Produk |
 | **Keuangan** | Laporan, Arus Kas, Beban, Tutup Kasir |
-| **Inventori** | Kategori, Varian & Tambahan, Stok, Pembelian, Supplier |
+| **Inventori** | Kategori, Varian & Tambahan, Stok, Kedaluwarsa, Pembelian, Supplier |
 | **Outlet & Promo** | Meja, Voucher |
 | **Sistem** | Pengguna, Backup, Audit Log, Pengaturan |
 
@@ -251,6 +251,20 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 - Validasi: pengurangan tidak boleh melebihi stok, penyesuaian tanpa perubahan ditolak.
 - Produk yang punya riwayat penyesuaian stok tidak dapat dihapus (nonaktifkan saja).
 
+## Kedaluwarsa (Admin)
+- Tanggal kedaluwarsa diisi per barang saat membuat pembelian, bisa dikoreksi saat barang diterima, atau diberikan untuk stok yang sudah ada di menu **Kedaluwarsa**.
+- Daftar menampilkan barang yang sudah lewat dan yang akan lewat dalam 30 hari beserta sisa dan nilai modalnya. Dashboard admin menampilkan peringatan, dan layar Kasir menandai produk yang punya stok lewat tanggal.
+- **Sisa per tanggal adalah perkiraan**: penjualan tidak mencatat tanggal mana yang terjual, jadi tanggal terlama dianggap terjual lebih dulu.
+- **Buang** mengurangi stok dan tercatat di riwayat stok beralasan "Kedaluwarsa". **Hapus catatan** hanya menghapus tanggalnya; stok tetap.
+- Penjualan barang yang lewat tanggal tidak diblokir, hanya ditandai.
+
+## Shift Kasir
+- Setiap kasir membuka shift dengan uang awal, lalu menutupnya dengan uang yang dihitung di laci. Satu kasir hanya punya satu shift berjalan.
+- `kas seharusnya = uang awal + penjualan tunai + kasbon dibayar tunai + uang masuk - retur tunai - beban dan supplier tunai - uang keluar`, dihitung hanya dari catatan kasir itu selama shift.
+- **Uang masuk/keluar laci** untuk hal lain, mis. setor ke pemilik, atau retur dan beban yang diinput admin tetapi uangnya diambil dari laci kasir. Catatan ini hanya memengaruhi shift, tidak masuk Tutup Kasir harian atau Arus Kas.
+- Kasir hanya melihat shift miliknya. Admin melihat semuanya dan bisa menutup shift yang lupa ditutup. Shift yang sudah ditutup tidak bisa diubah.
+- Opsi **Kasir wajib buka shift** di Pengaturan (bawaan: mati) menolak penjualan bila shift belum dibuka.
+
 ## Tutup Kasir / Cash Closing (Admin)
 - Halaman **Tutup Kasir** untuk mencocokkan uang fisik di laci dengan penjualan tunai, retur, dan beban tunai pada tanggal terpilih.
 - Ringkasan otomatis: penjualan tunai, beban tunai (beban operasional metode Tunai **dan pembayaran supplier tunai**), retur tunai (dari transaksi tunai), dan penjualan non-tunai (tidak masuk laci).
@@ -297,6 +311,8 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 | Penyesuaian stok, riwayat, impor/ekspor CSV | ✅ | ❌ (403) |
 | Beban operasional (tambah/edit/hapus/filter/metode pembayaran) | ✅ | ❌ (403) |
 | Pengaturan toko | ✅ | ❌ (403) |
+| Shift kasir: buka, catat uang laci, tutup | semua | miliknya sendiri |
+| Tanggal kedaluwarsa & buang barang | ✅ | ❌ (403) |
 | Tutup kasir (cash closing) | ✅ | ❌ (403) |
 | Laporan penjualan, arus kas & ekspor CSV | ✅ | ❌ (403) |
 | Lihat daftar kasbon & catat pembayarannya | ✅ | ✅ |

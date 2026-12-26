@@ -58,7 +58,7 @@ pos/
 │   │   └── Middleware/{EnsureAdmin,EnsureActive}.php
 │   ├── Models/                   # Eloquent model (+ Concerns/HasModifierSnapshot)
 │   ├── Observers/KitchenTicketObserver.php   # cetak otomatis tiket dapur ke printer thermal
-│   ├── Services/                 # SaleService, ReturnService, DebtService, KitchenTicketService, ModifierResolver,
+│   ├── Services/                 # SaleService, ReturnService, DebtService, DrawerService, ExpiryService, KitchenTicketService, ModifierResolver,
 │   │                             # OpenBillService, SelfOrderService, SalesReportService,
 │   │                             # CashFlowReportService, DatabaseBackup, ThermalPrinter
 │   └── Support/{QrCode,Money,RetryOnDuplicate}.php
@@ -108,7 +108,8 @@ pos/
 | `vouchers` | `code` (unik), `name`, `type` (`nominal`/`percent`), `value`, `min_spend`, `max_discount`, `starts_at`, `ends_at`, `usage_limit`, `used_count`, `is_active` | Voucher promo |
 | `suppliers` | `name` (unik), `phone`, `address`, `note`, `is_active` | Pemasok barang |
 | `purchases` | `code` (unik `PO-…`), `supplier_id`, `user_id`, `status` (`ordered`/`received`/`cancelled`), `ordered_at`, `due_date`, `received_at`, `received_by`, `total`, `paid_amount`, `note` | Pesanan pembelian & hutang supplier |
-| `purchase_items` | `purchase_id`, `product_id`, `product_name`, `qty`, `cost`, `subtotal` | Barang dalam pembelian |
+| `purchase_items` | `purchase_id`, `product_id`, `product_name`, `qty`, `cost`, `subtotal`, `expires_at` (nullable) | Barang dalam pembelian |
+| `product_batches` | `product_id`, `purchase_id` (nullable), `expires_at`, `qty` | Stok per tanggal kedaluwarsa |
 | `purchase_payments` | `purchase_id`, `user_id`, `paid_at`, `amount`, `payment_method`, `note` | Pembayaran hutang supplier |
 | `activity_logs` | `user_id`, `action`, `subject_type`/`subject_id`, `description`, `properties` (JSON), `ip_address`, `created_at` | Audit log aksi sensitif |
 | `transaction_returns` | `transaction_id`, `user_id`, `reason`, `gross_amount`, `discount_share`, `tax_share`, `refund_total`, `cost_total` | Header retur sebagian per transaksi |
@@ -116,6 +117,8 @@ pos/
 | `settings` | `key` (unik), `value` | Pengaturan toko: nama, alamat, telepon, footer struk, PPN default, aturan poin, printer thermal (`printer_enabled`, `printer_host`, `printer_port`, `printer_paper_width`, `printer_auto_kitchen`) |
 | `stock_adjustments` | `product_id`, `user_id`, `qty_before`, `qty_change`, `qty_after`, `reason`, `note` | Riwayat penyesuaian stok |
 | `cash_closings` | `date` (unik), `user_id`, `opening_cash`, `cash_sales`, `cash_refunds`, `cash_expenses`, `expected_cash`, `counted_cash`, `difference`, `note` | Hasil tutup kasir per tanggal (termasuk beban tunai) |
+| `cashier_shifts` | `user_id`, `opened_at`, `closed_at`, `closed_by`, `opening_cash`, ringkasan kas, `expected_cash`, `counted_cash`, `difference`, `note` | Shift per kasir; ringkasan diisi saat ditutup |
+| `cashier_shift_movements` | `cashier_shift_id`, `user_id`, `direction` (`in`/`out`), `amount`, `note` | Uang masuk/keluar laci di luar penjualan |
 | `expenses` | `date` (index), `category`, `description`, `amount`, `payment_method`, `note`, `user_id` | Beban operasional toko (listrik, sewa, gaji, bahan, dll.) beserta metode pembayarannya |
 
 Kolom tambahan: `transactions.customer_id`, `points_earned`, `points_redeemed`, `points_discount`, `voucher_id`, `voucher_code`, `voucher_discount` (potongan poin & voucher sudah termasuk di `transactions.discount`); kolom JSON `modifiers` pada `transaction_items`, `open_bill_items`, dan `kitchen_ticket_items`.
@@ -154,6 +157,8 @@ Selain migrasi pembuatan tabel dasar (`users`, `products`, `transactions`, `tran
 - `create_customers_table` & `add_customer_and_points_to_transactions_table` — pelanggan dan kolom poin di transaksi.
 - `add_barcode_and_wholesale_to_products_table` — kolom `barcode`, `wholesale_min_qty`, dan `wholesale_price`.
 - `create_debt_payments_table` — kasbon: `customers.debt`, `transaction_returns.debt_reduction`, `cash_closings.cash_debt_payments`, dan tabel `debt_payments`.
+- `create_cashier_shifts_table` — tabel `cashier_shifts` dan `cashier_shift_movements`.
+- `create_product_batches_table` — `purchase_items.expires_at` dan tabel `product_batches`.
 - `create_suppliers_table` & `create_purchases_table` — supplier, pembelian, item pembelian, dan pembayaran hutang.
 - `create_vouchers_table` & `add_voucher_to_transactions_table` — voucher promo dan kolom voucher di transaksi.
 
@@ -203,6 +208,8 @@ Selain migrasi pembuatan tabel dasar (`users`, `products`, `transactions`, `tran
 - **Format rupiah**: gunakan directive Blade `@rupiah($nilai)` / `@angka($nilai)` atau `App\Support\Money::rupiah()` di PHP.
 - **Modifier**: `ModifierResolver` memvalidasi pilihan terhadap grup aktif produk dan menghasilkan snapshot `{id, group, name, price}`; kunci baris keranjang = produk + catatan + ID modifier terurut.
 - **Kasbon**: `DebtService` satu-satunya yang mengurangi `customers.debt` (bayar, retur, void) dengan baris pelanggan terkunci; penambahannya terjadi di `SaleService`.
+- **Uang laci**: `DrawerService::takings()` dipakai bersama oleh tutup kasir harian (semua kasir, satu tanggal) dan shift (satu kasir, dari buka sampai tutup).
+- **Kedaluwarsa**: `ExpiryService::remaining()` membagikan stok sekarang ke `product_batches` mulai dari tanggal terjauh. `settle()` dipanggil sebelum stok bertambah agar stok baru tidak dianggap stok lama.
 - **Poin & voucher**: dihitung di `SaleService` dengan urutan diskon item → diskon transaksi → voucher → tukar poin → PPN. Baris pelanggan & voucher dikunci (`lockForUpdate`) agar saldo poin dan kuota aman dari transaksi bersamaan.
 - **HPP rata-rata**: saat barang pembelian diterima, `cost` produk = `(stok lama × cost lama + qty × harga beli) / (stok lama + qty)` (stok negatif dianggap 0).
 - **Backup**: `DatabaseBackup` mengurutkan tabel induk→anak dari foreign key, menulis JSON terkompresi secara streaming, dan saat restore menghapus data anak→induk lalu menyisipkan ulang dalam satu transaksi, kemudian menyetel ulang sequence PostgreSQL.

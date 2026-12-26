@@ -1,5 +1,5 @@
 @php
-    $initialItems = old('items', [['product_id' => '', 'qty' => 1, 'cost' => 0]]);
+    $initialItems = old('items', [['product_id' => '', 'qty' => 1, 'cost' => 0, 'expires_at' => '']]);
     $productOptions = $products->map(fn ($product) => [
         'id' => $product->id,
         'label' => $product->name.' ('.$product->sku.')',
@@ -71,7 +71,7 @@
                             <h2 class="card-title">Barang</h2>
                             <p class="mt-0.5 text-[11px] text-slate-400">Harga beli per unit. Harga beli produk akan dihitung ulang (rata-rata) saat barang diterima.</p>
                         </div>
-                        <button type="button" @click="items.push({ product_id: '', qty: 1, cost: 0 })" class="btn btn-ghost btn-sm"><x-icon name="plus" /> Barang</button>
+                        <button type="button" @click="items.push({ product_id: '', qty: 1, cost: 0, expires_at: '' })" class="btn btn-ghost btn-sm"><x-icon name="plus" /> Barang</button>
                     </div>
                     <div class="space-y-1.5 p-4">
                         @error('items')<p class="text-[11px] text-rose-600">{{ $message }}</p>@enderror
@@ -79,15 +79,19 @@
                             <p class="text-[11px] text-rose-600">{{ $messages[0] }}</p>
                         @endforeach
                         <template x-for="(item, index) in items" :key="index">
-                            <div class="grid grid-cols-[minmax(0,1fr)_80px_120px_auto] items-center gap-1.5">
-                                <select :name="'items[' + index + '][product_id]'" x-model="item.product_id" @change="pick(item)" required aria-label="Produk" class="input h-8">
+                            <div class="flex flex-wrap items-end gap-1.5">
+                                <select :name="'items[' + index + '][product_id]'" x-model="item.product_id" @change="pick(item)" required aria-label="Produk" class="input h-8 min-w-48 flex-1">
                                     <option value="">Pilih produk</option>
                                     <template x-for="option in products" :key="option.id">
                                         <option :value="option.id" x-text="option.label" :selected="String(option.id) === String(item.product_id)"></option>
                                     </template>
                                 </select>
-                                <input type="number" :name="'items[' + index + '][qty]'" x-model="item.qty" min="1" step="1" required aria-label="Jumlah" class="input h-8 tabular-nums" />
-                                <input type="number" :name="'items[' + index + '][cost]'" x-model="item.cost" min="0" step="1" required aria-label="Harga beli" class="input h-8 tabular-nums" />
+                                <input type="number" :name="'items[' + index + '][qty]'" x-model="item.qty" min="1" step="1" required aria-label="Jumlah" class="input h-8 w-20 tabular-nums" />
+                                <input type="number" :name="'items[' + index + '][cost]'" x-model="item.cost" min="0" step="1" required aria-label="Harga beli" class="input h-8 w-28 tabular-nums" />
+                                <label class="text-[11px] text-slate-500">
+                                    Kedaluwarsa
+                                    <input type="date" :name="'items[' + index + '][expires_at]'" x-model="item.expires_at" class="input h-8 w-36 tabular-nums" />
+                                </label>
                                 <button type="button" @click="items.splice(index, 1)" x-show="items.length > 1" title="Hapus baris"
                                         class="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition hover:bg-rose-50 hover:text-rose-600">
                                     <x-icon name="trash" class="h-3.5 w-3.5" />

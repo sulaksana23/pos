@@ -21,6 +21,7 @@ class ActivityLog extends Model
         'transaction.exchange' => 'Tukar barang',
         'open_bill.delete' => 'Hapus pesanan terbuka',
         'cash_closing.create' => 'Tutup kasir',
+        'shift.close' => 'Tutup shift',
         'debt.payment' => 'Bayar kasbon',
         'product.price_change' => 'Ubah harga produk',
         'product.delete' => 'Hapus produk',

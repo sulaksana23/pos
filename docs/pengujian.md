@@ -13,7 +13,7 @@
 php artisan test --compact
 ```
 
-Saat ini: **260 test lulus (1.871 assertion)**, memakai SQLite in-memory (`phpunit.xml`) sehingga tidak butuh PostgreSQL.
+Saat ini: **268 test lulus (1.952 assertion)**, memakai SQLite in-memory (`phpunit.xml`) sehingga tidak butuh PostgreSQL.
 
 Menjalankan sebagian test:
 
@@ -82,3 +82,5 @@ Pastikan perubahan lolos Pint, Larastan, dan seluruh test sebelum membuka pull r
 - `tests/Feature/ThermalPrinterTest.php` — cetak struk (nama toko, item, total) dan tiket dapur (nomor tiket, item, varian) lewat konektor palsu, printer nonaktif/tidak terjangkau → 422 atau redirect dengan error, kasir tidak bisa mencetak transaksi kasir lain, cetak otomatis tiket dapur setelah penjualan (kegagalan printer tidak menggagalkan penjualan, tidak cetak bila nonaktif), tombol cetak hanya tampil bila printer aktif, dan penyimpanan pengaturan printer.
 - `tests/Feature/PwaTest.php` — tag head PWA di layout tamu & aplikasi, manifest valid beserta ikonnya, service worker dan halaman offline tersedia.
 - `tests/Feature/ExampleTest.php` & `tests/Unit/ExampleTest.php` — test bawaan Laravel (smoke test).
+- `tests/Feature/CashierShiftTest.php` — isi laci per kasir dan rentang shift, kasbon/retur/beban tunai, akses shift milik kasir lain, opsi wajib buka shift.
+- `tests/Feature/ProductBatchTest.php` — sisa per tanggal, peringatan dashboard & kasir, buang barang, tanggal dari pembelian, dan pemberian tanggal untuk stok yang ada.

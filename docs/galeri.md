@@ -87,10 +87,10 @@ Seluruh tangkapan layar aplikasi, dikelompokkan per area. Deskripsi fitur ada di
 | ![Supplier](screenshots/25-supplier.png) | ![Pembelian](screenshots/26-pembelian.png) |
 | Data pemasok dan sisa hutang. | Daftar pesanan pembelian (PO). |
 
-| Detail Pembelian & Hutang | |
+| Detail Pembelian & Hutang | Kedaluwarsa (Admin) |
 |---|---|
-| ![Detail pembelian](screenshots/27-detail-pembelian.png) | |
-| Terima barang dan catat pembayaran hutang supplier. | |
+| ![Detail pembelian](screenshots/27-detail-pembelian.png) | ![Kedaluwarsa](screenshots/34-kedaluwarsa.png) |
+| Terima barang dan catat pembayaran hutang supplier. | Barang yang sudah dan hampir lewat tanggal. |
 
 ## Keuangan & Laporan
 
@@ -99,10 +99,10 @@ Seluruh tangkapan layar aplikasi, dikelompokkan per area. Deskripsi fitur ada di
 | ![Laporan](screenshots/08-laporan.png) | ![Arus kas](screenshots/30-arus-kas.png) |
 | Omzet, laba kotor & bersih, kategori, tipe pesanan, ekspor CSV. | Kas masuk tunai/non-tunai, refund, dan beban per hari. |
 
-| Tutup Kasir | |
+| Tutup Kasir | Shift Kasir |
 |---|---|
-| ![Tutup kasir](screenshots/13-tutup-kasir.png) | |
-| Pencocokan uang laci dengan kas seharusnya. | |
+| ![Tutup kasir](screenshots/13-tutup-kasir.png) | ![Shift kasir](screenshots/33-shift-kasir.png) |
+| Pencocokan uang laci dengan kas seharusnya. | Isi laci satu kasir dari buka sampai tutup shift. |
 
 ## Sistem & Keamanan
 

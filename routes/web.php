@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\BackupController;
 use App\Http\Controllers\CashClosingController;
+use App\Http\Controllers\CashierShiftController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
@@ -15,6 +16,7 @@ use App\Http\Controllers\KasirController;
 use App\Http\Controllers\KitchenController;
 use App\Http\Controllers\ModifierGroupController;
 use App\Http\Controllers\OpenBillController;
+use App\Http\Controllers\ProductBatchController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\ReportController;
@@ -89,6 +91,18 @@ Route::middleware('auth')->group(function () {
         ->whereNumber('customer')
         ->name('customers.debt-payments.store');
 
+    Route::get('/shifts', [CashierShiftController::class, 'index'])->name('shifts.index');
+    Route::post('/shifts', [CashierShiftController::class, 'store'])->name('shifts.store');
+    Route::get('/shifts/{shift}', [CashierShiftController::class, 'show'])
+        ->whereNumber('shift')
+        ->name('shifts.show');
+    Route::post('/shifts/{shift}/movements', [CashierShiftController::class, 'storeMovement'])
+        ->whereNumber('shift')
+        ->name('shifts.movements.store');
+    Route::post('/shifts/{shift}/close', [CashierShiftController::class, 'close'])
+        ->whereNumber('shift')
+        ->name('shifts.close');
+
     Route::get('/reservations', [ReservationController::class, 'index'])->name('reservations.index');
     Route::post('/reservations', [ReservationController::class, 'store'])->name('reservations.store');
     Route::put('/reservations/{reservation}', [ReservationController::class, 'update'])
@@ -138,6 +152,15 @@ Route::middleware('auth')->group(function () {
         Route::post('/stock-adjustments', [StockAdjustmentController::class, 'store'])->name('stock-adjustments.store');
         Route::get('/stock-adjustments/export', [StockAdjustmentController::class, 'export'])->name('stock-adjustments.export');
         Route::post('/stock-adjustments/import', [StockAdjustmentController::class, 'import'])->name('stock-adjustments.import');
+
+        Route::get('/expiry', [ProductBatchController::class, 'index'])->name('expiry.index');
+        Route::post('/expiry', [ProductBatchController::class, 'store'])->name('expiry.store');
+        Route::post('/expiry/{batch}/discard', [ProductBatchController::class, 'discard'])
+            ->whereNumber('batch')
+            ->name('expiry.discard');
+        Route::delete('/expiry/{batch}', [ProductBatchController::class, 'destroy'])
+            ->whereNumber('batch')
+            ->name('expiry.destroy');
 
         Route::resource('expenses', ExpenseController::class)
             ->except(['show'])

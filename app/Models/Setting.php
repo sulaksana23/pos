@@ -58,6 +58,14 @@ class Setting extends Model
     }
 
     /**
+     * Kasir wajib membuka shift sebelum mencatat penjualan?
+     */
+    public static function requireShift(): bool
+    {
+        return static::get('require_shift', '0') === '1';
+    }
+
+    /**
      * Belanja (Rp, setelah diskon & sebelum pajak) untuk mendapat 1 poin. 0 = poin nonaktif.
      */
     public static function loyaltyEarnPer(): int

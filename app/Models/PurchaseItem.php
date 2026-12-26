@@ -14,6 +14,7 @@ class PurchaseItem extends Model
         'qty',
         'cost',
         'subtotal',
+        'expires_at',
     ];
 
     protected function casts(): array
@@ -22,6 +23,7 @@ class PurchaseItem extends Model
             'qty' => 'integer',
             'cost' => 'integer',
             'subtotal' => 'integer',
+            'expires_at' => 'date',
         ];
     }
 

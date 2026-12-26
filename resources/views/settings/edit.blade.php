@@ -46,6 +46,12 @@
                         <p class="mt-1 text-[11px] text-slate-400">Menentukan jam di struk serta pergantian hari pada laporan dan tutup kasir.</p>
                         @error('timezone')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
                     </div>
+                    <label class="flex items-center gap-2 text-[13px] text-slate-700">
+                        <input type="hidden" name="require_shift" value="0">
+                        <input type="checkbox" name="require_shift" value="1" class="h-3.5 w-3.5 rounded border-slate-300 accent-cyan-600"
+                               @checked(old('require_shift', $settings['require_shift'])) />
+                        Kasir wajib buka shift sebelum mencatat penjualan
+                    </label>
                 </div>
             </div>
 

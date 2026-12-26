@@ -24,7 +24,7 @@
         </div>
         @if ($purchase->status === \App\Models\Purchase::STATUS_ORDERED)
             <div class="flex items-center gap-1.5">
-                <form method="POST" action="{{ route('purchases.receive', $purchase) }}" onsubmit="return confirm('Terima barang dan tambahkan ke stok?')">
+                <form id="receive-form" method="POST" action="{{ route('purchases.receive', $purchase) }}" onsubmit="return confirm('Terima barang dan tambahkan ke stok?')">
                     @csrf
                     <button type="submit" class="btn btn-primary"><x-icon name="check-circle" /> Terima Barang</button>
                 </form>
@@ -53,7 +53,17 @@
                     <tbody class="divide-y divide-slate-100">
                         @foreach ($purchase->items as $item)
                             <tr>
-                                <td class="td font-medium text-slate-800">{{ $item->product_name }}</td>
+                                <td class="td font-medium text-slate-800">
+                                    {{ $item->product_name }}
+                                    @if ($purchase->status === \App\Models\Purchase::STATUS_ORDERED)
+                                        <label class="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] font-normal text-slate-500">
+                                            Kedaluwarsa
+                                            <input type="date" form="receive-form" name="expires[{{ $item->id }}]" value="{{ $item->expires_at?->toDateString() }}" class="input h-7 w-36 tabular-nums" />
+                                        </label>
+                                    @elseif ($item->expires_at)
+                                        <span class="block text-[11px] font-normal text-slate-500">Kedaluwarsa {{ $item->expires_at->format('d/m/Y') }}</span>
+                                    @endif
+                                </td>
                                 <td class="td text-right tabular-nums">@angka($item->qty)</td>
                                 <td class="td text-right tabular-nums">@rupiah($item->cost)</td>
                                 <td class="td text-right tabular-nums">@rupiah($item->subtotal)</td>

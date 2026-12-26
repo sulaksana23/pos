@@ -7,6 +7,7 @@ use App\Http\Requests\StockAdjustment\StockAdjustmentFilterRequest;
 use App\Http\Requests\StockAdjustment\StoreStockAdjustmentRequest;
 use App\Models\Product;
 use App\Models\StockAdjustment;
+use App\Services\ExpiryService;
 use App\Support\StoreClock;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +17,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class StockAdjustmentController extends Controller
 {
+    public function __construct(private readonly ExpiryService $expiry) {}
+
     /**
      * Riwayat penyesuaian stok.
      */
@@ -76,6 +79,10 @@ class StockAdjustmentController extends Controller
 
             if ($after === $before) {
                 return 'Tidak ada perubahan stok. Isi jumlah yang berbeda dari stok sekarang.';
+            }
+
+            if ($after > $before) {
+                $this->expiry->settle($product);
             }
 
             $product->update(['stock' => $after]);
@@ -242,6 +249,10 @@ class StockAdjustmentController extends Controller
                     $skipped++;
 
                     continue;
+                }
+
+                if ($after > $before) {
+                    $this->expiry->settle($product);
                 }
 
                 $product->update(['stock' => $after]);

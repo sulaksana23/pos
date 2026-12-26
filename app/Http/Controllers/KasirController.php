@@ -3,18 +3,21 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Kasir\StoreSaleRequest;
+use App\Models\CashierShift;
 use App\Models\DiningTable;
 use App\Models\ModifierGroup;
 use App\Models\OpenBill;
 use App\Models\Product;
 use App\Models\Setting;
 use App\Models\Transaction;
+use App\Services\ExpiryService;
 use App\Services\KitchenTicketService;
 use App\Services\SaleService;
 use App\Support\StoreClock;
 use App\Support\WhatsApp;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class KasirController extends Controller
@@ -22,8 +25,10 @@ class KasirController extends Controller
     /**
      * Display the cashier screen.
      */
-    public function index(Request $request): View
+    public function index(Request $request, ExpiryService $expiry): View
     {
+        $expired = $expiry->remaining()->where('days_left', '<', 0)->pluck('product_id')->flip();
+
         $products = Product::where('is_active', true)
             ->with(['modifierGroups' => fn ($query) => $query->where('is_active', true)->with('modifiers')])
             ->orderBy('name')
@@ -38,6 +43,7 @@ class KasirController extends Controller
                 'wholesale_min_qty' => $product->wholesale_min_qty,
                 'wholesale_price' => $product->wholesale_price,
                 'stock' => (int) $product->stock,
+                'has_expired' => $expired->has($product->id),
                 'modifier_groups' => $product->modifierGroups
                     ->map(fn (ModifierGroup $group) => $group->toPayload())
                     ->filter(fn (array $group) => $group['options'] !== [])
@@ -76,6 +82,7 @@ class KasirController extends Controller
             'orderTypes' => Transaction::ORDER_TYPES,
             'tables' => $tables,
             'prefill' => $prefill,
+            'needsShift' => $this->needsShift($request),
             'loyalty' => [
                 'earn_per' => Setting::loyaltyEarnPer(),
                 'point_value' => Setting::loyaltyPointValue(),
@@ -88,6 +95,10 @@ class KasirController extends Controller
      */
     public function store(StoreSaleRequest $request, SaleService $sales, KitchenTicketService $kitchen): JsonResponse
     {
+        if ($this->needsShift($request)) {
+            throw ValidationException::withMessages(['shift' => 'Buka shift dulu sebelum mencatat penjualan.']);
+        }
+
         $validated = $request->validated();
 
         $paymentMethod = $validated['payment_method'] ?? 'cash';
@@ -180,5 +191,10 @@ class KasirController extends Controller
                 'amount' => $payment->amount,
             ]),
         ]);
+    }
+
+    private function needsShift(Request $request): bool
+    {
+        return Setting::requireShift() && ! CashierShift::openFor((int) $request->user()->id);
     }
 }

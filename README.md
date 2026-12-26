@@ -7,8 +7,8 @@ English | [Bahasa Indonesia](README.id.md)
 A self-hosted point of sale for small and medium shops, cafes and restaurants, built with **Laravel 13**. It covers fast counter sales, table orders, **QR self-ordering**, a **live kitchen board**, **thermal printing**, stock and purchasing, members and vouchers, and profit and cash flow reports. It runs on your own network with Docker. The interface is in Indonesian.
 
 [![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg?branch=php-laravel)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml?query=branch%3Aphp-laravel)
-![Tests](https://img.shields.io/badge/tests-260_passed-16a34a)
-[![Version](https://img.shields.io/badge/version-0.3.0-0891b2)](CHANGELOG.md)
+![Tests](https://img.shields.io/badge/tests-268_passed-16a34a)
+[![Version](https://img.shields.io/badge/version-0.4.0-0891b2)](CHANGELOG.md)
 ![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
 ![PHP](https://img.shields.io/badge/PHP-8.4-777BB4?logo=php&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
@@ -27,6 +27,8 @@ A self-hosted point of sale for small and medium shops, cafes and restaurants, b
 
 - Product search, item and order discounts, tax and automatic change
 - Barcode scanning and wholesale prices that apply by themselves
+- Cashier shifts with a cash count and difference per person
+- Expiry dates per delivery, with warnings and write-offs
 - Cash, QRIS, transfer, card, store credit (kasbon) or split payments
 - Receipts on 80 mm paper, a thermal printer or WhatsApp
 - Sales history, voids, partial returns and exchanges
@@ -70,6 +72,10 @@ A self-hosted point of sale for small and medium shops, cafes and restaurants, b
 | Store credit (kasbon) | Barcode labels |
 | --- | --- |
 | ![Store credit](docs/screenshots/31-kasbon.png) | ![Barcode labels](docs/screenshots/32-label-barcode.png) |
+
+| Cashier shift | Expiry dates |
+| --- | --- |
+| ![Cashier shift](docs/screenshots/33-shift-kasir.png) | ![Expiry dates](docs/screenshots/34-kedaluwarsa.png) |
 
 | Kitchen board | Table map |
 | --- | --- |
@@ -188,6 +194,8 @@ Store details, receipt footer, points and the thermal printer are set in the app
 | Area | Administrator | Cashier |
 | --- | --- | --- |
 | Dashboard, cashier, open bills, reservations, kitchen | Yes | Yes |
+| Cashier shifts | All | Own only |
+| Expiry dates | Yes | No |
 | View products; view and add customers; record kasbon payments | Yes | Yes |
 | Sales history and receipts | All | Their own |
 | Voids, returns and exchanges | Yes | No |
@@ -213,7 +221,7 @@ These documents are in Indonesian.
 ## Tests and quality
 
 ```bash
-php artisan test --compact                      # 260 tests, in-memory SQLite
+php artisan test --compact                      # 268 tests, in-memory SQLite
 vendor/bin/pint                                 # code format
 vendor/bin/phpstan analyse --memory-limit=1G    # Larastan level 5
 ```

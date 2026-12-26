@@ -7,8 +7,10 @@ use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Models\TransactionReturn;
 use App\Models\TransactionReturnItem;
+use App\Services\ExpiryService;
 use App\Support\Money;
 use App\Support\StoreClock;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -16,8 +18,9 @@ class DashboardController extends Controller
     /**
      * Display the POS dashboard with real data.
      */
-    public function __invoke(): View
+    public function __invoke(Request $request, ExpiryService $expiry): View
     {
+        $batches = $request->user()->isAdmin() ? $expiry->remaining() : collect();
         $today = StoreClock::today();
         $yesterday = $today->copy()->subDay();
 
@@ -125,6 +128,8 @@ class DashboardController extends Controller
 
         return view('dashboard', [
             'stats' => $stats,
+            'expiredCount' => $batches->where('days_left', '<', 0)->count(),
+            'expiringCount' => $batches->whereBetween('days_left', [0, ExpiryService::WARNING_DAYS])->count(),
             'weekly' => $weekly,
             'weeklyTotal' => $weekly->sum('total'),
             'topProducts' => $topProducts,
