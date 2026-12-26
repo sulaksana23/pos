@@ -73,6 +73,23 @@
     </div>
 </div>
 
+@if (isset($branches) && $branches->count() > 1)
+    <fieldset class="rounded-lg border border-slate-200 p-3">
+        <legend class="px-1 text-[11px] font-medium text-slate-600">Harga per cabang</legend>
+        <p class="mb-2 text-[11px] text-slate-500">Kosongkan bila sama dengan harga jual di atas. Harga grosir berlaku selama lebih murah dari harga cabangnya.</p>
+        <div class="grid gap-2 sm:grid-cols-2">
+            @foreach ($branches as $branch)
+                <div>
+                    <label for="branch_price_{{ $branch->id }}" class="label">{{ $branch->name }} (Rp)</label>
+                    <input id="branch_price_{{ $branch->id }}" type="number" name="branch_prices[{{ $branch->id }}]" value="{{ old("branch_prices.{$branch->id}", $branchPrices[$branch->id] ?? '') }}" min="0" step="1"
+                           placeholder="{{ $product?->price }}" class="input tabular-nums" />
+                    @error("branch_prices.{$branch->id}")<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+                </div>
+            @endforeach
+        </div>
+    </fieldset>
+@endif
+
 <div class="grid gap-3 sm:grid-cols-2">
     <div>
         <label for="stock" class="label">Stok <span class="text-rose-500">*</span></label>

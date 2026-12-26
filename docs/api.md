@@ -84,7 +84,10 @@ Keterangan akses: **publik** = tanpa login, **guest** = hanya belum login, **aut
 | GET/POST | `/branches` | `branches.index` / `store` | admin |
 | PUT | `/branches/{branch}` | `branches.update` | admin |
 | POST | `/branches/{branch}/switch` | `branches.switch` | admin |
-| GET/POST | `/stock-transfers` | `stock-transfers.index` / `store` | admin |
+| GET | `/stock-transfers` | `stock-transfers.index` | auth |
+| POST | `/stock-transfers/{transfer}/receive` | `stock-transfers.receive` (`received[id barang]`), hanya cabang tujuan | auth |
+| POST | `/stock-transfers` | `stock-transfers.store` | admin |
+| POST | `/stock-transfers/{transfer}/cancel` | `stock-transfers.cancel`, hanya cabang pengirim | admin |
 | GET/POST | `/shifts` | `shifts.index` / `store` | auth (kasir: milik sendiri) |
 | GET | `/shifts/{shift}` | `shifts.show` | auth (kasir: milik sendiri) |
 | POST | `/shifts/{shift}/movements` | `shifts.movements.store` | auth (kasir: milik sendiri) |

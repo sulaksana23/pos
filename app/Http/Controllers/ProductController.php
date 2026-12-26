@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Product\ProductRequest;
 use App\Models\ActivityLog;
 use App\Models\Branch;
+use App\Models\BranchPrice;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\StockAdjustment;
@@ -98,8 +99,13 @@ class ProductController extends Controller
      */
     public function edit(Product $product): View
     {
+        // Hanya stoknya yang per cabang; formulir ini mengubah harga bersama.
+        $product->setAttribute('stock', $this->stock->here($product));
+
         return view('products.edit', [
-            'product' => $this->stock->localize(collect([$product]))->first(),
+            'product' => $product,
+            'branches' => Branch::query()->active()->orderBy('id')->get(),
+            'branchPrices' => BranchPrice::where('product_id', $product->id)->pluck('price', 'branch_id'),
             'categoryOptions' => $this->categoryOptions($product->category),
         ]);
     }
@@ -119,6 +125,8 @@ class ProductController extends Controller
 
             $locked->update([...$validated, 'stock' => (int) $locked->stock + $change]);
             $this->stock->shift(Branch::currentId(), $locked->id, $change);
+
+            $this->saveBranchPrices($locked, $request->branchPrices());
 
             $priceAfter = ['price' => (int) $locked->price, 'cost' => (int) $locked->cost];
 
@@ -167,6 +175,34 @@ class ProductController extends Controller
         $product->delete();
 
         return redirect()->route('products.index')->with('success', 'Produk berhasil dihapus.');
+    }
+
+    /**
+     * @param  array<int, ?int>  $prices  harga per id cabang; null kembali ke harga bersama
+     */
+    private function saveBranchPrices(Product $product, array $prices): void
+    {
+        $current = BranchPrice::where('product_id', $product->id)->pluck('price', 'branch_id');
+
+        foreach (Branch::whereKey(array_keys($prices))->get() as $branch) {
+            $before = $current[$branch->id] ?? null;
+            $after = $prices[$branch->id];
+
+            if ($before === $after) {
+                continue;
+            }
+
+            if ($after === null) {
+                BranchPrice::where('product_id', $product->id)->where('branch_id', $branch->id)->delete();
+            } else {
+                BranchPrice::updateOrCreate(['branch_id' => $branch->id, 'product_id' => $product->id], ['price' => $after]);
+            }
+
+            ActivityLog::record('product.price_change', "Ubah harga {$product->name} di {$branch->name}", $product, [
+                'before' => ['price' => $before],
+                'after' => ['price' => $after],
+            ]);
+        }
     }
 
     /**

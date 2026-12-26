@@ -215,8 +215,8 @@ class PurchaseController extends Controller
             $product = Product::query()->lockForUpdate()->findOrFail($item->product_id);
             $this->expiry->settle($product);
             $before = $this->stock->here($product);
-            // Harga beli dipakai bersama, jadi rata-ratanya dihitung dari stok semua cabang.
-            $base = max(0, (int) $product->stock);
+            // Harga beli dipakai bersama, jadi rata-ratanya dihitung dari stok semua cabang dan barang di jalan.
+            $base = max(0, (int) $product->stock + $this->stock->onTheWay($product->id));
             $after = $before + $item->qty;
 
             $averageCost = $base + $item->qty > 0

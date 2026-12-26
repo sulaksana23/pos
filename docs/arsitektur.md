@@ -111,7 +111,9 @@ pos/
 | `purchase_items` | `purchase_id`, `product_id`, `product_name`, `qty`, `cost`, `subtotal`, `expires_at` (nullable) | Barang dalam pembelian |
 | `branches` | `name` (unik), `address`, `phone`, `timezone`, `printer_host`, `is_active` | Cabang; kolom kosong mengikuti `settings` |
 | `branch_stocks` | `branch_id`, `product_id` (unik bersama), `qty` | Stok di luar cabang pertama |
-| `stock_transfers`, `stock_transfer_items` | `from_branch_id`, `to_branch_id`, `user_id`, `note`; `product_id`, `product_name`, `qty` | Kiriman stok antarcabang |
+| `stock_transfers`, `stock_transfer_items` | `from_branch_id`, `to_branch_id`, `user_id`, `status` (`sent`, `received`, `cancelled`), `received_by`, `received_at`, `note`; `product_id`, `product_name`, `qty`, `qty_received` | Kiriman stok antarcabang |
+| `stock_transfer_batches` | `stock_transfer_item_id`, `purchase_id`, `expires_at`, `qty` | Tanggal kedaluwarsa barang di jalan |
+| `branch_prices` | `branch_id`, `product_id` (unik bersama), `price` | Harga jual khusus satu cabang |
 | `product_batches` | `product_id`, `purchase_id` (nullable), `expires_at`, `qty` | Stok per tanggal kedaluwarsa |
 | `purchase_payments` | `purchase_id`, `user_id`, `paid_at`, `amount`, `payment_method`, `note` | Pembayaran hutang supplier |
 | `activity_logs` | `user_id`, `action`, `subject_type`/`subject_id`, `description`, `properties` (JSON), `ip_address`, `created_at` | Audit log aksi sensitif |
@@ -163,6 +165,7 @@ Selain migrasi pembuatan tabel dasar (`users`, `products`, `transactions`, `tran
 - `create_cashier_shifts_table` — tabel `cashier_shifts` dan `cashier_shift_movements`.
 - `create_product_batches_table` — `purchase_items.expires_at` dan tabel `product_batches`.
 - `create_branches_tables` — cabang, `branch_id` di tabel milik cabang (data lama menjadi cabang pertama), stok per cabang, dan kiriman stok.
+- `add_transfer_receiving_and_branch_prices` — status dan jumlah diterima di kiriman stok (kiriman lama dianggap diterima), tanggal barang di jalan, dan harga per cabang.
 - `create_suppliers_table` & `create_purchases_table` — supplier, pembelian, item pembelian, dan pembayaran hutang.
 - `create_vouchers_table` & `add_voucher_to_transactions_table` — voucher promo dan kolom voucher di transaksi.
 
@@ -213,7 +216,8 @@ Selain migrasi pembuatan tabel dasar (`users`, `products`, `transactions`, `tran
 - **Modifier**: `ModifierResolver` memvalidasi pilihan terhadap grup aktif produk dan menghasilkan snapshot `{id, group, name, price}`; kunci baris keranjang = produk + catatan + ID modifier terurut.
 - **Kasbon**: `DebtService` satu-satunya yang mengurangi `customers.debt` (bayar, retur, void) dengan baris pelanggan terkunci; penambahannya terjadi di `SaleService`.
 - **Cabang**: middleware `UseBranch` menentukan cabang sebelum model di route dicari, lalu trait `BelongsToBranch` membatasi semua query model milik cabang. Query yang dimulai dari tabel lain dan melakukan join harus menyaring `branch_id` sendiri. Nomor struk/PO/tiket tetap unik di semua cabang (`withoutGlobalScope(BranchScope::class)`).
-- **Stok per cabang**: `products.stock` adalah total. `branch_stocks` menyimpan bagian cabang lain, dan cabang pertama memegang sisanya. Ubah stok hanya lewat `StockService`, dengan baris produk terkunci.
+- **Stok per cabang**: `products.stock` adalah total. `branch_stocks` menyimpan bagian cabang lain, dan cabang pertama memegang sisanya. Ubah stok hanya lewat `StockService`, dengan baris produk terkunci. Barang di jalan tidak termasuk total; `StockService::onTheWay()` menghitungnya untuk harga beli rata-rata.
+- **Harga per cabang**: `products.price` adalah harga bersama. `StockService::localize()` menggantinya dengan harga cabang, jadi panggil itu sebelum menghitung atau menampilkan harga jual.
 - **Uang laci**: `DrawerService::takings()` dipakai bersama oleh tutup kasir harian (semua kasir, satu tanggal) dan shift (satu kasir, dari buka sampai tutup).
 - **Kedaluwarsa**: `ExpiryService::remaining()` membagikan stok sekarang ke `product_batches` mulai dari tanggal terjauh. `settle()` dipanggil sebelum stok bertambah agar stok baru tidak dianggap stok lama.
 - **Poin & voucher**: dihitung di `SaleService` dengan urutan diskon item → diskon transaksi → voucher → tukar poin → PPN. Baris pelanggan & voucher dikunci (`lockForUpdate`) agar saldo poin dan kuota aman dari transaksi bersamaan.

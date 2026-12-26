@@ -18,6 +18,7 @@ class OpenBillService
     public function __construct(
         private KitchenTicketService $kitchen,
         private ModifierResolver $modifierResolver,
+        private StockService $stock,
     ) {}
 
     /**
@@ -32,6 +33,7 @@ class OpenBillService
             ->with(['modifierGroups' => fn ($query) => $query->where('is_active', true)->with('modifiers')])
             ->get()
             ->keyBy('id');
+        $this->stock->localize($products);
 
         // Harga grosir dihitung dari jumlah total produk di semua baris.
         $orderedQty = collect($validated['items'])

@@ -7,8 +7,8 @@ English | [Bahasa Indonesia](README.id.md)
 A self-hosted point of sale for small and medium shops, cafes and restaurants, built with **Laravel 13**. It covers fast counter sales, table orders, **QR self-ordering**, a **live kitchen board**, **thermal printing**, stock and purchasing, members and vouchers, and profit and cash flow reports. It runs on your own network with Docker. The interface is in Indonesian.
 
 [![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg?branch=php-laravel)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml?query=branch%3Aphp-laravel)
-![Tests](https://img.shields.io/badge/tests-276_passed-16a34a)
-[![Version](https://img.shields.io/badge/version-0.5.0-0891b2)](CHANGELOG.md)
+![Tests](https://img.shields.io/badge/tests-279_passed-16a34a)
+[![Version](https://img.shields.io/badge/version-0.6.0-0891b2)](CHANGELOG.md)
 ![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
 ![PHP](https://img.shields.io/badge/PHP-8.4-777BB4?logo=php&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
@@ -27,7 +27,7 @@ A self-hosted point of sale for small and medium shops, cafes and restaurants, b
 
 - Product search, item and order discounts, tax and automatic change
 - Barcode scanning and wholesale prices that apply by themselves
-- Several branches, each with its own stock, cash, tables and local time
+- Several branches, each with its own stock, cash, tables, local time and, where needed, prices; stock sent to another branch enters once it is counted there
 - Cashier shifts with a cash count and difference per person
 - Expiry dates per delivery, with warnings and write-offs
 - Cash, QRIS, transfer, card, store credit (kasbon) or split payments
@@ -200,7 +200,8 @@ Store details, receipt footer, points and the thermal printer are set in the app
 | --- | --- | --- |
 | Dashboard, cashier, open bills, reservations, kitchen | Yes | Yes |
 | Branches | All, can switch | Their own |
-| New branches and stock transfers | Yes | No |
+| New branches, sending stock, branch prices | Yes | No |
+| Receive stock sent to the branch | Yes | Yes |
 | Cashier shifts | All | Own only |
 | Expiry dates | Yes | No |
 | View products; view and add customers; record kasbon payments | Yes | Yes |
@@ -228,7 +229,7 @@ These documents are in Indonesian.
 ## Tests and quality
 
 ```bash
-php artisan test --compact                      # 276 tests, in-memory SQLite
+php artisan test --compact                      # 279 tests, in-memory SQLite
 vendor/bin/pint                                 # code format
 vendor/bin/phpstan analyse --memory-limit=1G    # Larastan level 5
 ```

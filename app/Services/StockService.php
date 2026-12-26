@@ -3,12 +3,15 @@
 namespace App\Services;
 
 use App\Models\Branch;
+use App\Models\BranchPrice;
 use App\Models\BranchStock;
 use App\Models\Product;
+use App\Models\StockTransfer;
+use App\Models\StockTransferItem;
 use Illuminate\Support\Collection;
 
 /**
- * Stok per cabang. `products.stock` adalah total semua cabang dan `branch_stocks` menyimpan bagian
+ * Stok dan harga per cabang. `products.stock` adalah total semua cabang dan `branch_stocks` menyimpan bagian
  * cabang lain, sehingga cabang pertama selalu memegang sisanya.
  */
 class StockService
@@ -28,8 +31,9 @@ class StockService
     }
 
     /**
-     * Ganti stok total dengan stok cabang ini, hanya untuk ditampilkan atau diperiksa. Totalnya tetap
-     * ada di `stock_total`. Jangan simpan model hasilnya.
+     * Ganti stok total dan harga bersama dengan milik cabang ini, hanya untuk ditampilkan atau dihitung.
+     * Totalnya tetap ada di `stock_total`. Harga grosir hilang bila cabang ini sudah menjual lebih murah.
+     * Jangan simpan model hasilnya.
      *
      * @template TKey of array-key
      *
@@ -45,13 +49,26 @@ class StockService
             ->groupBy('product_id')
             ->selectRaw('product_id, SUM(qty) as qty')
             ->pluck('qty', 'product_id');
+        $prices = BranchPrice::query()
+            ->where('branch_id', $branchId)
+            ->whereIn('product_id', $products->pluck('id'))
+            ->pluck('price', 'product_id');
 
-        return $products->each(function (Product $product) use ($branchId, $elsewhere): void {
+        return $products->each(function (Product $product) use ($branchId, $elsewhere, $prices): void {
             $total = (int) $product->stock;
             $qty = (int) ($elsewhere[$product->id] ?? 0);
 
             $product->setAttribute('stock_total', $total);
             $product->setAttribute('stock', $branchId === Branch::MAIN ? $total - $qty : $qty);
+
+            if (isset($prices[$product->id])) {
+                $price = (int) $prices[$product->id];
+                $product->setAttribute('price', $price);
+
+                if ($product->wholesale_price !== null && $product->wholesale_price >= $price) {
+                    $product->setAttribute('wholesale_price', null);
+                }
+            }
         });
     }
 
@@ -66,6 +83,17 @@ class StockService
             ->filter(fn (Product $product) => $product->isLowStock())
             ->sortBy('stock')
             ->values();
+    }
+
+    /**
+     * Jumlah produk yang sedang dikirim antarcabang, yang tidak termasuk `products.stock`.
+     */
+    public function onTheWay(int $productId): int
+    {
+        return (int) StockTransferItem::query()
+            ->where('product_id', $productId)
+            ->whereIn('stock_transfer_id', StockTransfer::query()->onTheWay()->select('id'))
+            ->sum('qty');
     }
 
     /**

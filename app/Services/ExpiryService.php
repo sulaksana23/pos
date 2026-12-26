@@ -86,15 +86,18 @@ class ExpiryService
     }
 
     /**
-     * Pindahkan tanggal barang yang dikirim ke cabang lain. Stok tanpa tanggal dianggap pergi dulu,
+     * Ambil tanggal barang yang keluar dari cabang ini. Stok tanpa tanggal dianggap pergi dulu,
      * lalu tanggal terlama, sama seperti urutan penjualan.
+     *
+     * @return list<array{purchase_id: ?int, expires_at: \DateTimeInterface, qty: int}>
      */
-    public function handOver(Product $product, int $qty, int $toBranch): void
+    public function take(Product $product, int $qty): array
     {
         $this->settle($product);
 
         $batches = ProductBatch::query()->where('product_id', $product->id)->orderBy('expires_at')->orderBy('id')->get();
         $leaving = max(0, $qty - ($this->stock->here($product) - (int) $batches->sum('qty')));
+        $taken = [];
 
         foreach ($batches as $batch) {
             $moved = min($batch->qty, $leaving);
@@ -104,15 +107,10 @@ class ExpiryService
             }
 
             $leaving -= $moved;
+            $taken[] = ['purchase_id' => $batch->purchase_id, 'expires_at' => $batch->expires_at, 'qty' => $moved];
             $this->setQty($batch, $batch->qty - $moved);
-
-            ProductBatch::create([
-                'branch_id' => $toBranch,
-                'product_id' => $product->id,
-                'purchase_id' => $batch->purchase_id,
-                'expires_at' => $batch->expires_at,
-                'qty' => $moved,
-            ]);
         }
+
+        return $taken;
     }
 }

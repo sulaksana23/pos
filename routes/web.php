@@ -93,6 +93,9 @@ Route::middleware('auth')->group(function () {
         ->whereNumber('customer')
         ->name('customers.debt-payments.store');
 
+    Route::get('/stock-transfers', [StockTransferController::class, 'index'])->name('stock-transfers.index');
+    Route::post('/stock-transfers/{transfer}/receive', [StockTransferController::class, 'receive'])->whereNumber('transfer')->name('stock-transfers.receive');
+
     Route::get('/shifts', [CashierShiftController::class, 'index'])->name('shifts.index');
     Route::post('/shifts', [CashierShiftController::class, 'store'])->name('shifts.store');
     Route::get('/shifts/{shift}', [CashierShiftController::class, 'show'])
@@ -163,8 +166,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/branches/{branch}/switch', [BranchController::class, 'switch'])
             ->whereNumber('branch')
             ->name('branches.switch');
-        Route::get('/stock-transfers', [StockTransferController::class, 'index'])->name('stock-transfers.index');
         Route::post('/stock-transfers', [StockTransferController::class, 'store'])->name('stock-transfers.store');
+        Route::post('/stock-transfers/{transfer}/cancel', [StockTransferController::class, 'cancel'])->whereNumber('transfer')->name('stock-transfers.cancel');
 
         Route::get('/expiry', [ProductBatchController::class, 'index'])->name('expiry.index');
         Route::post('/expiry', [ProductBatchController::class, 'store'])->name('expiry.store');

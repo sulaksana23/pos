@@ -5,6 +5,7 @@ namespace App\Http\Requests\Product;
 use App\Models\Product;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 
 /**
@@ -48,6 +49,8 @@ class ProductRequest extends FormRequest
             'stock' => ['required', 'integer', 'min:0'],
             'stock_alert' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['nullable', 'boolean'],
+            'branch_prices' => ['nullable', 'array'],
+            'branch_prices.*' => ['nullable', 'integer', 'min:0'],
         ];
     }
 
@@ -58,6 +61,7 @@ class ProductRequest extends FormRequest
     {
         return [
             'category.exists' => 'Pilih kategori dari daftar master kategori yang aktif.',
+            'branch_prices.*.min' => 'Harga cabang tidak boleh kurang dari 0.',
             'barcode.unique' => 'Barcode ini sudah dipakai produk lain.',
             'barcode.regex' => 'Barcode hanya boleh berisi huruf, angka, dan simbol tanpa spasi.',
             'wholesale_min_qty.required_with' => 'Isi jumlah minimal untuk harga grosir.',
@@ -73,7 +77,7 @@ class ProductRequest extends FormRequest
      */
     public function productData(): array
     {
-        $validated = $this->validated();
+        $validated = Arr::except($this->validated(), 'branch_prices');
 
         return [
             ...$validated,
@@ -85,6 +89,14 @@ class ProductRequest extends FormRequest
             'stock_alert' => (int) ($validated['stock_alert'] ?? 5),
             'is_active' => $this->boolean('is_active', $this->product() === null),
         ];
+    }
+
+    /**
+     * @return array<int, ?int>
+     */
+    public function branchPrices(): array
+    {
+        return array_map(fn ($price) => filled($price) ? (int) $price : null, $this->validated('branch_prices') ?? []);
     }
 
     private function product(): ?Product

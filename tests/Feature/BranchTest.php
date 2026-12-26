@@ -10,11 +10,13 @@ use App\Models\Concerns\BranchScope;
 use App\Models\Customer;
 use App\Models\DiningTable;
 use App\Models\OpenBill;
+use App\Models\OpenBillItem;
 use App\Models\Product;
 use App\Models\ProductBatch;
 use App\Models\Purchase;
 use App\Models\Setting;
 use App\Models\StockAdjustment;
+use App\Models\StockTransfer;
 use App\Models\Supplier;
 use App\Models\Transaction;
 use App\Models\User;
@@ -150,8 +152,20 @@ class BranchTest extends TestCase
         $this->assertStock([30, 20, 10]);
 
         $this->post(route('stock-transfers.store'), $send(15))->assertRedirect(route('stock-transfers.index'));
-        $this->assertStock([30, 5, 25]);
-        $this->get(route('stock-transfers.index'))->assertOk()->assertSee('Ke Ubud')->assertSee('Beras (15)');
+        $this->assertStock([15, 5, 10]);
+        $transfer = StockTransfer::with('items')->firstOrFail();
+        $received = fn (int $qty) => ['received' => [$transfer->items[0]->id => $qty]];
+
+        $this->actingAs($this->ani)->post(route('stock-transfers.receive', $transfer), $received(15))->assertNotFound();
+        $this->actingAs($this->budi)->get(route('dashboard'))->assertSee('1 kiriman stok menunggu diterima');
+        $this->get(route('stock-transfers.index'))->assertOk()->assertSee('Terima kiriman')->assertDontSee('Cabang tujuan');
+        $this->post(route('stock-transfers.receive', $transfer), $received(16))->assertSessionHasErrors('received');
+        $this->post(route('stock-transfers.receive', $transfer), $received(13))->assertRedirect(route('stock-transfers.index'));
+        $this->assertStock([28, 5, 23]);
+        $this->post(route('stock-transfers.receive', $transfer), $received(13))->assertSessionHasErrors('transfer');
+        $this->assertStock([28, 5, 23]);
+        $this->actingAs($this->admin);
+        $this->get(route('stock-transfers.index'))->assertOk()->assertSee('Ke Ubud')->assertSee('Beras (13 dari 15, kurang 2)');
 
         $this->assertSame([
             [Branch::MAIN, '2027-03-10', 5],
@@ -159,7 +173,69 @@ class BranchTest extends TestCase
             [$this->ubud->id, '2027-03-10', 1],
         ], ProductBatch::withoutGlobalScopes()->orderBy('branch_id')->orderBy('expires_at')->get()
             ->map(fn (ProductBatch $batch) => [$batch->branch_id, $batch->expires_at->toDateString(), $batch->qty])->all());
-        $this->assertSame(0, (int) StockAdjustment::withoutGlobalScopes()->sum('qty_change'));
+        $this->assertSame(-2, (int) StockAdjustment::withoutGlobalScopes()->sum('qty_change'));
+    }
+
+    public function test_cancelled_transfers_come_back_with_their_dates(): void
+    {
+        ProductBatch::create(['product_id' => $this->rice->id, 'expires_at' => '2027-01-10', 'qty' => 20]);
+        $this->actingAs($this->admin)->post(route('stock-transfers.store'), ['to_branch_id' => $this->ubud->id, 'items' => [['product_id' => $this->rice->id, 'qty' => 8]]]);
+        $cancel = route('stock-transfers.cancel', StockTransfer::firstOrFail());
+
+        $this->budi->update(['branch_id' => Branch::MAIN]);
+        $this->put(route('branches.update', $this->ubud), ['name' => 'Ubud', 'is_active' => 0])->assertSessionHasErrors('is_active');
+
+        $this->actingAs($this->ani)->post($cancel)->assertForbidden();
+        $this->actingAs($this->admin)->post($cancel)->assertRedirect(route('stock-transfers.index'));
+        $this->assertStock([30, 20, 10]);
+        $this->assertSame(20, (int) ProductBatch::sum('qty'));
+        $this->post($cancel)->assertSessionHasErrors('transfer');
+        $this->assertStock([30, 20, 10]);
+    }
+
+    public function test_goods_on_the_way_still_count_in_the_average_cost(): void
+    {
+        $this->actingAs($this->admin)->post(route('stock-transfers.store'), ['to_branch_id' => $this->ubud->id, 'items' => [['product_id' => $this->rice->id, 'qty' => 20]]]);
+        $this->post(route('purchases.store'), [
+            'supplier_id' => Supplier::factory()->create()->id,
+            'ordered_at' => now()->toDateString(),
+            'receive_now' => 1,
+            'items' => [['product_id' => $this->rice->id, 'qty' => 10, 'cost' => 10000]],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(7000, $this->rice->refresh()->cost);
+    }
+
+    public function test_a_branch_can_sell_at_its_own_price(): void
+    {
+        $save = fn (mixed $price) => $this->actingAs($this->admin)->put(route('products.update', $this->rice), [
+            'sku' => 'BERAS', 'name' => 'Beras', 'price' => 10000, 'cost' => 6000, 'stock' => 20, 'is_active' => 1,
+            'wholesale_min_qty' => 3, 'wholesale_price' => 9000,
+            'branch_prices' => [$this->ubud->id => $price, Branch::MAIN => ''],
+        ]);
+
+        $save(-1)->assertSessionHasErrors("branch_prices.{$this->ubud->id}");
+        $save(12000)->assertRedirect(route('products.index'));
+        $this->get(route('products.edit', $this->rice))->assertOk()->assertSee('Harga per cabang')->assertSee('value="12000"', false);
+        $this->assertSame(10000, $this->adminInUbud()->get(route('products.edit', $this->rice))->viewData('product')->price);
+        $this->flushSession();
+
+        $this->assertSame(10000, $this->actingAs($this->ani)->get(route('kasir'))->viewData('products')[0]['price']);
+        $this->assertSame(12000, $this->actingAs($this->budi)->get(route('kasir'))->viewData('products')[0]['price']);
+        $this->postJson(route('kasir.open-bills.store'), ['order_type' => 'takeaway', 'items' => [['product_id' => $this->rice->id, 'qty' => 1]]])->assertSuccessful();
+        $this->assertSame(12000, (int) OpenBillItem::firstOrFail()->price);
+
+        foreach ([1 => 12000, 3 => 27000] as $qty => $total) {
+            $this->postJson(route('kasir.store'), $this->cart($qty))->assertOk();
+            $this->assertSame($total, (int) $this->latestSale()->total);
+        }
+
+        $save(8000);
+        $this->actingAs($this->budi)->postJson(route('kasir.store'), $this->cart(3))->assertOk();
+        $this->assertSame(24000, (int) $this->latestSale()->total);
+
+        $save('');
+        $this->assertDatabaseCount('branch_prices', 0);
     }
 
     public function test_each_branch_follows_its_own_clock(): void

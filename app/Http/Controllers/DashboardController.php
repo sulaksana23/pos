@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Branch;
+use App\Models\StockTransfer;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Models\TransactionReturn;
@@ -121,6 +123,7 @@ class DashboardController extends Controller
 
         return view('dashboard', [
             'stats' => $stats,
+            'incomingTransfers' => StockTransfer::query()->onTheWay()->where('to_branch_id', Branch::currentId())->count(),
             'expiredCount' => $batches->where('days_left', '<', 0)->count(),
             'expiringCount' => $batches->whereBetween('days_left', [0, ExpiryService::WARNING_DAYS])->count(),
             'weekly' => $weekly,

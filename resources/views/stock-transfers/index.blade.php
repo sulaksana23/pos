@@ -1,4 +1,5 @@
 @php
+    $canSend = auth()->user()->isAdmin();
     $productOptions = $products->map(fn ($product) => [
         'id' => $product->id,
         'label' => "{$product->name} ({$product->sku}), stok {$product->stock}",
@@ -11,10 +12,11 @@
         <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600"><x-icon name="arrows-right-left" class="h-4 w-4" /></span>
         Kirim Stok
     </h2>
-    <p class="mt-0.5 text-xs text-slate-500">Stok langsung pindah dari {{ $branch->name }} ke cabang tujuan saat dikirim.</p>
+    <p class="mt-0.5 text-xs text-slate-500">{{ $canSend ? "Stok keluar dari {$branch->name} saat dikirim, dan masuk ke cabang tujuan setelah dihitung di sana." : 'Hitung barang yang sampai, lalu terima agar masuk ke stok cabang ini.' }}</p>
 
-    <div class="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_400px]">
-        @if ($destinations->isEmpty())
+    <div class="mt-3 grid items-start gap-3 {{ $canSend ? 'lg:grid-cols-[minmax(0,1fr)_400px]' : '' }}">
+        @if (! $canSend)
+        @elseif ($destinations->isEmpty())
             <div class="card p-6 text-center text-xs text-slate-500 lg:order-2">
                 Baru ada satu cabang. <a href="{{ route('branches.index') }}" class="font-semibold text-cyan-700 underline">Tambah cabang</a> dulu untuk mengirim stok.
             </div>
@@ -56,16 +58,43 @@
         @endif
 
         <div>
+            @if ($errors->hasAny(['transfer', 'received', 'received.*']))
+                <p class="mb-2 text-xs text-rose-600">{{ $errors->first('transfer') ?: $errors->first('received*') }}</p>
+            @endif
             <ul class="card divide-y divide-slate-100 overflow-hidden">
                 @forelse ($transfers as $transfer)
                     @php($outgoing = $transfer->from_branch_id === $branch->id)
-                    <li class="flex items-start gap-3 px-3.5 py-3 text-xs">
-                        <span class="badge {{ $outgoing ? 'badge-amber' : 'badge-emerald' }} mt-0.5 shrink-0">{{ $outgoing ? 'Keluar' : 'Masuk' }}</span>
-                        <div class="min-w-0">
-                            <p class="font-medium text-slate-800">{{ $outgoing ? 'Ke '.$transfer->toBranch->name : 'Dari '.$transfer->fromBranch->name }}</p>
-                            <p class="text-slate-600">{{ $transfer->items->map(fn ($item) => "{$item->product_name} ({$item->qty})")->implode(', ') }}</p>
-                            <p class="mt-0.5 text-[11px] text-slate-500 tabular-nums">@waktu($transfer->created_at), {{ $transfer->user->name }}{{ $transfer->note ? ', '.$transfer->note : '' }}</p>
+                    @php([$status, $tone] = ['sent' => ['Di jalan', 'badge-amber'], 'received' => ['Diterima', 'badge-emerald'], 'cancelled' => ['Dibatalkan', 'badge-slate']][$transfer->status])
+                    <li class="px-3.5 py-3 text-xs">
+                        <div class="flex items-start gap-3">
+                            <div class="min-w-0 flex-1">
+                                <p class="font-medium text-slate-800">{{ $outgoing ? 'Ke '.$transfer->toBranch->name : 'Dari '.$transfer->fromBranch->name }}</p>
+                                <p class="text-slate-600">{{ $transfer->items->map->label()->implode(', ') }}</p>
+                                <p class="mt-0.5 text-[11px] text-slate-500 tabular-nums">@waktu($transfer->created_at), {{ $transfer->user->name }}{{ $transfer->note ? ', '.$transfer->note : '' }}</p>
+                            </div>
+                            <span class="badge {{ $tone }} shrink-0">{{ $status }}</span>
                         </div>
+
+                        @if ($transfer->isOnTheWay() && $outgoing && $canSend)
+                            <form method="POST" action="{{ route('stock-transfers.cancel', $transfer) }}" class="mt-2" onsubmit="return confirm('Batalkan kiriman ini? Stoknya kembali ke cabang ini.')">
+                                @csrf
+                                <button type="submit" class="btn btn-ghost">Batalkan kiriman</button>
+                            </form>
+                        @elseif ($transfer->isOnTheWay() && ! $outgoing)
+                            <form method="POST" action="{{ route('stock-transfers.receive', $transfer) }}" class="mt-3 rounded-lg border border-cyan-200 bg-cyan-50/50 p-3">
+                                @csrf
+                                <p class="font-semibold text-slate-800">Hitung barang yang sampai</p>
+                                <div class="mt-2 space-y-2">
+                                    @foreach ($transfer->items as $item)
+                                        <label class="flex items-center justify-between gap-3 text-slate-700">
+                                            <span class="min-w-0">{{ $item->product_name }} <span class="text-slate-500">(dikirim {{ $item->qty }})</span></span>
+                                            <input type="number" name="received[{{ $item->id }}]" value="{{ old("received.{$item->id}", $item->qty) }}" min="0" max="{{ $item->qty }}" required class="input w-20 shrink-0 tabular-nums" />
+                                        </label>
+                                    @endforeach
+                                </div>
+                                <button type="submit" class="btn btn-primary mt-3">Terima kiriman</button>
+                            </form>
+                        @endif
                     </li>
                 @empty
                     <li class="px-4 py-10 text-center text-xs text-slate-400">Belum ada kiriman stok.</li>

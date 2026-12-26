@@ -30,11 +30,13 @@ Dokumen ini berisi deskripsi rinci setiap fitur aplikasi POS. Ringkasannya ada d
 - [Batasan & Rencana Lanjutan](#batasan--rencana-lanjutan)
 
 ## Cabang
-- Satu aplikasi bisa mengelola beberapa cabang. **Per cabang**: stok, penjualan, dapur, meja, reservasi, shift, tutup kasir, beban, pembelian, dan kedaluwarsa. **Dipakai bersama**: produk, harga, kategori, varian, pelanggan, poin, kasbon, voucher, supplier, dan pengguna.
+- Satu aplikasi bisa mengelola beberapa cabang. **Per cabang**: stok, penjualan, dapur, meja, reservasi, shift, tutup kasir, beban, pembelian, dan kedaluwarsa. **Dipakai bersama**: produk, harga (kecuali yang diisi khusus per cabang), kategori, varian, pelanggan, poin, kasbon, voucher, supplier, dan pengguna.
 - Menu **Cabang** (admin): nama, alamat, telepon, IP printer, dan zona waktu. Yang kosong mengikuti Pengaturan. Cabang pertama tidak bisa dinonaktifkan; cabang lain harus kosong dari pengguna aktif dulu.
 - Kasir bekerja di cabang yang ditetapkan di menu Pengguna. Admin berpindah lewat pilihan di atas halaman; pilihan ini baru muncul setelah ada dua cabang aktif.
 - Data cabang lain tidak bisa dibuka atau diubah sebelum berpindah ke cabang itu (404).
-- **Kirim Stok** (admin): stok langsung pindah ke cabang tujuan, tercatat di riwayat stok kedua cabang, dan tanggal kedaluwarsanya ikut pindah.
+- **Kirim Stok** (admin): stok keluar dari cabang asal saat dikirim. Selama di jalan, kiriman bisa dibatalkan dan stoknya kembali.
+- **Terima kiriman** (kasir dan admin cabang tujuan): hitung barang yang sampai, lalu stok dan tanggal kedaluwarsanya masuk. Kekurangan tercatat di kiriman dan riwayat stok. Dashboard memberi tahu bila ada yang menunggu.
+- **Harga per cabang** (admin): diisi di halaman edit produk, kosong berarti ikut harga jual biasa. Harga grosir berlaku selama lebih murah dari harga cabangnya.
 - **Laporan Penjualan** menampilkan tabel semua cabang; rinciannya untuk cabang yang sedang dibuka.
 - Harga beli rata-rata dihitung dari stok semua cabang. Utang kasbon berlaku di semua cabang, dan pembayarannya masuk kas cabang yang menerima.
 
@@ -322,7 +324,8 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 | Beban operasional (tambah/edit/hapus/filter/metode pembayaran) | ✅ | ❌ (403) |
 | Pengaturan toko | ✅ | ❌ (403) |
 | Bekerja di cabang | semua, bisa berpindah | cabangnya sendiri |
-| Kelola cabang & kirim stok | ✅ | ❌ (403) |
+| Kelola cabang, kirim stok, harga per cabang | ✅ | ❌ (403) |
+| Terima kiriman stok | ✅ | ✅ (cabangnya sendiri) |
 | Shift kasir: buka, catat uang laci, tutup | semua | miliknya sendiri |
 | Tanggal kedaluwarsa & buang barang | ✅ | ❌ (403) |
 | Tutup kasir (cash closing) | ✅ | ❌ (403) |
@@ -339,7 +342,7 @@ Catatan: halaman pesan mandiri pelanggan `/order/{token}` bersifat **publik** (t
 
 ## Batasan & Rencana Lanjutan
 
-- Kiriman stok antarcabang langsung masuk tanpa langkah konfirmasi penerimaan. Rincian laporan dan arus kas dibuka per cabang.
+- Barang yang kurang saat kiriman diterima tidak dicatat sebagai beban. Rincian laporan dan arus kas dibuka per cabang.
 - Laporan laba memakai snapshot modal; belum ada pencatatan aset/liabilitas untuk neraca sehingga laporan tetap berbasis laba & arus kas.
 - Belum ada uji browser end-to-end otomatis (saat ini feature test HTTP + verifikasi manual).
 - Retur sebagian belum menyesuaikan poin pelanggan (yang otomatis baru void); pesanan terbuka belum menyimpan pelanggan/member.

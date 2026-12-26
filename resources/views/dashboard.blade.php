@@ -48,6 +48,13 @@
         </div>
     </div>
 
+    @if ($incomingTransfers > 0)
+        <a href="{{ route('stock-transfers.index') }}" class="mt-3 flex items-center gap-2 rounded-lg border border-cyan-200 bg-cyan-50 px-3 py-2 text-xs font-medium text-cyan-800 transition hover:bg-cyan-100">
+            <x-icon name="arrows-right-left" class="h-4 w-4 shrink-0" />
+            {{ $incomingTransfers }} kiriman stok menunggu diterima
+        </a>
+    @endif
+
     @if ($expiredCount + $expiringCount > 0)
         <a href="{{ route('expiry.index') }}" class="mt-3 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 transition hover:bg-amber-100">
             <x-icon name="calendar" class="h-4 w-4 shrink-0" />

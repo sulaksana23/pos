@@ -7,6 +7,7 @@ use App\Http\Requests\Branch\BranchRequest;
 use App\Models\ActivityLog;
 use App\Models\Branch;
 use App\Models\Setting;
+use App\Models\StockTransfer;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -47,6 +48,15 @@ class BranchController extends Controller
 
         if (! $active && User::where('branch_id', $branch->id)->where('active', true)->exists()) {
             throw ValidationException::withMessages(['is_active' => 'Pindahkan dulu pengguna aktif di cabang ini ke cabang lain.']);
+        }
+
+        $expecting = StockTransfer::query()
+            ->onTheWay()
+            ->where(fn ($query) => $query->where('from_branch_id', $branch->id)->orWhere('to_branch_id', $branch->id))
+            ->exists();
+
+        if (! $active && $expecting) {
+            throw ValidationException::withMessages(['is_active' => 'Masih ada kiriman stok cabang ini yang belum diterima.']);
         }
 
         $branch->update([...$request->validated(), 'is_active' => $active]);

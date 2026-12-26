@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StockTransfer\ReceiveStockTransferRequest;
 use App\Http\Requests\StockTransfer\StoreStockTransferRequest;
 use App\Models\Branch;
 use App\Models\Product;
@@ -9,12 +10,13 @@ use App\Models\StockTransfer;
 use App\Services\StockService;
 use App\Services\TransferService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class StockTransferController extends Controller
 {
     /**
-     * Barang yang dikirim dari atau diterima oleh cabang ini.
+     * Barang yang dikirim dari atau ke cabang ini. Kasir hanya menerima; admin juga mengirim.
      */
     public function index(StockService $stock): View
     {
@@ -43,6 +45,24 @@ class StockTransferController extends Controller
             (int) $request->user()->id,
         );
 
-        return redirect()->route('stock-transfers.index')->with('success', "Barang dikirim ke {$destination->name}.");
+        return redirect()->route('stock-transfers.index')->with('success', "Barang dikirim ke {$destination->name}. Stoknya masuk setelah diterima di sana.");
+    }
+
+    public function receive(ReceiveStockTransferRequest $request, StockTransfer $transfer, TransferService $transfers): RedirectResponse
+    {
+        abort_unless($transfer->to_branch_id === Branch::currentId(), 404);
+
+        $transfers->receive($transfer, array_map(intval(...), $request->validated('received')), (int) $request->user()->id);
+
+        return redirect()->route('stock-transfers.index')->with('success', 'Kiriman diterima dan masuk ke stok.');
+    }
+
+    public function cancel(Request $request, StockTransfer $transfer, TransferService $transfers): RedirectResponse
+    {
+        abort_unless($transfer->from_branch_id === Branch::currentId(), 404);
+
+        $transfers->cancel($transfer, (int) $request->user()->id);
+
+        return redirect()->route('stock-transfers.index')->with('success', 'Kiriman dibatalkan. Stoknya kembali.');
     }
 }
