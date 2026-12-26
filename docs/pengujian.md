@@ -13,7 +13,7 @@
 php artisan test --compact
 ```
 
-Saat ini: **247 test lulus (1.756 assertion)**, memakai SQLite in-memory (`phpunit.xml`) sehingga tidak butuh PostgreSQL.
+Saat ini: **250 test lulus (1.784 assertion)**, memakai SQLite in-memory (`phpunit.xml`) sehingga tidak butuh PostgreSQL.
 
 Menjalankan sebagian test:
 
