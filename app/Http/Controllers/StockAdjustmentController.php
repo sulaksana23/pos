@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\StockAdjustment;
 use App\Services\ExpiryService;
 use App\Services\StockService;
+use App\Support\Csv;
 use App\Support\StoreClock;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -144,45 +145,25 @@ class StockAdjustmentController extends Controller
     {
         $validated = $request->validated();
 
-        $handle = fopen($validated['file']->getRealPath(), 'r');
+        [$header, $lines] = Csv::read($validated['file']);
 
-        if ($handle === false) {
-            throw ValidationException::withMessages(['file' => 'File CSV tidak dapat dibaca.']);
-        }
-
-        $header = fgetcsv($handle);
-
-        if ($header === false) {
-            fclose($handle);
-
+        if ($header === []) {
             throw ValidationException::withMessages(['file' => 'File CSV kosong.']);
         }
-
-        $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string) $header[0]);
-        $header = array_map(fn ($column) => strtolower(trim((string) $column)), $header);
 
         $skuIndex = array_search('sku', $header, true);
         $stockIndex = array_search('stok', $header, true);
 
         if ($skuIndex === false || $stockIndex === false) {
-            fclose($handle);
-
             throw ValidationException::withMessages(['file' => 'Header CSV harus berisi kolom sku dan stok.']);
         }
 
         $rows = [];
         $errors = [];
-        $line = 1;
 
-        while (($data = fgetcsv($handle)) !== false) {
-            $line++;
-
-            if ($data === [null]) {
-                continue;
-            }
-
-            $sku = trim((string) ($data[$skuIndex] ?? ''));
-            $stockRaw = trim((string) ($data[$stockIndex] ?? ''));
+        foreach ($lines as $line => $data) {
+            $sku = $data[$skuIndex] ?? '';
+            $stockRaw = $data[$stockIndex] ?? '';
 
             if ($sku === '' && $stockRaw === '') {
                 continue;
@@ -208,8 +189,6 @@ class StockAdjustmentController extends Controller
 
             $rows[$sku] = ['line' => $line, 'stock' => (int) $stockRaw];
         }
-
-        fclose($handle);
 
         if ($errors !== []) {
             throw ValidationException::withMessages(['file' => implode(' ', array_slice($errors, 0, 5))]);

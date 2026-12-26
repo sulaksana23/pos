@@ -128,6 +128,7 @@ Setelah `php artisan migrate --seed` (atau `db:seed`):
 |---|---|---|
 | Admin | `admin@pos.test` | `password` |
 
+- **Mulai dengan toko kosong**: jalankan `php artisan migrate` tanpa `--seed`, lalu daftar di `/register`; akun pertama menjadi admin. Bila data contoh sudah terlanjur masuk, `php artisan migrate:fresh` mengosongkannya, dan perintah ini menghapus **semua** data.
 - Akun kasir baru dibuat admin lewat menu **Pengguna** (pendaftaran publik tertutup setelah ada pengguna).
 - Seeder produk: `php artisan db:seed --class=ProductSeeder`
 - Seeder transaksi contoh 7 hari: `php artisan db:seed --class=DemoTransactionSeeder`

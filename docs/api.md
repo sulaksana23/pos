@@ -96,6 +96,9 @@ Keterangan akses: **publik** = tanpa login, **guest** = hanya belum login, **aut
 | POST | `/expiry/{batch}/discard` | `expiry.discard` | admin |
 | DELETE | `/expiry/{batch}` | `expiry.destroy` | admin |
 | GET | `/products/labels` | `products.labels` | admin |
+| GET | `/products/import` | `products.import` | admin |
+| POST | `/products/import` | `products.import.store` (`file` CSV) | admin |
+| GET | `/products/export` | `products.export` | admin |
 | GET/PUT/DELETE | `/customers/{customer}[/edit]` | `customers.edit` / `update` / `destroy` | admin |
 | GET | `/vouchers/check` | `vouchers.check` | auth (JSON) |
 | GET/POST | `/vouchers` | `vouchers.index` / `store` | admin |

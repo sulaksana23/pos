@@ -92,12 +92,17 @@ Seluruh tangkapan layar aplikasi, dikelompokkan per area. Deskripsi fitur ada di
 | ![Detail pembelian](screenshots/27-detail-pembelian.png) | ![Kedaluwarsa](screenshots/34-kedaluwarsa.png) |
 | Terima barang dan catat pembayaran hutang supplier. | Barang yang sudah dan hampir lewat tanggal. |
 
+| Langkah Awal | Impor Produk |
+|---|---|
+| ![Langkah awal](screenshots/37-langkah-awal.png) | ![Impor produk](screenshots/38-impor-produk.png) |
+| Yang perlu diisi toko baru sebelum penjualan pertama. | Tambah atau ubah banyak produk dari Excel. |
+
 ## Keuangan & Laporan
 
 | Laporan Semua Cabang | Kirim Stok |
 |---|---|
 | ![Laporan semua cabang](screenshots/35-cabang.png) | ![Kirim stok](screenshots/36-kirim-stok.png) |
-| Omzet dan beban semua cabang, dengan rincian cabang yang dibuka. | Stok dan tanggal kedaluwarsanya pindah ke cabang tujuan. |
+| Omzet dan beban semua cabang, dengan rincian cabang yang dibuka. | Cabang tujuan menghitung barang sebelum stoknya masuk. |
 
 | Laporan Penjualan | Arus Kas |
 |---|---|

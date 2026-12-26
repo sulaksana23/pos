@@ -19,6 +19,7 @@ use App\Http\Controllers\ModifierGroupController;
 use App\Http\Controllers\OpenBillController;
 use App\Http\Controllers\ProductBatchController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ProductImportController;
 use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReservationController;
@@ -124,6 +125,9 @@ Route::middleware('auth')->group(function () {
         ->name('reservations.cancel');
 
     Route::middleware('admin')->group(function () {
+        Route::get('/products/import', [ProductImportController::class, 'create'])->name('products.import');
+        Route::post('/products/import', [ProductImportController::class, 'store'])->name('products.import.store');
+        Route::get('/products/export', [ProductImportController::class, 'export'])->name('products.export');
         Route::get('/products/labels', [ProductController::class, 'labels'])->name('products.labels');
 
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');

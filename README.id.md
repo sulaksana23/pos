@@ -7,8 +7,8 @@
 Aplikasi **Point of Sale (POS)** open-source berbasis **Laravel 13** untuk toko, kedai, dan restoran kecil–menengah. Satu aplikasi untuk kasir cepat, pesanan dine-in/takeaway/delivery per meja, **pesan mandiri lewat QR meja**, **layar dapur real-time**, **cetak langsung ke printer thermal**, stok & pembelian dari supplier, member & voucher, hingga laporan laba bersih dan arus kas untuk pemilik — berjalan di jaringan toko Anda sendiri lewat Docker.
 
 [![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg?branch=php-laravel)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml?query=branch%3Aphp-laravel)
-![Tests](https://img.shields.io/badge/tests-279_passed-16a34a)
-[![Versi](https://img.shields.io/badge/versi-0.6.0-0891b2)](CHANGELOG.md)
+![Tests](https://img.shields.io/badge/tests-296_passed-16a34a)
+[![Versi](https://img.shields.io/badge/versi-0.7.0-0891b2)](CHANGELOG.md)
 ![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
 ![PHP](https://img.shields.io/badge/PHP-8.4-777BB4?logo=php&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
@@ -42,7 +42,7 @@ Aplikasi **Point of Sale (POS)** open-source berbasis **Laravel 13** untuk toko,
 - **Aman untuk dipakai sehari-hari** — peran admin/kasir dijaga di server, rate limiting, audit log aksi sensitif, dan backup harian otomatis.
 - **Tanpa langganan & self-hosted** — data tetap di server Anda; satu `docker compose up` sudah cukup.
 - **Bisa dipasang seperti aplikasi** — PWA untuk tablet kasir/dapur dan HP.
-- **Teruji** — 279 test otomatis, Larastan level 5, dan CI GitHub Actions di setiap perubahan.
+- **Teruji** — 296 test otomatis, Larastan level 5, dan CI GitHub Actions di setiap perubahan.
 
 ## Fitur
 
@@ -68,6 +68,7 @@ Rincian lengkap setiap fitur ada di **[docs/fitur.md](docs/fitur.md)**.
 - **Beberapa cabang** dengan stok, kas, meja, dan jam toko masing-masing. Harga bisa berbeda per cabang, dan kiriman stok baru masuk setelah dihitung cabang tujuan.
 - **Kedaluwarsa** per barang masuk, dengan peringatan dan pembuangan stok.
 - Produk, **kategori**, serta **varian & tambahan** berbayar (ukuran, level, topping).
+- **Impor/ekspor produk** dari Excel lewat CSV, dan **langkah awal** di Dashboard untuk toko baru.
 - **Cetak label barcode** dari halaman Produk.
 - Penyesuaian stok, stok opname, dan **impor/ekspor CSV** massal.
 - **Supplier & pembelian (PO)**: terima barang, HPP rata-rata tertimbang, dan hutang supplier.
@@ -127,7 +128,11 @@ Rincian lengkap setiap fitur ada di **[docs/fitur.md](docs/fitur.md)**.
 |---|---|
 | ![Stok](docs/screenshots/11-stok.png) | ![Audit log](docs/screenshots/28-audit-log.png) |
 
-Lihat **[galeri lengkap (30 tangkapan layar)](docs/galeri.md)**.
+Lihat **[galeri lengkap](docs/galeri.md)**.
+
+| Langkah Awal | Impor Produk |
+|---|---|
+| ![Langkah awal](docs/screenshots/37-langkah-awal.png) | ![Impor produk](docs/screenshots/38-impor-produk.png) |
 
 ## Alur Aplikasi
 
@@ -249,7 +254,7 @@ Halaman pesan mandiri `/order/{token}` bersifat publik (hanya dengan token QR me
 ## Pengujian & Kualitas
 
 ```bash
-php artisan test --compact                          # 279 test, SQLite in-memory
+php artisan test --compact                          # 296 test, SQLite in-memory
 vendor/bin/pint                                     # format kode
 vendor/bin/phpstan analyse --memory-limit=1G        # Larastan level 5
 ```

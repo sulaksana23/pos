@@ -47,14 +47,17 @@
         </div>
 
         @if (auth()->user()->isAdmin())
-            <a href="{{ route('stock-adjustments.index') }}" class="btn btn-ghost"><x-icon name="archive-box" /> Stok</a>
-            <a href="{{ route('products.labels') }}" class="btn btn-ghost"><x-icon name="printer" /> Label Barcode</a>
-            <a href="{{ route('products.create') }}" class="btn btn-primary">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-3.5 w-3.5">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                </svg>
-                Tambah Produk
-            </a>
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('stock-adjustments.index') }}" class="btn btn-ghost"><x-icon name="archive-box" /> Stok</a>
+                <a href="{{ route('products.import') }}" class="btn btn-ghost"><x-icon name="upload" /> Impor / Ekspor</a>
+                <a href="{{ route('products.labels') }}" class="btn btn-ghost"><x-icon name="printer" /> Label Barcode</a>
+                <a href="{{ route('products.create') }}" class="btn btn-primary">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-3.5 w-3.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                    </svg>
+                    Tambah Produk
+                </a>
+            </div>
         @endif
     </div>
 

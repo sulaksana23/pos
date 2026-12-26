@@ -68,6 +68,7 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 
 ## Dashboard
 - Kartu statistik hari ini: penjualan, jumlah transaksi, item terjual, dan produk stok menipis.
+- **Langkah awal** untuk admin toko baru: data toko, produk, akun kasir, dan penjualan pertama. Hilang setelah ada penjualan.
 - Tren penjualan dibandingkan hari kemarin.
 - Grafik penjualan 7 hari terakhir.
 - Produk terlaris 7 hari dan daftar produk yang perlu restock.
@@ -171,6 +172,7 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 ## Produk
 - CRUD lengkap khusus admin: nama, SKU unik, kategori (dipilih dari **master kategori**), harga jual, harga beli (modal), stok, batas stok menipis, status aktif.
 - **Barcode** (unik, opsional) dan **harga grosir** (jumlah minimal + harga per barang, harus lebih murah dari harga jual).
+- **Impor / Ekspor** (`/products/import`): unduh semua produk sebagai CSV, ubah atau tambah barisnya di Excel, lalu unggah lagi. SKU yang sudah ada diperbarui, yang baru ditambahkan, dan kategori baru dibuat otomatis. Satu baris yang salah membatalkan semuanya, dengan nomor baris yang perlu diperbaiki.
 - **Label Barcode** (`/products/labels`): cetak label Code 128 sebanyak yang diperlukan atau sesuai stok; produk tanpa barcode memakai SKU.
 - Pencarian nama/SKU/barcode, **filter kategori** (dropdown dari kategori produk yang ada, bisa digabung dengan pencarian), dan pagination server-side.
 - Penanda stok menipis dan badge aktif/nonaktif.

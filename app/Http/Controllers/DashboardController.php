@@ -3,11 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\Branch;
+use App\Models\Concerns\BranchScope;
+use App\Models\Product;
+use App\Models\Setting;
 use App\Models\StockTransfer;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Models\TransactionReturn;
 use App\Models\TransactionReturnItem;
+use App\Models\User;
 use App\Services\ExpiryService;
 use App\Services\StockService;
 use App\Support\Money;
@@ -122,6 +126,7 @@ class DashboardController extends Controller
             ->get();
 
         return view('dashboard', [
+            'setup' => $request->user()->isAdmin() ? $this->setupSteps() : null,
             'stats' => $stats,
             'incomingTransfers' => StockTransfer::query()->onTheWay()->where('to_branch_id', Branch::currentId())->count(),
             'expiredCount' => $batches->where('days_left', '<', 0)->count(),
@@ -132,5 +137,23 @@ class DashboardController extends Controller
             'latestTransactions' => $latestTransactions,
             'lowStockProducts' => $lowStockProducts->take(5),
         ]);
+    }
+
+    /**
+     * Yang masih perlu diisi toko baru. Hilang untuk seterusnya setelah penjualan pertama.
+     *
+     * @return array{store: bool, products: bool, cashier: bool}|null
+     */
+    private function setupSteps(): ?array
+    {
+        if (Transaction::withoutGlobalScope(BranchScope::class)->exists()) {
+            return null;
+        }
+
+        return [
+            'store' => filled(Setting::get('store_name')),
+            'products' => Product::query()->exists(),
+            'cashier' => User::where('role', User::ROLE_KASIR)->where('active', true)->exists(),
+        ];
     }
 }
