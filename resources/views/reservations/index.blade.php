@@ -184,7 +184,7 @@
                             <td class="td">
                                 <span class="badge {{ $badge }}">{{ $reservation->statusLabel() }}</span>
                                 @if ($reservation->seated_at)
-                                    <p class="mt-1 text-[10px] text-slate-400">Duduk {{ $reservation->seated_at->format('H:i') }}</p>
+                                    <p class="mt-1 text-[10px] text-slate-400">Duduk @waktu($reservation->seated_at, 'H:i')</p>
                                 @endif
                             </td>
                             <td class="td text-right whitespace-nowrap">

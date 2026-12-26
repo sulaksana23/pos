@@ -50,7 +50,7 @@
                         </div>
                         <div>
                             <label for="ordered_at" class="label">Tanggal <span class="text-rose-500">*</span></label>
-                            <input id="ordered_at" type="date" name="ordered_at" value="{{ old('ordered_at', today()->toDateString()) }}" required class="input tabular-nums" />
+                            <input id="ordered_at" type="date" name="ordered_at" value="{{ old('ordered_at', \App\Support\StoreClock::today()->toDateString()) }}" required class="input tabular-nums" />
                             @error('ordered_at')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
                         </div>
                         <div>

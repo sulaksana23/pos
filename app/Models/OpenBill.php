@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\StoreClock;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -35,7 +36,7 @@ class OpenBill extends Model
      */
     public static function nextCode(): string
     {
-        $prefix = 'OB-'.today()->format('Ymd').'-';
+        $prefix = 'OB-'.StoreClock::today()->format('Ymd').'-';
 
         $last = self::where('code', 'like', $prefix.'%')
             ->pluck('code')
@@ -114,7 +115,7 @@ class OpenBill extends Model
             'source' => $this->source ?? self::SOURCE_KASIR,
             'total' => $this->total(),
             'items_count' => $this->itemsCount(),
-            'updated_at' => $this->updated_at?->format('d/m H:i'),
+            'updated_at' => StoreClock::format($this->updated_at, 'd/m H:i'),
             'items' => $this->items->map(fn (OpenBillItem $item) => [
                 'id' => $item->id,
                 'product_id' => $item->product_id,

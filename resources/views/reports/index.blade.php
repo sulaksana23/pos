@@ -6,10 +6,10 @@
         $maxOrderType = max(1, (int) ($byOrderType->max('total') ?? 0));
         $maxPayment = max(1, (int) ($byPaymentMethod->max('total') ?? 0));
         $presets = [
-            ['label' => 'Hari ini', 'from' => now()->format('Y-m-d'), 'to' => now()->format('Y-m-d')],
-            ['label' => '7 hari', 'from' => now()->subDays(6)->format('Y-m-d'), 'to' => now()->format('Y-m-d')],
-            ['label' => '30 hari', 'from' => now()->subDays(29)->format('Y-m-d'), 'to' => now()->format('Y-m-d')],
-            ['label' => 'Bulan ini', 'from' => now()->startOfMonth()->format('Y-m-d'), 'to' => now()->format('Y-m-d')],
+            ['label' => 'Hari ini', 'from' => \App\Support\StoreClock::today()->format('Y-m-d'), 'to' => \App\Support\StoreClock::today()->format('Y-m-d')],
+            ['label' => '7 hari', 'from' => \App\Support\StoreClock::today()->subDays(6)->format('Y-m-d'), 'to' => \App\Support\StoreClock::today()->format('Y-m-d')],
+            ['label' => '30 hari', 'from' => \App\Support\StoreClock::today()->subDays(29)->format('Y-m-d'), 'to' => \App\Support\StoreClock::today()->format('Y-m-d')],
+            ['label' => 'Bulan ini', 'from' => \App\Support\StoreClock::today()->startOfMonth()->format('Y-m-d'), 'to' => \App\Support\StoreClock::today()->format('Y-m-d')],
         ];
     @endphp
 

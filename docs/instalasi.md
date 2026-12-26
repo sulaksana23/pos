@@ -147,7 +147,8 @@ Isi tiap seeder dijelaskan di [fitur.md → Demo Data](fitur.md#demo-data).
 |---|---|---|
 | `POS_TAX_RATE` | `0` | PPN default (%) bila belum diatur di Pengaturan |
 | `POS_ALLOW_REGISTRATION` | `false` | `true` membuka pendaftaran kasir publik di `/register` |
-| `POS_BACKUP_TIME` | `23:30` | Jam backup harian otomatis |
+| `POS_TIMEZONE` | `Asia/Makassar` | Zona waktu toko sebelum dipilih di Pengaturan |
+| `POS_BACKUP_TIME` | `23:30` | Jam backup harian otomatis (jam toko) |
 | `POS_BACKUP_KEEP` | `14` | Jumlah file backup terbaru yang disimpan |
 | `BROADCAST_CONNECTION` | `reverb` | Driver broadcast (`log`/`null` untuk mematikan siaran) |
 | `REVERB_APP_ID` / `REVERB_APP_KEY` / `REVERB_APP_SECRET` | `pos-local…` | Kredensial aplikasi Reverb — **ganti di produksi** |
@@ -200,7 +201,7 @@ Catatan:
 
 ## Scheduler & Backup
 
-- Backup otomatis berjalan setiap hari pukul `POS_BACKUP_TIME` (default 23:30) ke `storage/app/backups` (`.json.gz`), menyimpan `POS_BACKUP_KEEP` file terbaru (default 14). Jadwal ada di `routes/console.php`.
+- Backup otomatis berjalan setiap hari pukul `POS_BACKUP_TIME` (default 23:30, jam toko) ke `storage/app/backups` (`.json.gz`), menyimpan `POS_BACKUP_KEEP` file terbaru (default 14). Jadwal ada di `routes/console.php`.
 - Di Docker, service `scheduler` menjalankan `php artisan schedule:work`. Tanpa Docker, jalankan `php artisan schedule:work` atau pasang cron: `* * * * * cd /path/pos && php artisan schedule:run >> /dev/null 2>&1`.
 - Backup manual: `php artisan pos:backup` (atau tombol **Backup Sekarang** di menu Backup).
 - Restore: `php artisan pos:restore nama-file.json.gz` — mengganti **seluruh** data, didahului backup pengaman otomatis.

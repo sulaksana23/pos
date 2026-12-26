@@ -61,7 +61,7 @@
                     @forelse ($logs as $log)
                         <tr class="align-top">
                             <td class="td whitespace-nowrap tabular-nums text-slate-500">
-                                {{ $log->created_at->format('d/m/Y H:i') }}
+                                @waktu($log->created_at, 'd/m/Y H:i')
                                 @if ($log->ip_address)
                                     <span class="block text-[10px] text-slate-400">{{ $log->ip_address }}</span>
                                 @endif

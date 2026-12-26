@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\Setting;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
@@ -15,7 +16,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->scoped('pos.timezone', fn (): string => Setting::timezone());
     }
 
     /**
@@ -25,6 +26,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Blade::directive('rupiah', fn (string $expression) => "<?php echo e(\\App\\Support\\Money::rupiah({$expression})); ?>");
         Blade::directive('angka', fn (string $expression) => "<?php echo e(\\App\\Support\\Money::number({$expression})); ?>");
+        Blade::directive('waktu', fn (string $expression) => "<?php echo e(\\App\\Support\\StoreClock::format({$expression})); ?>");
 
         RateLimiter::for('login', function (Request $request): array {
             $email = strtolower((string) $request->input('email'));

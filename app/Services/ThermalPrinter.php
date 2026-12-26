@@ -7,6 +7,7 @@ use App\Models\KitchenTicket;
 use App\Models\Setting;
 use App\Models\Transaction;
 use App\Support\Money;
+use App\Support\StoreClock;
 use Closure;
 use Illuminate\Support\Str;
 use Mike42\Escpos\CapabilityProfile;
@@ -117,7 +118,7 @@ class ThermalPrinter
         $printer->text($this->separator($width));
 
         $printer->text($this->row('No. Struk', $transaction->receipt_no, $width));
-        $printer->text($this->row('Tanggal', $transaction->created_at->format('d/m/Y H:i'), $width));
+        $printer->text($this->row('Tanggal', StoreClock::format($transaction->created_at), $width));
         $printer->text($this->row('Kasir', $transaction->user->name ?? '-', $width));
         $printer->text($this->row('Metode', $transaction->paymentMethodLabel(), $width));
         $printer->text($this->row('Tipe', $transaction->orderLabel(), $width));
@@ -133,7 +134,7 @@ class ThermalPrinter
             $printer->selectPrintMode(Printer::MODE_EMPHASIZED | Printer::MODE_DOUBLE_WIDTH | Printer::MODE_DOUBLE_HEIGHT);
             $printer->text("DIBATALKAN\n");
             $printer->selectPrintMode();
-            $printer->text($this->wrap(trim(($transaction->voided_at?->format('d/m/Y H:i') ?? '').' - '.$transaction->void_reason), $width));
+            $printer->text($this->wrap(trim((StoreClock::format($transaction->voided_at) ?? '').' - '.$transaction->void_reason), $width));
             $printer->setJustification(Printer::JUSTIFY_LEFT);
         }
 
@@ -222,7 +223,7 @@ class ThermalPrinter
         $printer->setJustification(Printer::JUSTIFY_LEFT);
         $printer->text($this->separator($width));
 
-        $printer->text($this->row('Waktu', $ticket->created_at->format('d/m/Y H:i'), $width));
+        $printer->text($this->row('Waktu', StoreClock::format($ticket->created_at), $width));
         $printer->setEmphasis(true);
         $printer->text($this->wrap('Pesanan: '.$ticket->orderLabel(), $width));
         $printer->setEmphasis(false);

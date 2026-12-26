@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\StoreClock;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -104,7 +105,7 @@ class Purchase extends Model
 
     public function isOverdue(): bool
     {
-        return $this->outstanding() > 0 && $this->due_date !== null && $this->due_date->lt(today());
+        return $this->outstanding() > 0 && $this->due_date !== null && $this->due_date->lt(StoreClock::today());
     }
 
     /**
@@ -119,7 +120,7 @@ class Purchase extends Model
 
     public static function nextCode(): string
     {
-        $prefix = 'PO-'.today()->format('Ymd').'-';
+        $prefix = 'PO-'.StoreClock::today()->format('Ymd').'-';
 
         $last = static::where('code', 'like', $prefix.'%')
             ->pluck('code')

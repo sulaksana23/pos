@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, php-laravel]
+    branches: [main, php-laravel, 'feat/**']
   pull_request:
 
 concurrency:

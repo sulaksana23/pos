@@ -82,8 +82,8 @@
                                 <span class="mt-0.5 block font-sans text-[10px] font-normal text-slate-400">{{ $transaction->orderLabel() }}</span>
                             </td>
                             <td class="td whitespace-nowrap tabular-nums">
-                                {{ $transaction->created_at->format('d/m/Y') }}
-                                <span class="text-slate-400">{{ $transaction->created_at->format('H:i') }}</span>
+                                @waktu($transaction->created_at, 'd/m/Y')
+                                <span class="text-slate-400">@waktu($transaction->created_at, 'H:i')</span>
                             </td>
                             <td class="td">{{ $transaction->user->name ?? '—' }}</td>
                             <td class="td text-center tabular-nums">{{ $transaction->items_qty ?? 0 }} item</td>

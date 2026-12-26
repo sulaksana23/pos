@@ -15,6 +15,7 @@ use App\Models\Transaction;
 use App\Models\Voucher;
 use App\Services\ReturnService;
 use App\Services\ThermalPrinter;
+use App\Support\StoreClock;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -46,8 +47,8 @@ class TransactionController extends Controller
                 'like',
                 '%'.$validated['q'].'%'
             ))
-            ->when($from, fn (Builder $query) => $query->where('created_at', '>=', $from))
-            ->when($to, fn (Builder $query) => $query->where('created_at', '<=', $to))
+            ->when($from, fn (Builder $query) => $query->where('created_at', '>=', StoreClock::startOf($from)))
+            ->when($to, fn (Builder $query) => $query->where('created_at', '<=', StoreClock::endOf($to)))
             ->when(! empty($validated['status']), fn (Builder $query) => $query->where('status', $validated['status']));
 
         $completed = (clone $base)->where('status', Transaction::STATUS_COMPLETED);

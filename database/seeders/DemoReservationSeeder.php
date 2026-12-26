@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\DiningTable;
 use App\Models\TableReservation;
 use App\Models\User;
+use App\Support\StoreClock;
 use Illuminate\Database\Seeder;
 
 class DemoReservationSeeder extends Seeder
@@ -38,7 +39,7 @@ class DemoReservationSeeder extends Seeder
                 'time' => '12:00',
                 'note' => 'Dekat jendela',
                 'status' => TableReservation::STATUS_SEATED,
-                'seated_at' => today()->setTime(12, 5),
+                'seated_at' => StoreClock::startOf(StoreClock::today())->addMinutes(725),
             ],
             [
                 'table' => '5',
@@ -75,7 +76,7 @@ class DemoReservationSeeder extends Seeder
                 'customer_name' => $sample['customer_name'],
                 'customer_phone' => $sample['customer_phone'],
                 'party_size' => $sample['party_size'],
-                'reserved_at' => today()->setTimeFromTimeString($sample['time']),
+                'reserved_at' => StoreClock::today()->setTimeFromTimeString($sample['time']),
                 'note' => $sample['note'],
                 'status' => $sample['status'],
                 'seated_at' => $sample['seated_at'],

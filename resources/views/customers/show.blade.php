@@ -47,7 +47,7 @@
         <div class="card p-3">
             <p class="text-[11px] font-medium text-slate-500">Terakhir belanja</p>
             <p class="mt-1 text-sm font-semibold text-slate-900">
-                {{ $stats['last_at'] ? \Illuminate\Support\Carbon::parse($stats['last_at'])->format('d/m/Y H:i') : '—' }}
+                {{ $stats['last_at'] ? \App\Support\StoreClock::format(\Illuminate\Support\Carbon::parse($stats['last_at'])) : '—' }}
             </p>
         </div>
     </div>
@@ -73,7 +73,7 @@
                     @forelse ($transactions as $transaction)
                         <tr>
                             <td class="td"><a href="{{ route('transactions.show', $transaction) }}" class="font-mono font-medium text-cyan-700 hover:text-cyan-800">{{ $transaction->receipt_no }}</a></td>
-                            <td class="td tabular-nums text-slate-500">{{ $transaction->created_at->format('d/m/Y H:i') }}</td>
+                            <td class="td tabular-nums text-slate-500">@waktu($transaction->created_at, 'd/m/Y H:i')</td>
                             <td class="td text-slate-600">{{ $transaction->user?->name }}</td>
                             <td class="td text-right tabular-nums">@rupiah($transaction->total)</td>
                             <td class="td text-right tabular-nums text-slate-500">

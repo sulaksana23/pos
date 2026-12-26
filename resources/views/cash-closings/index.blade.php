@@ -8,7 +8,7 @@
         <form method="GET" action="{{ route('cash-closings.index') }}" class="flex items-end gap-2">
             <div>
                 <label for="date" class="label">Tanggal</label>
-                <input id="date" type="date" name="date" value="{{ $date->format('Y-m-d') }}" max="{{ today()->format('Y-m-d') }}" class="input tabular-nums" />
+                <input id="date" type="date" name="date" value="{{ $date->format('Y-m-d') }}" max="{{ \App\Support\StoreClock::today()->format('Y-m-d') }}" class="input tabular-nums" />
             </div>
             <button type="submit" class="btn btn-ghost"><x-icon name="eye" /> Tampilkan</button>
         </form>
@@ -40,7 +40,7 @@
             <p class="text-[11px] font-medium text-slate-500">Status tanggal ini</p>
             @if ($closing)
                 <p class="mt-1 text-lg font-semibold tracking-tight text-emerald-700">Sudah ditutup</p>
-                <p class="mt-1 text-[11px] font-medium text-slate-400">oleh {{ $closing->user->name ?? '—' }} &middot; {{ $closing->created_at->format('d/m/Y H:i') }}</p>
+                <p class="mt-1 text-[11px] font-medium text-slate-400">oleh {{ $closing->user->name ?? '—' }} &middot; @waktu($closing->created_at, 'd/m/Y H:i')</p>
             @else
                 <p class="mt-1 text-lg font-semibold tracking-tight text-amber-600">Belum ditutup</p>
                 <p class="mt-1 text-[11px] font-medium text-slate-400">{{ $date->translatedFormat('l, d F Y') }}</p>

@@ -32,7 +32,7 @@
                     @forelse ($backups as $backup)
                         <tr>
                             <td class="td font-mono text-slate-700">{{ $backup['name'] }}</td>
-                            <td class="td tabular-nums text-slate-500">{{ $backup['created_at']->format('d/m/Y H:i') }}</td>
+                            <td class="td tabular-nums text-slate-500">@waktu($backup['created_at'], 'd/m/Y H:i')</td>
                             <td class="td text-right tabular-nums">{{ number_format($backup['size'] / 1024, 1, ',', '.') }} KB</td>
                             <td class="td text-right">
                                 <a href="{{ route('backups.download', $backup['name']) }}" class="btn btn-ghost btn-sm"><x-icon name="download" /> Unduh</a>

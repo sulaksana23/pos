@@ -6,6 +6,15 @@ use Illuminate\Database\Eloquent\Model;
 
 class Setting extends Model
 {
+    /**
+     * Zona waktu yang bisa dipilih di layar pengaturan.
+     */
+    public const TIMEZONES = [
+        'Asia/Jakarta' => 'WIB (Jakarta)',
+        'Asia/Makassar' => 'WITA (Makassar, Bali)',
+        'Asia/Jayapura' => 'WIT (Jayapura)',
+    ];
+
     protected $fillable = [
         'key',
         'value',
@@ -25,6 +34,8 @@ class Setting extends Model
     public static function set(string $key, ?string $value): void
     {
         static::updateOrCreate(['key' => $key], ['value' => $value]);
+
+        app()->forgetInstance('pos.timezone');
     }
 
     public static function storeName(): string
@@ -32,6 +43,13 @@ class Setting extends Model
         $name = static::get('store_name', config('app.name', 'POS'));
 
         return filled($name) ? $name : 'POS';
+    }
+
+    public static function timezone(): string
+    {
+        $chosen = (string) static::get('timezone', '');
+
+        return isset(self::TIMEZONES[$chosen]) ? $chosen : (string) config('pos.timezone');
     }
 
     public static function defaultTaxRate(): float

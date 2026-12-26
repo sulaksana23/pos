@@ -165,7 +165,8 @@ This starts `app` (PHP-FPM), `scheduler` (daily backup), `reverb` (WebSocket, po
 | --- | --- | --- |
 | `POS_TAX_RATE` | `0` | Default tax rate (%) |
 | `POS_ALLOW_REGISTRATION` | `false` | Open public cashier registration |
-| `POS_BACKUP_TIME` | `23:30` | Daily backup time (UTC) |
+| `POS_TIMEZONE` | `Asia/Makassar` | Store time zone until one is chosen in Pengaturan |
+| `POS_BACKUP_TIME` | `23:30` | Daily backup time, in store time |
 | `POS_BACKUP_KEEP` | `14` | Number of backups to keep |
 | `REVERB_APP_ID`, `_KEY`, `_SECRET` | `pos-local…` | Reverb credentials; change them in production |
 | `VITE_REVERB_APP_KEY` | `${REVERB_APP_KEY}` | Leave empty to turn live updates off and use polling |
@@ -212,7 +213,7 @@ vendor/bin/phpstan analyse --memory-limit=1G    # Larastan level 5
 
 ## Current limits
 
-- Dates and times use UTC (`config/app.php`). In Indonesia, "today" on the dashboard, reports and cash closing changes at 07:00 WIB, 08:00 WITA or 09:00 WIT.
+- Each installation uses one time zone (WIB, WITA or WIT), chosen under Pengaturan (Settings). The database stores UTC.
 - No multiple branches, offline sales or online payment on the QR page. Customers pay at the counter.
 - Partial returns don't adjust member points, open bills don't store the member, and exchanges don't support options.
 - Direct thermal printing works with network ESC/POS printers. USB and Bluetooth printers use the browser's print dialog.

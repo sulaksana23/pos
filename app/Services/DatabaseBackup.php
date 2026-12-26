@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\StoreClock;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -43,7 +44,7 @@ class DatabaseBackup
         File::ensureDirectoryExists($this->directory());
 
         // Nama unik per detik; bila sudah ada (mis. backup pengaman saat restore), geser ke detik berikutnya.
-        $moment = now();
+        $moment = StoreClock::now();
 
         do {
             $path = $this->directory().'/backup-'.$moment->format('Ymd-His').'.json.gz';

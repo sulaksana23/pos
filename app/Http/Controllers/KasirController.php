@@ -11,6 +11,7 @@ use App\Models\Setting;
 use App\Models\Transaction;
 use App\Services\KitchenTicketService;
 use App\Services\SaleService;
+use App\Support\StoreClock;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -137,7 +138,7 @@ class KasirController extends Controller
             'id' => $transaction->id,
             'receipt_no' => $transaction->receipt_no,
             'receipt_url' => route('transactions.receipt', $transaction),
-            'date' => $transaction->created_at->format('d/m/Y H:i'),
+            'date' => StoreClock::format($transaction->created_at),
             'order_type' => $transaction->order_type,
             'order_label' => $transaction->orderLabel(),
             'table_number' => $transaction->table_number,

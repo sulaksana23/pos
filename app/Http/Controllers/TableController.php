@@ -7,6 +7,7 @@ use App\Models\DiningTable;
 use App\Models\KitchenTicket;
 use App\Models\Setting;
 use App\Support\QrCode;
+use App\Support\StoreClock;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -22,7 +23,7 @@ class TableController extends Controller
             ->withCount('openBills')
             ->with([
                 'openBills' => fn ($query) => $query->orderByDesc('updated_at'),
-                'reservations' => fn ($query) => $query->onDate(today())->active()->orderBy('reserved_at'),
+                'reservations' => fn ($query) => $query->onDate(StoreClock::today())->active()->orderBy('reserved_at'),
             ])
             ->orderByRaw('LENGTH(number), number')
             ->get();

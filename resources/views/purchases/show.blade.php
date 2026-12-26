@@ -15,7 +15,7 @@
             <p class="mt-0.5 text-xs text-slate-500">
                 {{ $purchase->supplier->name }} · {{ $purchase->ordered_at->format('d/m/Y') }} · dibuat {{ $purchase->user?->name }}
                 @if ($purchase->received_at)
-                    · diterima {{ $purchase->received_at->format('d/m/Y H:i') }} oleh {{ $purchase->receivedBy?->name }}
+                    · diterima @waktu($purchase->received_at, 'd/m/Y H:i') oleh {{ $purchase->receivedBy?->name }}
                 @endif
             </p>
             @if ($purchase->note)
@@ -97,7 +97,7 @@
                             </div>
                             <div>
                                 <label for="paid_at" class="label">Tanggal</label>
-                                <input id="paid_at" type="date" name="paid_at" value="{{ old('paid_at', today()->toDateString()) }}" required class="input tabular-nums" />
+                                <input id="paid_at" type="date" name="paid_at" value="{{ old('paid_at', \App\Support\StoreClock::today()->toDateString()) }}" required class="input tabular-nums" />
                             </div>
                         </div>
                         <div>

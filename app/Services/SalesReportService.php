@@ -8,6 +8,7 @@ use App\Models\TransactionItem;
 use App\Models\TransactionPayment;
 use App\Models\TransactionReturn;
 use App\Models\TransactionReturnItem;
+use App\Support\StoreClock;
 use Illuminate\Support\Carbon;
 
 class SalesReportService
@@ -33,10 +34,7 @@ class SalesReportService
             ->join('transactions', 'transactions.id', '=', 'transaction_items.transaction_id')
             ->join('users', 'users.id', '=', 'transactions.user_id')
             ->where('transactions.status', Transaction::STATUS_COMPLETED)
-            ->whereBetween('transactions.created_at', [
-                $from->copy()->startOfDay(),
-                $to->copy()->endOfDay(),
-            ])
+            ->whereBetween('transactions.created_at', StoreClock::range($from, $to))
             ->orderBy('transactions.created_at')
             ->orderBy('transaction_items.id')
             ->toBase()
@@ -58,10 +56,7 @@ class SalesReportService
         // Jumlah retur per barang agar ekspor menampilkan sisa bersih.
         $returned = TransactionReturnItem::query()
             ->join('transaction_returns', 'transaction_returns.id', '=', 'transaction_return_items.transaction_return_id')
-            ->whereBetween('transaction_returns.created_at', [
-                $from->copy()->startOfDay(),
-                $to->copy()->endOfDay(),
-            ])
+            ->whereBetween('transaction_returns.created_at', StoreClock::range($from, $to))
             ->groupBy('transaction_return_items.transaction_item_id')
             ->selectRaw('transaction_return_items.transaction_item_id, SUM(transaction_return_items.qty) as qty_sum, SUM(transaction_return_items.subtotal) as subtotal_sum, SUM(transaction_return_items.discount_share) as discount_sum')
             ->get()
@@ -83,7 +78,7 @@ class SalesReportService
 
             $lines[] = [
                 $row->receipt_no,
-                Carbon::parse($row->created_at)->format('Y-m-d H:i'),
+                StoreClock::format(Carbon::parse($row->created_at), 'Y-m-d H:i'),
                 $row->cashier,
                 Transaction::PAYMENT_METHODS[$row->payment_method] ?? ucfirst((string) $row->payment_method),
                 $row->product_name,
@@ -107,8 +102,7 @@ class SalesReportService
      */
     public function build(Carbon $from, Carbon $to): array
     {
-        $start = $from->copy()->startOfDay();
-        $end = $to->copy()->endOfDay();
+        [$start, $end] = StoreClock::range($from, $to);
 
         $transactions = Transaction::query()->completed()->whereBetween('created_at', [$start, $end]);
 
@@ -164,7 +158,7 @@ class SalesReportService
         $dailyRows = Transaction::query()
             ->completed()
             ->whereBetween('created_at', [$start, $end])
-            ->selectRaw('DATE(created_at) as date, SUM(total) as total, COUNT(*) as count')
+            ->selectRaw(StoreClock::dateSql('created_at').' as date, SUM(total) as total, COUNT(*) as count')
             ->groupBy('date')
             ->get()
             ->keyBy('date');
@@ -178,7 +172,7 @@ class SalesReportService
 
         $dailyReturns = TransactionReturn::query()
             ->whereBetween('created_at', [$start, $end])
-            ->selectRaw('DATE(created_at) as date, SUM(refund_total) as total')
+            ->selectRaw(StoreClock::dateSql('created_at').' as date, SUM(refund_total) as total')
             ->groupBy('date')
             ->pluck('total', 'date');
 

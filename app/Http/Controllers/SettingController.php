@@ -20,6 +20,7 @@ class SettingController extends Controller
             'store_address' => (string) Setting::get('store_address', ''),
             'store_phone' => (string) Setting::get('store_phone', ''),
             'receipt_footer' => (string) Setting::get('receipt_footer', 'Terima kasih sudah berbelanja!'),
+            'timezone' => Setting::timezone(),
             'default_tax_rate' => Setting::defaultTaxRate(),
             'loyalty_earn_per' => Setting::loyaltyEarnPer(),
             'loyalty_point_value' => Setting::loyaltyPointValue(),
@@ -38,7 +39,7 @@ class SettingController extends Controller
      */
     public function update(UpdateSettingRequest $request): RedirectResponse
     {
-        $keys = ['store_name', 'store_address', 'store_phone', 'receipt_footer', 'default_tax_rate', 'loyalty_earn_per', 'loyalty_point_value', 'printer_enabled', 'printer_host', 'printer_port', 'printer_paper_width', 'printer_auto_kitchen'];
+        $keys = ['store_name', 'store_address', 'store_phone', 'receipt_footer', 'timezone', 'default_tax_rate', 'loyalty_earn_per', 'loyalty_point_value', 'printer_enabled', 'printer_host', 'printer_port', 'printer_paper_width', 'printer_auto_kitchen'];
         $before = collect($keys)->mapWithKeys(fn (string $key) => [$key => (string) Setting::get($key, '')])->all();
 
         foreach ($request->settings() as $key => $value) {

@@ -12,6 +12,7 @@ use App\Models\Transaction;
 use App\Models\TransactionPayment;
 use App\Models\TransactionReturn;
 use App\Support\Money;
+use App\Support\StoreClock;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Carbon;
@@ -29,10 +30,10 @@ class CashClosingController extends Controller
 
         $date = ! empty($validated['date'])
             ? Carbon::parse($validated['date'])->startOfDay()
-            : today();
+            : StoreClock::today();
 
-        if ($date->gt(today())) {
-            $date = today();
+        if ($date->gt(StoreClock::today())) {
+            $date = StoreClock::today();
         }
 
         $summary = $this->summaryForDate($date);
@@ -107,12 +108,12 @@ class CashClosingController extends Controller
     {
         $completed = Transaction::query()
             ->completed()
-            ->whereDate('created_at', $date->toDateString());
+            ->whereBetween('created_at', StoreClock::range($date));
 
         $paymentsToday = TransactionPayment::query()
             ->join('transactions', 'transactions.id', '=', 'transaction_payments.transaction_id')
             ->where('transactions.status', Transaction::STATUS_COMPLETED)
-            ->whereDate('transactions.created_at', $date->toDateString());
+            ->whereBetween('transactions.created_at', StoreClock::range($date));
 
         $cashTendered = (int) (clone $paymentsToday)->where('transaction_payments.method', 'cash')->sum('transaction_payments.amount');
         $cashChange = (int) (clone $completed)->sum('change');
@@ -121,7 +122,7 @@ class CashClosingController extends Controller
         $transactionCount = (clone $completed)->count();
 
         $cashRefunds = (int) TransactionReturn::query()
-            ->whereDate('created_at', $date->toDateString())
+            ->whereBetween('created_at', StoreClock::range($date))
             ->whereHas('transaction', fn ($query) => $query->whereIn('payment_method', ['cash', 'mixed']))
             ->sum('refund_total');
 

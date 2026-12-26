@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Purchase;
 
 use App\Models\Expense;
+use App\Support\StoreClock;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -27,7 +28,7 @@ class StorePurchasePaymentRequest extends FormRequest
     {
         return [
             'amount' => ['required', 'integer', 'min:1'],
-            'paid_at' => ['required', 'date', 'before_or_equal:today'],
+            'paid_at' => ['required', 'date', 'before_or_equal:'.StoreClock::today()->toDateString()],
             'payment_method' => ['required', Rule::in(array_keys(Expense::PAYMENT_METHODS))],
             'note' => ['nullable', 'string', 'max:255'],
         ];

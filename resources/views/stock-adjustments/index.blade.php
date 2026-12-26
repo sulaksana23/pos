@@ -82,8 +82,8 @@
                     @forelse ($adjustments as $adjustment)
                         <tr class="transition hover:bg-slate-50/70">
                             <td class="td whitespace-nowrap tabular-nums">
-                                {{ $adjustment->created_at->format('d/m/Y') }}
-                                <span class="text-slate-400">{{ $adjustment->created_at->format('H:i') }}</span>
+                                @waktu($adjustment->created_at, 'd/m/Y')
+                                <span class="text-slate-400">@waktu($adjustment->created_at, 'H:i')</span>
                             </td>
                             <td class="td">
                                 <p class="font-medium text-slate-800">{{ $adjustment->product->name ?? '—' }}</p>

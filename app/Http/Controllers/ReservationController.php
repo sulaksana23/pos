@@ -6,6 +6,7 @@ use App\Http\Requests\Reservation\ReservationFilterRequest;
 use App\Http\Requests\Reservation\ReservationRequest;
 use App\Models\DiningTable;
 use App\Models\TableReservation;
+use App\Support\StoreClock;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
@@ -22,7 +23,7 @@ class ReservationController extends Controller
 
         $date = isset($validated['date'])
             ? Carbon::createFromFormat('Y-m-d', $validated['date'])->startOfDay()
-            : today();
+            : StoreClock::today();
 
         $status = $validated['status'] ?? null;
 

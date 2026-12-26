@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\Money;
+use App\Support\StoreClock;
 use Database\Factories\VoucherFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -76,11 +77,11 @@ class Voucher extends Model
             return 'Voucher tidak aktif.';
         }
 
-        if ($this->starts_at && today()->lt($this->starts_at)) {
+        if ($this->starts_at && StoreClock::today()->lt($this->starts_at)) {
             return 'Voucher belum berlaku (mulai '.$this->starts_at->format('d/m/Y').').';
         }
 
-        if ($this->ends_at && today()->gt($this->ends_at)) {
+        if ($this->ends_at && StoreClock::today()->gt($this->ends_at)) {
             return 'Voucher sudah kedaluwarsa.';
         }
 

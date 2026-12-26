@@ -4,8 +4,8 @@ namespace Database\Seeders;
 
 use App\Models\Expense;
 use App\Models\User;
+use App\Support\StoreClock;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Carbon;
 
 class DemoExpenseSeeder extends Seeder
 {
@@ -30,7 +30,7 @@ class DemoExpenseSeeder extends Seeder
         ];
 
         foreach ($samples as [$daysAgo, $category, $description, $amount, $method]) {
-            $date = Carbon::today()->subDays($daysAgo);
+            $date = StoreClock::today()->subDays($daysAgo);
 
             Expense::create([
                 'date' => $date->toDateString(),

@@ -6,6 +6,7 @@ use App\Models\Expense;
 use App\Models\Transaction;
 use App\Models\TransactionPayment;
 use App\Models\TransactionReturn;
+use App\Support\StoreClock;
 use Illuminate\Support\Carbon;
 
 class CashFlowReportService
@@ -17,21 +18,20 @@ class CashFlowReportService
      */
     public function build(Carbon $from, Carbon $to): array
     {
-        $start = $from->copy()->startOfDay();
-        $end = $to->copy()->endOfDay();
+        [$start, $end] = StoreClock::range($from, $to);
 
         $payments = TransactionPayment::query()
             ->join('transactions', 'transactions.id', '=', 'transaction_payments.transaction_id')
             ->where('transactions.status', Transaction::STATUS_COMPLETED)
             ->whereBetween('transactions.created_at', [$start, $end])
-            ->selectRaw('DATE(transactions.created_at) as date, transaction_payments.method as method, SUM(transaction_payments.amount) as total')
+            ->selectRaw(StoreClock::dateSql('transactions.created_at').' as date, transaction_payments.method as method, SUM(transaction_payments.amount) as total')
             ->groupBy('date', 'transaction_payments.method')
             ->get();
 
         $changes = Transaction::query()
             ->completed()
             ->whereBetween('created_at', [$start, $end])
-            ->selectRaw('DATE(created_at) as date, SUM(change) as total')
+            ->selectRaw(StoreClock::dateSql('created_at').' as date, SUM(change) as total')
             ->groupBy('date')
             ->pluck('total', 'date');
 
@@ -39,7 +39,7 @@ class CashFlowReportService
         $returns = TransactionReturn::query()
             ->join('transactions', 'transactions.id', '=', 'transaction_returns.transaction_id')
             ->whereBetween('transaction_returns.created_at', [$start, $end])
-            ->selectRaw("DATE(transaction_returns.created_at) as date, CASE WHEN transactions.payment_method IN ('cash', 'mixed') THEN 'cash' ELSE transactions.payment_method END as method, SUM(transaction_returns.refund_total) as total")
+            ->selectRaw(StoreClock::dateSql('transaction_returns.created_at')." as date, CASE WHEN transactions.payment_method IN ('cash', 'mixed') THEN 'cash' ELSE transactions.payment_method END as method, SUM(transaction_returns.refund_total) as total")
             ->groupBy('date', 'method')
             ->get();
 

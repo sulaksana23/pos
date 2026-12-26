@@ -2,7 +2,7 @@
     <div class="flex flex-wrap items-center justify-between gap-2.5">
         <div>
             <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900"><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600"><x-icon name="cog" class="h-4 w-4" /></span> Pengaturan Toko</h2>
-            <p class="mt-0.5 text-xs text-slate-500">Identitas toko, teks struk, pajak default, poin pelanggan, dan printer thermal.</p>
+            <p class="mt-0.5 text-xs text-slate-500">Identitas toko, zona waktu, teks struk, pajak default, poin pelanggan, dan printer thermal.</p>
         </div>
     </div>
 
@@ -35,6 +35,16 @@
                                value="{{ old('store_phone', $settings['store_phone']) }}"
                                placeholder="mis. 0812-3456-7890" class="input" />
                         @error('store_phone')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+                    </div>
+                    <div class="max-w-xs">
+                        <label for="timezone" class="label">Zona waktu</label>
+                        <select id="timezone" name="timezone" class="input">
+                            @foreach (\App\Models\Setting::TIMEZONES as $value => $label)
+                                <option value="{{ $value }}" @selected(old('timezone', $settings['timezone']) === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                        <p class="mt-1 text-[11px] text-slate-400">Menentukan jam di struk serta pergantian hari pada laporan dan tutup kasir.</p>
+                        @error('timezone')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
                     </div>
                 </div>
             </div>

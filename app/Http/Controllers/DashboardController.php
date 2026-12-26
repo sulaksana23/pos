@@ -8,6 +8,7 @@ use App\Models\TransactionItem;
 use App\Models\TransactionReturn;
 use App\Models\TransactionReturnItem;
 use App\Support\Money;
+use App\Support\StoreClock;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -17,21 +18,21 @@ class DashboardController extends Controller
      */
     public function __invoke(): View
     {
-        $today = today();
+        $today = StoreClock::today();
         $yesterday = $today->copy()->subDay();
 
-        $salesToday = (int) Transaction::completed()->whereDate('created_at', $today)->sum('total')
-            - (int) TransactionReturn::whereDate('created_at', $today)->sum('refund_total');
-        $salesYesterday = (int) Transaction::completed()->whereDate('created_at', $yesterday)->sum('total')
-            - (int) TransactionReturn::whereDate('created_at', $yesterday)->sum('refund_total');
+        $salesToday = (int) Transaction::completed()->whereBetween('created_at', StoreClock::range($today))->sum('total')
+            - (int) TransactionReturn::whereBetween('created_at', StoreClock::range($today))->sum('refund_total');
+        $salesYesterday = (int) Transaction::completed()->whereBetween('created_at', StoreClock::range($yesterday))->sum('total')
+            - (int) TransactionReturn::whereBetween('created_at', StoreClock::range($yesterday))->sum('refund_total');
 
-        $trxToday = Transaction::completed()->whereDate('created_at', $today)->count();
+        $trxToday = Transaction::completed()->whereBetween('created_at', StoreClock::range($today))->count();
         $returnedItemsToday = (int) TransactionReturnItem::query()
-            ->whereHas('transactionReturn', fn ($q) => $q->whereDate('created_at', $today))
+            ->whereHas('transactionReturn', fn ($q) => $q->whereBetween('created_at', StoreClock::range($today)))
             ->sum('qty');
         $itemsSoldToday = max(0, (int) TransactionItem::whereHas(
             'transaction',
-            fn ($q) => $q->completed()->whereDate('created_at', $today)
+            fn ($q) => $q->completed()->whereBetween('created_at', StoreClock::range($today))
         )->sum('qty') - $returnedItemsToday);
 
         $lowStock = Product::where('is_active', true)
@@ -78,13 +79,13 @@ class DashboardController extends Controller
         ];
 
         // Grafik: total penjualan 7 hari terakhir (hari tanpa penjualan = 0).
-        $weeklyTotals = Transaction::completed()->whereBetween('created_at', [$today->copy()->subDays(6)->startOfDay(), $today->copy()->endOfDay()])
-            ->selectRaw('DATE(created_at) as date, SUM(total) as total')
+        $weeklyTotals = Transaction::completed()->whereBetween('created_at', StoreClock::range($today->copy()->subDays(6), $today))
+            ->selectRaw(StoreClock::dateSql('created_at').' as date, SUM(total) as total')
             ->groupBy('date')
             ->pluck('total', 'date');
 
-        $weeklyReturns = TransactionReturn::whereBetween('created_at', [$today->copy()->subDays(6)->startOfDay(), $today->copy()->endOfDay()])
-            ->selectRaw('DATE(created_at) as date, SUM(refund_total) as total')
+        $weeklyReturns = TransactionReturn::whereBetween('created_at', StoreClock::range($today->copy()->subDays(6), $today))
+            ->selectRaw(StoreClock::dateSql('created_at').' as date, SUM(refund_total) as total')
             ->groupBy('date')
             ->pluck('total', 'date');
 
@@ -102,7 +103,7 @@ class DashboardController extends Controller
         // Produk terlaris 7 hari terakhir.
         $topProducts = TransactionItem::whereHas(
             'transaction',
-            fn ($q) => $q->completed()->where('created_at', '>=', $today->copy()->subDays(6)->startOfDay())
+            fn ($q) => $q->completed()->where('created_at', '>=', StoreClock::startOf($today->copy()->subDays(6)))
         )
             ->selectRaw('product_name, SUM(qty) as qty_sum, SUM(subtotal - discount) as revenue')
             ->groupBy('product_name')

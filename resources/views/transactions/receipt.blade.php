@@ -128,7 +128,7 @@
         <hr class="dashed">
 
         <div class="meta"><span>No. Struk</span><span>{{ $transaction->receipt_no }}</span></div>
-        <div class="meta"><span>Tanggal</span><span>{{ $transaction->created_at->format('d/m/Y H:i') }}</span></div>
+        <div class="meta"><span>Tanggal</span><span>@waktu($transaction->created_at, 'd/m/Y H:i')</span></div>
         <div class="meta"><span>Kasir</span><span>{{ $transaction->user->name ?? '—' }}</span></div>
         <div class="meta"><span>Metode</span><span>{{ $transaction->paymentMethodLabel() }}</span></div>
         <div class="meta"><span>Tipe</span><span>{{ $transaction->orderLabel() }}</span></div>
@@ -142,7 +142,7 @@
         @if ($transaction->isVoided())
             <div class="void-mark">DIBATALKAN</div>
             <div class="void-note">
-                {{ $transaction->voided_at?->format('d/m/Y H:i') }} — {{ $transaction->void_reason }}
+                @waktu($transaction->voided_at, 'd/m/Y H:i') — {{ $transaction->void_reason }}
             </div>
         @endif
 

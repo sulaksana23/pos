@@ -5,8 +5,8 @@ namespace Database\Seeders;
 use App\Models\Product;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Support\StoreClock;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Carbon;
 
 class DemoTransactionSeeder extends Seeder
 {
@@ -26,8 +26,8 @@ class DemoTransactionSeeder extends Seeder
         $user = User::firstOrFail();
 
         foreach (range(6, 0) as $daysAgo) {
-            $date = Carbon::today()->subDays($daysAgo);
-            $existing = Transaction::whereDate('created_at', $date)->count();
+            $date = StoreClock::today()->subDays($daysAgo);
+            $existing = Transaction::whereBetween('created_at', StoreClock::range($date))->count();
             $trxCount = $daysAgo === 0 ? 4 : 5;
 
             if ($existing >= $trxCount) {
@@ -61,7 +61,7 @@ class DemoTransactionSeeder extends Seeder
                     ? (int) (ceil($total / 5000) * 5000) + [0, 0, 5000, 10000][rand(0, 3)]
                     : $total;
 
-                $createdAt = $date->copy()->setTime(rand(8, 20), rand(0, 59));
+                $createdAt = StoreClock::startOf($date)->addHours(rand(8, 20))->addMinutes(rand(0, 59));
 
                 $transaction = Transaction::create([
                     'receipt_no' => 'TRX-'.$date->format('Ymd').'-'.str_pad((string) $sequence, 4, '0', STR_PAD_LEFT),

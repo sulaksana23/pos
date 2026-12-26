@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Report;
 
+use App\Support\StoreClock;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
@@ -41,11 +42,11 @@ class ReportFilterRequest extends FormRequest
 
         $from = ! empty($validated['from'])
             ? Carbon::parse($validated['from'])->startOfDay()
-            : now()->startOfMonth();
+            : StoreClock::today()->startOfMonth();
 
         $to = ! empty($validated['to'])
             ? Carbon::parse($validated['to'])->startOfDay()
-            : now()->startOfDay();
+            : StoreClock::today();
 
         if ($from->gt($to)) {
             [$from, $to] = [$to->copy(), $from->copy()];

@@ -7,6 +7,7 @@ use App\Exceptions\ThermalPrinterException;
 use App\Http\Requests\Kitchen\UpdateKitchenTicketStatusRequest;
 use App\Models\KitchenTicket;
 use App\Services\ThermalPrinter;
+use App\Support\StoreClock;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,7 +38,7 @@ class KitchenController extends Controller
             'cooking' => $columns[KitchenTicket::STATUS_COOKING]->count(),
             'ready' => $columns[KitchenTicket::STATUS_READY]->count(),
             'completed_today' => KitchenTicket::where('status', KitchenTicket::STATUS_COMPLETED)
-                ->whereDate('completed_at', today()->toDateString())
+                ->whereBetween('completed_at', StoreClock::range(StoreClock::today()))
                 ->count(),
         ];
 

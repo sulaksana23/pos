@@ -13,6 +13,7 @@ use App\Models\StockAdjustment;
 use App\Models\Supplier;
 use App\Support\Money;
 use App\Support\RetryOnDuplicate;
+use App\Support\StoreClock;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -41,7 +42,7 @@ class PurchaseController extends Controller
         $summary = [
             'ordered' => Purchase::where('status', Purchase::STATUS_ORDERED)->count(),
             'debt' => (int) Purchase::query()->unpaid()->selectRaw('COALESCE(SUM(total - paid_amount), 0) as debt')->value('debt'),
-            'overdue' => Purchase::query()->unpaid()->whereNotNull('due_date')->whereDate('due_date', '<', today())->count(),
+            'overdue' => Purchase::query()->unpaid()->whereNotNull('due_date')->whereDate('due_date', '<', StoreClock::today())->count(),
         ];
 
         return view('purchases.index', [

@@ -1,12 +1,12 @@
 @php
     $expense = $expense ?? null;
-    $dateValue = old('date', $expense?->date?->format('Y-m-d') ?? now()->format('Y-m-d'));
+    $dateValue = old('date', $expense?->date?->format('Y-m-d') ?? \App\Support\StoreClock::today()->format('Y-m-d'));
 @endphp
 
 <div class="grid gap-3 sm:grid-cols-2">
     <div>
         <label for="date" class="label">Tanggal <span class="text-rose-500">*</span></label>
-        <input id="date" type="date" name="date" value="{{ $dateValue }}" required max="{{ now()->format('Y-m-d') }}"
+        <input id="date" type="date" name="date" value="{{ $dateValue }}" required max="{{ \App\Support\StoreClock::today()->format('Y-m-d') }}"
                class="input tabular-nums" />
         @error('date')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
     </div>

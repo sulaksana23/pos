@@ -7,6 +7,7 @@ use App\Http\Requests\StockAdjustment\StockAdjustmentFilterRequest;
 use App\Http\Requests\StockAdjustment\StoreStockAdjustmentRequest;
 use App\Models\Product;
 use App\Models\StockAdjustment;
+use App\Support\StoreClock;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -107,7 +108,7 @@ class StockAdjustmentController extends Controller
     {
         $products = Product::orderBy('name')->get(['sku', 'name', 'stock', 'stock_alert']);
 
-        $filename = 'stok-produk-'.now()->format('Ymd-His').'.csv';
+        $filename = 'stok-produk-'.StoreClock::now()->format('Ymd-His').'.csv';
 
         return response()->streamDownload(function () use ($products) {
             $out = fopen('php://output', 'w');

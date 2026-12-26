@@ -14,6 +14,17 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Zona waktu toko
+    |--------------------------------------------------------------------------
+    |
+    | Dipakai sampai admin memilih zona di menu Pengaturan. Database selalu
+    | menyimpan UTC.
+    |
+    */
+    'timezone' => env('POS_TIMEZONE', 'Asia/Makassar'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Pendaftaran akun publik
     |--------------------------------------------------------------------------
     |
@@ -30,7 +41,7 @@ return [
     | Backup otomatis
     |--------------------------------------------------------------------------
     |
-    | Jam backup harian (format HH:MM) dan jumlah file backup terbaru yang
+    | Jam backup harian (format HH:MM, jam toko) dan jumlah file backup terbaru yang
     | disimpan di storage/app/backups. Jalankan scheduler (php artisan
     | schedule:work) atau service "scheduler" di docker-compose.
     |

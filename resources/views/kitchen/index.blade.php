@@ -59,7 +59,7 @@
                                         <span>{{ $ticket->orderLabel() }}</span>
                                     </p>
                                     <p class="mt-0.5 text-[11px] text-slate-400">
-                                        {{ $ticket->created_at->format('H:i') }} · {{ $ticket->created_at->diffForHumans() }}
+                                        @waktu($ticket->created_at, 'H:i') · {{ $ticket->created_at->diffForHumans() }}
                                         @if ($ticket->transaction_id)
                                             <span class="badge badge-emerald ml-1">Lunas</span>
                                         @else

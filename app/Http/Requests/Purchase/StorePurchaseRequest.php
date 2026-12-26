@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Purchase;
 
+use App\Support\StoreClock;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -26,7 +27,7 @@ class StorePurchaseRequest extends FormRequest
     {
         return [
             'supplier_id' => ['required', 'integer', Rule::exists('suppliers', 'id')->where('is_active', true)],
-            'ordered_at' => ['required', 'date', 'before_or_equal:today'],
+            'ordered_at' => ['required', 'date', 'before_or_equal:'.StoreClock::today()->toDateString()],
             'due_date' => ['nullable', 'date', 'after_or_equal:ordered_at'],
             'note' => ['nullable', 'string', 'max:255'],
             'items' => ['required', 'array', 'min:1', 'max:100'],

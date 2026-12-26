@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Observers\KitchenTicketObserver;
+use App\Support\StoreClock;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -74,7 +75,7 @@ class KitchenTicket extends Model
      */
     public static function nextTicketNo(): string
     {
-        $prefix = 'KT-'.today()->format('Ymd').'-';
+        $prefix = 'KT-'.StoreClock::today()->format('Ymd').'-';
 
         $last = self::where('ticket_no', 'like', $prefix.'%')
             ->pluck('ticket_no')

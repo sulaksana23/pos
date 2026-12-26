@@ -24,7 +24,7 @@
                 Selamat datang, {{ explode(' ', auth()->user()->name)[0] }}
             </h2>
             <p class="mt-0.5 text-xs text-slate-500">
-                {{ now()->translatedFormat('l, d F Y') }} &middot; Pantau performa toko hari ini.
+                {{ \App\Support\StoreClock::now()->translatedFormat('l, d F Y') }} &middot; Pantau performa toko hari ini.
             </p>
         </div>
 
@@ -214,7 +214,7 @@
                                 <td class="td font-mono text-[11px] font-medium text-slate-700">
                                     <a href="{{ route('transactions.show', $trx) }}" class="hover:text-cyan-700">{{ $trx->receipt_no }}</a>
                                 </td>
-                                <td class="td whitespace-nowrap tabular-nums">{{ $trx->created_at->format('H:i') }}</td>
+                                <td class="td whitespace-nowrap tabular-nums">@waktu($trx->created_at, 'H:i')</td>
                                 <td class="td">{{ $trx->items_count }} item</td>
                                 <td class="td text-slate-500">{{ $trx->paymentMethodLabel() }}</td>
                                 <td class="td text-right font-semibold text-slate-800 tabular-nums">@rupiah($trx->total)</td>

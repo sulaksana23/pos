@@ -22,7 +22,7 @@
             <div>
                 <h2 class="font-mono text-[14px] font-semibold tracking-tight text-slate-900">{{ $transaction->receipt_no }}</h2>
                 <p class="mt-0.5 text-xs text-slate-500">
-                    {{ $transaction->created_at->translatedFormat('l, d F Y · H:i') }}
+                    @waktu($transaction->created_at, 'l, d F Y · H:i')
                     <span class="text-slate-300">·</span>
                     <span class="font-medium text-slate-600">{{ $transaction->orderLabel() }}</span>
                     @if (filled($transaction->order_note))
@@ -57,7 +57,7 @@
             <div>
                 <p class="font-semibold">Transaksi dibatalkan</p>
                 <p class="mt-0.5 text-rose-700">
-                    {{ $transaction->voided_at?->translatedFormat('d F Y · H:i') }}
+                    @waktu($transaction->voided_at, 'd F Y · H:i')
                     @if ($transaction->voidedBy) · oleh {{ $transaction->voidedBy->name }} @endif
                     — {{ $transaction->void_reason }}
                 </p>
@@ -177,7 +177,7 @@
                     @endif
                     <div class="flex justify-between">
                         <dt class="text-slate-500">Waktu</dt>
-                        <dd class="font-medium text-slate-800 tabular-nums">{{ $transaction->created_at->format('d/m/Y H:i') }}</dd>
+                        <dd class="font-medium text-slate-800 tabular-nums">@waktu($transaction->created_at, 'd/m/Y H:i')</dd>
                     </div>
                     <div class="flex justify-between">
                         <dt class="text-slate-500">Metode</dt>
@@ -485,7 +485,7 @@
                     <tbody class="divide-y divide-slate-100 text-slate-600">
                         @foreach ($transaction->returns as $return)
                             <tr>
-                                <td class="td whitespace-nowrap tabular-nums">{{ $return->created_at->format('d/m/Y H:i') }}</td>
+                                <td class="td whitespace-nowrap tabular-nums">@waktu($return->created_at, 'd/m/Y H:i')</td>
                                 <td class="td">{{ $return->user->name ?? '—' }}</td>
                                 <td class="td">
                                     @foreach ($return->items as $returnItem)

@@ -8,6 +8,7 @@ use App\Models\Setting;
 use App\Models\Transaction;
 use App\Models\Voucher;
 use App\Support\RetryOnDuplicate;
+use App\Support\StoreClock;
 use Illuminate\Support\Facades\DB;
 
 class SaleService
@@ -241,7 +242,7 @@ class SaleService
             $payments = [['method' => 'cash', 'amount' => $cashInput]];
         }
 
-        $prefix = 'TRX-'.today()->format('Ymd').'-';
+        $prefix = 'TRX-'.StoreClock::today()->format('Ymd').'-';
 
         $lastSequence = Transaction::where('receipt_no', 'like', $prefix.'%')
             ->pluck('receipt_no')

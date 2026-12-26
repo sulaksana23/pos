@@ -8,6 +8,7 @@ use App\Models\KitchenTicket;
 use App\Models\OpenBill;
 use App\Models\Product;
 use App\Support\RetryOnDuplicate;
+use App\Support\StoreClock;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -255,28 +256,28 @@ class SelfOrderService
                     'key' => 'accepted',
                     'label' => 'Diterima',
                     'description' => 'Pesanan masuk ke dapur',
-                    'at' => $bill->created_at?->format('H:i'),
+                    'at' => StoreClock::format($bill->created_at, 'H:i'),
                     'done' => true,
                 ],
                 [
                     'key' => 'preparing',
                     'label' => 'Disiapkan',
                     'description' => 'Dapur mulai menyiapkan pesanan',
-                    'at' => $started ? $ticket->started_at?->format('H:i') : null,
+                    'at' => $started ? StoreClock::format($ticket->started_at, 'H:i') : null,
                     'done' => $started,
                 ],
                 [
                     'key' => 'ready',
                     'label' => 'Siap',
                     'description' => 'Siap diantar ke meja',
-                    'at' => $ready ? $ticket->ready_at?->format('H:i') : null,
+                    'at' => $ready ? StoreClock::format($ticket->ready_at, 'H:i') : null,
                     'done' => $ready,
                 ],
                 [
                     'key' => 'served',
                     'label' => 'Disajikan',
                     'description' => 'Sudah disajikan di meja',
-                    'at' => $served ? $ticket->completed_at?->format('H:i') : null,
+                    'at' => $served ? StoreClock::format($ticket->completed_at, 'H:i') : null,
                     'done' => $served,
                 ],
             ],
@@ -290,7 +291,7 @@ class SelfOrderService
      */
     private function statusFor(?KitchenTicket $ticket): array
     {
-        $time = $ticket?->updated_at?->format('H:i');
+        $time = StoreClock::format($ticket?->updated_at, 'H:i');
 
         return match ($ticket?->status) {
             KitchenTicket::STATUS_COOKING => [

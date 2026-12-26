@@ -196,7 +196,7 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 - Detail nilai sebelum/sesudah tersimpan per baris (password tidak pernah disimpan). Bisa difilter per aksi, pengguna, dan tanggal.
 
 ## Backup Data (Admin)
-- Backup otomatis setiap hari (default pukul 23:30, `POS_BACKUP_TIME`) ke `storage/app/backups` dalam format `.json.gz`, menyimpan 14 file terbaru (`POS_BACKUP_KEEP`).
+- Backup otomatis setiap hari (default pukul 23:30 jam toko, `POS_BACKUP_TIME`) ke `storage/app/backups` dalam format `.json.gz`, menyimpan 14 file terbaru (`POS_BACKUP_KEEP`).
 - Menu **Backup**: tombol **Backup Sekarang** dan unduh file backup.
 - Backup manual: `php artisan pos:backup`; restore: `php artisan pos:restore nama-file.json.gz` (mengganti seluruh data, didahului backup pengaman otomatis).
 - Backup tidak bergantung pada `pg_dump`, sehingga jalan di PostgreSQL maupun SQLite.
@@ -226,6 +226,7 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 
 ## Pengaturan Toko (Admin)
 - Halaman **Pengaturan** untuk mengubah nama toko, alamat, nomor telepon, teks footer struk, **PPN default**, aturan **poin pelanggan** (belanja per 1 poin & nilai tukar poin), serta bagian **Printer Thermal** (aktif/nonaktif, alamat IP/host, port — default 9100, lebar kertas 58/80 mm, dan cetak otomatis tiket dapur).
+- **Zona waktu** WIB, WITA, atau WIT menentukan jam di struk, nomor struk, serta pergantian hari di dashboard, laporan, dan tutup kasir. Database tetap menyimpan UTC.
 - Pengaturan langsung dipakai di struk cetak, halaman login, judul & nama toko di sidebar, serta nilai awal PPN di layar kasir.
 - Disertai pratinjau struk mini di halaman pengaturan.
 

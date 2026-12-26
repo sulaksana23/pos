@@ -185,7 +185,8 @@ Variabel `.env` yang penting (daftar lengkap di [docs/instalasi.md](docs/instala
 |---|---|---|
 | `POS_TAX_RATE` | `0` | PPN default (%) |
 | `POS_ALLOW_REGISTRATION` | `false` | Buka pendaftaran kasir publik |
-| `POS_BACKUP_TIME` | `23:30` | Jam backup harian |
+| `POS_TIMEZONE` | `Asia/Makassar` | Zona waktu toko sebelum dipilih di Pengaturan |
+| `POS_BACKUP_TIME` | `23:30` | Jam backup harian (jam toko) |
 | `POS_BACKUP_KEEP` | `14` | Jumlah backup yang disimpan |
 | `BROADCAST_CONNECTION` | `reverb` | Driver broadcast real-time |
 | `REVERB_APP_ID` / `_KEY` / `_SECRET` | `pos-local…` | Kredensial Reverb (ganti di produksi) |
@@ -233,7 +234,7 @@ Setiap push ke `main` atau `php-laravel` dan pull request dijalankan oleh [GitHu
 
 ## Batasan & Rencana Lanjutan
 
-- Tanggal dan jam masih memakai UTC (`config/app.php`). Di Indonesia, "hari ini" di dashboard, laporan, dan tutup kasir baru berganti pukul 07.00 WIB, 08.00 WITA, atau 09.00 WIT.
+- Satu instalasi memakai satu zona waktu (WIB, WITA, atau WIT), dipilih di menu Pengaturan. Database menyimpan UTC.
 - Belum ada multi-toko/multi-cabang, transaksi offline, atau pembayaran online di halaman QR (pelanggan membayar di kasir).
 - Laporan berbasis laba & arus kas; belum ada neraca (aset/liabilitas).
 - Retur sebagian belum menyesuaikan poin member; pesanan terbuka belum menyimpan member; tukar barang belum mendukung varian.

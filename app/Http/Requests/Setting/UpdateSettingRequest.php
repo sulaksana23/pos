@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests\Setting;
 
+use App\Models\Setting;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
  * Validasi pengaturan toko.
@@ -28,6 +30,7 @@ class UpdateSettingRequest extends FormRequest
             'store_address' => ['nullable', 'string', 'max:255'],
             'store_phone' => ['nullable', 'string', 'max:30'],
             'receipt_footer' => ['nullable', 'string', 'max:255'],
+            'timezone' => ['sometimes', 'required', Rule::in(array_keys(Setting::TIMEZONES))],
             'default_tax_rate' => ['required', 'numeric', 'min:0', 'max:100'],
             'loyalty_earn_per' => ['nullable', 'integer', 'min:0', 'max:100000000'],
             'loyalty_point_value' => ['nullable', 'integer', 'min:0', 'max:100000000'],
@@ -53,7 +56,7 @@ class UpdateSettingRequest extends FormRequest
     /**
      * Nilai pengaturan siap simpan (semua berupa string, sudah dirapikan).
      *
-     * @return array{store_name: string, store_address: string, store_phone: string, receipt_footer: string, default_tax_rate: string, loyalty_earn_per: string, loyalty_point_value: string, printer_enabled: string, printer_host: string, printer_port: string, printer_paper_width: string, printer_auto_kitchen: string}
+     * @return array{store_name: string, store_address: string, store_phone: string, receipt_footer: string, timezone?: string, default_tax_rate: string, loyalty_earn_per: string, loyalty_point_value: string, printer_enabled: string, printer_host: string, printer_port: string, printer_paper_width: string, printer_auto_kitchen: string}
      */
     public function settings(): array
     {
@@ -72,6 +75,6 @@ class UpdateSettingRequest extends FormRequest
             'printer_port' => (string) (int) ($validated['printer_port'] ?? 9100),
             'printer_paper_width' => (string) ($validated['printer_paper_width'] ?? '80'),
             'printer_auto_kitchen' => $this->boolean('printer_auto_kitchen') ? '1' : '0',
-        ];
+        ] + (isset($validated['timezone']) ? ['timezone' => $validated['timezone']] : []);
     }
 }

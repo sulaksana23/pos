@@ -105,7 +105,7 @@
         <hr class="dashed">
 
         <div class="meta"><span>No. Tiket</span><span>{{ $ticket->ticket_no }}</span></div>
-        <div class="meta"><span>Waktu</span><span>{{ $ticket->created_at->format('d/m/Y H:i') }}</span></div>
+        <div class="meta"><span>Waktu</span><span>@waktu($ticket->created_at, 'd/m/Y H:i')</span></div>
         <div class="meta"><span>Pesanan</span><span>{{ $ticket->orderLabel() }}</span></div>
         <div class="meta"><span>Kasir</span><span>{{ $ticket->user->name ?? '—' }}</span></div>
         @if ($ticket->transaction)
