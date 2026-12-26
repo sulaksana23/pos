@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Reservation;
 
+use App\Models\Branch;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -28,7 +29,7 @@ class ReservationRequest extends FormRequest
             'dining_table_id' => [
                 'required',
                 'integer',
-                Rule::exists('dining_tables', 'id')->where('is_active', true),
+                Rule::exists('dining_tables', 'id')->where('branch_id', Branch::currentId())->where('is_active', true),
             ],
             'customer_name' => ['required', 'string', 'max:100'],
             'customer_phone' => ['nullable', 'string', 'max:30'],

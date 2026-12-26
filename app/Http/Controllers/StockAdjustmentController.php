@@ -8,6 +8,7 @@ use App\Http\Requests\StockAdjustment\StoreStockAdjustmentRequest;
 use App\Models\Product;
 use App\Models\StockAdjustment;
 use App\Services\ExpiryService;
+use App\Services\StockService;
 use App\Support\StoreClock;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +18,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class StockAdjustmentController extends Controller
 {
-    public function __construct(private readonly ExpiryService $expiry) {}
+    public function __construct(private readonly ExpiryService $expiry, private readonly StockService $stock) {}
 
     /**
      * Riwayat penyesuaian stok.
@@ -48,7 +49,7 @@ class StockAdjustmentController extends Controller
      */
     public function create(): View
     {
-        $products = Product::orderBy('name')->get(['id', 'sku', 'name', 'stock']);
+        $products = $this->stock->localize(Product::orderBy('name')->get(['id', 'sku', 'name', 'stock']));
         $reasons = StockAdjustment::REASONS;
 
         return view('stock-adjustments.create', compact('products', 'reasons'));
@@ -63,7 +64,7 @@ class StockAdjustmentController extends Controller
 
         $error = DB::transaction(function () use ($request, $validated) {
             $product = Product::query()->whereKey($validated['product_id'])->lockForUpdate()->firstOrFail();
-            $before = (int) $product->stock;
+            $before = $this->stock->here($product);
             $qty = (int) $validated['qty'];
 
             $after = match ($validated['mode']) {
@@ -85,7 +86,7 @@ class StockAdjustmentController extends Controller
                 $this->expiry->settle($product);
             }
 
-            $product->update(['stock' => $after]);
+            $this->stock->change($product->id, $after - $before);
 
             StockAdjustment::create([
                 'product_id' => $product->id,
@@ -113,7 +114,7 @@ class StockAdjustmentController extends Controller
      */
     public function export(): StreamedResponse
     {
-        $products = Product::orderBy('name')->get(['sku', 'name', 'stock', 'stock_alert']);
+        $products = $this->stock->localize(Product::orderBy('name')->get(['id', 'sku', 'name', 'stock', 'stock_alert']));
 
         $filename = 'stok-produk-'.StoreClock::now()->format('Ymd-His').'.csv';
 
@@ -242,7 +243,7 @@ class StockAdjustmentController extends Controller
 
             foreach ($rows as $sku => $row) {
                 $product = $products->get($sku);
-                $before = (int) $product->stock;
+                $before = $this->stock->here($product);
                 $after = $row['stock'];
 
                 if ($after === $before) {
@@ -255,7 +256,7 @@ class StockAdjustmentController extends Controller
                     $this->expiry->settle($product);
                 }
 
-                $product->update(['stock' => $after]);
+                $this->stock->change($product->id, $after - $before);
 
                 StockAdjustment::create([
                     'product_id' => $product->id,

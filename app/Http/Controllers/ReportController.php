@@ -23,6 +23,7 @@ class ReportController extends Controller
         [$from, $to] = $request->dateRange();
 
         return view('reports.index', array_merge($this->salesReport->build($from, $to), [
+            'byBranch' => $this->salesReport->byBranch($from, $to),
             'from' => $from,
             'to' => $to,
         ]));

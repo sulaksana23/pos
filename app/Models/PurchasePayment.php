@@ -2,12 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToBranch;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PurchasePayment extends Model
 {
+    use BelongsToBranch;
+
     protected $fillable = [
+        'branch_id',
         'purchase_id',
         'user_id',
         'paid_at',

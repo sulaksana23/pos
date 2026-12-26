@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Customer\CustomerRequest;
+use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\Transaction;
 use App\Support\Money;
@@ -85,6 +86,7 @@ class CustomerController extends Controller
         ];
 
         $transactions = $customer->transactions()
+            ->where('branch_id', Branch::currentId())
             ->with('user:id,name')
             ->latest()
             ->paginate(15);

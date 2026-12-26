@@ -2,10 +2,12 @@
 
 use App\Http\Middleware\EnsureActive;
 use App\Http\Middleware\EnsureAdmin;
+use App\Http\Middleware\UseBranch;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -17,7 +19,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
             EnsureActive::class,
+            UseBranch::class,
         ]);
+
+        // Cabang harus diketahui sebelum model di route dicari.
+        $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: UseBranch::class);
 
         $middleware->alias([
             'admin' => EnsureAdmin::class,

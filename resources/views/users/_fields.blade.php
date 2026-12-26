@@ -58,3 +58,17 @@
                placeholder="Ulangi password" class="input" />
     </div>
 </div>
+
+@php($branches = \App\Models\Branch::query()->active()->orderBy('id')->get(['id', 'name']))
+@if ($branches->count() > 1)
+    <div>
+        <label for="branch_id" class="label">Cabang</label>
+        <select id="branch_id" name="branch_id" class="input">
+            @foreach ($branches as $branch)
+                <option value="{{ $branch->id }}" @selected((int) old('branch_id', $user?->branch_id ?? \App\Models\Branch::currentId()) === $branch->id)>{{ $branch->name }}</option>
+            @endforeach
+        </select>
+        <p class="mt-1 text-[11px] text-slate-500">Kasir hanya bekerja di cabang ini. Admin bisa pindah kapan saja.</p>
+        @error('branch_id')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+    </div>
+@endif

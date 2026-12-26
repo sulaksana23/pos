@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\ProductBatch;
 use App\Models\StockAdjustment;
 use App\Services\ExpiryService;
+use App\Services\StockService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -15,7 +16,7 @@ use Illuminate\View\View;
 
 class ProductBatchController extends Controller
 {
-    public function __construct(private readonly ExpiryService $expiry) {}
+    public function __construct(private readonly ExpiryService $expiry, private readonly StockService $stock) {}
 
     public function index(): View
     {
@@ -25,7 +26,7 @@ class ProductBatchController extends Controller
             'batches' => $batches,
             'expired' => $batches->where('days_left', '<', 0),
             'soon' => $batches->whereBetween('days_left', [0, ExpiryService::WARNING_DAYS]),
-            'products' => Product::where('stock', '>', 0)->orderBy('name')->get(['id', 'name', 'sku']),
+            'products' => $this->stock->localize(Product::orderBy('name')->get(['id', 'name', 'sku', 'stock']))->where('stock', '>', 0),
         ]);
     }
 
@@ -40,7 +41,7 @@ class ProductBatchController extends Controller
             $product = Product::query()->lockForUpdate()->findOrFail($validated['product_id']);
             $this->expiry->settle($product);
 
-            $undated = (int) $product->stock - (int) ProductBatch::where('product_id', $product->id)->sum('qty');
+            $undated = $this->stock->here($product) - (int) ProductBatch::where('product_id', $product->id)->sum('qty');
 
             if ((int) $validated['qty'] > $undated) {
                 throw ValidationException::withMessages([
@@ -75,10 +76,10 @@ class ProductBatchController extends Controller
                 throw ValidationException::withMessages(['qty' => 'Sisa stok tanggal ini hanya '.($left->qty ?? 0).'.']);
             }
 
-            $before = (int) $product->stock;
+            $before = $this->stock->here($product);
 
             $this->expiry->setQty($left, $left->qty - $qty);
-            $product->update(['stock' => $before - $qty]);
+            $this->stock->change($product->id, -$qty);
 
             StockAdjustment::create([
                 'product_id' => $product->id,

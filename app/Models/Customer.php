@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BranchScope;
 use Database\Factories\CustomerFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -34,7 +35,7 @@ class Customer extends Model
      */
     public function transactions(): HasMany
     {
-        return $this->hasMany(Transaction::class);
+        return $this->hasMany(Transaction::class)->withoutGlobalScope(BranchScope::class);
     }
 
     /**
@@ -42,7 +43,7 @@ class Customer extends Model
      */
     public function debtPayments(): HasMany
     {
-        return $this->hasMany(DebtPayment::class);
+        return $this->hasMany(DebtPayment::class)->withoutGlobalScope(BranchScope::class);
     }
 
     /**

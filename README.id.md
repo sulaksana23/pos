@@ -7,8 +7,8 @@
 Aplikasi **Point of Sale (POS)** open-source berbasis **Laravel 13** untuk toko, kedai, dan restoran kecil–menengah. Satu aplikasi untuk kasir cepat, pesanan dine-in/takeaway/delivery per meja, **pesan mandiri lewat QR meja**, **layar dapur real-time**, **cetak langsung ke printer thermal**, stok & pembelian dari supplier, member & voucher, hingga laporan laba bersih dan arus kas untuk pemilik — berjalan di jaringan toko Anda sendiri lewat Docker.
 
 [![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg?branch=php-laravel)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml?query=branch%3Aphp-laravel)
-![Tests](https://img.shields.io/badge/tests-268_passed-16a34a)
-[![Versi](https://img.shields.io/badge/versi-0.4.0-0891b2)](CHANGELOG.md)
+![Tests](https://img.shields.io/badge/tests-276_passed-16a34a)
+[![Versi](https://img.shields.io/badge/versi-0.5.0-0891b2)](CHANGELOG.md)
 ![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
 ![PHP](https://img.shields.io/badge/PHP-8.4-777BB4?logo=php&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
@@ -42,7 +42,7 @@ Aplikasi **Point of Sale (POS)** open-source berbasis **Laravel 13** untuk toko,
 - **Aman untuk dipakai sehari-hari** — peran admin/kasir dijaga di server, rate limiting, audit log aksi sensitif, dan backup harian otomatis.
 - **Tanpa langganan & self-hosted** — data tetap di server Anda; satu `docker compose up` sudah cukup.
 - **Bisa dipasang seperti aplikasi** — PWA untuk tablet kasir/dapur dan HP.
-- **Teruji** — 268 test otomatis, Larastan level 5, dan CI GitHub Actions di setiap perubahan.
+- **Teruji** — 276 test otomatis, Larastan level 5, dan CI GitHub Actions di setiap perubahan.
 
 ## Fitur
 
@@ -65,6 +65,7 @@ Rincian lengkap setiap fitur ada di **[docs/fitur.md](docs/fitur.md)**.
 - **Voucher** nominal/persen dengan minimal belanja, periode, dan kuota.
 
 ### Inventori & Pembelian
+- **Beberapa cabang** dengan stok, kas, meja, dan jam toko masing-masing, plus kirim stok.
 - **Kedaluwarsa** per barang masuk, dengan peringatan dan pembuangan stok.
 - Produk, **kategori**, serta **varian & tambahan** berbayar (ukuran, level, topping).
 - **Cetak label barcode** dari halaman Produk.
@@ -89,6 +90,10 @@ Rincian lengkap setiap fitur ada di **[docs/fitur.md](docs/fitur.md)**.
 | Kasbon Pelanggan | Label Barcode |
 |---|---|
 | ![Kasbon](docs/screenshots/31-kasbon.png) | ![Label barcode](docs/screenshots/32-label-barcode.png) |
+
+| Semua Cabang | Kirim Stok |
+|---|---|
+| ![Semua cabang](docs/screenshots/35-cabang.png) | ![Kirim stok](docs/screenshots/36-kirim-stok.png) |
 
 | Shift Kasir | Kedaluwarsa |
 |---|---|
@@ -215,6 +220,8 @@ Identitas toko, footer struk, poin member, dan **printer thermal** diatur dari m
 | Area | Admin | Kasir |
 |---|---|---|
 | Dashboard, kasir, pesanan terbuka, reservasi, layar dapur | ✅ | ✅ |
+| Cabang | semua, bisa berpindah | cabangnya sendiri |
+| Kelola cabang & kirim stok | ✅ | ❌ |
 | Shift kasir | semua | miliknya sendiri |
 | Kedaluwarsa | ✅ | ❌ |
 | Lihat produk; lihat & tambah pelanggan; pakai poin/voucher; terima bayar kasbon | ✅ | ✅ |
@@ -241,7 +248,7 @@ Halaman pesan mandiri `/order/{token}` bersifat publik (hanya dengan token QR me
 ## Pengujian & Kualitas
 
 ```bash
-php artisan test --compact                          # 268 test, SQLite in-memory
+php artisan test --compact                          # 276 test, SQLite in-memory
 vendor/bin/pint                                     # format kode
 vendor/bin/phpstan analyse --memory-limit=1G        # Larastan level 5
 ```
@@ -252,7 +259,7 @@ Setiap push ke `main` atau `php-laravel` dan pull request dijalankan oleh [GitHu
 
 - Satu instalasi memakai satu zona waktu (WIB, WITA, atau WIT), dipilih di menu Pengaturan. Database menyimpan UTC.
 - WhatsApp terbuka dengan pesan yang sudah terisi; petugas menekan kirim sendiri.
-- Belum ada multi-toko/multi-cabang, transaksi offline, atau pembayaran online di halaman QR (pelanggan membayar di kasir).
+- Belum ada transaksi offline atau pembayaran online di halaman QR (pelanggan membayar di kasir).
 - Laporan berbasis laba & arus kas; belum ada neraca (aset/liabilitas).
 - Retur sebagian belum menyesuaikan poin member; pesanan terbuka belum menyimpan member; tukar barang belum mendukung varian.
 - Printer thermal hanya jenis jaringan (ESC/POS TCP); printer USB/Bluetooth lewat dialog cetak browser.

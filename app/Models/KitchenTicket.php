@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToBranch;
+use App\Models\Concerns\BranchScope;
 use App\Observers\KitchenTicketObserver;
 use App\Support\StoreClock;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -12,6 +14,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[ObservedBy(KitchenTicketObserver::class)]
 class KitchenTicket extends Model
 {
+    use BelongsToBranch;
+
     public const STATUS_PENDING = 'pending';
 
     public const STATUS_COOKING = 'cooking';
@@ -39,6 +43,7 @@ class KitchenTicket extends Model
     ];
 
     protected $fillable = [
+        'branch_id',
         'ticket_no',
         'open_bill_id',
         'transaction_id',
@@ -77,7 +82,7 @@ class KitchenTicket extends Model
     {
         $prefix = 'KT-'.StoreClock::today()->format('Ymd').'-';
 
-        $last = self::where('ticket_no', 'like', $prefix.'%')
+        $last = self::withoutGlobalScope(BranchScope::class)->where('ticket_no', 'like', $prefix.'%')
             ->pluck('ticket_no')
             ->map(fn (string $ticketNo) => (int) substr($ticketNo, strlen($prefix)))
             ->max() ?? 0;

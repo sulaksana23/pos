@@ -6,6 +6,7 @@ use App\Http\Requests\User\StoreUserRequest;
 use App\Http\Requests\User\UpdateUserRequest;
 use App\Http\Requests\User\UserFilterRequest;
 use App\Models\ActivityLog;
+use App\Models\Branch;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,6 +23,7 @@ class UserController extends Controller
         $validated = $request->validated();
 
         $users = User::query()
+            ->with('branch')
             ->withCount('transactions')
             ->when(! empty($validated['q']), function ($query) use ($validated) {
                 $term = '%'.$validated['q'].'%';
@@ -63,6 +65,7 @@ class UserController extends Controller
             'password' => $validated['password'],
             'role' => $validated['role'],
             'active' => $request->isActive(),
+            'branch_id' => $validated['branch_id'] ?? Branch::currentId(),
         ]);
 
         ActivityLog::record('user.create', "Tambah pengguna {$user->name} ({$user->role})", $user, [
@@ -100,6 +103,7 @@ class UserController extends Controller
             'email' => $validated['email'],
             'role' => $validated['role'],
             'active' => $active,
+            'branch_id' => $validated['branch_id'] ?? $user->branch_id,
         ]);
 
         if (! empty($validated['password'])) {
@@ -110,7 +114,7 @@ class UserController extends Controller
             ->except(['updated_at'])
             ->keys()
             ->all();
-        $original = collect($user->getOriginal())->only(['name', 'email', 'role', 'active'])->all();
+        $original = collect($user->getOriginal())->only(['name', 'email', 'role', 'active', 'branch_id'])->all();
 
         $user->save();
 
@@ -118,7 +122,7 @@ class UserController extends Controller
             ActivityLog::record('user.update', "Ubah pengguna {$user->name}", $user, [
                 'changed' => $changes,
                 'before' => collect($original)->only($changes)->all(),
-                'after' => collect($user->only(['name', 'email', 'role', 'active']))->only($changes)->all(),
+                'after' => collect($user->only(['name', 'email', 'role', 'active', 'branch_id']))->only($changes)->all(),
             ]);
         }
 

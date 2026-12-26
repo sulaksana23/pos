@@ -4,6 +4,7 @@ Dokumen ini berisi deskripsi rinci setiap fitur aplikasi POS. Ringkasannya ada d
 
 ## Daftar Isi
 
+- [Cabang](#cabang)
 - [Navigasi Menu](#navigasi-menu)
 - [Autentikasi & Peran](#autentikasi--peran)
 - [Manajemen Pengguna (Admin)](#manajemen-pengguna-admin)
@@ -28,6 +29,15 @@ Dokumen ini berisi deskripsi rinci setiap fitur aplikasi POS. Ringkasannya ada d
 - [Peran & Hak Akses](#peran--hak-akses)
 - [Batasan & Rencana Lanjutan](#batasan--rencana-lanjutan)
 
+## Cabang
+- Satu aplikasi bisa mengelola beberapa cabang. **Per cabang**: stok, penjualan, dapur, meja, reservasi, shift, tutup kasir, beban, pembelian, dan kedaluwarsa. **Dipakai bersama**: produk, harga, kategori, varian, pelanggan, poin, kasbon, voucher, supplier, dan pengguna.
+- Menu **Cabang** (admin): nama, alamat, telepon, IP printer, dan zona waktu. Yang kosong mengikuti Pengaturan. Cabang pertama tidak bisa dinonaktifkan; cabang lain harus kosong dari pengguna aktif dulu.
+- Kasir bekerja di cabang yang ditetapkan di menu Pengguna. Admin berpindah lewat pilihan di atas halaman; pilihan ini baru muncul setelah ada dua cabang aktif.
+- Data cabang lain tidak bisa dibuka atau diubah sebelum berpindah ke cabang itu (404).
+- **Kirim Stok** (admin): stok langsung pindah ke cabang tujuan, tercatat di riwayat stok kedua cabang, dan tanggal kedaluwarsanya ikut pindah.
+- **Laporan Penjualan** menampilkan tabel semua cabang; rinciannya untuk cabang yang sedang dibuka.
+- Harga beli rata-rata dihitung dari stok semua cabang. Utang kasbon berlaku di semua cabang, dan pembayarannya masuk kas cabang yang menerima.
+
 ## Navigasi Menu
 
 Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil untuk admin):
@@ -36,9 +46,9 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 |---|---|
 | **Menu** | Dashboard, Kasir, Dapur, Reservasi, Transaksi, Pelanggan, Shift Kasir, Kasbon, Produk |
 | **Keuangan** | Laporan, Arus Kas, Beban, Tutup Kasir |
-| **Inventori** | Kategori, Varian & Tambahan, Stok, Kedaluwarsa, Pembelian, Supplier |
+| **Inventori** | Kategori, Varian & Tambahan, Stok, Kirim Stok, Kedaluwarsa, Pembelian, Supplier |
 | **Outlet & Promo** | Meja, Voucher |
-| **Sistem** | Pengguna, Backup, Audit Log, Pengaturan |
+| **Sistem** | Cabang, Pengguna, Backup, Audit Log, Pengaturan |
 
 ## Autentikasi & Peran
 - Login, register, logout dengan session Laravel dan proteksi CSRF.
@@ -311,6 +321,8 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 | Penyesuaian stok, riwayat, impor/ekspor CSV | ✅ | ❌ (403) |
 | Beban operasional (tambah/edit/hapus/filter/metode pembayaran) | ✅ | ❌ (403) |
 | Pengaturan toko | ✅ | ❌ (403) |
+| Bekerja di cabang | semua, bisa berpindah | cabangnya sendiri |
+| Kelola cabang & kirim stok | ✅ | ❌ (403) |
 | Shift kasir: buka, catat uang laci, tutup | semua | miliknya sendiri |
 | Tanggal kedaluwarsa & buang barang | ✅ | ❌ (403) |
 | Tutup kasir (cash closing) | ✅ | ❌ (403) |
@@ -327,7 +339,7 @@ Catatan: halaman pesan mandiri pelanggan `/order/{token}` bersifat **publik** (t
 
 ## Batasan & Rencana Lanjutan
 
-- Belum ada multi-toko/multi-cabang atau sinkronisasi stok antar perangkat.
+- Kiriman stok antarcabang langsung masuk tanpa langkah konfirmasi penerimaan. Rincian laporan dan arus kas dibuka per cabang.
 - Laporan laba memakai snapshot modal; belum ada pencatatan aset/liabilitas untuk neraca sehingga laporan tetap berbasis laba & arus kas.
 - Belum ada uji browser end-to-end otomatis (saat ini feature test HTTP + verifikasi manual).
 - Retur sebagian belum menyesuaikan poin pelanggan (yang otomatis baru void); pesanan terbuka belum menyimpan pelanggan/member.

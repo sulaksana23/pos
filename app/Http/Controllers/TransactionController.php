@@ -15,6 +15,7 @@ use App\Models\Transaction;
 use App\Models\Voucher;
 use App\Services\DebtService;
 use App\Services\ReturnService;
+use App\Services\StockService;
 use App\Services\ThermalPrinter;
 use App\Support\StoreClock;
 use Illuminate\Database\Eloquent\Builder;
@@ -90,7 +91,7 @@ class TransactionController extends Controller
         $isFullyReturned = $originalQtyTotal > 0 && $returnedQtyTotal >= $originalQtyTotal;
 
         $exchangeProducts = auth()->user()->isAdmin()
-            ? Product::where('is_active', true)->where('stock', '>', 0)->orderBy('name')->get(['id', 'sku', 'name', 'price', 'stock'])
+            ? app(StockService::class)->localize(Product::where('is_active', true)->orderBy('name')->get(['id', 'sku', 'name', 'price', 'stock']))->where('stock', '>', 0)->values()
             : collect();
 
         return view('transactions.show', compact(
@@ -119,11 +120,11 @@ class TransactionController extends Controller
     /**
      * Batalkan transaksi (khusus admin) dan kembalikan stok produk.
      */
-    public function void(VoidTransactionRequest $request, Transaction $transaction, DebtService $debts): RedirectResponse
+    public function void(VoidTransactionRequest $request, Transaction $transaction, DebtService $debts, StockService $stock): RedirectResponse
     {
         $validated = $request->validated();
 
-        $result = DB::transaction(function () use ($request, $transaction, $validated, $debts) {
+        $result = DB::transaction(function () use ($request, $transaction, $validated, $debts, $stock) {
             $locked = Transaction::query()->whereKey($transaction->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->isVoided()) {
@@ -139,7 +140,7 @@ class TransactionController extends Controller
             }
 
             foreach ($locked->items as $item) {
-                Product::whereKey($item->product_id)->increment('stock', $item->qty);
+                $stock->change((int) $item->product_id, (int) $item->qty);
             }
 
             // Kuota voucher yang terpakai dikembalikan.

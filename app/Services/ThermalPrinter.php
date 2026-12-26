@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\ThermalPrinterException;
+use App\Models\Branch;
 use App\Models\KitchenTicket;
 use App\Models\Setting;
 use App\Models\Transaction;
@@ -68,7 +69,7 @@ class ThermalPrinter
             throw new ThermalPrinterException('Printer thermal belum diaktifkan di Pengaturan Toko.');
         }
 
-        $host = Setting::printerHost();
+        $host = Branch::currentPrinterHost();
 
         if ($host === '') {
             throw new ThermalPrinterException('Alamat IP printer thermal belum diisi di Pengaturan Toko.');
@@ -102,8 +103,8 @@ class ThermalPrinter
 
     private function writeReceipt(Printer $printer, int $width, Transaction $transaction): void
     {
-        $address = (string) Setting::get('store_address', '');
-        $phone = (string) Setting::get('store_phone', '');
+        $address = Branch::currentAddress();
+        $phone = Branch::currentPhone();
         $footer = (string) Setting::get('receipt_footer', 'Terima kasih sudah berbelanja!');
 
         $printer->setJustification(Printer::JUSTIFY_CENTER);

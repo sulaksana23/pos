@@ -14,6 +14,7 @@ use App\Models\Purchase;
 use App\Models\StockAdjustment;
 use App\Models\Supplier;
 use App\Services\ExpiryService;
+use App\Services\StockService;
 use App\Support\Money;
 use App\Support\RetryOnDuplicate;
 use App\Support\StoreClock;
@@ -24,7 +25,7 @@ use Illuminate\View\View;
 
 class PurchaseController extends Controller
 {
-    public function __construct(private readonly ExpiryService $expiry) {}
+    public function __construct(private readonly ExpiryService $expiry, private readonly StockService $stock) {}
 
     /**
      * Daftar pembelian dengan filter status, supplier, dan hutang.
@@ -60,7 +61,7 @@ class PurchaseController extends Controller
     {
         return view('purchases.create', [
             'suppliers' => Supplier::where('is_active', true)->orderBy('name')->get(['id', 'name']),
-            'products' => Product::orderBy('name')->get(['id', 'sku', 'name', 'cost', 'stock']),
+            'products' => $this->stock->localize(Product::orderBy('name')->get(['id', 'sku', 'name', 'cost', 'stock'])),
         ]);
     }
 
@@ -213,15 +214,17 @@ class PurchaseController extends Controller
         foreach ($purchase->items as $item) {
             $product = Product::query()->lockForUpdate()->findOrFail($item->product_id);
             $this->expiry->settle($product);
-            $before = (int) $product->stock;
-            $base = max(0, $before);
+            $before = $this->stock->here($product);
+            // Harga beli dipakai bersama, jadi rata-ratanya dihitung dari stok semua cabang.
+            $base = max(0, (int) $product->stock);
             $after = $before + $item->qty;
 
             $averageCost = $base + $item->qty > 0
                 ? (int) round(($base * (int) $product->cost + $item->qty * $item->cost) / ($base + $item->qty))
                 : $item->cost;
 
-            $product->update(['stock' => $after, 'cost' => $averageCost]);
+            $product->update(['cost' => $averageCost]);
+            $this->stock->change($product->id, $item->qty);
 
             StockAdjustment::create([
                 'product_id' => $product->id,

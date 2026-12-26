@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Table;
 
+use App\Models\Branch;
 use App\Models\DiningTable;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -26,7 +27,7 @@ class TableRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'number' => ['required', 'string', 'max:20', Rule::unique('dining_tables', 'number')->ignore($this->table()?->id)],
+            'number' => ['required', 'string', 'max:20', Rule::unique('dining_tables', 'number')->where('branch_id', Branch::currentId())->ignore($this->table()?->id)],
             'capacity' => ['nullable', 'integer', 'min:1', 'max:100'],
             'is_active' => ['nullable', 'boolean'],
         ];

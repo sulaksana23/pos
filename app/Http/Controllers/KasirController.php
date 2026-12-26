@@ -13,6 +13,7 @@ use App\Models\Transaction;
 use App\Services\ExpiryService;
 use App\Services\KitchenTicketService;
 use App\Services\SaleService;
+use App\Services\StockService;
 use App\Support\StoreClock;
 use App\Support\WhatsApp;
 use Illuminate\Http\JsonResponse;
@@ -25,14 +26,14 @@ class KasirController extends Controller
     /**
      * Display the cashier screen.
      */
-    public function index(Request $request, ExpiryService $expiry): View
+    public function index(Request $request, ExpiryService $expiry, StockService $stock): View
     {
         $expired = $expiry->remaining()->where('days_left', '<', 0)->pluck('product_id')->flip();
 
-        $products = Product::where('is_active', true)
+        $products = $stock->localize(Product::where('is_active', true)
             ->with(['modifierGroups' => fn ($query) => $query->where('is_active', true)->with('modifiers')])
             ->orderBy('name')
-            ->get(['id', 'sku', 'barcode', 'name', 'category', 'price', 'wholesale_min_qty', 'wholesale_price', 'stock'])
+            ->get(['id', 'sku', 'barcode', 'name', 'category', 'price', 'wholesale_min_qty', 'wholesale_price', 'stock']))
             ->map(fn (Product $product) => [
                 'id' => $product->id,
                 'sku' => $product->sku,

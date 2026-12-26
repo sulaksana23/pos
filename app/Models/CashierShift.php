@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToBranch;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -11,7 +12,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class CashierShift extends Model
 {
+    use BelongsToBranch;
+
     protected $fillable = [
+        'branch_id',
         'user_id',
         'opened_at',
         'closed_at',

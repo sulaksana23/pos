@@ -99,6 +99,9 @@
                                 @else
                                     <span class="tabular-nums {{ $product->is_active ? 'text-slate-700' : 'text-slate-400' }}">{{ $product->stock }}</span>
                                 @endif
+                                @if ($product->stock_total !== $product->stock)
+                                    <span class="block text-[10px] text-slate-500">Semua cabang {{ $product->stock_total }}</span>
+                                @endif
                             </td>
                             <td class="td text-center">
                                 @if ($product->is_active)

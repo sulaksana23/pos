@@ -3,16 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SelfOrder\StoreSelfOrderRequest;
+use App\Models\Branch;
+use App\Models\Concerns\BranchScope;
 use App\Models\DiningTable;
 use App\Models\ModifierGroup;
 use App\Models\Product;
 use App\Services\SelfOrderService;
+use App\Services\StockService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\View\View;
 
 class SelfOrderController extends Controller
 {
-    public function __construct(private SelfOrderService $selfOrders) {}
+    public function __construct(private SelfOrderService $selfOrders, private StockService $stock) {}
 
     /**
      * Halaman pesan mandiri pelanggan untuk satu meja (akses lewat token QR).
@@ -21,11 +24,11 @@ class SelfOrderController extends Controller
     {
         $table = $this->resolveTable($token);
 
-        $products = Product::query()
+        $products = $this->stock->localize(Product::query()
             ->where('is_active', true)
             ->with(['modifierGroups' => fn ($query) => $query->where('is_active', true)->with('modifiers')])
             ->orderBy('name')
-            ->get(['id', 'sku', 'name', 'category', 'price', 'stock']);
+            ->get(['id', 'sku', 'name', 'category', 'price', 'stock']));
 
         $existingBill = $this->selfOrders->latestQrBill($table);
 
@@ -95,11 +98,13 @@ class SelfOrderController extends Controller
      */
     private function resolveTable(string $token): DiningTable
     {
-        $table = DiningTable::query()->where('public_token', $token)->first();
+        $table = DiningTable::withoutGlobalScope(BranchScope::class)->where('public_token', $token)->first();
 
         if (! $table || ! $table->is_active) {
             abort(404);
         }
+
+        Branch::enter((int) $table->branch_id);
 
         return $table;
     }

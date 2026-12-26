@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToBranch;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Expense extends Model
 {
+    use BelongsToBranch;
+
     public const CATEGORIES = [
         'listrik' => 'Listrik',
         'sewa' => 'Sewa tempat',
@@ -25,6 +28,7 @@ class Expense extends Model
     ];
 
     protected $fillable = [
+        'branch_id',
         'date',
         'category',
         'description',

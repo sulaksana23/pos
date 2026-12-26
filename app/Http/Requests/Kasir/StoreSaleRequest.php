@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Kasir;
 
 use App\Http\Requests\Concerns\MergesCartLines;
+use App\Models\Branch;
 use App\Models\DiningTable;
 use App\Models\Transaction;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -50,11 +51,11 @@ class StoreSaleRequest extends FormRequest
             'payment_method' => ['nullable', Rule::in($choices)],
             'order_type' => ['nullable', Rule::in(array_keys(Transaction::ORDER_TYPES))],
             'table_number' => $tablesConfigured
-                ? ['nullable', Rule::exists('dining_tables', 'number')]
+                ? ['nullable', Rule::exists('dining_tables', 'number')->where('branch_id', Branch::currentId())]
                 : ['nullable', 'string', 'max:20'],
             'customer_name' => ['nullable', 'string', 'max:100'],
             'order_note' => ['nullable', 'string', 'max:255'],
-            'open_bill_id' => ['nullable', 'integer', 'exists:open_bills,id'],
+            'open_bill_id' => ['nullable', 'integer', Rule::exists('open_bills', 'id')->where('branch_id', Branch::currentId())],
             'customer_id' => ['nullable', 'integer', 'exists:customers,id'],
             'redeem_points' => ['nullable', 'integer', 'min:0', 'max:100000000'],
             'voucher_code' => ['nullable', 'string', 'max:32'],

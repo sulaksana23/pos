@@ -94,6 +94,11 @@ Seluruh tangkapan layar aplikasi, dikelompokkan per area. Deskripsi fitur ada di
 
 ## Keuangan & Laporan
 
+| Laporan Semua Cabang | Kirim Stok |
+|---|---|
+| ![Laporan semua cabang](screenshots/35-cabang.png) | ![Kirim stok](screenshots/36-kirim-stok.png) |
+| Omzet dan beban semua cabang, dengan rincian cabang yang dibuka. | Stok dan tanggal kedaluwarsanya pindah ke cabang tujuan. |
+
 | Laporan Penjualan | Arus Kas |
 |---|---|
 | ![Laporan](screenshots/08-laporan.png) | ![Arus kas](screenshots/30-arus-kas.png) |

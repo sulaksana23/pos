@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Supplier\SupplierRequest;
+use App\Models\Concerns\BranchScope;
 use App\Models\Purchase;
 use App\Models\Supplier;
 use Illuminate\Http\RedirectResponse;
@@ -24,7 +25,7 @@ class SupplierController extends Controller
 
         return view('suppliers.index', [
             'suppliers' => $suppliers,
-            'totalDebt' => (int) Purchase::query()->unpaid()->selectRaw('COALESCE(SUM(total - paid_amount), 0) as debt')->value('debt'),
+            'totalDebt' => (int) Purchase::query()->withoutGlobalScope(BranchScope::class)->unpaid()->selectRaw('COALESCE(SUM(total - paid_amount), 0) as debt')->value('debt'),
         ]);
     }
 

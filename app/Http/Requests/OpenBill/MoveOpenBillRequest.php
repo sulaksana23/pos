@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\OpenBill;
 
+use App\Models\Branch;
 use App\Models\DiningTable;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -29,7 +30,7 @@ class MoveOpenBillRequest extends FormRequest
 
         return [
             'table_number' => $tablesConfigured
-                ? ['required', 'string', 'max:20', Rule::exists('dining_tables', 'number')->where('is_active', true)]
+                ? ['required', 'string', 'max:20', Rule::exists('dining_tables', 'number')->where('branch_id', Branch::currentId())->where('is_active', true)]
                 : ['required', 'string', 'max:20'],
         ];
     }

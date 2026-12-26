@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\OpenBill;
 
+use App\Models\Branch;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -25,7 +26,7 @@ class MergeOpenBillRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'source_bill_id' => ['required', 'integer', Rule::exists('open_bills', 'id')],
+            'source_bill_id' => ['required', 'integer', Rule::exists('open_bills', 'id')->where('branch_id', Branch::currentId())],
         ];
     }
 }

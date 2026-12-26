@@ -28,6 +28,8 @@ class ActivityLog extends Model
         'user.create' => 'Tambah pengguna',
         'user.update' => 'Ubah pengguna',
         'user.delete' => 'Hapus pengguna',
+        'branch.create' => 'Tambah cabang',
+        'branch.update' => 'Ubah cabang',
         'settings.update' => 'Ubah pengaturan',
         'purchase.cancel' => 'Batalkan pembelian',
         'backup.create' => 'Buat backup',

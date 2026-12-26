@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Product\ProductRequest;
 use App\Models\ActivityLog;
+use App\Models\Branch;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\StockAdjustment;
+use App\Services\StockService;
 use App\Support\Barcode;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
@@ -17,6 +19,8 @@ use Illuminate\View\View;
 
 class ProductController extends Controller
 {
+    public function __construct(private readonly StockService $stock) {}
+
     /**
      * Display a listing of products.
      */
@@ -35,10 +39,11 @@ class ProductController extends Controller
             ->orderBy('name')
             ->paginate(10)
             ->withQueryString();
+        $this->stock->localize($products->getCollection());
 
         $summary = [
             'total' => Product::count(),
-            'low' => Product::where('is_active', true)->whereColumn('stock', '<=', 'stock_alert')->count(),
+            'low' => $this->stock->low()->count(),
             'inactive' => Product::where('is_active', false)->count(),
         ];
 
@@ -52,10 +57,7 @@ class ProductController extends Controller
      */
     public function labels(): View
     {
-        $products = Product::query()
-            ->where('is_active', true)
-            ->orderBy('name')
-            ->get()
+        $products = $this->stock->localize(Product::query()->where('is_active', true)->orderBy('name')->get())
             ->map(function (Product $product): array {
                 $code = $product->barcode ?? $product->sku;
 
@@ -85,7 +87,8 @@ class ProductController extends Controller
      */
     public function store(ProductRequest $request): RedirectResponse
     {
-        Product::create($request->productData());
+        $product = Product::create($request->productData());
+        $this->stock->shift(Branch::currentId(), $product->id, (int) $product->stock);
 
         return redirect()->route('products.index')->with('success', 'Produk berhasil ditambahkan.');
     }
@@ -96,7 +99,7 @@ class ProductController extends Controller
     public function edit(Product $product): View
     {
         return view('products.edit', [
-            'product' => $product,
+            'product' => $this->stock->localize(collect([$product]))->first(),
             'categoryOptions' => $this->categoryOptions($product->category),
         ]);
     }
@@ -110,10 +113,12 @@ class ProductController extends Controller
 
         DB::transaction(function () use ($product, $validated, $request) {
             $locked = Product::query()->whereKey($product->id)->lockForUpdate()->firstOrFail();
-            $before = (int) $locked->stock;
+            $before = $this->stock->here($locked);
+            $change = (int) $validated['stock'] - $before;
             $priceBefore = ['price' => (int) $locked->price, 'cost' => (int) $locked->cost];
 
-            $locked->update($validated);
+            $locked->update([...$validated, 'stock' => (int) $locked->stock + $change]);
+            $this->stock->shift(Branch::currentId(), $locked->id, $change);
 
             $priceAfter = ['price' => (int) $locked->price, 'cost' => (int) $locked->cost];
 

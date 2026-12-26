@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BranchScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -58,7 +59,7 @@ class Product extends Model
      */
     public function stockAdjustments(): HasMany
     {
-        return $this->hasMany(StockAdjustment::class);
+        return $this->hasMany(StockAdjustment::class)->withoutGlobalScope(BranchScope::class);
     }
 
     /**

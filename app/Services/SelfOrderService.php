@@ -18,6 +18,7 @@ class SelfOrderService
     public function __construct(
         private KitchenTicketService $kitchen,
         private ModifierResolver $modifierResolver,
+        private StockService $stock,
     ) {}
 
     /**
@@ -34,6 +35,7 @@ class SelfOrderService
             ->with(['modifierGroups' => fn ($query) => $query->where('is_active', true)->with('modifiers')])
             ->get()
             ->keyBy('id');
+        $this->stock->localize($products);
 
         foreach ($lines as $index => $line) {
             $product = $products->get($line['product_id']);

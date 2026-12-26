@@ -77,6 +77,9 @@
                                 @else
                                     <span class="badge badge-slate">Kasir</span>
                                 @endif
+                                @if (\App\Models\Branch::hasSeveral())
+                                    <span class="ml-1.5 text-[11px] text-slate-500">{{ $user->branch->name }}</span>
+                                @endif
                             </td>
                             <td class="td text-center">
                                 @if ($user->isActive())

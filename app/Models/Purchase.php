@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToBranch;
+use App\Models\Concerns\BranchScope;
 use App\Support\StoreClock;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -10,6 +12,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Purchase extends Model
 {
+    use BelongsToBranch;
+
     public const STATUS_ORDERED = 'ordered';
 
     public const STATUS_RECEIVED = 'received';
@@ -26,6 +30,7 @@ class Purchase extends Model
     ];
 
     protected $fillable = [
+        'branch_id',
         'code',
         'supplier_id',
         'user_id',
@@ -122,7 +127,7 @@ class Purchase extends Model
     {
         $prefix = 'PO-'.StoreClock::today()->format('Ymd').'-';
 
-        $last = static::where('code', 'like', $prefix.'%')
+        $last = static::withoutGlobalScope(BranchScope::class)->where('code', 'like', $prefix.'%')
             ->pluck('code')
             ->map(fn (string $code) => (int) substr($code, strlen($prefix)))
             ->max() ?? 0;

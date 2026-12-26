@@ -2,7 +2,7 @@
 
 namespace App\Providers;
 
-use App\Models\Setting;
+use App\Models\Branch;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
@@ -16,7 +16,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->scoped('pos.timezone', fn (): string => Setting::timezone());
+        $this->app->scoped('pos.timezone', fn (): string => Branch::current()->localTimezone());
     }
 
     /**

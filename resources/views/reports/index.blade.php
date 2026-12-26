@@ -61,6 +61,42 @@
         </div>
     </form>
 
+    @if ($byBranch !== [])
+        @php($currentBranch = \App\Models\Branch::current())
+        <div class="card mt-2.5 overflow-x-auto">
+            <h3 class="card-title px-3 pt-3">Semua cabang</h3>
+            <table class="mt-1 w-full text-left text-xs">
+                <thead class="border-b border-slate-100">
+                    <tr>
+                        <th class="th !px-2.5">Cabang</th>
+                        <th class="th !px-2.5 text-right">Transaksi</th>
+                        <th class="th !px-2.5 text-right">Omzet</th>
+                        <th class="th !px-2.5 text-right">Beban</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-slate-600">
+                    @foreach ($byBranch as $row)
+                        <tr class="{{ $row['id'] === $currentBranch->id ? 'bg-cyan-50/60' : '' }}">
+                            <td class="td !px-2.5 font-medium text-slate-800">{{ $row['name'] }}</td>
+                            <td class="td !px-2.5 text-right tabular-nums">@angka($row['count'])</td>
+                            <td class="td !px-2.5 whitespace-nowrap text-right tabular-nums">@rupiah($row['revenue'])</td>
+                            <td class="td !px-2.5 whitespace-nowrap text-right tabular-nums">@rupiah($row['expenses'])</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+                <tfoot class="border-t border-slate-200 font-semibold text-slate-900">
+                    <tr>
+                        <td class="td !px-2.5">Total</td>
+                        <td class="td !px-2.5 text-right tabular-nums">@angka(array_sum(array_column($byBranch, 'count')))</td>
+                        <td class="td !px-2.5 whitespace-nowrap text-right tabular-nums">@rupiah(array_sum(array_column($byBranch, 'revenue')))</td>
+                        <td class="td !px-2.5 whitespace-nowrap text-right tabular-nums">@rupiah(array_sum(array_column($byBranch, 'expenses')))</td>
+                    </tr>
+                </tfoot>
+            </table>
+            <p class="border-t border-slate-100 px-3 py-2 text-[11px] text-slate-500">Rincian di bawah hanya untuk {{ $currentBranch->name }}. Pindah cabang di atas untuk melihat yang lain.</p>
+        </div>
+    @endif
+
     {{-- Kartu ringkasan --}}
     <div class="mt-2.5 grid grid-cols-2 gap-2.5 xl:grid-cols-4">
         <div class="card p-3">

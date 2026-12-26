@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToBranch;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -9,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TableReservation extends Model
 {
+    use BelongsToBranch;
+
     public const STATUS_BOOKED = 'booked';
 
     public const STATUS_SEATED = 'seated';
@@ -30,6 +33,7 @@ class TableReservation extends Model
     public const SLOT_MINUTES = 90;
 
     protected $fillable = [
+        'branch_id',
         'dining_table_id',
         'table_number',
         'customer_name',

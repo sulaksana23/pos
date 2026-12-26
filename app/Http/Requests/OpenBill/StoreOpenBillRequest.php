@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\OpenBill;
 
+use App\Models\Branch;
 use App\Models\DiningTable;
 use App\Models\Transaction;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -29,10 +30,10 @@ class StoreOpenBillRequest extends FormRequest
         $tablesConfigured = DiningTable::query()->exists();
 
         return [
-            'open_bill_id' => ['nullable', 'integer', 'exists:open_bills,id'],
+            'open_bill_id' => ['nullable', 'integer', Rule::exists('open_bills', 'id')->where('branch_id', Branch::currentId())],
             'order_type' => ['required', Rule::in(array_keys(Transaction::ORDER_TYPES))],
             'table_number' => $tablesConfigured
-                ? ['nullable', 'required_if:order_type,dine_in', Rule::exists('dining_tables', 'number')->where('is_active', true)]
+                ? ['nullable', 'required_if:order_type,dine_in', Rule::exists('dining_tables', 'number')->where('branch_id', Branch::currentId())->where('is_active', true)]
                 : ['nullable', 'string', 'max:20'],
             'customer_name' => ['nullable', 'string', 'max:100'],
             'note' => ['nullable', 'string', 'max:255'],

@@ -2,14 +2,13 @@
 
 namespace App\Services;
 
-use App\Models\Product;
 use App\Models\Transaction;
 use App\Models\TransactionReturn;
 use Illuminate\Validation\ValidationException;
 
 class ReturnService
 {
-    public function __construct(private DebtService $debts) {}
+    public function __construct(private DebtService $debts, private StockService $stock) {}
 
     /**
      * Catat retur barang untuk transaksi yang sudah dikunci dengan lockForUpdate
@@ -151,7 +150,7 @@ class ReturnService
 
         foreach ($rows as $row) {
             $return->items()->create($row);
-            Product::whereKey($row['product_id'])->increment('stock', $row['qty']);
+            $this->stock->change((int) $row['product_id'], (int) $row['qty']);
         }
 
         return $return;

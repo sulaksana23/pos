@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToBranch;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Transaction extends Model
 {
+    use BelongsToBranch;
+
     public const STATUS_COMPLETED = 'completed';
 
     public const STATUS_VOID = 'voided';
@@ -48,6 +51,7 @@ class Transaction extends Model
     ];
 
     protected $fillable = [
+        'branch_id',
         'receipt_no',
         'user_id',
         'subtotal',

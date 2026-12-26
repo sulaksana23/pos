@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Branch;
 use App\Models\DebtPayment;
 use App\Models\Expense;
 use App\Models\Transaction;
@@ -23,6 +24,7 @@ class CashFlowReportService
 
         $payments = TransactionPayment::query()
             ->join('transactions', 'transactions.id', '=', 'transaction_payments.transaction_id')
+            ->where('transactions.branch_id', Branch::currentId())
             ->where('transactions.status', Transaction::STATUS_COMPLETED)
             ->whereBetween('transactions.created_at', [$start, $end])
             ->where('transaction_payments.method', '!=', Transaction::PAYMENT_CREDIT)
@@ -40,6 +42,7 @@ class CashFlowReportService
 
         $creditSales = (int) TransactionPayment::query()
             ->join('transactions', 'transactions.id', '=', 'transaction_payments.transaction_id')
+            ->where('transactions.branch_id', Branch::currentId())
             ->where('transactions.status', Transaction::STATUS_COMPLETED)
             ->where('transaction_payments.method', Transaction::PAYMENT_CREDIT)
             ->whereBetween('transactions.created_at', [$start, $end])

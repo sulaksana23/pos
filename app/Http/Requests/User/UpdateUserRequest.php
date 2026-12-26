@@ -34,6 +34,7 @@ class UpdateUserRequest extends FormRequest
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
             'role' => ['required', Rule::in([User::ROLE_ADMIN, User::ROLE_KASIR])],
             'active' => ['nullable', 'boolean'],
+            'branch_id' => ['nullable', 'integer', Rule::exists('branches', 'id')->where('is_active', true)],
         ];
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Observers;
 
+use App\Models\Branch;
 use App\Models\KitchenTicket;
 use App\Models\Setting;
 use App\Services\ThermalPrinter;
@@ -22,9 +23,12 @@ class KitchenTicketObserver
         }
 
         $ticketId = $kitchenTicket->id;
+        $branchId = (int) $kitchenTicket->branch_id;
 
-        dispatch(function () use ($ticketId): void {
+        dispatch(function () use ($ticketId, $branchId): void {
             try {
+                Branch::enter($branchId);
+
                 $ticket = KitchenTicket::with('items')->find($ticketId);
 
                 if ($ticket && $ticket->items->isNotEmpty()) {

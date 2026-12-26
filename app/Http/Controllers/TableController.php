@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Table\TableRequest;
+use App\Models\Branch;
 use App\Models\DiningTable;
 use App\Models\KitchenTicket;
 use App\Models\Setting;
@@ -55,8 +56,8 @@ class TableController extends Controller
             'orderUrl' => $orderUrl,
             'qrSvg' => QrCode::svg($orderUrl, 8, 4),
             'storeName' => Setting::storeName(),
-            'storeAddress' => (string) Setting::get('store_address', ''),
-            'storePhone' => (string) Setting::get('store_phone', ''),
+            'storeAddress' => Branch::currentAddress(),
+            'storePhone' => Branch::currentPhone(),
         ]);
     }
 

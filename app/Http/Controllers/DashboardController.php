@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Product;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Models\TransactionReturn;
 use App\Models\TransactionReturnItem;
 use App\Services\ExpiryService;
+use App\Services\StockService;
 use App\Support\Money;
 use App\Support\StoreClock;
 use Illuminate\Http\Request;
@@ -18,7 +18,7 @@ class DashboardController extends Controller
     /**
      * Display the POS dashboard with real data.
      */
-    public function __invoke(Request $request, ExpiryService $expiry): View
+    public function __invoke(Request $request, ExpiryService $expiry, StockService $stock): View
     {
         $batches = $request->user()->isAdmin() ? $expiry->remaining() : collect();
         $today = StoreClock::today();
@@ -38,9 +38,8 @@ class DashboardController extends Controller
             fn ($q) => $q->completed()->whereBetween('created_at', StoreClock::range($today))
         )->sum('qty') - $returnedItemsToday);
 
-        $lowStock = Product::where('is_active', true)
-            ->whereColumn('stock', '<=', 'stock_alert')
-            ->count();
+        $lowStockProducts = $stock->low();
+        $lowStock = $lowStockProducts->count();
 
         // Tren: bandingkan dengan kemarin.
         if ($salesYesterday > 0) {
@@ -120,12 +119,6 @@ class DashboardController extends Controller
             ->limit(5)
             ->get();
 
-        $lowStockProducts = Product::where('is_active', true)
-            ->whereColumn('stock', '<=', 'stock_alert')
-            ->orderBy('stock')
-            ->limit(5)
-            ->get();
-
         return view('dashboard', [
             'stats' => $stats,
             'expiredCount' => $batches->where('days_left', '<', 0)->count(),
@@ -134,7 +127,7 @@ class DashboardController extends Controller
             'weeklyTotal' => $weekly->sum('total'),
             'topProducts' => $topProducts,
             'latestTransactions' => $latestTransactions,
-            'lowStockProducts' => $lowStockProducts,
+            'lowStockProducts' => $lowStockProducts->take(5),
         ]);
     }
 }

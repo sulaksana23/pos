@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Branch;
 use App\Models\Expense;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
@@ -33,6 +34,7 @@ class SalesReportService
         $rows = TransactionItem::query()
             ->join('transactions', 'transactions.id', '=', 'transaction_items.transaction_id')
             ->join('users', 'users.id', '=', 'transactions.user_id')
+            ->where('transactions.branch_id', Branch::currentId())
             ->where('transactions.status', Transaction::STATUS_COMPLETED)
             ->whereBetween('transactions.created_at', StoreClock::range($from, $to))
             ->orderBy('transactions.created_at')
@@ -56,6 +58,7 @@ class SalesReportService
         // Jumlah retur per barang agar ekspor menampilkan sisa bersih.
         $returned = TransactionReturnItem::query()
             ->join('transaction_returns', 'transaction_returns.id', '=', 'transaction_return_items.transaction_return_id')
+            ->where('transaction_returns.branch_id', Branch::currentId())
             ->whereBetween('transaction_returns.created_at', StoreClock::range($from, $to))
             ->groupBy('transaction_return_items.transaction_item_id')
             ->selectRaw('transaction_return_items.transaction_item_id, SUM(transaction_return_items.qty) as qty_sum, SUM(transaction_return_items.subtotal) as subtotal_sum, SUM(transaction_return_items.discount_share) as discount_sum')
@@ -123,6 +126,7 @@ class SalesReportService
 
         $itemsQuery = TransactionItem::query()
             ->join('transactions', 'transactions.id', '=', 'transaction_items.transaction_id')
+            ->where('transactions.branch_id', Branch::currentId())
             ->where('transactions.status', Transaction::STATUS_COMPLETED)
             ->whereBetween('transactions.created_at', [$start, $end]);
 
@@ -236,6 +240,7 @@ class SalesReportService
 
         $returnedByCategory = TransactionReturnItem::query()
             ->join('transaction_returns', 'transaction_returns.id', '=', 'transaction_return_items.transaction_return_id')
+            ->where('transaction_returns.branch_id', Branch::currentId())
             ->leftJoin('transaction_items', 'transaction_items.id', '=', 'transaction_return_items.transaction_item_id')
             ->leftJoin('products', 'products.id', '=', 'transaction_items.product_id')
             ->whereBetween('transaction_returns.created_at', [$start, $end])
@@ -269,6 +274,7 @@ class SalesReportService
 
         $byCashier = Transaction::query()
             ->join('users', 'users.id', '=', 'transactions.user_id')
+            ->where('transactions.branch_id', Branch::currentId())
             ->where('transactions.status', Transaction::STATUS_COMPLETED)
             ->whereBetween('transactions.created_at', [$start, $end])
             ->selectRaw('users.name as cashier, COUNT(transactions.id) as trx_count, SUM(transactions.total) as total')
@@ -278,6 +284,7 @@ class SalesReportService
 
         $byPaymentMethod = TransactionPayment::query()
             ->join('transactions', 'transactions.id', '=', 'transaction_payments.transaction_id')
+            ->where('transactions.branch_id', Branch::currentId())
             ->where('transactions.status', Transaction::STATUS_COMPLETED)
             ->whereBetween('transactions.created_at', [$start, $end])
             ->selectRaw('transaction_payments.method as payment_method, COUNT(DISTINCT transaction_payments.transaction_id) as trx_count, SUM(transaction_payments.amount) as total')
@@ -345,5 +352,42 @@ class SalesReportService
                 ->orderByDesc('total')
                 ->get(),
         ];
+    }
+
+    /**
+     * Semua cabang aktif berdampingan, masing-masing dengan jam tokonya. Kosong bila hanya satu cabang.
+     *
+     * @return array<int, array{id: int, name: string, count: int, revenue: int, expenses: int}>
+     */
+    public function byBranch(Carbon $from, Carbon $to): array
+    {
+        if (! Branch::hasSeveral()) {
+            return [];
+        }
+
+        $opened = Branch::currentId();
+        $rows = [];
+
+        foreach (Branch::query()->active()->orderBy('id')->get() as $branch) {
+            Branch::enter($branch->id);
+
+            $range = StoreClock::range($from, $to);
+            $sales = Transaction::query()->completed()->whereBetween('created_at', $range);
+
+            $rows[] = [
+                'id' => $branch->id,
+                'name' => $branch->name,
+                'count' => (clone $sales)->count(),
+                'revenue' => (int) $sales->sum('total') - (int) TransactionReturn::query()->whereBetween('created_at', $range)->sum('refund_total'),
+                'expenses' => (int) Expense::query()
+                    ->whereDate('date', '>=', $from->toDateString())
+                    ->whereDate('date', '<=', $to->toDateString())
+                    ->sum('amount'),
+            ];
+        }
+
+        Branch::enter($opened);
+
+        return $rows;
     }
 }

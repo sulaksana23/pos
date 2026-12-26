@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToBranch;
+use App\Models\Concerns\BranchScope;
 use App\Support\StoreClock;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,11 +11,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class OpenBill extends Model
 {
+    use BelongsToBranch;
+
     public const SOURCE_KASIR = 'kasir';
 
     public const SOURCE_QR = 'qr';
 
     protected $fillable = [
+        'branch_id',
         'code',
         'order_type',
         'table_number',
@@ -38,7 +43,7 @@ class OpenBill extends Model
     {
         $prefix = 'OB-'.StoreClock::today()->format('Ymd').'-';
 
-        $last = self::where('code', 'like', $prefix.'%')
+        $last = self::withoutGlobalScope(BranchScope::class)->where('code', 'like', $prefix.'%')
             ->pluck('code')
             ->map(fn (string $code) => (int) substr($code, strlen($prefix)))
             ->max() ?? 0;

@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToBranch;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class StockAdjustment extends Model
 {
+    use BelongsToBranch;
+
     public const REASONS = [
         'stock_opname' => 'Stok opname',
         'restock' => 'Barang masuk / restock',
@@ -16,10 +19,12 @@ class StockAdjustment extends Model
         'lost' => 'Hilang',
         'return' => 'Retur pelanggan',
         'import' => 'Impor massal',
+        'transfer' => 'Kirim antarcabang',
         'other' => 'Lainnya',
     ];
 
     protected $fillable = [
+        'branch_id',
         'product_id',
         'user_id',
         'qty_before',

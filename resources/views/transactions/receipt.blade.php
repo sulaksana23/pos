@@ -109,8 +109,8 @@
 
     @php
         $storeName = \App\Models\Setting::storeName();
-        $storeAddress = (string) \App\Models\Setting::get('store_address', '');
-        $storePhone = (string) \App\Models\Setting::get('store_phone', '');
+        $storeAddress = \App\Models\Branch::currentAddress();
+        $storePhone = \App\Models\Branch::currentPhone();
         $receiptFooter = (string) \App\Models\Setting::get('receipt_footer', 'Terima kasih sudah berbelanja!');
     @endphp
     <div class="paper">

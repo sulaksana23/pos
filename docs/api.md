@@ -81,6 +81,10 @@ Keterangan akses: **publik** = tanpa login, **guest** = hanya belum login, **aut
 | GET | `/customers/{customer}` | `customers.show` | auth |
 | POST | `/customers/{customer}/debt-payments` | `customers.debt-payments.store` | auth |
 | GET | `/debts` | `debts.index` | auth |
+| GET/POST | `/branches` | `branches.index` / `store` | admin |
+| PUT | `/branches/{branch}` | `branches.update` | admin |
+| POST | `/branches/{branch}/switch` | `branches.switch` | admin |
+| GET/POST | `/stock-transfers` | `stock-transfers.index` / `store` | admin |
 | GET/POST | `/shifts` | `shifts.index` / `store` | auth (kasir: milik sendiri) |
 | GET | `/shifts/{shift}` | `shifts.show` | auth (kasir: milik sendiri) |
 | POST | `/shifts/{shift}/movements` | `shifts.movements.store` | auth (kasir: milik sendiri) |

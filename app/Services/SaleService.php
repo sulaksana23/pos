@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Concerns\BranchScope;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Setting;
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 
 class SaleService
 {
-    public function __construct(private ModifierResolver $modifiers) {}
+    public function __construct(private ModifierResolver $modifiers, private StockService $stock) {}
 
     /**
      * Buat transaksi penjualan dalam transaksi database baru, dengan retry
@@ -81,6 +82,7 @@ class SaleService
             ->get()
             ->load(['modifierGroups' => fn ($query) => $query->where('is_active', true)->with('modifiers')])
             ->keyBy('id');
+        $this->stock->localize($products);
 
         foreach ($qtyByProduct as $productId => $qty) {
             $product = $products->get($productId);
@@ -253,7 +255,7 @@ class SaleService
 
         $prefix = 'TRX-'.StoreClock::today()->format('Ymd').'-';
 
-        $lastSequence = Transaction::where('receipt_no', 'like', $prefix.'%')
+        $lastSequence = Transaction::withoutGlobalScope(BranchScope::class)->where('receipt_no', 'like', $prefix.'%')
             ->pluck('receipt_no')
             ->map(fn (string $receiptNo) => (int) substr($receiptNo, strlen($prefix)))
             ->max() ?? 0;
@@ -311,7 +313,7 @@ class SaleService
                 'modifiers' => $row['modifiers'],
             ]);
 
-            $product->decrement('stock', $row['qty']);
+            $this->stock->change($product->id, -$row['qty']);
         }
 
         return $transaction->load(['items', 'payments']);

@@ -13,7 +13,7 @@
 php artisan test --compact
 ```
 
-Saat ini: **268 test lulus (1.952 assertion)**, memakai SQLite in-memory (`phpunit.xml`) sehingga tidak butuh PostgreSQL.
+Saat ini: **276 test lulus (2.034 assertion)**, memakai SQLite in-memory (`phpunit.xml`) sehingga tidak butuh PostgreSQL.
 
 Menjalankan sebagian test:
 
@@ -84,3 +84,4 @@ Pastikan perubahan lolos Pint, Larastan, dan seluruh test sebelum membuka pull r
 - `tests/Feature/ExampleTest.php` & `tests/Unit/ExampleTest.php` — test bawaan Laravel (smoke test).
 - `tests/Feature/CashierShiftTest.php` — isi laci per kasir dan rentang shift, kasbon/retur/beban tunai, akses shift milik kasir lain, opsi wajib buka shift.
 - `tests/Feature/ProductBatchTest.php` — sisa per tanggal, peringatan dashboard & kasir, buang barang, tanggal dari pembelian, dan pemberian tanggal untuk stok yang ada.
+- `tests/Feature/BranchTest.php` — stok, kas, laporan, meja, dan jam per cabang, pindah cabang, kirim stok beserta tanggalnya, dan akses data cabang lain.

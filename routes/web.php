@@ -4,6 +4,7 @@ use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\BackupController;
+use App\Http\Controllers\BranchController;
 use App\Http\Controllers\CashClosingController;
 use App\Http\Controllers\CashierShiftController;
 use App\Http\Controllers\CategoryController;
@@ -24,6 +25,7 @@ use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\SelfOrderController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\StockAdjustmentController;
+use App\Http\Controllers\StockTransferController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\TableController;
 use App\Http\Controllers\TransactionController;
@@ -152,6 +154,17 @@ Route::middleware('auth')->group(function () {
         Route::post('/stock-adjustments', [StockAdjustmentController::class, 'store'])->name('stock-adjustments.store');
         Route::get('/stock-adjustments/export', [StockAdjustmentController::class, 'export'])->name('stock-adjustments.export');
         Route::post('/stock-adjustments/import', [StockAdjustmentController::class, 'import'])->name('stock-adjustments.import');
+
+        Route::get('/branches', [BranchController::class, 'index'])->name('branches.index');
+        Route::post('/branches', [BranchController::class, 'store'])->name('branches.store');
+        Route::put('/branches/{branch}', [BranchController::class, 'update'])
+            ->whereNumber('branch')
+            ->name('branches.update');
+        Route::post('/branches/{branch}/switch', [BranchController::class, 'switch'])
+            ->whereNumber('branch')
+            ->name('branches.switch');
+        Route::get('/stock-transfers', [StockTransferController::class, 'index'])->name('stock-transfers.index');
+        Route::post('/stock-transfers', [StockTransferController::class, 'store'])->name('stock-transfers.store');
 
         Route::get('/expiry', [ProductBatchController::class, 'index'])->name('expiry.index');
         Route::post('/expiry', [ProductBatchController::class, 'store'])->name('expiry.store');
