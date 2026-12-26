@@ -29,6 +29,7 @@ class ProductRequest extends FormRequest
 
         return [
             'sku' => ['required', 'string', 'max:32', Rule::unique('products', 'sku')->ignore($product?->id)],
+            'barcode' => ['nullable', 'string', 'max:64', 'regex:/^[\x21-\x7E]+$/', Rule::unique('products', 'barcode')->ignore($product?->id)],
             'name' => ['required', 'string', 'max:255'],
             'category' => [
                 'nullable',
@@ -41,6 +42,8 @@ class ProductRequest extends FormRequest
                 ),
             ],
             'price' => ['required', 'integer', 'min:0'],
+            'wholesale_min_qty' => ['nullable', 'integer', 'min:2', 'max:999', 'required_with:wholesale_price'],
+            'wholesale_price' => ['nullable', 'integer', 'min:0', 'lt:price', 'required_with:wholesale_min_qty'],
             'cost' => ['nullable', 'integer', 'min:0'],
             'stock' => ['required', 'integer', 'min:0'],
             'stock_alert' => ['nullable', 'integer', 'min:0'],
@@ -53,13 +56,20 @@ class ProductRequest extends FormRequest
      */
     public function messages(): array
     {
-        return ['category.exists' => 'Pilih kategori dari daftar master kategori yang aktif.'];
+        return [
+            'category.exists' => 'Pilih kategori dari daftar master kategori yang aktif.',
+            'barcode.unique' => 'Barcode ini sudah dipakai produk lain.',
+            'barcode.regex' => 'Barcode hanya boleh berisi huruf, angka, dan simbol tanpa spasi.',
+            'wholesale_min_qty.required_with' => 'Isi jumlah minimal untuk harga grosir.',
+            'wholesale_price.required_with' => 'Isi harga grosirnya.',
+            'wholesale_price.lt' => 'Harga grosir harus lebih murah dari harga jual.',
+        ];
     }
 
     /**
      * Data produk siap simpan dengan nilai default. Produk baru aktif bila checkbox tidak dikirim.
      *
-     * @return array{sku: string, name: string, category: ?string, price: int, cost: int, stock: int, stock_alert: int, is_active: bool}
+     * @return array{sku: string, barcode: ?string, name: string, category: ?string, price: int, wholesale_min_qty: ?int, wholesale_price: ?int, cost: int, stock: int, stock_alert: int, is_active: bool}
      */
     public function productData(): array
     {
@@ -67,7 +77,10 @@ class ProductRequest extends FormRequest
 
         return [
             ...$validated,
+            'barcode' => $validated['barcode'] ?? null,
             'category' => $validated['category'] ?? null,
+            'wholesale_min_qty' => isset($validated['wholesale_min_qty']) ? (int) $validated['wholesale_min_qty'] : null,
+            'wholesale_price' => isset($validated['wholesale_price']) ? (int) $validated['wholesale_price'] : null,
             'cost' => (int) ($validated['cost'] ?? 0),
             'stock_alert' => (int) ($validated['stock_alert'] ?? 5),
             'is_active' => $this->boolean('is_active', $this->product() === null),

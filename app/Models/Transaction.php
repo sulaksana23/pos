@@ -12,6 +12,10 @@ class Transaction extends Model
 
     public const STATUS_VOID = 'voided';
 
+    /** Kasbon: dibayar pelanggan di lain waktu. */
+    public const PAYMENT_CREDIT = 'credit';
+
+    /** Metode yang langsung menghasilkan uang. */
     public const PAYMENT_CHOICES = [
         'cash' => 'Tunai',
         'qris' => 'QRIS',
@@ -19,11 +23,21 @@ class Transaction extends Model
         'card' => 'Kartu',
     ];
 
+    /** Metode yang bisa dipilih saat checkout. */
+    public const SALE_CHOICES = [
+        ...self::PAYMENT_CHOICES,
+        self::PAYMENT_CREDIT => 'Kasbon',
+    ];
+
+    /** Retur dari metode ini dibayar tunai, setelah memotong kasbon. */
+    public const CASH_REFUND_METHODS = ['cash', 'mixed', self::PAYMENT_CREDIT];
+
     public const PAYMENT_METHODS = [
         'cash' => 'Tunai',
         'qris' => 'QRIS',
         'transfer' => 'Transfer',
         'card' => 'Kartu',
+        self::PAYMENT_CREDIT => 'Kasbon',
         'mixed' => 'Gabungan',
     ];
 
@@ -109,6 +123,18 @@ class Transaction extends Model
     public function paymentMethodLabel(): string
     {
         return self::PAYMENT_METHODS[$this->payment_method] ?? ucfirst((string) $this->payment_method);
+    }
+
+    /**
+     * Label baris pembayaran di struk.
+     */
+    public function paidLabel(): string
+    {
+        return match ($this->payment_method) {
+            'cash' => 'Tunai',
+            self::PAYMENT_CREDIT => 'Kasbon',
+            default => 'Dibayar',
+        };
     }
 
     public function orderTypeLabel(): string

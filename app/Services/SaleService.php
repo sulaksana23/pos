@@ -111,7 +111,7 @@ class SaleService
                 $line['modifier_ids'] ?? null,
                 $line['enforce_required_modifiers'] ?? true,
             );
-            $unitPrice = (int) $product->price + $resolved['extra'];
+            $unitPrice = $product->priceFor($qtyByProduct[$product->id]) + $resolved['extra'];
             $lineSubtotal = $unitPrice * $qty;
 
             if ($lineDiscount > $lineSubtotal) {
@@ -242,6 +242,15 @@ class SaleService
             $payments = [['method' => 'cash', 'amount' => $cashInput]];
         }
 
+        $credit = array_sum(array_column(
+            array_filter($payments, fn (array $payment): bool => $payment['method'] === Transaction::PAYMENT_CREDIT),
+            'amount',
+        ));
+
+        if ($credit > 0 && ! $customer) {
+            abort(422, 'Pilih pelanggan dulu untuk mencatat kasbon.');
+        }
+
         $prefix = 'TRX-'.StoreClock::today()->format('Ymd').'-';
 
         $lastSequence = Transaction::where('receipt_no', 'like', $prefix.'%')
@@ -277,8 +286,11 @@ class SaleService
 
         $voucher?->increment('used_count');
 
-        if ($customer && ($pointsEarned > 0 || $pointsRedeemed > 0)) {
-            $customer->update(['points' => $customer->points - $pointsRedeemed + $pointsEarned]);
+        if ($customer && ($pointsEarned > 0 || $pointsRedeemed > 0 || $credit > 0)) {
+            $customer->update([
+                'points' => $customer->points - $pointsRedeemed + $pointsEarned,
+                'debt' => $customer->debt + $credit,
+            ]);
         }
 
         $transaction->payments()->createMany($payments);

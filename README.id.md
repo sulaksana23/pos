@@ -7,7 +7,8 @@
 Aplikasi **Point of Sale (POS)** open-source berbasis **Laravel 13** untuk toko, kedai, dan restoran kecil–menengah. Satu aplikasi untuk kasir cepat, pesanan dine-in/takeaway/delivery per meja, **pesan mandiri lewat QR meja**, **layar dapur real-time**, **cetak langsung ke printer thermal**, stok & pembelian dari supplier, member & voucher, hingga laporan laba bersih dan arus kas untuk pemilik — berjalan di jaringan toko Anda sendiri lewat Docker.
 
 [![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg?branch=php-laravel)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml?query=branch%3Aphp-laravel)
-![Tests](https://img.shields.io/badge/tests-250_passed-16a34a)
+![Tests](https://img.shields.io/badge/tests-260_passed-16a34a)
+[![Versi](https://img.shields.io/badge/versi-0.3.0-0891b2)](CHANGELOG.md)
 ![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
 ![PHP](https://img.shields.io/badge/PHP-8.4-777BB4?logo=php&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
@@ -41,7 +42,7 @@ Aplikasi **Point of Sale (POS)** open-source berbasis **Laravel 13** untuk toko,
 - **Aman untuk dipakai sehari-hari** — peran admin/kasir dijaga di server, rate limiting, audit log aksi sensitif, dan backup harian otomatis.
 - **Tanpa langganan & self-hosted** — data tetap di server Anda; satu `docker compose up` sudah cukup.
 - **Bisa dipasang seperti aplikasi** — PWA untuk tablet kasir/dapur dan HP.
-- **Teruji** — 250 test otomatis, Larastan level 5, dan CI GitHub Actions di setiap perubahan.
+- **Teruji** — 260 test otomatis, Larastan level 5, dan CI GitHub Actions di setiap perubahan.
 
 ## Fitur
 
@@ -49,7 +50,8 @@ Rincian lengkap setiap fitur ada di **[docs/fitur.md](docs/fitur.md)**.
 
 ### Penjualan & Kasir
 - Kasir cepat dengan pencarian (shortcut `/`), diskon per item & per transaksi, PPN, dan kembalian otomatis.
-- Pembayaran Tunai/QRIS/Transfer/Kartu, termasuk **split payment**; struk 80 mm atau printer thermal.
+- **Barcode**: pindai langsung ke keranjang; **harga grosir** berlaku otomatis mulai jumlah tertentu.
+- Pembayaran Tunai/QRIS/Transfer/Kartu/**Kasbon**, termasuk **split payment**; struk 80 mm, printer thermal, atau **WhatsApp**.
 - Riwayat transaksi, **void**, **retur sebagian**, dan **tukar barang** (khusus admin).
 
 ### Restoran & Dapur
@@ -58,11 +60,13 @@ Rincian lengkap setiap fitur ada di **[docs/fitur.md](docs/fitur.md)**.
 - **Layar dapur (KDS)** Antri → Dimasak → Siap, real-time, dengan cetak tiket dapur.
 
 ### Pelanggan & Promo
+- **Kasbon**: utang per pelanggan, cicilan, dan pengingat lewat WhatsApp.
 - **Member** dengan poin loyalti (dapat & tukar poin di kasir).
 - **Voucher** nominal/persen dengan minimal belanja, periode, dan kuota.
 
 ### Inventori & Pembelian
 - Produk, **kategori**, serta **varian & tambahan** berbayar (ukuran, level, topping).
+- **Cetak label barcode** dari halaman Produk.
 - Penyesuaian stok, stok opname, dan **impor/ekspor CSV** massal.
 - **Supplier & pembelian (PO)**: terima barang, HPP rata-rata tertimbang, dan hutang supplier.
 
@@ -79,6 +83,10 @@ Rincian lengkap setiap fitur ada di **[docs/fitur.md](docs/fitur.md)**.
 | Kasir | Kasir: Varian & Tambahan |
 |---|---|
 | ![Kasir](docs/screenshots/03-kasir.png) | ![Kasir varian](docs/screenshots/19-kasir-varian.png) |
+
+| Kasbon Pelanggan | Label Barcode |
+|---|---|
+| ![Kasbon](docs/screenshots/31-kasbon.png) | ![Label barcode](docs/screenshots/32-label-barcode.png) |
 
 | Layar Dapur (KDS) | Denah Meja |
 |---|---|
@@ -201,7 +209,7 @@ Identitas toko, footer struk, poin member, dan **printer thermal** diatur dari m
 | Area | Admin | Kasir |
 |---|---|---|
 | Dashboard, kasir, pesanan terbuka, reservasi, layar dapur | ✅ | ✅ |
-| Lihat produk; lihat & tambah pelanggan; pakai poin/voucher | ✅ | ✅ |
+| Lihat produk; lihat & tambah pelanggan; pakai poin/voucher; terima bayar kasbon | ✅ | ✅ |
 | Riwayat transaksi & struk | semua | miliknya sendiri |
 | Void, retur, tukar barang | ✅ | ❌ |
 | Produk, kategori, varian, stok, supplier, pembelian | ✅ | ❌ |
@@ -225,7 +233,7 @@ Halaman pesan mandiri `/order/{token}` bersifat publik (hanya dengan token QR me
 ## Pengujian & Kualitas
 
 ```bash
-php artisan test --compact                          # 250 test, SQLite in-memory
+php artisan test --compact                          # 260 test, SQLite in-memory
 vendor/bin/pint                                     # format kode
 vendor/bin/phpstan analyse --memory-limit=1G        # Larastan level 5
 ```
@@ -235,6 +243,7 @@ Setiap push ke `main` atau `php-laravel` dan pull request dijalankan oleh [GitHu
 ## Batasan & Rencana Lanjutan
 
 - Satu instalasi memakai satu zona waktu (WIB, WITA, atau WIT), dipilih di menu Pengaturan. Database menyimpan UTC.
+- WhatsApp terbuka dengan pesan yang sudah terisi; petugas menekan kirim sendiri.
 - Belum ada multi-toko/multi-cabang, transaksi offline, atau pembayaran online di halaman QR (pelanggan membayar di kasir).
 - Laporan berbasis laba & arus kas; belum ada neraca (aset/liabilitas).
 - Retur sebagian belum menyesuaikan poin member; pesanan terbuka belum menyimpan member; tukar barang belum mendukung varian.

@@ -9,6 +9,8 @@ use Illuminate\Validation\ValidationException;
 
 class ReturnService
 {
+    public function __construct(private DebtService $debts) {}
+
     /**
      * Catat retur barang untuk transaksi yang sudah dikunci dengan lockForUpdate
      * di dalam DB::transaction. Stok produk yang diretur ditambahkan kembali.
@@ -134,6 +136,8 @@ class ReturnService
             $refundTotal = min($refundTotal, $remainingRefund);
         }
 
+        $debtReduction = $this->debts->reduceForReturn($locked, $refundTotal);
+
         $return = $locked->returns()->create([
             'user_id' => $userId,
             'reason' => $reason,
@@ -141,6 +145,7 @@ class ReturnService
             'discount_share' => $discountShare,
             'tax_share' => $taxShare,
             'refund_total' => $refundTotal,
+            'debt_reduction' => $debtReduction,
             'cost_total' => $costReturn,
         ]);
 

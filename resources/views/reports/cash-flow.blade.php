@@ -53,6 +53,13 @@
         </div>
     </form>
 
+    @if ($summary['credit_sales'] > 0 || $summary['debt_paid'] > 0)
+        <p class="mt-2.5 text-xs text-slate-500">
+            Kasbon baru @rupiah($summary['credit_sales']) belum dihitung sebagai kas masuk.
+            Kasbon yang dibayar @rupiah($summary['debt_paid']) sudah termasuk.
+        </p>
+    @endif
+
     <div class="mt-2.5 grid grid-cols-2 gap-2.5 xl:grid-cols-5">
         <div class="card p-3.5">
             <p class="text-[11px] font-medium text-slate-500">Kas masuk tunai</p>

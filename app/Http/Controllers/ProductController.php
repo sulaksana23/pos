@@ -7,6 +7,8 @@ use App\Models\ActivityLog;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\StockAdjustment;
+use App\Support\Barcode;
+use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -25,7 +27,9 @@ class ProductController extends Controller
             ->withExists('stockAdjustments')
             ->when($request->filled('q'), function ($query) use ($request) {
                 $term = '%'.$request->string('q').'%';
-                $query->where(fn ($q) => $q->where('name', 'like', $term)->orWhere('sku', 'like', $term));
+                $query->where(fn ($q) => $q->where('name', 'like', $term)
+                    ->orWhere('sku', 'like', $term)
+                    ->orWhere('barcode', 'like', $term));
             })
             ->when($request->filled('category'), fn ($query) => $query->where('category', $request->string('category')))
             ->orderBy('name')
@@ -41,6 +45,31 @@ class ProductController extends Controller
         $categories = Category::query()->orderBy('name')->pluck('name');
 
         return view('products.index', ['products' => $products, 'summary' => $summary, 'categories' => $categories]);
+    }
+
+    /**
+     * Lembar label barcode; produk tanpa barcode memakai SKU.
+     */
+    public function labels(): View
+    {
+        $products = Product::query()
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get()
+            ->map(function (Product $product): array {
+                $code = $product->barcode ?? $product->sku;
+
+                return [
+                    'id' => $product->id,
+                    'name' => $product->name,
+                    'code' => $code,
+                    'price' => Money::rupiah($product->price),
+                    'stock' => $product->stock,
+                    'svg' => Barcode::svg($code),
+                ];
+            });
+
+        return view('products.labels', compact('products'));
     }
 
     /**

@@ -34,7 +34,7 @@
         <div class="card p-3">
             <p class="text-[11px] font-medium text-slate-500">Penjualan non-tunai</p>
             <p class="mt-1 text-lg font-semibold tracking-tight text-slate-900 tabular-nums">@rupiah($summary['non_cash_sales'])</p>
-            <p class="mt-1 text-[11px] font-medium text-slate-400">QRIS / transfer / kartu (tidak di laci)</p>
+            <p class="mt-1 text-[11px] font-medium text-slate-400">QRIS / transfer / kartu. Kasbon baru: @rupiah($summary['credit_sales'])</p>
         </div>
         <div class="card p-3">
             <p class="text-[11px] font-medium text-slate-500">Status tanggal ini</p>
@@ -65,6 +65,7 @@
                 <dl class="space-y-1.5">
                     <div class="flex justify-between"><dt class="text-slate-500">Kas awal</dt><dd class="font-medium text-slate-800 tabular-nums">@rupiah($closing->opening_cash)</dd></div>
                     <div class="flex justify-between"><dt class="text-slate-500">Penjualan tunai</dt><dd class="font-medium text-slate-800 tabular-nums">@rupiah($closing->cash_sales)</dd></div>
+                    <div class="flex justify-between"><dt class="text-slate-500">Kasbon dibayar tunai</dt><dd class="font-medium text-slate-800 tabular-nums">@rupiah($closing->cash_debt_payments)</dd></div>
                     <div class="flex justify-between"><dt class="text-slate-500">Retur tunai</dt><dd class="font-medium text-amber-700 tabular-nums">- @rupiah($closing->cash_refunds)</dd></div>
                     <div class="flex justify-between"><dt class="text-slate-500">Beban tunai</dt><dd class="font-medium text-rose-600 tabular-nums">- @rupiah($closing->cash_expenses)</dd></div>
                 </dl>
@@ -89,21 +90,22 @@
             <div class="card p-3.5">
                 <h2 class="card-title flex items-center gap-1.5"><x-icon name="calendar-days" class="h-4 w-4 shrink-0 text-slate-400" /> Ringkasan Tanggal {{ $date->translatedFormat('d F Y') }}</h2>
                 <p class="mt-1 text-xs text-slate-500">
-                    Kas seharusnya = kas awal + penjualan tunai - retur tunai - beban tunai - pembayaran supplier tunai.
+                    Kas seharusnya = kas awal + penjualan tunai + kasbon dibayar tunai - retur tunai - beban tunai - pembayaran supplier tunai.
                     Transaksi dan beban non-tunai tidak dihitung karena uangnya tidak masuk/keluar dari laci kas.
                 </p>
                 <div class="mt-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs">
                     <div class="flex justify-between py-0.5"><span class="text-slate-500">Penjualan tunai</span><span class="font-medium text-slate-800 tabular-nums">@rupiah($summary['cash_sales'])</span></div>
+                    <div class="flex justify-between py-0.5"><span class="text-slate-500">Kasbon dibayar tunai</span><span class="font-medium text-slate-800 tabular-nums">@rupiah($summary['cash_debt_payments'])</span></div>
                     <div class="flex justify-between py-0.5"><span class="text-slate-500">Retur tunai</span><span class="font-medium text-amber-700 tabular-nums">- @rupiah($summary['cash_refunds'])</span></div>
                     <div class="flex justify-between py-0.5"><span class="text-slate-500">Beban tunai</span><span class="font-medium text-rose-600 tabular-nums">- @rupiah($summary['cash_expenses'])</span></div>
-                    <div class="mt-1 flex justify-between border-t border-dashed border-slate-200 pt-1.5"><span class="font-semibold text-slate-700">Bersih tunai</span><span class="font-semibold text-slate-900 tabular-nums">@rupiah($summary['cash_sales'] - $summary['cash_refunds'] - $summary['cash_expenses'])</span></div>
+                    <div class="mt-1 flex justify-between border-t border-dashed border-slate-200 pt-1.5"><span class="font-semibold text-slate-700">Bersih tunai</span><span class="font-semibold text-slate-900 tabular-nums">@rupiah($summary['cash_sales'] + $summary['cash_debt_payments'] - $summary['cash_refunds'] - $summary['cash_expenses'])</span></div>
                 </div>
             </div>
 
             <div class="card p-3.5">
                 <h2 class="card-title flex items-center gap-1.5"><x-icon name="lock-closed" class="h-4 w-4 shrink-0 text-slate-400" /> Tutup Kasir</h2>
                 <form method="POST" action="{{ route('cash-closings.store') }}" class="mt-3 space-y-3"
-                      x-data="{ opening: {{ (int) old('opening_cash', 0) }}, counted: {{ (int) old('counted_cash', 0) }}, sales: {{ $summary['cash_sales'] }}, refunds: {{ $summary['cash_refunds'] }}, expenses: {{ $summary['cash_expenses'] }}, get expected() { return Number(this.opening || 0) + this.sales - this.refunds - this.expenses }, get diff() { return Number(this.counted || 0) - this.expected } }">
+                      x-data="{ opening: {{ (int) old('opening_cash', 0) }}, counted: {{ (int) old('counted_cash', 0) }}, sales: {{ $summary['cash_sales'] + $summary['cash_debt_payments'] }}, refunds: {{ $summary['cash_refunds'] }}, expenses: {{ $summary['cash_expenses'] }}, get expected() { return Number(this.opening || 0) + this.sales - this.refunds - this.expenses }, get diff() { return Number(this.counted || 0) - this.expected } }">
                     @csrf
                     <input type="hidden" name="date" value="{{ $date->format('Y-m-d') }}" />
 

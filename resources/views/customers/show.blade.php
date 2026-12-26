@@ -52,6 +52,8 @@
         </div>
     </div>
 
+    @include('customers._debt')
+
     <div class="card mt-2.5 overflow-hidden">
         <div class="card-head">
             <h2 class="card-title">Riwayat Transaksi</h2>
@@ -85,7 +87,7 @@
                                 @if ($transaction->isVoided())
                                     <span class="badge badge-slate">Void</span>
                                 @else
-                                    <span class="badge badge-emerald">Selesai</span>
+                                    <span class="badge badge-emerald">{{ $transaction->payment_method === 'credit' ? 'Kasbon' : 'Selesai' }}</span>
                                 @endif
                             </td>
                         </tr>

@@ -29,7 +29,7 @@ class StoreSaleRequest extends FormRequest
      */
     public function rules(): array
     {
-        $choices = array_keys(Transaction::PAYMENT_CHOICES);
+        $choices = array_keys(Transaction::SALE_CHOICES);
 
         $tablesConfigured = DiningTable::query()->exists();
 

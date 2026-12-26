@@ -19,7 +19,7 @@ Dokumen ini berisi deskripsi rinci setiap fitur aplikasi POS. Ringkasannya ada d
 - [Printer Thermal (ESC/POS)](#printer-thermal-escpos)
 - [Aplikasi Terpasang (PWA)](#aplikasi-terpasang-pwa)
 - [Produk](#produk) · [Kategori](#kategori-produk-admin) · [Varian & Tambahan](#varian--tambahan-menu-admin)
-- [Pelanggan / Member & Poin Loyalti](#pelanggan--member--poin-loyalti) · [Voucher Promo](#voucher-promo-admin)
+- [Pelanggan / Member & Poin Loyalti](#pelanggan--member--poin-loyalti) · [Kasbon Pelanggan](#kasbon-pelanggan) · [Voucher Promo](#voucher-promo-admin)
 - [Supplier & Pembelian](#supplier--pembelian-admin) · [Manajemen Stok](#manajemen-stok-admin)
 - [Riwayat Transaksi & Struk](#riwayat-transaksi--struk) · [Laporan Penjualan](#laporan-penjualan-admin)
 - [Tutup Kasir](#tutup-kasir--cash-closing-admin) · [Beban Operasional](#beban-operasional-admin)
@@ -34,7 +34,7 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 
 | Grup | Menu |
 |---|---|
-| **Menu** | Dashboard, Kasir, Dapur, Reservasi, Transaksi, Pelanggan, Produk |
+| **Menu** | Dashboard, Kasir, Dapur, Reservasi, Transaksi, Pelanggan, Kasbon, Produk |
 | **Keuangan** | Laporan, Arus Kas, Beban, Tutup Kasir |
 | **Inventori** | Kategori, Varian & Tambahan, Stok, Pembelian, Supplier |
 | **Outlet & Promo** | Meja, Voucher |
@@ -63,15 +63,17 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 
 ## Kasir (Point of Sale)
 - Katalog produk aktif dengan pencarian nama/SKU/kategori (shortcut `/`).
+- **Pindai barcode**: alat pemindai USB/Bluetooth bekerja dari mana saja di layar kasir. Kode yang cocok langsung masuk keranjang; kode yang tidak dikenal diberi tahu.
+- **Harga grosir** berlaku otomatis bila jumlah produk (semua baris digabung) mencapai batasnya.
 - Keranjang dengan tambah/kurang qty, batas stok, hitung total dan kembalian otomatis.
 - Transaksi disimpan dalam satu transaksi database dengan `lockForUpdate` pada baris produk.
 - Item dengan produk sama digabung otomatis sebelum cek stok agar tidak bisa oversell.
 - Nomor struk berurutan per hari (`TRX-YYYYMMDD-0001`) dengan retry saat bentrok.
 - **Diskon** per transaksi dalam mode nominal (Rp) atau persen (%), **diskon per item** (nominal Rp atau % pada tiap baris keranjang), serta **PPN** (%) yang bisa diubah per transaksi (default dari `POS_TAX_RATE`).
 - Perhitungan server: diskon item dibatasi maksimal subtotal baris, diskon transaksi dibatasi sisa subtotal setelah diskon item, lalu `total = subtotal - (diskon item + diskon transaksi) + PPN`, dengan tarif pajak 0–100%.
-- Metode pembayaran: **Tunai**, **QRIS**, **Transfer**, dan **Kartu**. Non-tunai otomatis uang pas (kembalian Rp 0).
+- Metode pembayaran: **Tunai**, **QRIS**, **Transfer**, **Kartu**, dan **Kasbon** (wajib memilih pelanggan). Non-tunai otomatis uang pas (kembalian Rp 0).
 - **Pembayaran gabungan (split payment)**: tambah beberapa baris pembayaran dalam satu transaksi (mis. Tunai + QRIS). Total pembayaran harus menutup total belanja, non-tunai tidak boleh melebihi total, dan kelebihan hanya bisa berasal dari tunai (menjadi kembalian).
-- Modal sukses menampilkan ringkasan struk (subtotal, diskon, PPN, total, rincian pembayaran, kembalian), tombol **Cetak Struk**, dan **Transaksi Baru**.
+- Modal sukses menampilkan ringkasan struk (subtotal, diskon, PPN, total, rincian pembayaran, kembalian), tombol **Kirim struk lewat WhatsApp**, **Cetak Struk**, dan **Transaksi Baru**.
 - **Varian & tambahan**: produk yang punya grup varian/tambahan membuka jendela pilihan saat diklik (mis. Ukuran Regular/Large, topping berbayar). Harga baris = harga dasar + harga tambahan; produk sama dengan pilihan berbeda menjadi baris terpisah, dan tombol tambah baru aktif bila grup wajib sudah dipilih.
 - **Member & poin**: kolom **Cari member** (nama/no. HP) dengan tombol tambah pelanggan baru langsung dari kasir; saldo poin tampil dan bisa **ditukar jadi potongan** (dibatasi saldo & sisa belanja).
 - **Voucher promo**: masukkan kode voucher untuk potongan nominal/persen; syarat minimal belanja, periode, dan kuota dicek di server.
@@ -156,7 +158,9 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 
 ## Produk
 - CRUD lengkap khusus admin: nama, SKU unik, kategori (dipilih dari **master kategori**), harga jual, harga beli (modal), stok, batas stok menipis, status aktif.
-- Pencarian nama/SKU, **filter kategori** (dropdown dari kategori produk yang ada, bisa digabung dengan pencarian), dan pagination server-side.
+- **Barcode** (unik, opsional) dan **harga grosir** (jumlah minimal + harga per barang, harus lebih murah dari harga jual).
+- **Label Barcode** (`/products/labels`): cetak label Code 128 sebanyak yang diperlukan atau sesuai stok; produk tanpa barcode memakai SKU.
+- Pencarian nama/SKU/barcode, **filter kategori** (dropdown dari kategori produk yang ada, bisa digabung dengan pencarian), dan pagination server-side.
 - Penanda stok menipis dan badge aktif/nonaktif.
 - Produk yang sudah punya riwayat transaksi tidak bisa dihapus — nonaktifkan saja agar hilang dari kasir.
 
@@ -178,6 +182,15 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 - Detail pelanggan: saldo poin, total belanja, jumlah transaksi, terakhir belanja, dan riwayat transaksi.
 - **Poin** (diatur di **Pengaturan**): *belanja per 1 poin* (mis. Rp 10.000) dan *nilai tukar 1 poin* (mis. Rp 100); isi 0 untuk menonaktifkan. Poin dihitung dari belanja setelah semua diskon dan sebelum PPN.
 - Void transaksi mengembalikan poin yang ditukar dan menarik poin yang didapat. Menghapus pelanggan tidak menghapus transaksinya.
+
+## Kasbon Pelanggan
+- Penjualan dengan metode **Kasbon** (boleh digabung dengan metode lain) menambah utang pelanggan.
+- Menu **Kasbon** (admin & kasir): daftar pelanggan yang masih berutang, total utang, dan pembayaran terakhir. Pembayaran dicatat di halaman pelanggan, boleh dicicil, dan tidak bisa melebihi sisa utang.
+- **Pengingat WhatsApp** dengan pesan yang sudah terisi untuk pelanggan yang punya no. HP.
+- Kasbon baru **tidak** dihitung sebagai kas masuk. Arus kas dan tutup kasir menghitungnya saat dibayar.
+- Retur memotong kasbon lebih dulu; sisanya dihitung sebagai uang tunai yang dikembalikan.
+- Void menghapus kasbonnya. Bila kasbon itu sudah dibayar, void ditolak dan barang harus diretur.
+- Pelanggan yang masih punya kasbon tidak bisa dihapus.
 
 ## Voucher Promo (Admin)
 - Menu **Voucher**: kode unik (huruf besar otomatis), nama promo, potongan **nominal** atau **persen** (dengan maksimal potongan), minimal belanja, periode berlaku, batas pemakaian, dan status aktif.
@@ -242,7 +255,7 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 - Halaman **Tutup Kasir** untuk mencocokkan uang fisik di laci dengan penjualan tunai, retur, dan beban tunai pada tanggal terpilih.
 - Ringkasan otomatis: penjualan tunai, beban tunai (beban operasional metode Tunai **dan pembayaran supplier tunai**), retur tunai (dari transaksi tunai), dan penjualan non-tunai (tidak masuk laci).
 - Form tutup kasir: kas awal, kas dihitung fisik, catatan; pratinjau kas seharusnya & selisih langsung (Alpine.js).
-- Server menghitung `kas seharusnya = kas awal + penjualan tunai - retur tunai - beban tunai - pembayaran supplier tunai` dan menyimpan selisih (sesuai/lebih/kurang).
+- Server menghitung `kas seharusnya = kas awal + penjualan tunai + kasbon dibayar tunai - retur tunai - beban tunai - pembayaran supplier tunai` dan menyimpan selisih (sesuai/lebih/kurang).
 - Satu tanggal hanya bisa ditutup sekali; transaksi void tidak dihitung; riwayat tutup kasir dengan pencarian tanggal lewat pemilih tanggal.
 - Navigasi sidebar admin mendapat menu **Tutup Kasir**.
 
@@ -286,6 +299,8 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 | Pengaturan toko | ✅ | ❌ (403) |
 | Tutup kasir (cash closing) | ✅ | ❌ (403) |
 | Laporan penjualan, arus kas & ekspor CSV | ✅ | ❌ (403) |
+| Lihat daftar kasbon & catat pembayarannya | ✅ | ✅ |
+| Cetak label barcode | ✅ | ❌ (403) |
 | Lihat & tambah pelanggan, pakai member/poin/voucher di kasir | ✅ | ✅ |
 | Ubah / hapus pelanggan | ✅ | ❌ (403) |
 | Kelola kategori, varian & tambahan, voucher | ✅ | ❌ (403) |

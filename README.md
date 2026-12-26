@@ -7,7 +7,8 @@ English | [Bahasa Indonesia](README.id.md)
 A self-hosted point of sale for small and medium shops, cafes and restaurants, built with **Laravel 13**. It covers fast counter sales, table orders, **QR self-ordering**, a **live kitchen board**, **thermal printing**, stock and purchasing, members and vouchers, and profit and cash flow reports. It runs on your own network with Docker. The interface is in Indonesian.
 
 [![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg?branch=php-laravel)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml?query=branch%3Aphp-laravel)
-![Tests](https://img.shields.io/badge/tests-250_passed-16a34a)
+![Tests](https://img.shields.io/badge/tests-260_passed-16a34a)
+[![Version](https://img.shields.io/badge/version-0.3.0-0891b2)](CHANGELOG.md)
 ![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
 ![PHP](https://img.shields.io/badge/PHP-8.4-777BB4?logo=php&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
@@ -25,7 +26,9 @@ A self-hosted point of sale for small and medium shops, cafes and restaurants, b
 **Sales**
 
 - Product search, item and order discounts, tax and automatic change
-- Cash, QRIS, transfer, card or split payments, with an 80 mm or thermal receipt
+- Barcode scanning and wholesale prices that apply by themselves
+- Cash, QRIS, transfer, card, store credit (kasbon) or split payments
+- Receipts on 80 mm paper, a thermal printer or WhatsApp
 - Sales history, voids, partial returns and exchanges
 
 **Restaurant and kitchen**
@@ -37,12 +40,14 @@ A self-hosted point of sale for small and medium shops, cafes and restaurants, b
 
 **Customers and promotions**
 
+- Store credit with installments, a list of who owes, and WhatsApp reminders
 - Members who earn and spend loyalty points
 - Fixed or percentage vouchers with minimum spend, dates and usage limits
 
 **Stock and purchasing**
 
 - Products, categories, and paid options and extras
+- Barcode label printing
 - Stock adjustments, stock counts, and CSV import and export
 - Suppliers and purchase orders, with weighted average cost and balances owed
 
@@ -61,6 +66,10 @@ A self-hosted point of sale for small and medium shops, cafes and restaurants, b
 | Cashier | Options and extras |
 | --- | --- |
 | ![Cashier](docs/screenshots/03-kasir.png) | ![Options and extras](docs/screenshots/19-kasir-varian.png) |
+
+| Store credit (kasbon) | Barcode labels |
+| --- | --- |
+| ![Store credit](docs/screenshots/31-kasbon.png) | ![Barcode labels](docs/screenshots/32-label-barcode.png) |
 
 | Kitchen board | Table map |
 | --- | --- |
@@ -179,7 +188,7 @@ Store details, receipt footer, points and the thermal printer are set in the app
 | Area | Administrator | Cashier |
 | --- | --- | --- |
 | Dashboard, cashier, open bills, reservations, kitchen | Yes | Yes |
-| View products; view and add customers | Yes | Yes |
+| View products; view and add customers; record kasbon payments | Yes | Yes |
 | Sales history and receipts | All | Their own |
 | Voids, returns and exchanges | Yes | No |
 | Products, stock, suppliers and purchases | Yes | No |
@@ -204,7 +213,7 @@ These documents are in Indonesian.
 ## Tests and quality
 
 ```bash
-php artisan test --compact                      # 250 tests, in-memory SQLite
+php artisan test --compact                      # 260 tests, in-memory SQLite
 vendor/bin/pint                                 # code format
 vendor/bin/phpstan analyse --memory-limit=1G    # Larastan level 5
 ```
@@ -214,6 +223,7 @@ vendor/bin/phpstan analyse --memory-limit=1G    # Larastan level 5
 ## Current limits
 
 - Each installation uses one time zone (WIB, WITA or WIT), chosen under Pengaturan (Settings). The database stores UTC.
+- WhatsApp opens with the message filled in; staff press send themselves.
 - No multiple branches, offline sales or online payment on the QR page. Customers pay at the counter.
 - Partial returns don't adjust member points, open bills don't store the member, and exchanges don't support options.
 - Direct thermal printing works with network ESC/POS printers. USB and Bluetooth printers use the browser's print dialog.

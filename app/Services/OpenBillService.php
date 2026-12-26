@@ -33,12 +33,17 @@ class OpenBillService
             ->get()
             ->keyBy('id');
 
+        // Harga grosir dihitung dari jumlah total produk di semua baris.
+        $orderedQty = collect($validated['items'])
+            ->groupBy('product_id')
+            ->map(fn ($rows) => (int) $rows->sum('qty'))
+            ->all();
         $resolvedModifiers = [];
 
         foreach ($validated['items'] as $index => $row) {
             $product = $products->get((int) $row['product_id']);
             $resolvedModifiers[$index] = $this->modifierResolver->resolve($product, $row['modifier_ids'] ?? null);
-            $unitPrice = (int) $product->price + $resolvedModifiers[$index]['extra'];
+            $unitPrice = $product->priceFor($orderedQty[$product->id]) + $resolvedModifiers[$index]['extra'];
 
             if ((int) ($row['discount'] ?? 0) > $unitPrice * (int) $row['qty']) {
                 throw ValidationException::withMessages([
@@ -47,7 +52,7 @@ class OpenBillService
             }
         }
 
-        $bill = RetryOnDuplicate::transaction(function () use ($user, $validated, $products, $resolvedModifiers) {
+        $bill = RetryOnDuplicate::transaction(function () use ($user, $validated, $products, $resolvedModifiers, $orderedQty) {
             $bill = ! empty($validated['open_bill_id'])
                 ? OpenBill::query()->lockForUpdate()->findOrFail($validated['open_bill_id'])
                 : new OpenBill(['code' => OpenBill::nextCode()]);
@@ -69,7 +74,7 @@ class OpenBillService
                     'product_id' => $product->id,
                     'product_name' => $product->name,
                     'product_category' => $product->category,
-                    'price' => (int) $product->price + $resolvedModifiers[$index]['extra'],
+                    'price' => $product->priceFor($orderedQty[$product->id]) + $resolvedModifiers[$index]['extra'],
                     'qty' => (int) $row['qty'],
                     'discount' => (int) ($row['discount'] ?? 0),
                     'note' => filled($row['note'] ?? null) ? trim($row['note']) : null,

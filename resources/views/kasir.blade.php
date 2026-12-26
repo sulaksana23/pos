@@ -22,7 +22,7 @@
         ];
     @endphp
     <div x-data="kasir(@js($kasirConfig))" x-cloak class="grid gap-3 lg:h-[calc(100vh-5.5rem)] lg:grid-cols-[minmax(0,1fr)_336px]"
-         @keydown.window="if ($event.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) { $event.preventDefault(); $refs.search.focus(); }"
+         @keydown.window="focusSearch($event)"
          @keydown.escape.window="mobileCartOpen = false">
         {{-- Katalog produk --}}
         <div class="flex min-h-0 flex-col">
@@ -36,12 +36,14 @@
                     x-ref="search"
                     type="text"
                     x-model="keyword"
-                    @keydown.enter.prevent="if (filteredProducts().length === 1) addToCart(filteredProducts()[0])"
-                    placeholder="Cari produk, SKU, atau kategori..."
+                    @keydown.enter.prevent="submitSearch()"
+                    placeholder="Pindai barcode atau cari produk..."
                     class="input pl-8 pr-10"
                 />
                 <kbd class="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-400 sm:block">/</kbd>
             </div>
+
+            <p x-show="scanError" x-cloak x-text="scanError" role="alert" class="mt-1.5 text-[11px] font-medium text-rose-600"></p>
 
             {{-- Filter kategori --}}
             <div class="mt-2 flex items-center gap-1.5 overflow-x-auto pb-0.5">
@@ -209,7 +211,7 @@
                             <div class="flex items-center justify-between gap-2 rounded-md border border-cyan-200 bg-cyan-50/70 px-2 py-1">
                                 <div class="min-w-0 text-[11px] leading-tight">
                                     <p class="truncate font-semibold text-cyan-800" x-text="customer.name"></p>
-                                    <p class="text-[10px] text-cyan-700" x-text="(customer.phone || 'Tanpa no. HP') + ' · ' + customer.points + ' poin'"></p>
+                                    <p class="text-[10px] text-cyan-700" x-text="(customer.phone || 'Tanpa no. HP') + ' · ' + customer.points + ' poin' + (customer.debt > 0 ? ' · kasbon ' + priceFormat(customer.debt) : '')"></p>
                                 </div>
                                 <button type="button" @click="clearCustomer()" title="Lepas pelanggan"
                                         class="flex h-6 w-6 shrink-0 items-center justify-center rounded text-cyan-700 hover:bg-cyan-100">
@@ -269,7 +271,10 @@
                                 <div class="min-w-0 flex-1 leading-tight">
                                     <p class="truncate text-xs font-medium text-slate-800" x-text="item.name"></p>
                                     <p x-show="item.modifierLabel" class="truncate text-[10px] text-cyan-700" x-text="item.modifierLabel" :title="item.modifierLabel"></p>
-                                    <p class="text-[10px] text-slate-400 tabular-nums" x-text="priceFormat(item.price)"></p>
+                                    <p class="text-[10px] text-slate-400 tabular-nums">
+                                        <span x-text="priceFormat(unitPrice(item))"></span>
+                                        <span x-show="isWholesale(item)" class="font-semibold text-emerald-700">harga grosir</span>
+                                    </p>
                                 </div>
                                 <div class="flex shrink-0 items-center gap-1">
                                     <button @click="changeQty(item, -1)" class="flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-100 hover:text-slate-700">
@@ -421,7 +426,7 @@
                                 </div>
 
                                 <div x-show="payments.length === 1 && payment.method !== 'cash'" class="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-slate-500">
-                                    <span>Non-tunai: uang pas.</span>
+                                    <span x-text="payment.method === 'credit' ? 'Dicatat sebagai utang pelanggan.' : 'Non-tunai: uang pas.'"></span>
                                     <button type="button" @click="payment.amount = grandTotal()"
                                             class="font-semibold text-cyan-600 hover:text-cyan-700">
                                         Isi pas Rp <span x-text="numberFormat(grandTotal())"></span>
@@ -438,8 +443,12 @@
 
                     <div x-show="cart.length > 0 && paidTotal() >= grandTotal() && nonCashTotal() <= grandTotal()"
                          class="mt-2 flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2">
-                        <span class="text-[11px] font-semibold uppercase tracking-wide text-emerald-700" x-text="change() > 0 ? 'Kembalian' : 'Uang pas'"></span>
-                        <span class="text-[13px] font-semibold text-emerald-700 tabular-nums" x-text="priceFormat(change())"></span>
+                        <span class="text-[11px] font-semibold uppercase tracking-wide text-emerald-700" x-text="change() > 0 ? 'Kembalian' : (creditTotal() > 0 ? 'Jadi kasbon' : 'Uang pas')"></span>
+                        <span class="text-[13px] font-semibold text-emerald-700 tabular-nums" x-text="priceFormat(change() > 0 ? change() : creditTotal())"></span>
+                    </div>
+                    <div x-show="cart.length > 0 && needsCustomer()" x-cloak
+                         class="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-center text-[11px] font-semibold text-amber-800">
+                        Pilih pelanggan di atas dulu untuk mencatat kasbon.
                     </div>
                     <div x-show="cart.length > 0 && paidTotal() > 0 && paidTotal() < grandTotal()"
                          class="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-2 text-center text-[11px] font-semibold text-rose-700"
@@ -711,10 +720,15 @@
                         <div x-show="receipt?.customer" class="mt-1 rounded-md bg-cyan-50 px-2 py-1 text-[10px] text-cyan-800">
                             <span x-text="(receipt?.customer?.name || '') + ((receipt?.points_earned || 0) > 0 ? ' · +' + receipt.points_earned + ' poin' : '')"></span>
                             <span class="block" x-text="'Saldo poin: ' + (receipt?.customer?.points ?? 0)"></span>
+                            <span x-show="(receipt?.customer?.debt || 0) > 0" class="block font-semibold" x-text="'Sisa kasbon: ' + priceFormat(receipt?.customer?.debt || 0)"></span>
                         </div>
                     </div>
                 </div>
 
+                <a :href="receipt?.whatsapp_url || '#'" target="_blank" rel="noopener"
+                   class="mx-4 mb-2 flex h-9 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100">
+                    Kirim struk lewat WhatsApp
+                </a>
                 <div class="flex gap-2 p-4 pt-0">
                     <a :href="receipt?.receipt_url || '#'" target="_blank" rel="noopener" class="btn btn-ghost h-9 flex-1">
                         Cetak Struk

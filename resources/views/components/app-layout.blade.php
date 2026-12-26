@@ -21,9 +21,9 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="bg-slate-50 font-sans text-[13px] text-slate-900 antialiased">
-        <div class="flex h-screen overflow-hidden">
+        <div class="flex h-screen overflow-hidden print:block print:h-auto print:overflow-visible">
             {{-- Sidebar --}}
-            <aside class="hidden w-52 shrink-0 flex-col border-r border-slate-800 bg-slate-900 md:flex">
+            <aside class="hidden w-52 shrink-0 flex-col border-r border-slate-800 bg-slate-900 md:flex print:hidden">
                 <a href="{{ route('dashboard') }}" class="flex h-12 items-center gap-2.5 border-b border-white/5 px-3.5">
                     <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-cyan-400 text-slate-900">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-3.5 w-3.5">
@@ -32,7 +32,7 @@
                     </span>
                     <span class="min-w-0 leading-tight">
                         <span class="block truncate text-[13px] font-semibold tracking-tight text-white">{{ \App\Models\Setting::storeName() }}</span>
-                        <span class="block text-[9px] font-medium uppercase tracking-[0.16em] text-slate-500">Point of Sale</span>
+                        <span class="block text-[9px] font-medium uppercase tracking-[0.16em] text-slate-500">Point of Sale v{{ config('app.version') }}</span>
                     </span>
                 </a>
 
@@ -45,6 +45,7 @@
                             ['route' => 'reservations.index', 'label' => 'Reservasi', 'group' => 'Menu', 'active' => request()->routeIs('reservations.*'), 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" />'],
                             ['route' => 'transactions.index', 'label' => 'Transaksi', 'group' => 'Menu', 'active' => request()->routeIs('transactions.*'), 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h7.5M8.25 12h7.5m-7.5 5.25h7.5M3.75 6.75h.008v.008H3.75V6.75Zm.008 5.25h-.008v.008h.008V12Zm-.008 5.25h.008v.008h-.008v-.008Z" />'],
                             ['route' => 'customers.index', 'label' => 'Pelanggan', 'group' => 'Menu', 'active' => request()->routeIs('customers.*'), 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />'],
+                            ['route' => 'debts.index', 'label' => 'Kasbon', 'group' => 'Menu', 'active' => request()->routeIs('debts.*'), 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M21 12a2.25 2.25 0 0 0-2.25-2.25H15a3 3 0 1 1-6 0H5.25A2.25 2.25 0 0 0 3 12m18 0v6a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 18v-6m18 0V9M3 12V9m18 0a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 9m18 0V6a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 6v3" />'],
                             ['route' => 'products.index', 'label' => 'Produk', 'group' => 'Menu', 'active' => request()->routeIs('products.*'), 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="m20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z" />'],
                         ];
 
@@ -124,7 +125,7 @@
 
             {{-- Area konten --}}
             <div class="flex min-w-0 flex-1 flex-col">
-                <header class="sticky top-0 z-20 flex h-12 items-center justify-between gap-3 border-b border-slate-200 bg-white/90 px-3 backdrop-blur-lg md:px-5">
+                <header class="print:hidden sticky top-0 z-20 flex h-12 items-center justify-between gap-3 border-b border-slate-200 bg-white/90 px-3 backdrop-blur-lg md:px-5">
                     <div class="flex min-w-0 items-center gap-2">
                         <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-cyan-500 text-slate-900 md:hidden">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-3.5 w-3.5">
@@ -143,7 +144,7 @@
                     </div>
                 </header>
 
-                <main class="animate-fade-in flex-1 overflow-y-auto p-3 pb-20 md:p-5 md:pb-5">
+                <main class="print:overflow-visible print:p-0 animate-fade-in flex-1 overflow-y-auto p-3 pb-20 md:p-5 md:pb-5">
                     <div class="mx-auto w-full max-w-[1500px]">
                         <x-flash />
                         {{ $slot }}
@@ -152,31 +153,15 @@
             </div>
 
             {{-- Navigasi bawah (mobile) --}}
-            <nav class="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-slate-200 bg-white/95 py-1 backdrop-blur md:hidden">
-                <a href="{{ route('dashboard') }}" class="flex flex-col items-center gap-0.5 px-3 py-1 text-[10px] font-medium {{ request()->routeIs('dashboard') ? 'text-cyan-600' : 'text-slate-400' }}">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="h-[18px] w-[18px]">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
-                    </svg>
-                    Dashboard
-                </a>
-                <a href="{{ route('kasir') }}" class="flex flex-col items-center gap-0.5 px-3 py-1 text-[10px] font-medium {{ request()->routeIs('kasir*') ? 'text-cyan-600' : 'text-slate-400' }}">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="h-[18px] w-[18px]">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2Z" />
-                    </svg>
-                    Kasir
-                </a>
-                <a href="{{ route('products.index') }}" class="flex flex-col items-center gap-0.5 px-3 py-1 text-[10px] font-medium {{ request()->routeIs('products.*') ? 'text-cyan-600' : 'text-slate-400' }}">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="h-[18px] w-[18px]">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="m20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z" />
-                    </svg>
-                    Produk
-                </a>
-                <a href="{{ route('transactions.index') }}" class="flex flex-col items-center gap-0.5 px-3 py-1 text-[10px] font-medium {{ request()->routeIs('transactions.*') ? 'text-cyan-600' : 'text-slate-400' }}">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="h-[18px] w-[18px]">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h7.5M8.25 12h7.5m-7.5 5.25h7.5M3.75 6.75h.008v.008H3.75V6.75Zm.008 5.25h-.008v.008h.008V12Zm-.008 5.25h.008v.008h-.008v-.008Z" />
-                    </svg>
-                    Transaksi
-                </a>
+            <nav class="fixed inset-x-0 bottom-0 z-30 flex items-center overflow-x-auto border-t border-slate-200 bg-white/95 py-1 backdrop-blur md:hidden print:hidden">
+                @foreach ($menu as $item)
+                    <a href="{{ route($item['route']) }}" class="flex shrink-0 flex-col items-center gap-0.5 whitespace-nowrap px-3 py-1 text-[10px] font-medium {{ $item['active'] ? 'text-cyan-600' : 'text-slate-400' }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="h-[18px] w-[18px]">
+                            {!! $item['icon'] !!}
+                        </svg>
+                        {{ $item['label'] }}
+                    </a>
+                @endforeach
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit" class="flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-medium text-slate-400">

@@ -79,6 +79,9 @@ Keterangan akses: **publik** = tanpa login, **guest** = hanya belum login, **aut
 | GET | `/customers/search` | `customers.search` | auth (JSON) |
 | POST | `/customers` | `customers.store` | auth (form / JSON) |
 | GET | `/customers/{customer}` | `customers.show` | auth |
+| POST | `/customers/{customer}/debt-payments` | `customers.debt-payments.store` | auth |
+| GET | `/debts` | `debts.index` | auth |
+| GET | `/products/labels` | `products.labels` | admin |
 | GET/PUT/DELETE | `/customers/{customer}[/edit]` | `customers.edit` / `update` / `destroy` | admin |
 | GET | `/vouchers/check` | `vouchers.check` | auth (JSON) |
 | GET/POST | `/vouchers` | `vouchers.index` / `store` | admin |
@@ -184,14 +187,15 @@ Mode **split payment** (tanpa `cash`/`payment_method`):
 
 ### Aturan field & respons
 
-- Mode lama tetap didukung: `payment_method` (`cash` default, `qris`, `transfer`, `card`) + `cash`. Untuk non-tunai, `cash` di server otomatis disamakan dengan total dan `change` menjadi 0.
+- Mode lama tetap didukung: `payment_method` (`cash` default, `qris`, `transfer`, `card`, `credit`) + `cash`. Untuk non-tunai, `cash` di server otomatis disamakan dengan total dan `change` menjadi 0.
 - `payments` berisi satu atau lebih `{ method, amount }` (min. 1). Total pembayaran harus ≥ total belanja; total non-tunai tidak boleh > total; kelebihan menjadi `change` dan hanya boleh berasal dari tunai.
+- `credit` (kasbon) wajib disertai `customer_id`; nilainya ditambahkan ke `customers.debt`.
 - `transactions.payment_method` bernilai `mixed` (`Gabungan`) bila ada lebih dari satu metode pembayaran.
 - `discount` opsional (nominal rupiah, tidak boleh melebihi subtotal setelah diskon item); `tax_rate` opsional 0–100 (persen PPN dari subtotal setelah diskon item dan diskon transaksi).
 - `items[].modifier_ids` opsional (ID opsi varian/tambahan); harga baris = harga produk + total harga opsi. `customer_id`, `redeem_points`, dan `voucher_code` opsional untuk member, tukar poin, dan voucher.
 - `items[].discount` opsional (nominal rupiah per baris item, tidak boleh melebihi `price × qty` baris tersebut). Bila produk yang sama dikirim beberapa kali, qty dan diskonnya digabung. Kolom `transactions.discount` menyimpan total diskon (diskon item + diskon transaksi).
 
-Respons sukses berisi `id`, `receipt_no`, `date`, `items` (termasuk `discount` dan `net_subtotal`), `subtotal`, `discount`, `tax_rate`, `tax`, `total`, `cash`, `change`, `payment_method`, `payment_method_label`, `payments` (daftar `method`, `method_label`, `amount`), dan `receipt_url`.
+Respons sukses berisi `id`, `receipt_no`, `date`, `items` (termasuk `discount` dan `net_subtotal`), `subtotal`, `discount`, `tax_rate`, `tax`, `total`, `cash`, `change`, `payment_method`, `payment_method_label`, `payments` (daftar `method`, `method_label`, `amount`), `receipt_url`, dan `whatsapp_url`.
 
 ### Cetak thermal
 

@@ -58,7 +58,7 @@ pos/
 │   │   └── Middleware/{EnsureAdmin,EnsureActive}.php
 │   ├── Models/                   # Eloquent model (+ Concerns/HasModifierSnapshot)
 │   ├── Observers/KitchenTicketObserver.php   # cetak otomatis tiket dapur ke printer thermal
-│   ├── Services/                 # SaleService, ReturnService, KitchenTicketService, ModifierResolver,
+│   ├── Services/                 # SaleService, ReturnService, DebtService, KitchenTicketService, ModifierResolver,
 │   │                             # OpenBillService, SelfOrderService, SalesReportService,
 │   │                             # CashFlowReportService, DatabaseBackup, ThermalPrinter
 │   └── Support/{QrCode,Money,RetryOnDuplicate}.php
@@ -103,7 +103,8 @@ pos/
 | `modifier_groups` | `name`, `is_multiple`, `is_required`, `is_active` | Grup varian/tambahan (mis. Ukuran, Topping) |
 | `modifiers` | `modifier_group_id`, `name`, `price`, `is_active`, `sort_order` | Opsi dalam grup beserta harga tambahan per unit |
 | `modifier_group_product` | `product_id`, `modifier_group_id` | Pivot grup ↔ produk |
-| `customers` | `name`, `phone` (unik, nullable), `email`, `note`, `points` | Pelanggan/member dan saldo poin |
+| `customers` | `name`, `phone` (unik, nullable), `email`, `note`, `points`, `debt` | Pelanggan/member, saldo poin, dan sisa kasbon |
+| `debt_payments` | `customer_id` (nullable), `user_id`, `method`, `amount`, `debt_after`, `note` | Pembayaran kasbon |
 | `vouchers` | `code` (unik), `name`, `type` (`nominal`/`percent`), `value`, `min_spend`, `max_discount`, `starts_at`, `ends_at`, `usage_limit`, `used_count`, `is_active` | Voucher promo |
 | `suppliers` | `name` (unik), `phone`, `address`, `note`, `is_active` | Pemasok barang |
 | `purchases` | `code` (unik `PO-…`), `supplier_id`, `user_id`, `status` (`ordered`/`received`/`cancelled`), `ordered_at`, `due_date`, `received_at`, `received_by`, `total`, `paid_amount`, `note` | Pesanan pembelian & hutang supplier |
@@ -151,6 +152,8 @@ Selain migrasi pembuatan tabel dasar (`users`, `products`, `transactions`, `tran
 - `create_modifier_groups_table` — tabel `modifier_groups`, `modifiers`, dan pivot `modifier_group_product`.
 - `add_modifiers_to_item_tables` — kolom JSON `modifiers` di `transaction_items`, `open_bill_items`, `kitchen_ticket_items`.
 - `create_customers_table` & `add_customer_and_points_to_transactions_table` — pelanggan dan kolom poin di transaksi.
+- `add_barcode_and_wholesale_to_products_table` — kolom `barcode`, `wholesale_min_qty`, dan `wholesale_price`.
+- `create_debt_payments_table` — kasbon: `customers.debt`, `transaction_returns.debt_reduction`, `cash_closings.cash_debt_payments`, dan tabel `debt_payments`.
 - `create_suppliers_table` & `create_purchases_table` — supplier, pembelian, item pembelian, dan pembayaran hutang.
 - `create_vouchers_table` & `add_voucher_to_transactions_table` — voucher promo dan kolom voucher di transaksi.
 
@@ -199,6 +202,7 @@ Selain migrasi pembuatan tabel dasar (`users`, `products`, `transactions`, `tran
 - **Retry nomor dokumen**: `App\Support\RetryOnDuplicate::transaction()` mengulang pembuatan nomor struk/PO/pesanan/tiket hingga 5 kali bila bentrok unique constraint.
 - **Format rupiah**: gunakan directive Blade `@rupiah($nilai)` / `@angka($nilai)` atau `App\Support\Money::rupiah()` di PHP.
 - **Modifier**: `ModifierResolver` memvalidasi pilihan terhadap grup aktif produk dan menghasilkan snapshot `{id, group, name, price}`; kunci baris keranjang = produk + catatan + ID modifier terurut.
+- **Kasbon**: `DebtService` satu-satunya yang mengurangi `customers.debt` (bayar, retur, void) dengan baris pelanggan terkunci; penambahannya terjadi di `SaleService`.
 - **Poin & voucher**: dihitung di `SaleService` dengan urutan diskon item → diskon transaksi → voucher → tukar poin → PPN. Baris pelanggan & voucher dikunci (`lockForUpdate`) agar saldo poin dan kuota aman dari transaksi bersamaan.
 - **HPP rata-rata**: saat barang pembelian diterima, `cost` produk = `(stok lama × cost lama + qty × harga beli) / (stok lama + qty)` (stok negatif dianggap 0).
 - **Backup**: `DatabaseBackup` mengurutkan tabel induk→anak dari foreign key, menulis JSON terkompresi secara streaming, dan saat restore menghapus data anak→induk lalu menyisipkan ulang dalam satu transaksi, kemudian menyetel ulang sequence PostgreSQL.

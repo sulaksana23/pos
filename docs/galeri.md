@@ -60,6 +60,11 @@ Seluruh tangkapan layar aplikasi, dikelompokkan per area. Deskripsi fitur ada di
 | ![Pelanggan](screenshots/22-pelanggan.png) | ![Detail pelanggan](screenshots/23-detail-pelanggan.png) |
 | Daftar member dengan total belanja dan saldo poin. | Saldo poin, statistik, dan riwayat transaksi pelanggan. |
 
+| Kasbon Pelanggan | Label Barcode (Admin) |
+|---|---|
+| ![Kasbon](screenshots/31-kasbon.png) | ![Label barcode](screenshots/32-label-barcode.png) |
+| Pelanggan yang masih berutang dan pembayaran terakhir. | Lembar label siap cetak dari halaman Produk. |
+
 | Voucher Promo | |
 |---|---|
 | ![Voucher](screenshots/24-voucher.png) | |

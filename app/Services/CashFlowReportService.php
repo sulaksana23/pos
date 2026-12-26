@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\DebtPayment;
 use App\Models\Expense;
 use App\Models\Transaction;
 use App\Models\TransactionPayment;
@@ -24,9 +25,25 @@ class CashFlowReportService
             ->join('transactions', 'transactions.id', '=', 'transaction_payments.transaction_id')
             ->where('transactions.status', Transaction::STATUS_COMPLETED)
             ->whereBetween('transactions.created_at', [$start, $end])
+            ->where('transaction_payments.method', '!=', Transaction::PAYMENT_CREDIT)
             ->selectRaw(StoreClock::dateSql('transactions.created_at').' as date, transaction_payments.method as method, SUM(transaction_payments.amount) as total')
             ->groupBy('date', 'transaction_payments.method')
             ->get();
+
+        // Kasbon baru dihitung sebagai kas masuk saat dibayar.
+        $debtPayments = DebtPayment::query()
+            ->whereBetween('created_at', [$start, $end])
+            ->selectRaw(StoreClock::dateSql('created_at').' as date, method, SUM(amount) as total')
+            ->groupBy('date', 'method')
+            ->toBase()
+            ->get();
+
+        $creditSales = (int) TransactionPayment::query()
+            ->join('transactions', 'transactions.id', '=', 'transaction_payments.transaction_id')
+            ->where('transactions.status', Transaction::STATUS_COMPLETED)
+            ->where('transaction_payments.method', Transaction::PAYMENT_CREDIT)
+            ->whereBetween('transactions.created_at', [$start, $end])
+            ->sum('transaction_payments.amount');
 
         $changes = Transaction::query()
             ->completed()
@@ -35,15 +52,15 @@ class CashFlowReportService
             ->groupBy('date')
             ->pluck('total', 'date');
 
-        // Retur dari transaksi tunai/gabungan mengurangi kas tunai; lainnya mengurangi metode asalnya.
+        // Retur dari transaksi tunai/gabungan/kasbon mengurangi kas tunai (setelah memotong kasbon); lainnya mengurangi metode asalnya.
         $returns = TransactionReturn::query()
             ->join('transactions', 'transactions.id', '=', 'transaction_returns.transaction_id')
             ->whereBetween('transaction_returns.created_at', [$start, $end])
-            ->selectRaw(StoreClock::dateSql('transaction_returns.created_at')." as date, CASE WHEN transactions.payment_method IN ('cash', 'mixed') THEN 'cash' ELSE transactions.payment_method END as method, SUM(transaction_returns.refund_total) as total")
+            ->selectRaw(StoreClock::dateSql('transaction_returns.created_at')." as date, CASE WHEN transactions.payment_method IN ('cash', 'mixed', 'credit') THEN 'cash' ELSE transactions.payment_method END as method, SUM(transaction_returns.refund_total - transaction_returns.debt_reduction) as total")
             ->groupBy('date', 'method')
             ->get();
 
-        $dailyPayments = $payments->groupBy('date');
+        $dailyPayments = $payments->toBase()->concat($debtPayments)->groupBy('date');
         $dailyReturns = $returns->groupBy('date');
 
         $expenses = Expense::query()
@@ -56,6 +73,8 @@ class CashFlowReportService
         $summary = [
             'cash_in' => 0,
             'non_cash_in' => 0,
+            'credit_sales' => $creditSales,
+            'debt_paid' => (int) $debtPayments->sum('total'),
             'cash_refund' => 0,
             'non_cash_refund' => 0,
             'expenses' => (int) $expenses->sum('amount'),

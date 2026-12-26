@@ -3,6 +3,7 @@ export default function kasir(config) {
         products: config.products,
         defaultTaxRate: config.defaultTaxRate,
         keyword: '',
+        scanError: '',
         activeCategory: 'all',
         cart: [],
         lineSeq: 0,
@@ -15,6 +16,7 @@ export default function kasir(config) {
             { value: 'qris', label: 'QRIS' },
             { value: 'transfer', label: 'Transfer' },
             { value: 'card', label: 'Kartu' },
+            { value: 'credit', label: 'Kasbon' },
         ],
         orderType: 'dine_in',
         orderTypeList: config.orderTypeList,
@@ -69,8 +71,45 @@ export default function kasir(config) {
                 (!q ||
                     p.name.toLowerCase().includes(q) ||
                     (p.category || '').toLowerCase().includes(q) ||
+                    (p.barcode || '').toLowerCase().includes(q) ||
                     p.sku.toLowerCase().includes(q))
             );
+        },
+
+        // Alat pemindai mengetik seperti keyboard, jadi kotak pencarian menangkapnya dari mana saja.
+        focusSearch(event) {
+            const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+            const modalOpen = this.receipt || this.modifierProduct || this.billModalOpen;
+            if (typing || modalOpen || event.ctrlKey || event.metaKey || event.altKey) return;
+
+            if (event.key === '/') {
+                event.preventDefault();
+                this.$refs.search.focus();
+            } else if (/^[\w-]$/.test(event.key)) {
+                this.$refs.search.focus();
+            }
+        },
+
+        // Enter di kotak pencarian: kode yang sama persis didahulukan, lalu hasil cari tunggal.
+        submitSearch() {
+            const code = this.keyword.trim().toLowerCase();
+            if (!code) return;
+
+            const matches = this.filteredProducts();
+            const product = this.products.find(p => (p.barcode || '').toLowerCase() === code)
+                || this.products.find(p => p.sku.toLowerCase() === code)
+                || (matches.length === 1 ? matches[0] : null);
+
+            if (!product) {
+                if (matches.length > 0) return;
+                this.scanError = 'Barang dengan kode "' + this.keyword.trim() + '" tidak ditemukan.';
+            } else if (this.cartQty(product.id) >= product.stock) {
+                this.scanError = 'Stok ' + product.name + ' tidak cukup (tersisa ' + product.stock + ').';
+            } else {
+                this.addToCart(product);
+            }
+
+            this.keyword = '';
         },
 
         categories() {
@@ -83,6 +122,8 @@ export default function kasir(config) {
 
         addToCart(product) {
             if (this.cartQty(product.id) >= product.stock) return;
+
+            this.scanError = '';
 
             if ((product.modifier_groups || []).length > 0) {
                 this.modifierProduct = product;
@@ -104,8 +145,36 @@ export default function kasir(config) {
             this.cart.push({
                 lineId: ++this.lineSeq, id: product.id, name: product.name, price: product.price + extra,
                 stock: product.stock, qty: 1, discountValue: null, discountMode: 'nominal', note: '',
-                modifierIds, modifierLabel,
+                modifierIds, modifierLabel, ...this.wholesaleTerms(product),
             });
+        },
+
+        wholesaleTerms(product) {
+            const hasTerms = product?.wholesale_min_qty && product.wholesale_price !== null;
+
+            return {
+                wholesaleMinQty: hasTerms ? product.wholesale_min_qty : null,
+                wholesaleOff: hasTerms ? product.price - product.wholesale_price : 0,
+            };
+        },
+
+        // Semua baris produk yang sama dihitung bersama untuk mencapai jumlah grosir.
+        isWholesale(item) {
+            return Boolean(item.wholesaleMinQty) && this.cartQty(item.id) >= item.wholesaleMinQty;
+        },
+
+        unitPrice(item) {
+            return this.isWholesale(item) ? item.price - item.wholesaleOff : item.price;
+        },
+
+        // Harga sekarang sebelum grosir, karena kasir menagih harga terbaru, bukan harga saat disimpan.
+        retailPrice(product, item) {
+            if (!product) return item.price;
+
+            return (product.modifier_groups || [])
+                .flatMap(group => group.options)
+                .filter(option => (item.modifier_ids || []).includes(option.id))
+                .reduce((sum, option) => sum + option.price, product.price);
         },
 
         toggleModifier(group, option) {
@@ -237,8 +306,8 @@ export default function kasir(config) {
                     lineId: ++this.lineSeq,
                     id: item.product_id,
                     name: product?.name || item.name,
-                    // Harga baris dengan modifier sudah termasuk harga tambahan.
-                    price: (item.modifier_ids || []).length ? item.price : (product?.price ?? item.price),
+                    price: this.retailPrice(product, item),
+                    ...this.wholesaleTerms(product),
                     stock: product?.stock ?? item.qty,
                     qty: item.qty,
                     discountValue: item.discount || null,
@@ -447,12 +516,12 @@ export default function kasir(config) {
         },
 
         subtotalPrice() {
-            return this.cart.reduce((sum, i) => sum + i.price * i.qty, 0);
+            return this.cart.reduce((sum, i) => sum + this.unitPrice(i) * i.qty, 0);
         },
 
         // Diskon nominal satu baris keranjang (mode Rp atau %).
         itemDiscountAmount(item) {
-            const gross = item.price * item.qty;
+            const gross = this.unitPrice(item) * item.qty;
             const value = Number(item.discountValue) || 0;
             if (value <= 0 || gross <= 0) return 0;
             const amount = item.discountMode === 'percent'
@@ -466,7 +535,7 @@ export default function kasir(config) {
         },
 
         itemNet(item) {
-            return item.price * item.qty - this.itemDiscountAmount(item);
+            return this.unitPrice(item) * item.qty - this.itemDiscountAmount(item);
         },
 
         netSubtotalPrice() {
@@ -625,6 +694,14 @@ export default function kasir(config) {
             return this.payments.reduce((sum, p) => sum + (p.method !== 'cash' ? (Number(p.amount) || 0) : 0), 0);
         },
 
+        creditTotal() {
+            return this.payments.reduce((sum, p) => sum + (p.method === 'credit' ? (Number(p.amount) || 0) : 0), 0);
+        },
+
+        needsCustomer() {
+            return !this.customer && this.payments.some(p => p.method === 'credit');
+        },
+
         change() {
             return Math.max(0, this.paidTotal() - this.grandTotal());
         },
@@ -641,6 +718,7 @@ export default function kasir(config) {
         canSubmit() {
             return this.cart.length > 0
                 && this.payments.length > 0
+                && !this.needsCustomer()
                 && this.payments.every(p => Number(p.amount) > 0)
                 && this.paidTotal() >= this.grandTotal()
                 && this.nonCashTotal() <= this.grandTotal();

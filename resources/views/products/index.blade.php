@@ -12,7 +12,7 @@
                         type="text"
                         name="q"
                         value="{{ request('q') }}"
-                        placeholder="Cari nama atau SKU..."
+                        placeholder="Cari nama, SKU, atau barcode..."
                         class="input pl-8 {{ request('q') ? 'pr-8' : '' }}"
                     />
                     @if (request('q'))
@@ -48,6 +48,7 @@
 
         @if (auth()->user()->isAdmin())
             <a href="{{ route('stock-adjustments.index') }}" class="btn btn-ghost"><x-icon name="archive-box" /> Stok</a>
+            <a href="{{ route('products.labels') }}" class="btn btn-ghost"><x-icon name="printer" /> Label Barcode</a>
             <a href="{{ route('products.create') }}" class="btn btn-primary">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-3.5 w-3.5">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
@@ -84,7 +85,12 @@
                                 </div>
                             </td>
                             <td class="td text-slate-500">{{ $product->category ?? '—' }}</td>
-                            <td class="td text-right font-semibold text-slate-800 tabular-nums">@rupiah($product->price)</td>
+                            <td class="td text-right font-semibold whitespace-nowrap text-slate-800 tabular-nums">
+                                @rupiah($product->price)
+                                @if ($product->wholesale_min_qty && $product->wholesale_price !== null)
+                                    <span class="block text-[10px] font-medium text-emerald-700">Grosir {{ $product->wholesale_min_qty }}+: @rupiah($product->wholesale_price)</span>
+                                @endif
+                            </td>
                             <td class="td text-center">
                                 @if ($product->is_active && $product->stock <= 0)
                                     <span class="badge badge-rose tabular-nums">Habis</span>

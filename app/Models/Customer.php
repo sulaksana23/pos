@@ -18,12 +18,14 @@ class Customer extends Model
         'email',
         'note',
         'points',
+        'debt',
     ];
 
     protected function casts(): array
     {
         return [
             'points' => 'integer',
+            'debt' => 'integer',
         ];
     }
 
@@ -36,9 +38,17 @@ class Customer extends Model
     }
 
     /**
+     * @return HasMany<DebtPayment, $this>
+     */
+    public function debtPayments(): HasMany
+    {
+        return $this->hasMany(DebtPayment::class);
+    }
+
+    /**
      * Data ringkas untuk layar kasir.
      *
-     * @return array{id: int, name: string, phone: ?string, points: int}
+     * @return array{id: int, name: string, phone: ?string, points: int, debt: int}
      */
     public function toPayload(): array
     {
@@ -47,6 +57,7 @@ class Customer extends Model
             'name' => $this->name,
             'phone' => $this->phone,
             'points' => (int) $this->points,
+            'debt' => (int) $this->debt,
         ];
     }
 }

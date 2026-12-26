@@ -34,6 +34,15 @@
     </div>
 </div>
 
+<div>
+    <label for="barcode" class="label">Barcode</label>
+    {{-- Alat pemindai mengakhiri dengan Enter; jangan sampai formulir terkirim sebelum lengkap. --}}
+    <input id="barcode" type="text" name="barcode" value="{{ old('barcode', $product?->barcode) }}" maxlength="64"
+           placeholder="Klik di sini lalu pindai kemasannya" onkeydown="if (event.key === 'Enter') event.preventDefault()"
+           class="input font-mono" />
+    @error('barcode')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+</div>
+
 <div class="grid gap-3 sm:grid-cols-2">
     <div>
         <label for="price" class="label">Harga jual (Rp) <span class="text-rose-500">*</span></label>
@@ -46,6 +55,21 @@
         <input id="cost" type="number" name="cost" value="{{ old('cost', $product?->cost) }}" min="0" step="1"
                class="input tabular-nums" />
         @error('cost')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+    </div>
+</div>
+
+<div class="grid gap-3 sm:grid-cols-2">
+    <div>
+        <label for="wholesale_min_qty" class="label">Grosir mulai beli (jumlah)</label>
+        <input id="wholesale_min_qty" type="number" name="wholesale_min_qty" value="{{ old('wholesale_min_qty', $product?->wholesale_min_qty) }}" min="2" max="999" step="1"
+               placeholder="mis. 12" class="input tabular-nums" />
+        @error('wholesale_min_qty')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+    </div>
+    <div>
+        <label for="wholesale_price" class="label">Harga grosir per barang (Rp)</label>
+        <input id="wholesale_price" type="number" name="wholesale_price" value="{{ old('wholesale_price', $product?->wholesale_price) }}" min="0" step="1"
+               placeholder="Kosongkan bila tidak ada" class="input tabular-nums" />
+        @error('wholesale_price')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
     </div>
 </div>
 

@@ -12,6 +12,7 @@ use App\Models\Transaction;
 use App\Services\KitchenTicketService;
 use App\Services\SaleService;
 use App\Support\StoreClock;
+use App\Support\WhatsApp;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -26,13 +27,16 @@ class KasirController extends Controller
         $products = Product::where('is_active', true)
             ->with(['modifierGroups' => fn ($query) => $query->where('is_active', true)->with('modifiers')])
             ->orderBy('name')
-            ->get(['id', 'sku', 'name', 'category', 'price', 'stock'])
+            ->get(['id', 'sku', 'barcode', 'name', 'category', 'price', 'wholesale_min_qty', 'wholesale_price', 'stock'])
             ->map(fn (Product $product) => [
                 'id' => $product->id,
                 'sku' => $product->sku,
+                'barcode' => $product->barcode,
                 'name' => $product->name,
                 'category' => $product->category,
                 'price' => (int) $product->price,
+                'wholesale_min_qty' => $product->wholesale_min_qty,
+                'wholesale_price' => $product->wholesale_price,
                 'stock' => (int) $product->stock,
                 'modifier_groups' => $product->modifierGroups
                     ->map(fn (ModifierGroup $group) => $group->toPayload())
@@ -138,6 +142,7 @@ class KasirController extends Controller
             'id' => $transaction->id,
             'receipt_no' => $transaction->receipt_no,
             'receipt_url' => route('transactions.receipt', $transaction),
+            'whatsapp_url' => WhatsApp::receipt($transaction),
             'date' => StoreClock::format($transaction->created_at),
             'order_type' => $transaction->order_type,
             'order_label' => $transaction->orderLabel(),

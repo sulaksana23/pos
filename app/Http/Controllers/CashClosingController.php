@@ -6,6 +6,7 @@ use App\Http\Requests\CashClosing\CashClosingFilterRequest;
 use App\Http\Requests\CashClosing\StoreCashClosingRequest;
 use App\Models\ActivityLog;
 use App\Models\CashClosing;
+use App\Models\DebtPayment;
 use App\Models\Expense;
 use App\Models\PurchasePayment;
 use App\Models\Transaction;
@@ -16,6 +17,7 @@ use App\Support\StoreClock;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -65,7 +67,7 @@ class CashClosingController extends Controller
         }
 
         $summary = $this->summaryForDate($date);
-        $expected = (int) $validated['opening_cash'] + $summary['cash_sales'] - $summary['cash_refunds'] - $summary['cash_expenses'];
+        $expected = (int) $validated['opening_cash'] + $summary['cash_sales'] + $summary['cash_debt_payments'] - $summary['cash_refunds'] - $summary['cash_expenses'];
         $difference = (int) $validated['counted_cash'] - $expected;
 
         try {
@@ -74,6 +76,7 @@ class CashClosingController extends Controller
                 'user_id' => $request->user()->id,
                 'opening_cash' => (int) $validated['opening_cash'],
                 'cash_sales' => $summary['cash_sales'],
+                'cash_debt_payments' => $summary['cash_debt_payments'],
                 'cash_refunds' => $summary['cash_refunds'],
                 'cash_expenses' => $summary['cash_expenses'],
                 'expected_cash' => $expected,
@@ -118,13 +121,19 @@ class CashClosingController extends Controller
         $cashTendered = (int) (clone $paymentsToday)->where('transaction_payments.method', 'cash')->sum('transaction_payments.amount');
         $cashChange = (int) (clone $completed)->sum('change');
         $cashSales = $cashTendered - $cashChange;
-        $nonCashSales = (int) (clone $paymentsToday)->where('transaction_payments.method', '!=', 'cash')->sum('transaction_payments.amount');
+        $nonCashSales = (int) (clone $paymentsToday)->whereNotIn('transaction_payments.method', ['cash', Transaction::PAYMENT_CREDIT])->sum('transaction_payments.amount');
+        $creditSales = (int) (clone $paymentsToday)->where('transaction_payments.method', Transaction::PAYMENT_CREDIT)->sum('transaction_payments.amount');
         $transactionCount = (clone $completed)->count();
 
         $cashRefunds = (int) TransactionReturn::query()
             ->whereBetween('created_at', StoreClock::range($date))
-            ->whereHas('transaction', fn ($query) => $query->whereIn('payment_method', ['cash', 'mixed']))
-            ->sum('refund_total');
+            ->whereHas('transaction', fn ($query) => $query->whereIn('payment_method', Transaction::CASH_REFUND_METHODS))
+            ->sum(DB::raw('refund_total - debt_reduction'));
+
+        $cashDebtPayments = (int) DebtPayment::query()
+            ->where('method', 'cash')
+            ->whereBetween('created_at', StoreClock::range($date))
+            ->sum('amount');
 
         $cashExpenses = (int) Expense::query()
             ->where('payment_method', 'cash')
@@ -140,6 +149,8 @@ class CashClosingController extends Controller
         return [
             'cash_sales' => $cashSales,
             'non_cash_sales' => $nonCashSales,
+            'credit_sales' => $creditSales,
+            'cash_debt_payments' => $cashDebtPayments,
             'cash_refunds' => $cashRefunds,
             'cash_expenses' => $cashExpenses,
             'transaction_count' => $transactionCount,

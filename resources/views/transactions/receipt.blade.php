@@ -193,7 +193,7 @@
                     <div class="row change"><span>Kembalian</span><span>@rupiah($transaction->change)</span></div>
                 @endif
             @else
-                <div class="row"><span>{{ $transaction->payment_method === 'cash' ? 'Tunai' : 'Dibayar' }}</span><span>@rupiah($transaction->cash)</span></div>
+                <div class="row"><span>{{ $transaction->paidLabel() }}</span><span>@rupiah($transaction->cash)</span></div>
                 @if ($transaction->payment_method === 'cash')
                     <div class="row change"><span>Kembalian</span><span>@rupiah($transaction->change)</span></div>
                 @endif
@@ -218,6 +218,9 @@
                     <div class="row"><span>Poin didapat</span><span>+{{ $transaction->points_earned }}</span></div>
                 @endif
                 <div class="row"><span>Saldo poin</span><span>{{ $transaction->customer->points }}</span></div>
+                @if ($transaction->customer->debt > 0)
+                    <div class="row"><span>Sisa kasbon</span><span>@rupiah($transaction->customer->debt)</span></div>
+                @endif
             </div>
         @endif
 

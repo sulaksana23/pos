@@ -8,6 +8,7 @@ use App\Http\Controllers\CashClosingController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DebtController;
 use App\Http\Controllers\ExchangeController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\KasirController;
@@ -83,6 +84,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/customers/{customer}', [CustomerController::class, 'show'])
         ->whereNumber('customer')
         ->name('customers.show');
+    Route::get('/debts', [DebtController::class, 'index'])->name('debts.index');
+    Route::post('/customers/{customer}/debt-payments', [DebtController::class, 'store'])
+        ->whereNumber('customer')
+        ->name('customers.debt-payments.store');
 
     Route::get('/reservations', [ReservationController::class, 'index'])->name('reservations.index');
     Route::post('/reservations', [ReservationController::class, 'store'])->name('reservations.store');
@@ -100,6 +105,8 @@ Route::middleware('auth')->group(function () {
         ->name('reservations.cancel');
 
     Route::middleware('admin')->group(function () {
+        Route::get('/products/labels', [ProductController::class, 'labels'])->name('products.labels');
+
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
         Route::get('/reports/cash-flow', [ReportController::class, 'cashFlow'])->name('reports.cash-flow');

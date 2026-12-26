@@ -292,16 +292,21 @@ class SalesReportService
             ->whereBetween('created_at', [$start, $end])
             ->sum('change');
 
-        $returnsByMethod = TransactionReturn::query()
+        $returnRows = TransactionReturn::query()
             ->join('transactions', 'transactions.id', '=', 'transaction_returns.transaction_id')
             ->whereBetween('transaction_returns.created_at', [$start, $end])
-            ->selectRaw('transactions.payment_method as method, SUM(transaction_returns.refund_total) as refund')
+            ->selectRaw('transactions.payment_method as method, SUM(transaction_returns.refund_total) as refund, SUM(transaction_returns.debt_reduction) as debt')
             ->groupBy('transactions.payment_method')
-            ->pluck('refund', 'method');
+            ->toBase()
+            ->get();
 
-        // Retur dari transaksi gabungan dianggap mengurangi kas tunai.
-        if (isset($returnsByMethod['mixed'])) {
-            $returnsByMethod['cash'] = (int) ($returnsByMethod['cash'] ?? 0) + (int) $returnsByMethod['mixed'];
+        // Retur dari transaksi gabungan dan kasbon memotong kasbon dulu, sisanya mengurangi kas tunai.
+        $returnsByMethod = ['cash' => 0, Transaction::PAYMENT_CREDIT => 0];
+
+        foreach ($returnRows as $row) {
+            $method = in_array($row->method, Transaction::CASH_REFUND_METHODS, true) ? 'cash' : $row->method;
+            $returnsByMethod[$method] = ($returnsByMethod[$method] ?? 0) + (int) $row->refund - (int) $row->debt;
+            $returnsByMethod[Transaction::PAYMENT_CREDIT] += (int) $row->debt;
         }
 
         $byPaymentMethod = $byPaymentMethod->map(function ($row) use ($returnsByMethod, $cashChange) {

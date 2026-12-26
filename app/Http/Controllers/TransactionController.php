@@ -13,6 +13,7 @@ use App\Models\KitchenTicket;
 use App\Models\Product;
 use App\Models\Transaction;
 use App\Models\Voucher;
+use App\Services\DebtService;
 use App\Services\ReturnService;
 use App\Services\ThermalPrinter;
 use App\Support\StoreClock;
@@ -118,11 +119,11 @@ class TransactionController extends Controller
     /**
      * Batalkan transaksi (khusus admin) dan kembalikan stok produk.
      */
-    public function void(VoidTransactionRequest $request, Transaction $transaction): RedirectResponse
+    public function void(VoidTransactionRequest $request, Transaction $transaction, DebtService $debts): RedirectResponse
     {
         $validated = $request->validated();
 
-        $result = DB::transaction(function () use ($request, $transaction, $validated) {
+        $result = DB::transaction(function () use ($request, $transaction, $validated, $debts) {
             $locked = Transaction::query()->whereKey($transaction->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->isVoided()) {
@@ -131,6 +132,10 @@ class TransactionController extends Controller
 
             if ($locked->returns()->exists()) {
                 return 'returns';
+            }
+
+            if (! $debts->cancel($locked)) {
+                return 'debt_paid';
             }
 
             foreach ($locked->items as $item) {
@@ -179,6 +184,11 @@ class TransactionController extends Controller
         if ($result === 'returns') {
             return redirect()->route('transactions.show', $transaction)
                 ->with('error', 'Transaksi yang sudah punya retur tidak dapat dibatalkan. Retur sisa barangnya saja.');
+        }
+
+        if ($result === 'debt_paid') {
+            return redirect()->route('transactions.show', $transaction)
+                ->with('error', 'Kasbon transaksi ini sudah dibayar, jadi tidak bisa dibatalkan. Pakai retur agar uangnya tercatat.');
         }
 
         ActivityLog::record('transaction.void', "Void transaksi {$transaction->receipt_no}", $transaction, [

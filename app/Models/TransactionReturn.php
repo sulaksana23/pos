@@ -16,6 +16,7 @@ class TransactionReturn extends Model
         'discount_share',
         'tax_share',
         'refund_total',
+        'debt_reduction',
         'cost_total',
     ];
 
@@ -26,6 +27,7 @@ class TransactionReturn extends Model
             'discount_share' => 'integer',
             'tax_share' => 'integer',
             'refund_total' => 'integer',
+            'debt_reduction' => 'integer',
             'cost_total' => 'integer',
         ];
     }

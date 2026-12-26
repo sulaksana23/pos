@@ -10,9 +10,12 @@ class Product extends Model
 {
     protected $fillable = [
         'sku',
+        'barcode',
         'name',
         'category',
         'price',
+        'wholesale_min_qty',
+        'wholesale_price',
         'cost',
         'stock',
         'stock_alert',
@@ -23,6 +26,8 @@ class Product extends Model
     {
         return [
             'price' => 'integer',
+            'wholesale_min_qty' => 'integer',
+            'wholesale_price' => 'integer',
             'cost' => 'integer',
             'stock' => 'integer',
             'stock_alert' => 'integer',
@@ -54,6 +59,18 @@ class Product extends Model
     public function stockAdjustments(): HasMany
     {
         return $this->hasMany(StockAdjustment::class);
+    }
+
+    /**
+     * Harga satuan sebelum tambahan varian bila dibeli sebanyak ini.
+     */
+    public function priceFor(int $qty): int
+    {
+        if ($this->wholesale_min_qty !== null && $this->wholesale_price !== null && $qty >= $this->wholesale_min_qty) {
+            return $this->wholesale_price;
+        }
+
+        return (int) $this->price;
     }
 
     /**

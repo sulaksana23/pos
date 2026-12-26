@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Customer\CustomerRequest;
 use App\Models\Customer;
 use App\Models\Transaction;
+use App\Support\Money;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -88,7 +89,9 @@ class CustomerController extends Controller
             ->latest()
             ->paginate(15);
 
-        return view('customers.show', compact('customer', 'stats', 'transactions'));
+        $debtPayments = $customer->debtPayments()->with('user:id,name')->latest('id')->limit(20)->get();
+
+        return view('customers.show', compact('customer', 'stats', 'transactions', 'debtPayments'));
     }
 
     public function edit(Customer $customer): View
@@ -108,6 +111,11 @@ class CustomerController extends Controller
      */
     public function destroy(Customer $customer): RedirectResponse
     {
+        if ($customer->debt > 0) {
+            return redirect()->route('customers.show', $customer)
+                ->with('error', "{$customer->name} masih punya kasbon ".Money::rupiah($customer->debt).'. Lunasi dulu sebelum dihapus.');
+        }
+
         $customer->delete();
 
         return redirect()->route('customers.index')->with('success', "Pelanggan {$customer->name} berhasil dihapus.");

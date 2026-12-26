@@ -190,7 +190,7 @@ class ThermalPrinter
                 $printer->text($this->row('Kembalian', Money::rupiah($transaction->change), $width));
             }
         } else {
-            $printer->text($this->row($transaction->payment_method === 'cash' ? 'Tunai' : 'Dibayar', Money::rupiah($transaction->cash), $width));
+            $printer->text($this->row($transaction->paidLabel(), Money::rupiah($transaction->cash), $width));
             if ($transaction->payment_method === 'cash') {
                 $printer->text($this->row('Kembalian', Money::rupiah($transaction->change), $width));
             }
@@ -203,6 +203,9 @@ class ThermalPrinter
                 $printer->text($this->row('Poin didapat', '+'.$transaction->points_earned, $width));
             }
             $printer->text($this->row('Saldo poin', (string) $transaction->customer->points, $width));
+            if ($transaction->customer->debt > 0) {
+                $printer->text($this->row('Sisa kasbon', Money::rupiah($transaction->customer->debt), $width));
+            }
         }
 
         $printer->text($this->separator($width));

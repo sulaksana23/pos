@@ -44,6 +44,9 @@
                                 <td class="td">
                                     <a href="{{ route('customers.show', $customer) }}" class="font-semibold text-slate-800 hover:text-cyan-700">{{ $customer->name }}</a>
                                     <span class="block text-[11px] text-slate-400">{{ $customer->phone ?: 'Tanpa no. HP' }}</span>
+                                    @if ($customer->debt > 0)
+                                        <span class="block text-[10px] font-semibold text-rose-700 tabular-nums">Kasbon @rupiah($customer->debt)</span>
+                                    @endif
                                 </td>
                                 <td class="td text-center tabular-nums">{{ $customer->transactions_count }}</td>
                                 <td class="td text-right tabular-nums">@rupiah((int) $customer->transactions_sum_total)</td>
