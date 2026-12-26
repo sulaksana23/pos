@@ -113,6 +113,8 @@ pub async fn index() -> laravel::Result<Page> {
 
             json!({
                 "id": table.id,
+                "uuid": table.uuid,
+                "uuid": table.uuid,
                 "number": table.number,
                 "label": table.label(),
                 "capacity": table.capacity,
@@ -301,6 +303,7 @@ pub async fn qr_page(table: DiningTable, request: Request) -> laravel::Result<Pa
         props! {
             table => json!({
                 "id": table.id,
+                "uuid": table.uuid,
                 "number": table.number,
                 "label": table.label(),
                 "is_active": table.is_active,

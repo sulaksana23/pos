@@ -286,7 +286,7 @@ async fn the_tables_page_shows_occupancy_and_reservations(app: Application) -> l
 async fn the_qr_page_opens_without_signing_in(app: Application) -> laravel::Result<()> {
     let table = table("5").await?;
 
-    app.get(format!("/tables/{}/qr", table.id))
+    app.get(format!("/tables/{}/qr", table.uuid))
         .await
         .assert_ok()
         .assert_inertia()
@@ -305,7 +305,7 @@ async fn the_qr_page_exposes_the_order_url_and_svg(app: Application) -> laravel:
     Setting::set("store_address", "Jl. Melati 1").await?;
     Setting::set("store_phone", "08123").await?;
 
-    app.get(format!("/tables/{}/qr", table.id))
+    app.get(format!("/tables/{}/qr", table.uuid))
         .acting_as(&admin)
         .await
         .assert_inertia()
@@ -316,6 +316,15 @@ async fn the_qr_page_exposes_the_order_url_and_svg(app: Application) -> laravel:
         .equals("table.is_active", true)
         .satisfies("orderUrl", move |url: String| url.ends_with(&format!("/order/{token}")))
         .satisfies("qrSvg", |svg: String| svg.starts_with("<svg") && svg.contains("<path"));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_qr_page_cannot_be_opened_by_numeric_id(app: Application) -> laravel::Result<()> {
+    let table = table("9").await?;
+
+    app.get(format!("/tables/{}/qr", table.id)).await.assert_not_found();
 
     Ok(())
 }

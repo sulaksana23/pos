@@ -1,11 +1,13 @@
 use laravel::db::Condition;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
-use laravel::str;
+use laravel::str::{self, Uuid};
 use laravel::time::Timestamp;
 
 #[model]
 pub struct DiningTable {
     pub id: u64,
+    #[default]
+    pub uuid: Uuid,
     #[default]
     pub branch_id: u64,
     pub number: String,

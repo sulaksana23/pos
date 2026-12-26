@@ -16,6 +16,7 @@ type TableReservationSummary = {
 
 type TableRow = {
     id: number;
+    uuid: string;
     number: string;
     label: string;
     capacity: number | null;
@@ -189,7 +190,7 @@ export default function Index({ tables, summary }: { tables: TableRow[]; summary
                                 </div>
                                 <div className="flex items-center gap-1">
                                     <Link
-                                        href={`/tables/${table.id}/qr`}
+                                        href={`/tables/${table.uuid}/qr`}
                                         title="Cetak QR pesan mandiri"
                                         className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 text-slate-500 transition hover:border-cyan-300 hover:text-cyan-700"
                                     >

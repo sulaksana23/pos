@@ -14,7 +14,7 @@ pub fn routes(route: &mut Router) {
     route.get("/", home::show);
 
     // Printable QR per table: opened without signing in so staff can show or print it quickly.
-    route.get("/tables/{dining_table}/qr", tables::qr_page);
+    route.get("/tables/{dining_table:uuid}/qr", tables::qr_page);
 
     route.get("/order/{token}", self_order::show);
     route.get("/order/{token}/status", self_order::status);
