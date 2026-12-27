@@ -45,7 +45,7 @@ export default function Index({
 
             <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div>
-                    <h2 className="page-title">
+                    <h2 className="page-title max-md:hidden">
                         <span className="page-icon">
                             <Icon name="user" className="size-4" />
                         </span>
@@ -84,7 +84,7 @@ export default function Index({
 
             <div className="mt-2.5 overflow-hidden card">
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
+                    <table className="stack-table w-full text-left text-xs">
                         <thead className="border-b border-slate-100 bg-slate-50/50">
                             <tr>
                                 <th className="th">Nama</th>
@@ -98,7 +98,7 @@ export default function Index({
                         <tbody className="divide-y divide-slate-100 text-slate-600">
                             {customers.data.map((customer) => (
                                 <tr key={customer.id} className="transition hover:bg-slate-50/70">
-                                    <td className="px-3 py-2 font-medium text-slate-800">
+                                    <td className="stack-title px-3 py-2 font-medium text-slate-800">
                                         <Link href={`/customers/${customer.id}`} className="hover:text-cyan-700">
                                             {customer.name}
                                         </Link>
@@ -108,17 +108,25 @@ export default function Index({
                                             </span>
                                         )}
                                     </td>
-                                    <td className="px-3 py-2 tabular-nums">{customer.phone ?? '—'}</td>
-                                    <td className="px-3 py-2 text-center font-semibold text-cyan-700 tabular-nums">
+                                    <td data-label="No. HP" className="px-3 py-2 tabular-nums">
+                                        {customer.phone ?? '—'}
+                                    </td>
+                                    <td
+                                        data-label="Poin"
+                                        className="px-3 py-2 text-center font-semibold text-cyan-700 tabular-nums"
+                                    >
                                         {customer.points}
                                     </td>
-                                    <td className="px-3 py-2 text-center tabular-nums">
+                                    <td data-label="Transaksi" className="px-3 py-2 text-center tabular-nums">
                                         {customer.transactions_count}
                                     </td>
-                                    <td className="px-3 py-2 text-right font-semibold text-slate-800 tabular-nums">
+                                    <td
+                                        data-label="Total Belanja"
+                                        className="px-3 py-2 text-right font-semibold text-slate-800 tabular-nums"
+                                    >
                                         {rupiah(customer.spent_total)}
                                     </td>
-                                    <td className="px-3 py-2 text-right whitespace-nowrap">
+                                    <td className="stack-actions px-3 py-2 text-right whitespace-nowrap">
                                         <Link
                                             href={`/customers/${customer.id}`}
                                             className="text-xs font-medium text-cyan-600 hover:text-cyan-700"

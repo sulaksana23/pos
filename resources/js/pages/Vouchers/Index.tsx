@@ -20,7 +20,7 @@ export default function Index({ vouchers }: { vouchers: Paginator<VoucherValues>
 
             <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div>
-                    <h2 className="page-title">
+                    <h2 className="page-title max-md:hidden">
                         <span className="page-icon">
                             <Icon name="tag" className="size-4" />
                         </span>
@@ -36,7 +36,7 @@ export default function Index({ vouchers }: { vouchers: Paginator<VoucherValues>
 
             <div className="mt-2.5 overflow-hidden card">
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
+                    <table className="stack-table w-full text-left text-xs">
                         <thead className="border-b border-slate-100 bg-slate-50/50">
                             <tr>
                                 <th className="th">Kode</th>
@@ -52,19 +52,29 @@ export default function Index({ vouchers }: { vouchers: Paginator<VoucherValues>
                         <tbody className="divide-y divide-slate-100 text-slate-600">
                             {vouchers.data.map((voucher) => (
                                 <tr key={voucher.id} className="transition hover:bg-slate-50/70">
-                                    <td className="px-3 py-2 font-mono text-[11px] font-semibold text-slate-700">
+                                    <td
+                                        data-label="Kode"
+                                        className="px-3 py-2 font-mono text-[11px] font-semibold text-slate-700"
+                                    >
                                         {voucher.code}
                                     </td>
-                                    <td className="px-3 py-2 font-medium text-slate-800">{voucher.name}</td>
-                                    <td className="px-3 py-2">{voucher.value_label}</td>
-                                    <td className="px-3 py-2 text-right tabular-nums">{rupiah(voucher.min_spend)}</td>
-                                    <td className="px-3 py-2 text-[11px] text-slate-500 tabular-nums">
+                                    <td className="stack-title px-3 py-2 font-medium text-slate-800">{voucher.name}</td>
+                                    <td data-label="Potongan" className="px-3 py-2">
+                                        {voucher.value_label}
+                                    </td>
+                                    <td data-label="Min. Belanja" className="px-3 py-2 text-right tabular-nums">
+                                        {rupiah(voucher.min_spend)}
+                                    </td>
+                                    <td
+                                        data-label="Periode"
+                                        className="px-3 py-2 text-[11px] text-slate-500 tabular-nums"
+                                    >
                                         {voucher.starts_at ?? '…'} — {voucher.ends_at ?? '…'}
                                     </td>
-                                    <td className="px-3 py-2 text-center tabular-nums">
+                                    <td data-label="Kuota" className="px-3 py-2 text-center tabular-nums">
                                         {voucher.used_count}/{voucher.usage_limit ?? '∞'}
                                     </td>
-                                    <td className="px-3 py-2 text-center">
+                                    <td data-label="Status" className="px-3 py-2 text-center">
                                         {voucher.is_active ? (
                                             <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
                                                 Aktif
@@ -75,7 +85,7 @@ export default function Index({ vouchers }: { vouchers: Paginator<VoucherValues>
                                             </span>
                                         )}
                                     </td>
-                                    <td className="px-3 py-2 text-right whitespace-nowrap">
+                                    <td className="stack-actions px-3 py-2 text-right whitespace-nowrap">
                                         <Link
                                             href={`/vouchers/${voucher.id}/edit`}
                                             className="inline-flex items-center gap-1 text-xs font-medium text-cyan-600 hover:text-cyan-700"

@@ -36,7 +36,7 @@ export default function Index({
         <AppLayout title="Shift Kasir">
             <Head title="Shift Kasir" />
 
-            <h2 className="page-title">
+            <h2 className="page-title max-md:hidden">
                 <span className="page-icon">
                     <Icon name="clock" className="size-4" />
                 </span>

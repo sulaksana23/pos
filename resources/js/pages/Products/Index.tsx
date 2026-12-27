@@ -88,7 +88,7 @@ export default function Index({
                                 value={filters.category ?? ''}
                                 onChange={(event) => apply({ category: event.target.value })}
                                 aria-label="Filter kategori"
-                                className="h-9 w-36 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700 outline-none focus:border-cyan-500"
+                                className="h-9 w-44 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700 outline-none focus:border-cyan-500"
                             >
                                 <option value="">Semua kategori</option>
                                 {categories.map((category) => (
@@ -153,7 +153,7 @@ export default function Index({
 
             <div className="mt-3 overflow-hidden card">
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
+                    <table className="stack-table w-full text-left text-xs">
                         <thead className="border-b border-slate-100 bg-slate-50/50">
                             <tr>
                                 <th className="th">SKU</th>
@@ -168,8 +168,10 @@ export default function Index({
                         <tbody className="divide-y divide-slate-100 text-slate-600">
                             {products.data.map((product) => (
                                 <tr key={product.id} className="transition hover:bg-slate-50/70">
-                                    <td className="px-3 py-2 font-mono text-[11px] text-slate-500">{product.sku}</td>
-                                    <td className="px-3 py-2">
+                                    <td data-label="SKU" className="px-3 py-2 font-mono text-[11px] text-slate-500">
+                                        {product.sku}
+                                    </td>
+                                    <td className="stack-title px-3 py-2">
                                         <div className="flex items-center gap-2.5">
                                             <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-cyan-50 text-[11px] font-semibold text-cyan-700">
                                                 {product.name.slice(0, 1).toUpperCase()}
@@ -177,8 +179,13 @@ export default function Index({
                                             <span className="font-medium text-slate-800">{product.name}</span>
                                         </div>
                                     </td>
-                                    <td className="px-3 py-2 text-slate-500">{product.category ?? '—'}</td>
-                                    <td className="px-3 py-2 text-right font-semibold whitespace-nowrap text-slate-800 tabular-nums">
+                                    <td data-label="Kategori" className="px-3 py-2 text-slate-500">
+                                        {product.category ?? '—'}
+                                    </td>
+                                    <td
+                                        data-label="Harga"
+                                        className="px-3 py-2 text-right font-semibold whitespace-nowrap text-slate-800 tabular-nums"
+                                    >
                                         {rupiah(product.price)}
                                         {product.wholesale_min_qty !== null && product.wholesale_price !== null && (
                                             <span className="block text-[10px] font-medium text-emerald-700">
@@ -186,7 +193,7 @@ export default function Index({
                                             </span>
                                         )}
                                     </td>
-                                    <td className="px-3 py-2 text-center tabular-nums">
+                                    <td data-label="Stok" className="px-3 py-2 text-center tabular-nums">
                                         {product.is_active && product.stock <= 0 ? (
                                             <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700">
                                                 Habis
@@ -206,7 +213,7 @@ export default function Index({
                                             </span>
                                         )}
                                     </td>
-                                    <td className="px-3 py-2 text-center">
+                                    <td data-label="Status" className="px-3 py-2 text-center">
                                         {product.is_active ? (
                                             <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
                                                 Aktif
@@ -217,7 +224,7 @@ export default function Index({
                                             </span>
                                         )}
                                     </td>
-                                    <td className="px-3 py-2 text-right whitespace-nowrap">
+                                    <td className="stack-actions px-3 py-2 text-right whitespace-nowrap">
                                         {user?.is_admin ? (
                                             <>
                                                 <Link

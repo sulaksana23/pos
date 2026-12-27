@@ -90,7 +90,7 @@ export default function Index({
 
             <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div>
-                    <h2 className="page-title">
+                    <h2 className="page-title max-md:hidden">
                         <span className="page-icon">
                             <Icon name="banknotes" className="size-4" />
                         </span>
@@ -214,7 +214,7 @@ export default function Index({
 
             <div className="mt-2.5 overflow-hidden card">
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
+                    <table className="stack-table w-full text-left text-xs">
                         <thead className="border-b border-slate-100 bg-slate-50/50">
                             <tr>
                                 <th className="th">Tanggal</th>
@@ -229,15 +229,15 @@ export default function Index({
                         <tbody className="divide-y divide-slate-100 text-slate-600">
                             {expenses.data.map((expense) => (
                                 <tr key={expense.id} className="transition hover:bg-slate-50/70">
-                                    <td className="px-3 py-2 whitespace-nowrap tabular-nums">
+                                    <td data-label="Tanggal" className="px-3 py-2 whitespace-nowrap tabular-nums">
                                         {expense.date.split('-').reverse().join('/')}
                                     </td>
-                                    <td className="px-3 py-2">
+                                    <td data-label="Kategori" className="px-3 py-2">
                                         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
                                             {expense.category_label}
                                         </span>
                                     </td>
-                                    <td className="px-3 py-2">
+                                    <td data-label="Metode" className="px-3 py-2">
                                         <span
                                             className={`inline-flex items-center gap-1 text-[11px] font-medium ${
                                                 expense.payment_method === 'cash' ? 'text-slate-700' : 'text-slate-500'
@@ -247,17 +247,22 @@ export default function Index({
                                             {expense.payment_method_label}
                                         </span>
                                     </td>
-                                    <td className="px-3 py-2">
+                                    <td className="stack-title px-3 py-2">
                                         <p className="font-medium text-slate-800">{expense.description}</p>
                                         {expense.note && (
                                             <p className="mt-0.5 text-[10px] text-slate-400">{expense.note}</p>
                                         )}
                                     </td>
-                                    <td className="px-3 py-2 text-slate-500">{expense.cashier || '—'}</td>
-                                    <td className="px-3 py-2 text-right font-semibold text-slate-800 tabular-nums">
+                                    <td data-label="Petugas" className="px-3 py-2 text-slate-500">
+                                        {expense.cashier || '—'}
+                                    </td>
+                                    <td
+                                        data-label="Jumlah"
+                                        className="px-3 py-2 text-right font-semibold text-slate-800 tabular-nums"
+                                    >
                                         {rupiah(expense.amount)}
                                     </td>
-                                    <td className="px-3 py-2 text-right whitespace-nowrap">
+                                    <td className="stack-actions px-3 py-2 text-right whitespace-nowrap">
                                         <Link
                                             href={`/expenses/${expense.id}/edit`}
                                             className="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-700 hover:text-cyan-800"

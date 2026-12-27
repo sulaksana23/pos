@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import BranchSwitcher from '../components/BranchSwitcher';
 import Flash from '../components/Flash';
@@ -73,6 +73,9 @@ const navigation: NavGroup[] = [
     },
 ];
 
+/** What fits in the bottom bar on a phone; everything else is in the menu. */
+const shortcuts = ['/dashboard', '/kasir', '/transactions', '/products', '/kitchen'];
+
 function isActive(item: NavItem, path: string): boolean {
     return item.exact ? path === item.href : path === item.href || path.startsWith(`${item.href}/`);
 }
@@ -95,11 +98,53 @@ export default function AppLayout({
         .map((group) => ({ ...group, items: group.items.filter(visible) }))
         .filter((group) => group.items.length > 0);
     const items = groups.flatMap((group) => group.items);
+    const [menuOpen, setMenuOpen] = useState(false);
+    const menuButton = useRef<HTMLButtonElement>(null);
+    const closeButton = useRef<HTMLButtonElement>(null);
+
+    useEffect(() => {
+        if (!menuOpen) return;
+
+        const opener = menuButton.current;
+        const closeOnEscape = (event: KeyboardEvent) => event.key === 'Escape' && setMenuOpen(false);
+
+        closeButton.current?.focus();
+        document.addEventListener('keydown', closeOnEscape);
+
+        return () => {
+            document.removeEventListener('keydown', closeOnEscape);
+            opener?.focus();
+        };
+    }, [menuOpen]);
 
     return (
-        <div className="flex h-screen overflow-hidden bg-slate-50 text-[13px] text-slate-900 print:block print:h-auto print:overflow-visible print:bg-white">
-            <aside className="hidden w-52 shrink-0 flex-col border-r border-slate-200 bg-white md:flex print:hidden">
-                <Link href="/kasir" className="flex h-12 items-center gap-2.5 px-4">
+        <div className="flex h-dvh overflow-hidden bg-slate-50 text-[13px] text-slate-900 print:block print:h-auto print:overflow-visible print:bg-white">
+            {menuOpen && (
+                <div
+                    className="fixed inset-0 z-40 bg-slate-900/40 lg:hidden print:hidden"
+                    onClick={() => setMenuOpen(false)}
+                />
+            )}
+
+            <aside
+                id="main-menu"
+                aria-label="Menu utama"
+                className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] shrink-0 flex-col border-r border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] duration-200 motion-reduce:transition-none lg:visible lg:static lg:w-52 lg:translate-x-0 print:hidden ${
+                    menuOpen
+                        ? 'translate-x-0 transition-transform'
+                        : 'invisible -translate-x-full transition-[transform,visibility]'
+                }`}
+            >
+                <button
+                    ref={closeButton}
+                    type="button"
+                    aria-label="Tutup menu"
+                    onClick={() => setMenuOpen(false)}
+                    className="absolute top-1 right-1 flex size-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 lg:hidden"
+                >
+                    <Icon name="close" className="size-5" />
+                </button>
+                <Link href="/kasir" className="flex h-12 items-center gap-2.5 px-4 pr-12 lg:pr-4">
                     <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-cyan-600 text-white">
                         <Icon name="cart" className="size-3.5" />
                     </span>
@@ -123,7 +168,9 @@ export default function AppLayout({
                                         <Link
                                             key={item.href}
                                             href={item.href}
-                                            className={`flex items-center gap-2 rounded-md px-2 py-1 text-xs font-medium transition ${
+                                            aria-current={active ? 'page' : undefined}
+                                            onClick={() => setMenuOpen(false)}
+                                            className={`flex items-center gap-3 rounded-md px-2 py-2.5 text-sm font-medium transition lg:gap-2 lg:py-1 lg:text-xs ${
                                                 active
                                                     ? 'bg-cyan-50 text-cyan-700'
                                                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
@@ -131,7 +178,7 @@ export default function AppLayout({
                                         >
                                             <Icon
                                                 name={item.icon}
-                                                className={`size-3.5 shrink-0 ${active ? 'text-cyan-600' : 'text-slate-400'}`}
+                                                className={`size-[18px] shrink-0 lg:size-3.5 ${active ? 'text-cyan-600' : 'text-slate-400'}`}
                                             />
                                             {item.label}
                                         </Link>
@@ -167,16 +214,24 @@ export default function AppLayout({
             <div className="flex min-w-0 flex-1 flex-col">
                 <header className="sticky top-0 z-20 flex h-12 items-center justify-between gap-3 border-b border-slate-200 bg-white px-3 md:px-5 print:hidden">
                     <div className="flex min-w-0 items-center gap-2">
-                        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-cyan-600 text-white md:hidden">
-                            <Icon name="cart" className="size-3.5" />
-                        </span>
-                        <h1 className="truncate font-semibold tracking-tight">{title}</h1>
+                        <button
+                            ref={menuButton}
+                            type="button"
+                            aria-label="Buka menu"
+                            aria-controls="main-menu"
+                            aria-expanded={menuOpen}
+                            onClick={() => setMenuOpen(true)}
+                            className="-ml-1.5 flex size-10 shrink-0 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 lg:hidden"
+                        >
+                            <Icon name="menu" className="size-5" />
+                        </button>
+                        <h1 className="truncate text-sm font-semibold tracking-tight lg:text-[13px]">{title}</h1>
                     </div>
                     {user && <BranchSwitcher />}
                 </header>
 
                 <main
-                    className={`flex-1 overflow-y-auto p-3 pb-20 md:p-5 md:pb-5 print:overflow-visible print:p-0 ${padded ? '' : 'flex min-h-0 flex-col'}`}
+                    className={`flex-1 overflow-y-auto p-3 pb-20 md:p-5 md:pb-5 print:overflow-visible print:p-0 ${padded ? '' : 'flex min-h-0 flex-col max-lg:pb-32 md:max-lg:pb-20'}`}
                 >
                     <div className={`mx-auto w-full max-w-[1500px] ${padded ? '' : 'flex min-h-0 flex-1 flex-col'}`}>
                         <Flash />
@@ -185,32 +240,31 @@ export default function AppLayout({
                 </main>
             </div>
 
-            <nav className="fixed inset-x-0 bottom-0 z-30 flex items-center overflow-x-auto border-t border-slate-200 bg-white py-1 md:hidden print:hidden">
-                {items.map((item) => {
+            <nav
+                aria-label="Jalan pintas"
+                className="fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden print:hidden"
+            >
+                {shortcuts.map((href) => {
+                    const item = items.find((candidate) => candidate.href === href);
+
+                    if (!item) return null;
+
                     const active = isActive(item, path);
 
                     return (
                         <Link
                             key={item.href}
                             href={item.href}
-                            className={`flex shrink-0 flex-col items-center gap-0.5 px-3 py-1 text-[10px] font-medium whitespace-nowrap ${
-                                active ? 'text-cyan-600' : 'text-slate-400'
+                            aria-current={active ? 'page' : undefined}
+                            className={`flex h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
+                                active ? 'text-cyan-700' : 'text-slate-500'
                             }`}
                         >
-                            <Icon name={item.icon} className="size-[18px]" />
+                            <Icon name={item.icon} className="size-5" />
                             {item.label}
                         </Link>
                     );
                 })}
-                <Link
-                    href="/logout"
-                    method="post"
-                    as="button"
-                    className="flex shrink-0 flex-col items-center gap-0.5 px-3 py-1 text-[10px] font-medium whitespace-nowrap text-slate-400"
-                >
-                    <Icon name="logout" className="size-[18px]" />
-                    Keluar
-                </Link>
             </nav>
         </div>
     );

@@ -181,7 +181,7 @@ export default function Show({
                 <h3 className="mb-1.5 text-xs font-semibold text-slate-700">Riwayat Transaksi</h3>
                 <div className="overflow-hidden card">
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs">
+                        <table className="stack-table w-full text-left text-xs">
                             <thead className="border-b border-slate-100 bg-slate-50/50">
                                 <tr>
                                     <th className="th">No. Struk</th>
@@ -194,7 +194,7 @@ export default function Show({
                             <tbody className="divide-y divide-slate-100 text-slate-600">
                                 {transactions.data.map((transaction) => (
                                     <tr key={transaction.id}>
-                                        <td className="px-3 py-2">
+                                        <td className="stack-title px-3 py-2">
                                             <Link
                                                 href={`/transactions/${transaction.id}`}
                                                 className="font-mono text-[11px] font-medium text-slate-700 hover:text-cyan-700"
@@ -205,9 +205,13 @@ export default function Show({
                                                 {transaction.order_label}
                                             </span>
                                         </td>
-                                        <td className="px-3 py-2 tabular-nums">{transaction.created_at}</td>
-                                        <td className="px-3 py-2">{transaction.cashier}</td>
-                                        <td className="px-3 py-2 text-center">
+                                        <td data-label="Waktu" className="px-3 py-2 tabular-nums">
+                                            {transaction.created_at}
+                                        </td>
+                                        <td data-label="Kasir" className="px-3 py-2">
+                                            {transaction.cashier}
+                                        </td>
+                                        <td data-label="Status" className="px-3 py-2 text-center">
                                             {transaction.status === 'voided' ? (
                                                 <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700">
                                                     Dibatalkan
@@ -218,7 +222,10 @@ export default function Show({
                                                 </span>
                                             )}
                                         </td>
-                                        <td className="px-3 py-2 text-right font-semibold text-slate-800 tabular-nums">
+                                        <td
+                                            data-label="Total"
+                                            className="px-3 py-2 text-right font-semibold text-slate-800 tabular-nums"
+                                        >
                                             {rupiah(transaction.total)}
                                         </td>
                                     </tr>

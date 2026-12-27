@@ -3,7 +3,7 @@
 English | [Bahasa Indonesia](README.id.md)
 
 [![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-0.8.0-0891b2)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.8.1-0891b2)](CHANGELOG.md)
 
 A point of sale for cafes and restaurants: cashier, table QR ordering, kitchen board, stock, purchasing and reports. Built with Laravel for Rust, React and PostgreSQL. The interface is in Indonesian.
 
@@ -26,6 +26,12 @@ A second window, opened with **Buka layar pelanggan**, faces the customer: it sh
 ![Customer display](docs/images/layar-pelanggan.png)
 
 ![Receipt after payment](docs/images/struk.png)
+
+### Phones and tablets
+
+The sidebar stays hidden until the menu button is pressed, which leaves the whole screen for selling. Phones also get five shortcuts at the bottom, and long lists show as cards.
+
+![Cashier, basket, menu and transactions on a phone](docs/images/ponsel.png)
 
 ### Starting from an empty shop
 

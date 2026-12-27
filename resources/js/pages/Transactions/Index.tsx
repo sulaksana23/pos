@@ -60,7 +60,7 @@ export default function Index({
 
             <div className="flex flex-wrap items-end justify-between gap-2.5">
                 <div>
-                    <h2 className="page-title">
+                    <h2 className="page-title max-md:hidden">
                         <span className="page-icon">
                             <Icon name="receipt" className="size-4" />
                         </span>
@@ -143,7 +143,7 @@ export default function Index({
 
             <div className="mt-2.5 overflow-hidden card">
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
+                    <table className="stack-table w-full text-left text-xs">
                         <thead className="border-b border-slate-100 bg-slate-50/50">
                             <tr>
                                 <th className="th">No. Struk</th>
@@ -158,7 +158,7 @@ export default function Index({
                         <tbody className="divide-y divide-slate-100 text-slate-600">
                             {transactions.data.map((transaction) => (
                                 <tr key={transaction.id} className="transition hover:bg-slate-50/70">
-                                    <td className="px-3 py-2 font-mono text-[11px] font-medium text-slate-700">
+                                    <td className="stack-title px-3 py-2 font-mono text-[11px] font-medium text-slate-700">
                                         <Link href={`/transactions/${transaction.id}`} className="hover:text-cyan-700">
                                             {transaction.receipt_no}
                                         </Link>
@@ -166,12 +166,16 @@ export default function Index({
                                             {transaction.order_label}
                                         </span>
                                     </td>
-                                    <td className="px-3 py-2 whitespace-nowrap tabular-nums">
+                                    <td data-label="Waktu" className="px-3 py-2 whitespace-nowrap tabular-nums">
                                         {transaction.created_at}
                                     </td>
-                                    <td className="px-3 py-2">{transaction.cashier}</td>
-                                    <td className="px-3 py-2 text-center tabular-nums">{transaction.items_qty} item</td>
-                                    <td className="px-3 py-2 text-center">
+                                    <td data-label="Kasir" className="px-3 py-2">
+                                        {transaction.cashier}
+                                    </td>
+                                    <td data-label="Item" className="px-3 py-2 text-center tabular-nums">
+                                        {transaction.items_qty} item
+                                    </td>
+                                    <td data-label="Status" className="px-3 py-2 text-center">
                                         {transaction.status === 'voided' ? (
                                             <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700">
                                                 Dibatalkan
@@ -182,10 +186,13 @@ export default function Index({
                                             </span>
                                         )}
                                     </td>
-                                    <td className="px-3 py-2 text-right font-semibold text-slate-800 tabular-nums">
+                                    <td
+                                        data-label="Total"
+                                        className="px-3 py-2 text-right font-semibold text-slate-800 tabular-nums"
+                                    >
                                         {rupiah(transaction.total)}
                                     </td>
-                                    <td className="px-3 py-2 text-right whitespace-nowrap">
+                                    <td className="stack-actions px-3 py-2 text-right whitespace-nowrap">
                                         <div className="inline-flex items-center overflow-hidden rounded-lg border border-slate-200 bg-white">
                                             <Link
                                                 href={`/transactions/${transaction.id}`}

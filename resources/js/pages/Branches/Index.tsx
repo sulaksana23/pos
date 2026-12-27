@@ -24,7 +24,7 @@ export default function Index({ branches, timezones }: { branches: Branch[]; tim
         <AppLayout title="Cabang">
             <Head title="Cabang" />
 
-            <h2 className="page-title">
+            <h2 className="page-title max-md:hidden">
                 <span className="page-icon">
                     <Icon name="grid" className="size-4" />
                 </span>

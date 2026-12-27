@@ -369,7 +369,7 @@ export default function Dashboard({
                         </Link>
                     </div>
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs">
+                        <table className="stack-table w-full text-left text-xs">
                             <thead className="border-b border-slate-100 bg-slate-50/50">
                                 <tr>
                                     <th className="th">No. Struk</th>
@@ -383,7 +383,7 @@ export default function Dashboard({
                             <tbody className="divide-y divide-slate-100 text-slate-600">
                                 {latestTransactions.map((transaction) => (
                                     <tr key={transaction.id} className="transition hover:bg-slate-50/70">
-                                        <td className="px-3 py-2 font-mono text-[11px] font-medium text-slate-700">
+                                        <td className="stack-title px-3 py-2 font-mono text-[11px] font-medium text-slate-700">
                                             <Link
                                                 href={`/transactions/${transaction.id}`}
                                                 className="hover:text-cyan-700"
@@ -391,15 +391,22 @@ export default function Dashboard({
                                                 {transaction.receipt_no}
                                             </Link>
                                         </td>
-                                        <td className="px-3 py-2 whitespace-nowrap tabular-nums">
+                                        <td data-label="Waktu" className="px-3 py-2 whitespace-nowrap tabular-nums">
                                             {transaction.created_at.slice(-5)}
                                         </td>
-                                        <td className="px-3 py-2">{transaction.items_count} item</td>
-                                        <td className="px-3 py-2 text-slate-500">{transaction.payment_method_label}</td>
-                                        <td className="px-3 py-2 text-right font-semibold text-slate-800 tabular-nums">
+                                        <td data-label="Item" className="px-3 py-2">
+                                            {transaction.items_count} item
+                                        </td>
+                                        <td data-label="Metode" className="px-3 py-2 text-slate-500">
+                                            {transaction.payment_method_label}
+                                        </td>
+                                        <td
+                                            data-label="Total"
+                                            className="px-3 py-2 text-right font-semibold text-slate-800 tabular-nums"
+                                        >
                                             {rupiah(transaction.total)}
                                         </td>
-                                        <td className="px-3 py-2 text-center">
+                                        <td data-label="Status" className="px-3 py-2 text-center">
                                             {transaction.status === 'voided' ? (
                                                 <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700">
                                                     Dibatalkan

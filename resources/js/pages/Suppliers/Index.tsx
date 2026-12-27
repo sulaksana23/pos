@@ -77,7 +77,7 @@ export default function Index({ suppliers, totalDebt }: { suppliers: SupplierRow
 
             <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div>
-                    <h2 className="page-title">
+                    <h2 className="page-title max-md:hidden">
                         <span className="page-icon">
                             <Icon name="inbox" className="size-4" />
                         </span>
@@ -93,7 +93,7 @@ export default function Index({ suppliers, totalDebt }: { suppliers: SupplierRow
 
             <div className="mt-3 grid gap-3 lg:grid-cols-[1fr_320px]">
                 <div className="overflow-hidden card">
-                    <table className="w-full text-xs">
+                    <table className="stack-table w-full text-xs">
                         <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
                             <tr>
                                 <th className="px-3 py-2 text-left">Nama</th>
@@ -116,7 +116,7 @@ export default function Index({ suppliers, totalDebt }: { suppliers: SupplierRow
                                     key={supplier.id}
                                     className={supplier.is_active ? '' : 'bg-slate-50/60 text-slate-400'}
                                 >
-                                    <td className="px-3 py-2">
+                                    <td className="stack-title px-3 py-2">
                                         <p className="font-medium text-slate-800">{supplier.name}</p>
                                         {supplier.address && (
                                             <p className="text-[11px] text-slate-500">{supplier.address}</p>
@@ -127,17 +127,23 @@ export default function Index({ suppliers, totalDebt }: { suppliers: SupplierRow
                                             </span>
                                         )}
                                     </td>
-                                    <td className="px-3 py-2 text-slate-600">
+                                    <td data-label="Kontak" className="px-3 py-2 text-slate-600">
                                         {supplier.phone ?? '-'}
                                         {supplier.note && <p className="text-[11px] text-slate-400">{supplier.note}</p>}
                                     </td>
-                                    <td className="px-3 py-2 text-right tabular-nums text-slate-600">
+                                    <td
+                                        data-label="Pembelian"
+                                        className="px-3 py-2 text-right tabular-nums text-slate-600"
+                                    >
                                         {supplier.purchases_count}
                                     </td>
-                                    <td className="px-3 py-2 text-right tabular-nums font-medium text-rose-600">
+                                    <td
+                                        data-label="Hutang"
+                                        className="px-3 py-2 text-right tabular-nums font-medium text-rose-600"
+                                    >
                                         {rupiah(supplier.debt)}
                                     </td>
-                                    <td className="px-3 py-2">
+                                    <td className="stack-actions px-3 py-2">
                                         <div className="flex justify-end gap-1">
                                             <button
                                                 type="button"

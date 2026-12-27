@@ -57,7 +57,7 @@ export default function Index({
 
             <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div>
-                    <h2 className="page-title">
+                    <h2 className="page-title max-md:hidden">
                         <span className="page-icon">
                             <Icon name="users" className="size-4" />
                         </span>
@@ -125,7 +125,7 @@ export default function Index({
             </form>
 
             <div className="mt-3 overflow-hidden card">
-                <table className="w-full text-xs">
+                <table className="stack-table w-full text-xs">
                     <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
                         <tr>
                             <th className="px-3 py-2 text-left">Nama</th>
@@ -146,9 +146,11 @@ export default function Index({
                         )}
                         {users.data.map((user) => (
                             <tr key={user.id} className={user.active ? '' : 'bg-slate-50/60 text-slate-400'}>
-                                <td className="px-3 py-2 font-medium text-slate-800">{user.name}</td>
-                                <td className="px-3 py-2 text-slate-600">{user.email}</td>
-                                <td className="px-3 py-2">
+                                <td className="stack-title px-3 py-2 font-medium text-slate-800">{user.name}</td>
+                                <td data-label="Email" className="px-3 py-2 text-slate-600">
+                                    {user.email}
+                                </td>
+                                <td data-label="Peran" className="px-3 py-2">
                                     <span
                                         className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
                                             user.role === 'admin'
@@ -162,7 +164,7 @@ export default function Index({
                                         <span className="ml-2 text-[11px] text-slate-500">{user.branch}</span>
                                     )}
                                 </td>
-                                <td className="px-3 py-2 text-center">
+                                <td data-label="Status" className="px-3 py-2 text-center">
                                     <span
                                         className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                                             user.active
@@ -173,10 +175,10 @@ export default function Index({
                                         {user.active ? 'Aktif' : 'Nonaktif'}
                                     </span>
                                 </td>
-                                <td className="px-3 py-2 text-right tabular-nums text-slate-600">
+                                <td data-label="Transaksi" className="px-3 py-2 text-right tabular-nums text-slate-600">
                                     {user.transactions_count}
                                 </td>
-                                <td className="px-3 py-2">
+                                <td className="stack-actions px-3 py-2">
                                     <div className="flex justify-end gap-1">
                                         <Link
                                             href={`/users/${user.id}/edit`}

@@ -843,7 +843,7 @@ export default function Kasir({
                             agar bisa mencatat penjualan.
                         </Link>
                     )}
-                    <div className="mb-2 flex justify-end">
+                    <div className="mb-2 hidden justify-end lg:flex">
                         <button
                             type="button"
                             onClick={() => window.open('/customer-display', 'customer-display', 'popup')}
@@ -886,7 +886,7 @@ export default function Kasir({
                         <button
                             type="button"
                             onClick={() => setActiveCategory('all')}
-                            className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${activeCategory === 'all' ? 'border-cyan-500 bg-cyan-50 text-cyan-700' : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-700'}`}
+                            className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium transition max-lg:px-3.5 max-lg:py-2 max-lg:text-xs ${activeCategory === 'all' ? 'border-cyan-500 bg-cyan-50 text-cyan-700' : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-700'}`}
                         >
                             Semua
                         </button>
@@ -895,7 +895,7 @@ export default function Kasir({
                                 key={category}
                                 type="button"
                                 onClick={() => setActiveCategory(category)}
-                                className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${activeCategory === category ? 'border-cyan-500 bg-cyan-50 text-cyan-700' : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-700'}`}
+                                className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium transition max-lg:px-3.5 max-lg:py-2 max-lg:text-xs ${activeCategory === category ? 'border-cyan-500 bg-cyan-50 text-cyan-700' : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-700'}`}
                             >
                                 {category}
                             </button>
@@ -1015,11 +1015,11 @@ export default function Kasir({
                 )}
 
                 <div
-                    className={`fixed inset-y-0 right-0 z-40 w-[92%] max-w-sm bg-slate-50 p-3 transition-transform duration-300 lg:static lg:z-auto lg:w-auto lg:max-w-none lg:bg-transparent lg:p-0 lg:transition-none ${mobileCartOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'}`}
+                    className={`fixed inset-y-0 right-0 z-40 w-full max-w-md bg-slate-50 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-transform duration-300 lg:static lg:z-auto lg:w-auto lg:max-w-none lg:bg-transparent lg:p-0 lg:transition-none ${mobileCartOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'}`}
                 >
-                    <div className={`${cardClass} flex size-full flex-col overflow-hidden`}>
-                        <div className="flex items-center justify-between border-b border-slate-100 px-3.5 py-2.5">
-                            <div className="flex items-center gap-2">
+                    <div className={`${cardClass} flex size-full flex-col max-lg:overflow-y-auto lg:overflow-hidden`}>
+                        <div className="sticky top-0 z-10 flex shrink-0 items-center justify-between border-b border-slate-100 bg-white px-3.5 py-2.5">
+                            <div className="flex items-center gap-3">
                                 <span className="relative text-slate-600">
                                     <Icon name="cart" className="size-4" />
                                     {itemCount > 0 && (
@@ -1060,12 +1060,12 @@ export default function Kasir({
                                     onClick={() => setMobileCartOpen(false)}
                                     className="flex size-7 items-center justify-center rounded-md text-xs text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 lg:hidden"
                                 >
-                                    ×
+                                    <Icon name="close" className="size-4" />
                                 </button>
                             </div>
                         </div>
 
-                        <div className="min-h-0 flex-1 overflow-y-auto">
+                        <div className="grow lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
                             <div className="space-y-1.5 border-b border-slate-100 px-3.5 py-2.5">
                                 <div className="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1">
                                     {orderTypes.map((type) => (
@@ -1719,16 +1719,17 @@ export default function Kasir({
                 <button
                     type="button"
                     onClick={() => setMobileCartOpen(true)}
-                    className="fixed right-3 bottom-16 z-20 flex size-11 items-center justify-center rounded-full bg-cyan-600 text-white shadow-lg shadow-cyan-600/25 lg:hidden"
+                    className={`fixed inset-x-3 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 flex h-12 items-center gap-3 rounded-xl px-4 text-sm font-semibold shadow-lg md:bottom-3 lg:hidden ${itemCount > 0 ? 'bg-cyan-700 text-white shadow-cyan-900/20' : 'border border-slate-200 bg-white text-slate-600 shadow-slate-900/10'}`}
                 >
-                    <span className="relative">
-                        <Icon name="cart" className="size-5" />
-                        {itemCount > 0 && (
-                            <span className="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-white px-1 text-[10px] font-bold text-cyan-600">
-                                {itemCount}
-                            </span>
-                        )}
-                    </span>
+                    <Icon name="cart" className="size-5" />
+                    {itemCount > 0 ? (
+                        <>
+                            <span>{itemCount} barang</span>
+                            <span className="ml-auto tabular-nums">{rupiah(total)}</span>
+                        </>
+                    ) : (
+                        <span>Keranjang kosong</span>
+                    )}
                 </button>
             </div>
 

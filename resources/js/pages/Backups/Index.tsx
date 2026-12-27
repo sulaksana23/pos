@@ -25,7 +25,7 @@ export default function Index({ backups, keep, time }: { backups: BackupRow[]; k
 
             <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div>
-                    <h2 className="page-title">
+                    <h2 className="page-title max-md:hidden">
                         <span className="page-icon">
                             <Icon name="download" className="size-4" />
                         </span>
@@ -53,7 +53,7 @@ export default function Index({ backups, keep, time }: { backups: BackupRow[]; k
             </div>
 
             <div className="mt-3 overflow-hidden card">
-                <table className="w-full text-xs">
+                <table className="stack-table w-full text-xs">
                     <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
                         <tr>
                             <th className="px-3 py-2 text-left">Nama file</th>
@@ -72,12 +72,16 @@ export default function Index({ backups, keep, time }: { backups: BackupRow[]; k
                         )}
                         {backups.map((backup) => (
                             <tr key={backup.name}>
-                                <td className="px-3 py-2 font-mono text-[11px] text-slate-700">{backup.name}</td>
-                                <td className="px-3 py-2 tabular-nums text-slate-600">{backup.created_at}</td>
-                                <td className="px-3 py-2 text-right tabular-nums text-slate-600">
+                                <td className="stack-title px-3 py-2 font-mono text-[11px] text-slate-700">
+                                    {backup.name}
+                                </td>
+                                <td data-label="Dibuat" className="px-3 py-2 tabular-nums text-slate-600">
+                                    {backup.created_at}
+                                </td>
+                                <td data-label="Ukuran" className="px-3 py-2 text-right tabular-nums text-slate-600">
                                     {backup.size_label}
                                 </td>
-                                <td className="px-3 py-2 text-right">
+                                <td className="stack-actions px-3 py-2 text-right">
                                     <a
                                         href={`/backups/${backup.name}`}
                                         className="inline-flex h-7 items-center gap-1.5 rounded-md border border-slate-200 px-2 text-[11px] font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700"

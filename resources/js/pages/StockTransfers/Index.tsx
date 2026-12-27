@@ -69,7 +69,7 @@ export default function Index({
         <AppLayout title="Kirim Stok">
             <Head title="Kirim Stok" />
 
-            <h2 className="page-title">
+            <h2 className="page-title max-md:hidden">
                 <span className="page-icon">
                     <Icon name="arrows-right-left" className="size-4" />
                 </span>

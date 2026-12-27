@@ -66,7 +66,7 @@ export default function Index({
 
             <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div>
-                    <h2 className="page-title">
+                    <h2 className="page-title max-md:hidden">
                         <span className="page-icon">
                             <Icon name="box" className="size-4" />
                         </span>
@@ -147,7 +147,7 @@ export default function Index({
             </form>
 
             <div className="mt-3 overflow-hidden card">
-                <table className="w-full text-xs">
+                <table className="stack-table w-full text-xs">
                     <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
                         <tr>
                             <th className="px-3 py-2 text-left">Kode</th>
@@ -168,11 +168,13 @@ export default function Index({
                         )}
                         {purchases.data.map((purchase) => (
                             <tr key={purchase.id} className="hover:bg-slate-50/70">
-                                <td className="px-3 py-2 font-medium text-cyan-700">
+                                <td className="stack-title px-3 py-2 font-medium text-cyan-700">
                                     <Link href={`/purchases/${purchase.id}`}>{purchase.code}</Link>
                                 </td>
-                                <td className="px-3 py-2 text-slate-700">{purchase.supplier_name}</td>
-                                <td className="px-3 py-2 tabular-nums text-slate-600">
+                                <td data-label="Supplier" className="px-3 py-2 text-slate-700">
+                                    {purchase.supplier_name}
+                                </td>
+                                <td data-label="Tanggal" className="px-3 py-2 tabular-nums text-slate-600">
                                     {purchase.ordered_at}
                                     {purchase.due_date && (
                                         <span
@@ -186,17 +188,20 @@ export default function Index({
                                         </span>
                                     )}
                                 </td>
-                                <td className="px-3 py-2">
+                                <td data-label="Status" className="px-3 py-2">
                                     <span
                                         className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${statusClass[purchase.status]}`}
                                     >
                                         {purchase.status_label}
                                     </span>
                                 </td>
-                                <td className="px-3 py-2 text-right tabular-nums text-slate-700">
+                                <td data-label="Total" className="px-3 py-2 text-right tabular-nums text-slate-700">
                                     {rupiah(purchase.total)}
                                 </td>
-                                <td className="px-3 py-2 text-right tabular-nums font-medium text-rose-600">
+                                <td
+                                    data-label="Sisa"
+                                    className="px-3 py-2 text-right tabular-nums font-medium text-rose-600"
+                                >
                                     {rupiah(purchase.outstanding)}
                                 </td>
                             </tr>

@@ -91,7 +91,7 @@ export default function Index({
 
             <div className="flex flex-wrap items-end justify-between gap-2.5">
                 <div>
-                    <h2 className="page-title">
+                    <h2 className="page-title max-md:hidden">
                         <span className="page-icon">
                             <Icon name="lock" className="size-4" />
                         </span>
@@ -406,7 +406,7 @@ export default function Index({
                     </span>
                 </div>
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
+                    <table className="stack-table w-full text-left text-xs">
                         <thead className="border-b border-slate-100 bg-slate-50/50">
                             <tr>
                                 <th className="th">Tanggal</th>
@@ -424,27 +424,39 @@ export default function Index({
                         <tbody className="divide-y divide-slate-100 text-slate-600">
                             {history.data.map((item) => (
                                 <tr key={item.id} className="transition hover:bg-slate-50/70">
-                                    <td className="px-3 py-2 font-medium whitespace-nowrap text-slate-800 tabular-nums">
+                                    <td className="stack-title px-3 py-2 font-medium whitespace-nowrap text-slate-800 tabular-nums">
                                         <Link href={`/cash-closings?date=${item.date}`} className="hover:text-cyan-700">
                                             {formatDate(item.date)}
                                         </Link>
                                     </td>
-                                    <td className="px-3 py-2">{item.cashier || '—'}</td>
-                                    <td className="px-3 py-2 text-right tabular-nums">{rupiah(item.opening_cash)}</td>
-                                    <td className="px-3 py-2 text-right tabular-nums">{rupiah(item.cash_sales)}</td>
-                                    <td className="px-3 py-2 text-right text-amber-700 tabular-nums">
+                                    <td data-label="Petugas" className="px-3 py-2">
+                                        {item.cashier || '—'}
+                                    </td>
+                                    <td data-label="Kas awal" className="px-3 py-2 text-right tabular-nums">
+                                        {rupiah(item.opening_cash)}
+                                    </td>
+                                    <td data-label="Tunai" className="px-3 py-2 text-right tabular-nums">
+                                        {rupiah(item.cash_sales)}
+                                    </td>
+                                    <td data-label="Retur" className="px-3 py-2 text-right text-amber-700 tabular-nums">
                                         - {rupiah(item.cash_refunds)}
                                     </td>
-                                    <td className="px-3 py-2 text-right text-rose-600 tabular-nums">
+                                    <td data-label="Beban" className="px-3 py-2 text-right text-rose-600 tabular-nums">
                                         - {rupiah(item.cash_expenses)}
                                     </td>
-                                    <td className="px-3 py-2 text-right font-medium text-slate-800 tabular-nums">
+                                    <td
+                                        data-label="Seharusnya"
+                                        className="px-3 py-2 text-right font-medium text-slate-800 tabular-nums"
+                                    >
                                         {rupiah(item.expected_cash)}
                                     </td>
-                                    <td className="px-3 py-2 text-right font-medium text-slate-800 tabular-nums">
+                                    <td
+                                        data-label="Dihitung"
+                                        className="px-3 py-2 text-right font-medium text-slate-800 tabular-nums"
+                                    >
                                         {rupiah(item.counted_cash)}
                                     </td>
-                                    <td className="px-3 py-2 text-right">
+                                    <td data-label="Selisih" className="px-3 py-2 text-right">
                                         <span
                                             className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${differenceTone(item.difference)}`}
                                         >
@@ -456,6 +468,7 @@ export default function Index({
                                         </span>
                                     </td>
                                     <td
+                                        data-label="Catatan"
                                         className="max-w-[200px] truncate px-3 py-2 text-slate-500"
                                         title={item.note ?? undefined}
                                     >

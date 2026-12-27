@@ -52,7 +52,7 @@ export default function Index({
 
             <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div>
-                    <h2 className="page-title">
+                    <h2 className="page-title max-md:hidden">
                         <span className="page-icon">
                             <Icon name="document-text" className="size-4" />
                         </span>
@@ -137,7 +137,7 @@ export default function Index({
             </form>
 
             <div className="mt-3 overflow-hidden card">
-                <table className="w-full text-xs">
+                <table className="stack-table w-full text-xs">
                     <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
                         <tr>
                             <th className="px-3 py-2 text-left">Waktu</th>
@@ -157,17 +157,24 @@ export default function Index({
                         )}
                         {logs.data.map((log) => (
                             <tr key={log.id}>
-                                <td className="whitespace-nowrap px-3 py-2 tabular-nums text-slate-500">
+                                <td
+                                    data-label="Waktu"
+                                    className="whitespace-nowrap px-3 py-2 tabular-nums text-slate-500"
+                                >
                                     {log.created_at}
                                 </td>
-                                <td className="px-3 py-2 text-slate-700">{log.user ?? 'Sistem'}</td>
-                                <td className="px-3 py-2">
+                                <td data-label="Pengguna" className="px-3 py-2 text-slate-700">
+                                    {log.user ?? 'Sistem'}
+                                </td>
+                                <td data-label="Aksi" className="px-3 py-2">
                                     <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
                                         {log.action_label}
                                     </span>
                                 </td>
-                                <td className="px-3 py-2 text-slate-700">{log.description}</td>
-                                <td className="px-3 py-2 text-slate-400">{log.ip_address ?? '-'}</td>
+                                <td className="stack-title px-3 py-2 text-slate-700">{log.description}</td>
+                                <td data-label="IP" className="px-3 py-2 text-slate-400">
+                                    {log.ip_address ?? '-'}
+                                </td>
                             </tr>
                         ))}
                     </tbody>

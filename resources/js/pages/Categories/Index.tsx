@@ -29,7 +29,7 @@ function CategoryEditRow({ category }: { category: CategoryRow }) {
 
     return (
         <tr className="transition hover:bg-slate-50/70">
-            <td className="px-3 py-2">
+            <td className="stack-title px-3 py-2">
                 <form id={`category-update-${category.id}`} onSubmit={submit}>
                     <input
                         type="text"
@@ -43,7 +43,7 @@ function CategoryEditRow({ category }: { category: CategoryRow }) {
                     {errors.name && <p className="field-error">{errors.name}</p>}
                 </form>
             </td>
-            <td className="px-3 py-2 text-center tabular-nums">
+            <td data-label="Produk" className="px-3 py-2 text-center tabular-nums">
                 {category.products_count > 0 ? (
                     <a
                         href={`/products?category=${encodeURIComponent(category.name)}`}
@@ -55,7 +55,7 @@ function CategoryEditRow({ category }: { category: CategoryRow }) {
                     <span className="text-slate-400">0</span>
                 )}
             </td>
-            <td className="px-3 py-2">
+            <td data-label="Status" className="px-3 py-2">
                 <label className="flex items-center gap-1.5 text-[11px] text-slate-500">
                     <input
                         type="checkbox"
@@ -66,7 +66,7 @@ function CategoryEditRow({ category }: { category: CategoryRow }) {
                     Aktif
                 </label>
             </td>
-            <td className="px-3 py-2 text-right whitespace-nowrap">
+            <td className="stack-actions px-3 py-2 text-right whitespace-nowrap">
                 <button
                     type="submit"
                     form={`category-update-${category.id}`}
@@ -110,7 +110,7 @@ export default function Index({
 
             <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div>
-                    <h2 className="page-title">
+                    <h2 className="page-title max-md:hidden">
                         <span className="page-icon">
                             <Icon name="tag" className="size-4" />
                         </span>
@@ -179,7 +179,7 @@ export default function Index({
 
             <div className="mt-2.5 overflow-hidden card">
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
+                    <table className="stack-table w-full text-left text-xs">
                         <thead className="border-b border-slate-100 bg-slate-50/50">
                             <tr>
                                 <th className="th">Kategori</th>

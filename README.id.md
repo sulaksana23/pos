@@ -3,7 +3,7 @@
 [English](README.md) | Bahasa Indonesia
 
 [![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml)
-[![Versi](https://img.shields.io/badge/versi-0.8.0-0891b2)](CHANGELOG.md)
+[![Versi](https://img.shields.io/badge/versi-0.8.1-0891b2)](CHANGELOG.md)
 
 Aplikasi kasir untuk kafe dan restoran: kasir, pesan mandiri lewat QR meja, layar dapur, stok, pembelian, dan laporan. Dibuat dengan Laravel for Rust, React, dan PostgreSQL.
 
@@ -26,6 +26,12 @@ Jendela kedua dari tombol **Buka layar pelanggan** menghadap pelanggan: isinya s
 ![Layar pelanggan](docs/images/layar-pelanggan.png)
 
 ![Struk setelah pembayaran](docs/images/struk.png)
+
+### Ponsel dan tablet
+
+Sidebar tersembunyi sampai tombol menu ditekan, jadi seluruh layar dipakai untuk berjualan. Di ponsel ada lima jalan pintas di bawah, dan daftar panjang tampil sebagai kartu.
+
+![Kasir, keranjang, menu, dan transaksi di ponsel](docs/images/ponsel.png)
 
 ### Mulai dari toko kosong
 

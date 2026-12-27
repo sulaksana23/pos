@@ -135,7 +135,7 @@ export default function Index({
             <Head title="Promo Otomatis" />
 
             <div>
-                <h2 className="page-title">
+                <h2 className="page-title max-md:hidden">
                     <span className="flex size-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
                         <Icon name="tag" className="size-4" />
                     </span>
@@ -366,7 +366,7 @@ export default function Index({
 
             <div className="mt-2.5 overflow-hidden card">
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
+                    <table className="stack-table w-full text-left text-xs">
                         <thead className="border-b border-slate-100 bg-slate-50/50">
                             <tr>
                                 <th className="th">Nama</th>
@@ -380,11 +380,19 @@ export default function Index({
                         <tbody className="divide-y divide-slate-100 text-slate-600">
                             {promotions.map((promotion) => (
                                 <tr key={promotion.id}>
-                                    <td className="px-3 py-2 font-medium text-slate-800">{promotion.name}</td>
-                                    <td className="px-3 py-2">{promotion.label}</td>
-                                    <td className="px-3 py-2">{target(promotion)}</td>
-                                    <td className="px-3 py-2">{when(promotion)}</td>
-                                    <td className="px-3 py-2 text-center">
+                                    <td className="stack-title px-3 py-2 font-medium text-slate-800">
+                                        {promotion.name}
+                                    </td>
+                                    <td data-label="Promo" className="px-3 py-2">
+                                        {promotion.label}
+                                    </td>
+                                    <td data-label="Untuk" className="px-3 py-2">
+                                        {target(promotion)}
+                                    </td>
+                                    <td data-label="Waktu" className="px-3 py-2">
+                                        {when(promotion)}
+                                    </td>
+                                    <td data-label="Status" className="px-3 py-2 text-center">
                                         <span
                                             className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                                                 promotion.is_active
@@ -395,7 +403,7 @@ export default function Index({
                                             {promotion.is_active ? 'Aktif' : 'Nonaktif'}
                                         </span>
                                     </td>
-                                    <td className="px-3 py-2 text-right whitespace-nowrap">
+                                    <td className="stack-actions px-3 py-2 text-right whitespace-nowrap">
                                         <button
                                             type="button"
                                             onClick={() => edit(promotion)}

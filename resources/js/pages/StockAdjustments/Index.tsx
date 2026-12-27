@@ -49,7 +49,7 @@ export default function Index({
 
             <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div>
-                    <h2 className="page-title">
+                    <h2 className="page-title max-md:hidden">
                         <span className="page-icon">
                             <Icon name="refresh" className="size-4" />
                         </span>
@@ -105,7 +105,7 @@ export default function Index({
             </form>
 
             <div className="mt-3 overflow-hidden card">
-                <table className="w-full text-xs">
+                <table className="stack-table w-full text-xs">
                     <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
                         <tr>
                             <th className="px-3 py-2 text-left">Waktu</th>
@@ -127,13 +127,18 @@ export default function Index({
                         )}
                         {adjustments.data.map((row) => (
                             <tr key={row.id}>
-                                <td className="px-3 py-2 tabular-nums text-slate-500">{row.created_at}</td>
-                                <td className="px-3 py-2">
+                                <td data-label="Waktu" className="px-3 py-2 tabular-nums text-slate-500">
+                                    {row.created_at}
+                                </td>
+                                <td className="stack-title px-3 py-2">
                                     <p className="font-medium text-slate-800">{row.product_name}</p>
                                     <p className="text-[11px] text-slate-400">{row.product_sku}</p>
                                 </td>
-                                <td className="px-3 py-2 text-right tabular-nums text-slate-500">{row.qty_before}</td>
+                                <td data-label="Sebelum" className="px-3 py-2 text-right tabular-nums text-slate-500">
+                                    {row.qty_before}
+                                </td>
                                 <td
+                                    data-label="Perubahan"
                                     className={`px-3 py-2 text-right font-semibold tabular-nums ${
                                         row.qty_change > 0 ? 'text-emerald-600' : 'text-rose-600'
                                     }`}
@@ -141,14 +146,19 @@ export default function Index({
                                     {row.qty_change > 0 ? '+' : ''}
                                     {row.qty_change}
                                 </td>
-                                <td className="px-3 py-2 text-right font-medium tabular-nums text-slate-800">
+                                <td
+                                    data-label="Sesudah"
+                                    className="px-3 py-2 text-right font-medium tabular-nums text-slate-800"
+                                >
                                     {row.qty_after}
                                 </td>
-                                <td className="px-3 py-2 text-slate-600">
+                                <td data-label="Alasan" className="px-3 py-2 text-slate-600">
                                     {row.reason_label}
                                     {row.note && <p className="text-[11px] text-slate-400">{row.note}</p>}
                                 </td>
-                                <td className="px-3 py-2 text-slate-600">{row.user}</td>
+                                <td data-label="Oleh" className="px-3 py-2 text-slate-600">
+                                    {row.user}
+                                </td>
                             </tr>
                         ))}
                     </tbody>

@@ -137,7 +137,7 @@ export default function Index({ columns, stats, signature }: { columns: Columns;
 
             <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div>
-                    <h2 className="page-title">
+                    <h2 className="page-title max-md:hidden">
                         <span className="page-icon">
                             <Icon name="fire" className="size-4" />
                         </span>

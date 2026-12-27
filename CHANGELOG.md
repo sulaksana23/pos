@@ -2,6 +2,15 @@
 
 Nomor versi mengikuti [Semantic Versioning](https://semver.org/).
 
+## 0.8.1 - 2026-12-27
+
+### Diubah
+
+- Di ponsel dan tablet, sidebar tersembunyi dan dibuka lewat tombol menu di kiri atas. Bilah bawah di ponsel cukup berisi lima jalan pintas.
+- Daftar panjang seperti transaksi, produk, dan pelanggan tampil sebagai kartu di ponsel, jadi tidak perlu digeser ke samping.
+- Tombol keranjang di kasir menjadi bilah yang menampilkan jumlah barang dan total.
+- Tombol dan kolom isian lebih besar di layar sentuh. iPhone tidak lagi memperbesar halaman saat kolom ditekan.
+
 ## 0.8.0 - 2026-12-27
 
 ### Baru
