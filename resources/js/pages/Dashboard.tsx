@@ -145,7 +145,7 @@ export default function Dashboard({
                 </Link>
             )}
 
-            <div className="mt-3.5 grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+            <div className="stagger mt-3.5 grid grid-cols-2 gap-2.5 xl:grid-cols-4">
                 {stats.map((stat) => (
                     <div
                         key={stat.label}
@@ -178,7 +178,7 @@ export default function Dashboard({
                 ))}
             </div>
 
-            <div className="mt-2.5 grid items-start gap-2.5 lg:grid-cols-3">
+            <div className="stagger mt-2.5 grid items-start gap-2.5 lg:grid-cols-3">
                 <div className="overflow-hidden card lg:col-span-2">
                     <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
                         <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-800">
@@ -227,7 +227,7 @@ export default function Dashboard({
                                                         {day.total > 0 ? `${number(day.total / 1000)}k` : '0'}
                                                     </span>
                                                     <div
-                                                        className={`w-full max-w-10 rounded-t-md transition-all duration-300 ${
+                                                        className={`grow-up w-full max-w-10 origin-bottom rounded-t-md transition-all duration-300 ${
                                                             day.total === 0
                                                                 ? 'bg-slate-200/80'
                                                                 : day.is_today
@@ -295,7 +295,7 @@ export default function Dashboard({
                                     <div className="mt-1 flex items-center gap-2">
                                         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
                                             <div
-                                                className="h-1.5 rounded-full bg-cyan-500"
+                                                className="grow-right h-1.5 origin-left rounded-full bg-gradient-to-r from-cyan-400 to-cyan-600"
                                                 style={{
                                                     width: `${Math.max(6, Math.round((item.qty_sum / maxQty) * 100))}%`,
                                                 }}
@@ -318,7 +318,7 @@ export default function Dashboard({
                 </div>
             </div>
 
-            <div className="mt-2.5 grid items-start gap-2.5 lg:grid-cols-3">
+            <div className="stagger mt-2.5 grid items-start gap-2.5 lg:grid-cols-3">
                 <div className="overflow-hidden card">
                     <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
                         <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-800">

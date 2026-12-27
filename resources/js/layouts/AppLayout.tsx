@@ -118,10 +118,10 @@ export default function AppLayout({
     }, [menuOpen]);
 
     return (
-        <div className="flex h-dvh overflow-hidden bg-slate-50 text-[13px] text-slate-900 print:block print:h-auto print:overflow-visible print:bg-white">
+        <div className="flex h-dvh overflow-hidden bg-gradient-to-br from-slate-50 via-slate-50 to-cyan-50/40 text-[13px] text-slate-900 print:block print:h-auto print:overflow-visible print:bg-white">
             {menuOpen && (
                 <div
-                    className="fixed inset-0 z-40 bg-slate-900/40 lg:hidden print:hidden"
+                    className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[2px] lg:hidden print:hidden"
                     onClick={() => setMenuOpen(false)}
                 />
             )}
@@ -144,8 +144,8 @@ export default function AppLayout({
                 >
                     <Icon name="close" className="size-5" />
                 </button>
-                <Link href="/kasir" className="flex h-12 items-center gap-2.5 px-4 pr-12 lg:pr-4">
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-cyan-600 text-white">
+                <Link href="/kasir" className="group flex h-12 items-center gap-2.5 px-4 pr-12 lg:pr-4">
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-500 to-sky-600 text-white shadow-sm shadow-cyan-600/30 transition-transform duration-300 group-hover:rotate-[-8deg] group-hover:scale-105">
                         <Icon name="cart" className="size-3.5" />
                     </span>
                     <span className="min-w-0 leading-tight">
@@ -170,16 +170,19 @@ export default function AppLayout({
                                             href={item.href}
                                             aria-current={active ? 'page' : undefined}
                                             onClick={() => setMenuOpen(false)}
-                                            className={`flex items-center gap-3 rounded-md px-2 py-2.5 text-sm font-medium transition lg:gap-2 lg:py-1 lg:text-xs ${
+                                            className={`group/item relative flex items-center gap-3 rounded-md px-2 py-2.5 text-sm font-medium transition duration-150 lg:gap-2 lg:py-1 lg:text-xs ${
                                                 active
-                                                    ? 'bg-cyan-50 text-cyan-700'
-                                                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                                                    ? 'bg-gradient-to-r from-cyan-50 to-transparent text-cyan-700'
+                                                    : 'text-slate-600 hover:translate-x-0.5 hover:bg-slate-100 hover:text-slate-900'
                                             }`}
                                         >
                                             <Icon
                                                 name={item.icon}
-                                                className={`size-[18px] shrink-0 lg:size-3.5 ${active ? 'text-cyan-600' : 'text-slate-400'}`}
+                                                className={`size-[18px] shrink-0 transition-colors lg:size-3.5 ${active ? 'text-cyan-600' : 'text-slate-400 group-hover/item:text-slate-600'}`}
                                             />
+                                            {active && (
+                                                <span className="absolute inset-y-1 left-0 w-0.5 animate-fade-in rounded-full bg-cyan-500" />
+                                            )}
                                             {item.label}
                                         </Link>
                                     );
@@ -191,7 +194,7 @@ export default function AppLayout({
 
                 {user && (
                     <div className="flex items-center gap-2 border-t border-slate-200 p-3">
-                        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-semibold text-slate-600">
+                        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cyan-100 to-sky-200 text-[11px] font-semibold text-cyan-800">
                             {user.name.slice(0, 1).toUpperCase()}
                         </span>
                         <div className="min-w-0 flex-1 leading-tight">
@@ -212,7 +215,7 @@ export default function AppLayout({
             </aside>
 
             <div className="flex min-w-0 flex-1 flex-col">
-                <header className="sticky top-0 z-20 flex h-12 items-center justify-between gap-3 border-b border-slate-200 bg-white px-3 md:px-5 print:hidden">
+                <header className="sticky top-0 z-20 flex h-12 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/80 px-3 backdrop-blur-md md:px-5 print:hidden">
                     <div className="flex min-w-0 items-center gap-2">
                         <button
                             ref={menuButton}
@@ -225,7 +228,12 @@ export default function AppLayout({
                         >
                             <Icon name="menu" className="size-5" />
                         </button>
-                        <h1 className="truncate text-sm font-semibold tracking-tight lg:text-[13px]">{title}</h1>
+                        <h1
+                            key={title}
+                            className="animate-slide-down truncate text-sm font-semibold tracking-tight lg:text-[13px]"
+                        >
+                            {title}
+                        </h1>
                     </div>
                     {user && <BranchSwitcher />}
                 </header>
@@ -233,7 +241,10 @@ export default function AppLayout({
                 <main
                     className={`flex-1 overflow-y-auto p-3 pb-20 md:p-5 md:pb-5 print:overflow-visible print:p-0 ${padded ? '' : 'flex min-h-0 flex-col max-lg:pb-32 md:max-lg:pb-20'}`}
                 >
-                    <div className={`mx-auto w-full max-w-[1500px] ${padded ? '' : 'flex min-h-0 flex-1 flex-col'}`}>
+                    <div
+                        key={path}
+                        className={`mx-auto w-full max-w-[1500px] animate-fade-up ${padded ? '' : 'flex min-h-0 flex-1 flex-col'}`}
+                    >
                         <Flash />
                         {children}
                     </div>
@@ -242,7 +253,7 @@ export default function AppLayout({
 
             <nav
                 aria-label="Jalan pintas"
-                className="fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden print:hidden"
+                className="fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200/80 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden print:hidden"
             >
                 {shortcuts.map((href) => {
                     const item = items.find((candidate) => candidate.href === href);
@@ -256,11 +267,14 @@ export default function AppLayout({
                             key={item.href}
                             href={item.href}
                             aria-current={active ? 'page' : undefined}
-                            className={`flex h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
+                            className={`flex h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors active:scale-95 ${
                                 active ? 'text-cyan-700' : 'text-slate-500'
                             }`}
                         >
-                            <Icon name={item.icon} className="size-5" />
+                            <Icon
+                                name={item.icon}
+                                className={`size-5 transition-transform duration-200 ${active ? '-translate-y-0.5 scale-110' : ''}`}
+                            />
                             {item.label}
                         </Link>
                     );

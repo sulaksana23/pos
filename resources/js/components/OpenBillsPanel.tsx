@@ -94,7 +94,7 @@ export default function OpenBillsPanel({
     return (
         <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-sm" onClick={onClose}>
             <aside
-                className="flex size-full max-w-md flex-col bg-slate-50 shadow-xl"
+                className="slide-panel flex size-full max-w-md flex-col bg-slate-50 shadow-xl"
                 onClick={(event) => event.stopPropagation()}
             >
                 <div className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3">

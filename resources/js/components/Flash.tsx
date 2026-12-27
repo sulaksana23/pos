@@ -35,7 +35,7 @@ export default function Flash() {
                 <div
                     key={banner.message}
                     role="status"
-                    className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs font-medium ${
+                    className={`flex animate-slide-down items-center justify-between gap-2 rounded-lg border px-3 py-2 shadow-xs text-xs font-medium ${
                         banner.tone === 'success'
                             ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
                             : 'border-rose-200 bg-rose-50 text-rose-700'
