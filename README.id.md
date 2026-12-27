@@ -3,7 +3,7 @@
 [English](README.md) | Bahasa Indonesia
 
 [![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml)
-[![Versi](https://img.shields.io/badge/versi-0.7.0-0891b2)](CHANGELOG.md)
+[![Versi](https://img.shields.io/badge/versi-0.8.0-0891b2)](CHANGELOG.md)
 
 Aplikasi kasir untuk kafe dan restoran: kasir, pesan mandiri lewat QR meja, layar dapur, stok, pembelian, dan laporan. Dibuat dengan Laravel for Rust, React, dan PostgreSQL.
 
@@ -21,6 +21,8 @@ Versi PHP ada di [cabang `php-laravel` pada repositori pos](https://github.com/s
 
 Dine-in, takeaway, dan delivery, dengan varian, catatan, diskon, voucher, poin member, dan PPN. Pembayaran bisa tunai, QRIS, transfer, kartu, atau gabungan. Pesanan yang belum dibayar bisa disimpan, dipindah meja, digabung, atau dipisah.
 
+Jendela kedua dari tombol **Buka layar pelanggan** menghadap pelanggan: isinya setiap barang, promonya, total, dan kembalian. Datanya dikirim langsung dari tab kasir di browser yang sama.
+
 ![Struk setelah pembayaran](docs/images/struk.png)
 
 ### Mulai dari toko kosong
@@ -36,6 +38,18 @@ Dashboard menampilkan langkah awal sampai penjualan pertama tercatat. Produk bis
 Pindai barang dengan alat pemindai USB atau Bluetooth untuk memasukkannya ke keranjang. Label barcode dicetak dari halaman Produk. Harga grosir berlaku sendiri begitu jumlahnya tercapai.
 
 ![Lembar label barcode](docs/images/label.png)
+
+### Promo otomatis
+
+Beli X gratis Y, atau diskon persen, untuk satu produk, satu kategori, atau semua produk. Promo bisa dibatasi tanggal, jam (happy hour, termasuk yang lewat tengah malam), atau keduanya. Kasir tidak memasukkan kode: setiap baris mendapat promo dengan potongan terbesar, tampil di keranjang dan tercetak di struk.
+
+### Satuan pak dan dus
+
+Jual produk per biji sekaligus per pak atau dus, masing-masing dengan harga dan barcode sendiri (misalnya mi instan sedus isi 40). Stok tetap dihitung per biji, jadi menjual satu dus mengurangi 40, dan retur atau void mengembalikan 40.
+
+### QRIS dengan kode otomatis
+
+Isi `POS_MIDTRANS_SERVER_KEY`, maka penjualan QRIS menampilkan kode untuk total yang pas dari [Midtrans](https://midtrans.com). Layar kasir memantau pembayarannya dan menyelesaikan transaksi begitu lunas. Satu kode hanya untuk satu transaksi, dengan nominal sesuai saat dibuat. Tanpa kunci, QRIS tetap dicatat kasir seperti biasa.
 
 ### Kasbon
 
@@ -85,7 +99,9 @@ Lihat meja yang terisi atau dipesan, dan catat reservasi.
 
 ### Dashboard dan laporan
 
-Penjualan, laba, produk terlaris, arus kas, dan ekspor CSV.
+Penjualan, laba, produk terlaris, arus kas, dan ekspor CSV. Setiap kasir bisa diberi persentase komisi dan target penjualan bulanan (di data pengguna); laporan menampilkan komisi dan pencapaian target untuk tanggal yang dipilih.
+
+Setiap malam, `pos:daily-report` mengirim penjualan, laba, beban, stok menipis, dan barang hampir kedaluwarsa tiap cabang lewat email, Telegram, atau keduanya. Backup juga berjalan sendiri setiap malam.
 
 ![Dashboard](docs/images/dashboard.png)
 
@@ -99,7 +115,7 @@ Stok, voucher, dan poin disesuaikan otomatis.
 
 ### Pembelian dan tutup kasir
 
-Catat pembelian ke supplier dan hutangnya, lalu cocokkan uang di laci setiap hari.
+Catat pembelian ke supplier dan hutangnya, lalu cocokkan uang di laci setiap hari. Tombol **Isi dari stok menipis** mengisi pembelian baru dengan semua produk yang stoknya di batas minimum atau kurang, cukup untuk dua minggu penjualan bulan lalu atau dua kali batas minimum, mana yang lebih banyak.
 
 ![Tutup kasir harian](docs/images/tutup-kasir.png)
 
@@ -223,13 +239,29 @@ Masuk dengan `admin@pos.test` dan kata sandi `password`.
 | Perintah | Fungsi |
 | --- | --- |
 | `cargo run -- reverb:start` | Menjalankan kabar langsung untuk layar dapur |
-| `cargo run -- schedule:work` | Menjalankan backup harian terjadwal |
-| `cargo test` | Menjalankan 206 tes; perlu PostgreSQL |
+| `cargo run -- schedule:work` | Menjalankan backup dan laporan harian sesuai jadwal |
+| `cargo run -- pos:daily-report` | Mengirim laporan hari ini sekarang (`--date 2026-12-24` untuk hari lain) |
+| `cargo test` | Menjalankan 226 tes; perlu PostgreSQL |
 | `cargo clippy --all-targets` | Memeriksa kode Rust |
 | `npm run check` | Memeriksa format dan tipe tampilan |
 | `npm run build` | Membangun tampilan untuk produksi |
 | `cargo run -- pos:backup` | Membuat backup |
 | `cargo run -- pos:restore <file>` | Memulihkan backup; mengganti semua data saat ini |
+
+### Pengaturan di `.env`
+
+| Variabel | Fungsi | Bawaan |
+| --- | --- | --- |
+| `SERVER_PORT` | Port aplikasi | `8000` |
+| `POS_TIMEZONE` | Zona waktu toko sebelum dipilih di Pengaturan | `Asia/Makassar` |
+| `POS_BACKUP_TIME`, `POS_BACKUP_KEEP` | Jam backup malam, dan jumlah backup yang disimpan | `23:30`, `14` |
+| `POS_REPORT_TIME` | Jam laporan harian dikirim, waktu toko | `21:00` |
+| `POS_REPORT_EMAILS` | Alamat email penerima laporan harian, dipisah koma (memakai pengaturan `MAIL_*`) | kosong |
+| `POS_TELEGRAM_BOT_TOKEN`, `POS_TELEGRAM_CHAT_ID` | Bot dan chat Telegram penerima laporan harian | kosong |
+| `POS_MIDTRANS_SERVER_KEY` | Server key Midtrans untuk QRIS dengan kode otomatis | kosong |
+| `POS_MIDTRANS_PRODUCTION` | Memakai Midtrans produksi, bukan sandbox | `false` |
+
+Untuk QRIS, isi URL notifikasi pembayaran di Midtrans dengan `https://domain-anda/api/midtrans/notification`. Layar kasir juga memeriksa statusnya sendiri, jadi pembayaran tetap terbaca walau URL itu belum diisi.
 
 ## Teknologi
 
@@ -253,7 +285,9 @@ Masuk dengan `admin@pos.test` dan kata sandi `password`.
 
 - **Zona waktu.** Pilihannya WIB, WITA, dan WIT. Setiap cabang bisa memakai zonanya sendiri; bila kosong, mengikuti menu Pengaturan. Bawaannya WITA dan bisa diganti lewat `POS_TIMEZONE`.
 - **WhatsApp** terbuka dengan pesan yang sudah terisi; petugas menekan kirim sendiri.
-- **QRIS, transfer, dan kartu** dicatat manual oleh kasir. Belum ada sambungan ke penyedia pembayaran.
+- **Transfer dan kartu** dicatat manual oleh kasir. QRIS diperiksa otomatis hanya bila Midtrans sudah diatur.
+- **Layar pelanggan** berjalan di komputer dan browser yang sama dengan layar kasir.
+- **Satuan pak dan dus** langsung dibayar; pesanan berisi pak tidak bisa disimpan sebagai open bill.
 
 ## Lisensi
 

@@ -2,6 +2,25 @@
 
 Nomor versi mengikuti [Semantic Versioning](https://semver.org/).
 
+## 0.8.0 - 2026-12-27
+
+### Baru
+
+- Promo otomatis: beli X gratis Y atau diskon persen, untuk satu produk, kategori, atau semua produk, dengan batas tanggal dan jam (happy hour). Potongan terbesar dipasang sendiri di keranjang dan tercetak di struk.
+- Satuan pak dan dus dengan harga dan barcode sendiri. Stok tetap per biji; retur dan void ikut mengembalikan sesuai isi.
+- QRIS dengan kode otomatis lewat Midtrans. Transaksi selesai sendiri setelah pelanggan membayar; satu kode hanya untuk satu transaksi dengan nominal yang sama.
+- Layar pelanggan di jendela kedua, berisi isi belanja, promo, total, dan kembalian.
+- Laporan harian lewat email dan/atau Telegram setiap malam, per cabang.
+- Usulan belanja: isi pembelian baru dari produk yang stoknya menipis, dengan jumlah dari kecepatan penjualan.
+- Komisi dan target penjualan bulanan per kasir di laporan penjualan.
+- Tanda `-` di impor CSV mengosongkan kategori, barcode, dan harga grosir.
+- Alamat QR dan halaman admin meja memakai UUID, bukan nomor urut.
+
+### Diperbaiki
+
+- Pesanan lewat QR meja dengan produk yang sama di beberapa baris kini dihitung bersama terhadap stok, dan jumlahnya tidak lagi tertimpa.
+- Open bill di kasir menolak produk yang sudah tidak dijual atau melebihi stok saat disimpan, bukan baru saat dibayar.
+
 ## 0.7.0 - 2026-12-26
 
 ### Baru

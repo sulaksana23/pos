@@ -3,7 +3,7 @@
 English | [Bahasa Indonesia](README.id.md)
 
 [![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-0.7.0-0891b2)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.8.0-0891b2)](CHANGELOG.md)
 
 A point of sale for cafes and restaurants: cashier, table QR ordering, kitchen board, stock, purchasing and reports. Built with Laravel for Rust, React and PostgreSQL. The interface is in Indonesian.
 
@@ -21,6 +21,8 @@ The PHP version is on the [`php-laravel` branch of pos](https://github.com/sulak
 
 Dine-in, takeaway and delivery, with options, notes, discounts, vouchers, member points and tax. Take cash, QRIS, transfer, card or a mix. Unpaid orders can be saved, moved to another table, merged or split.
 
+A second window, opened with **Buka layar pelanggan**, faces the customer: it shows each item, the promotion on it, the total and the change, fed straight from the cashier's tab of the same browser.
+
 ![Receipt after payment](docs/images/struk.png)
 
 ### Starting from an empty shop
@@ -36,6 +38,18 @@ The dashboard lists the first steps until the first sale is recorded. Products c
 Scan a product with a USB or Bluetooth scanner to add it to the basket. Print barcode labels from the Products page. A wholesale price applies by itself once the basket reaches its quantity.
 
 ![Barcode label sheet](docs/images/label.png)
+
+### Automatic promotions
+
+Buy X get Y free, or a percent off, for one product, a category or everything. Limit a promotion to dates, to hours (happy hour, overnight included), or both. The cashier enters no code: each line gets the promotion that takes the most off, shown in the basket and named on the receipt.
+
+### Packs and boxes
+
+Sell a product by the piece and also by the pack or box, each with its own price and barcode (for example, a box of 40 noodles). Stock is kept in single pieces, so selling a box takes 40, and a return or void puts 40 back.
+
+### QRIS with a generated code
+
+Set `POS_MIDTRANS_SERVER_KEY` and a QRIS sale shows a code for the exact total from [Midtrans](https://midtrans.com). The cashier screen watches for the payment and completes the sale once it settles. A code pays for one sale only, for the amount it was made for. Without a key, QRIS is recorded by the cashier as before.
 
 ### Store credit (kasbon)
 
@@ -85,7 +99,9 @@ See which tables are occupied or reserved, and record bookings.
 
 ### Dashboard and reports
 
-Sales, profit, best sellers, cash flow and CSV export.
+Sales, profit, best sellers, cash flow and CSV export. Each cashier can have a commission rate and a monthly sales target (set on the user); the report shows the commission earned and progress against the target for the chosen dates.
+
+Every evening, `pos:daily-report` sends each branch's sales, profit, expenses, low stock and expiring batches by email, Telegram, or both. The backup runs on its own every night too.
 
 ![Dashboard](docs/images/dashboard.png)
 
@@ -99,7 +115,7 @@ Stock, vouchers and points adjust automatically.
 
 ### Purchasing and cash closing
 
-Record supplier purchases and what you owe, then match the cash drawer each day.
+Record supplier purchases and what you owe, then match the cash drawer each day. **Isi dari stok menipis** fills a new purchase with every product at or under its minimum, enough for two weeks of last month's sales or twice the minimum, whichever is more.
 
 ![Daily cash closing](docs/images/tutup-kasir.png)
 
@@ -223,13 +239,29 @@ Sign in with `admin@pos.test` and the password `password`.
 | Command | What it does |
 | --- | --- |
 | `cargo run -- reverb:start` | Run live updates for the kitchen board |
-| `cargo run -- schedule:work` | Run the scheduled daily backup |
-| `cargo test` | Run the 206 tests; needs PostgreSQL |
+| `cargo run -- schedule:work` | Run the daily backup and daily report on schedule |
+| `cargo run -- pos:daily-report` | Send today's report now (`--date 2026-12-24` for another day) |
+| `cargo test` | Run the 226 tests; needs PostgreSQL |
 | `cargo clippy --all-targets` | Check the Rust code |
 | `npm run check` | Check frontend formatting and types |
 | `npm run build` | Build the frontend for production |
 | `cargo run -- pos:backup` | Create a backup |
 | `cargo run -- pos:restore <file>` | Restore a backup; replaces all current data |
+
+### Settings in `.env`
+
+| Variable | What it does | Default |
+| --- | --- | --- |
+| `SERVER_PORT` | Port the app listens on | `8000` |
+| `POS_TIMEZONE` | Shop time zone until one is chosen in Pengaturan | `Asia/Makassar` |
+| `POS_BACKUP_TIME`, `POS_BACKUP_KEEP` | When the nightly backup runs, and how many to keep | `23:30`, `14` |
+| `POS_REPORT_TIME` | When the daily report goes out, shop time | `21:00` |
+| `POS_REPORT_EMAILS` | Comma-separated addresses for the daily report (uses the `MAIL_*` settings) | empty |
+| `POS_TELEGRAM_BOT_TOKEN`, `POS_TELEGRAM_CHAT_ID` | Telegram bot and chat for the daily report | empty |
+| `POS_MIDTRANS_SERVER_KEY` | Midtrans server key for QRIS with a generated code | empty |
+| `POS_MIDTRANS_PRODUCTION` | Use Midtrans production instead of the sandbox | `false` |
+
+For QRIS, set the Midtrans payment notification URL to `https://your-domain/api/midtrans/notification`. The cashier screen also checks the status itself, so payments still go through while the URL is not set.
 
 ## Technology
 
@@ -253,7 +285,9 @@ Sign in with `admin@pos.test` and the password `password`.
 
 - **Time zone.** WIB, WITA or WIT. Each branch can use its own; left empty, it follows Pengaturan (Settings). WITA is the default; `POS_TIMEZONE` changes it.
 - **WhatsApp** opens with the message filled in; staff press send themselves.
-- **QRIS, transfer and card** payments are recorded by the cashier. No payment provider is connected yet.
+- **Transfer and card** payments are recorded by the cashier. QRIS is checked automatically only when Midtrans is set up.
+- **The customer display** works on the same computer and browser as the cashier screen.
+- **Packs and boxes** are paid at once; an order with a pack can't be saved as an open bill.
 
 ## Licence
 
