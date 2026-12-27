@@ -14,6 +14,7 @@ Nomor versi mengikuti [Semantic Versioning](https://semver.org/) dan disamakan d
 ### Diperbaiki
 
 - Panel keranjang di ponsel tidak lagi tertutup kepala halaman dan bilah bawah.
+- Pustaka tanggal Carbon diperbarui ke 3.17.0 untuk menutup dua celah keamanan.
 
 ## 0.7.0 - 2026-12-26
 
