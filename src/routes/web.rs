@@ -4,9 +4,9 @@ use laravel::routing::resource;
 
 use crate::http::handlers::{
     activity_logs, backups, branches, cash_closings, categories, customers, dashboard, debts, expenses, home, kasir,
-    kitchen, login, logout, modifier_groups, open_bills, product_batches, product_imports, products, purchases,
-    register, reports, reservations, self_order, settings, shifts, stock_adjustments, stock_transfers, suppliers,
-    tables, transactions, users, vouchers,
+    kitchen, login, logout, modifier_groups, open_bills, product_batches, product_imports, products, promotions,
+    purchases, register, reports, reservations, self_order, settings, shifts, stock_adjustments, stock_transfers,
+    suppliers, tables, transactions, users, vouchers,
 };
 use crate::http::middleware::{ensure_active, ensure_admin, same_branch, throttle_self_order};
 
@@ -90,6 +90,7 @@ pub fn routes(route: &mut Router) {
                 resource!(products::{create, store, edit, update, destroy});
                 resource!(customers::{edit, update, destroy});
                 resource!(vouchers::{index, store, edit, update, destroy});
+                resource!(promotions::{index, store, update, destroy});
                 resource!(modifier_groups::{index, create, store, edit, update, destroy});
                 route.get("/tables", tables::index);
                 route.post("/tables", tables::store);

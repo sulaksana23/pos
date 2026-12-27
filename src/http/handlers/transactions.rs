@@ -225,6 +225,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, transaction: Transac
                 "subtotal": item.subtotal,
                 "discount": item.discount,
                 "note": item.note,
+                "promotion": item.promotion,
                 "modifiers": item.modifier_summary(),
                 "net_subtotal": item.net_subtotal(),
                 "returned_qty": returned,

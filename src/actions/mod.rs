@@ -6,6 +6,7 @@ pub mod kitchen;
 pub mod modifiers;
 pub mod open_bills;
 pub mod product_import;
+pub mod promotions;
 pub mod reports;
 pub mod restock;
 pub mod returns;

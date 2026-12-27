@@ -58,6 +58,13 @@ const navigation: NavItem[] = [
         active: (path) => path.startsWith('/vouchers'),
     },
     {
+        href: '/promotions',
+        label: 'Promo Otomatis',
+        icon: 'tag',
+        admin: true,
+        active: (path) => path.startsWith('/promotions'),
+    },
+    {
         href: '/reports',
         label: 'Laporan',
         icon: 'chart-bar',

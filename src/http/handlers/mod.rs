@@ -17,6 +17,7 @@ pub mod open_bills;
 pub mod product_batches;
 pub mod product_imports;
 pub mod products;
+pub mod promotions;
 pub mod purchases;
 pub mod register;
 pub mod reports;

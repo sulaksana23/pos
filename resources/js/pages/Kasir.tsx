@@ -95,6 +95,15 @@ type CartItem = {
     note: string;
 };
 type Payment = { method: string; amount: number };
+type RunningPromotion = {
+    name: string;
+    kind: 'free_items' | 'percent';
+    product_id: number | null;
+    category: string | null;
+    buy_qty: number;
+    free_qty: number;
+    percent: number;
+};
 
 const paymentMethods = [
     { value: 'cash', label: 'Tunai' },
@@ -128,6 +137,36 @@ function lineTotal(item: CartItem): number {
     return item.price * item.qty;
 }
 
+/** The same pick checkout makes: the running promotion that takes the most off what is left. */
+function promotionOn(
+    item: CartItem,
+    category: string | null,
+    promotions: RunningPromotion[],
+): { name: string; amount: number } | null {
+    const left = lineTotal(item) - lineDiscount(item);
+    let best: { name: string; amount: number } | null = null;
+
+    for (const promotion of promotions) {
+        const covers =
+            promotion.product_id !== null
+                ? promotion.product_id === item.productId
+                : promotion.category === null || promotion.category === category;
+        if (!covers) continue;
+
+        const raw =
+            promotion.kind === 'free_items'
+                ? promotion.buy_qty > 0 && promotion.free_qty > 0
+                    ? Math.floor(item.qty / (promotion.buy_qty + promotion.free_qty)) * promotion.free_qty * item.price
+                    : 0
+                : Math.floor((item.price * item.qty * promotion.percent) / 100);
+        const amount = Math.min(raw, left);
+
+        if (amount > 0 && (best === null || amount > best.amount)) best = { name: promotion.name, amount };
+    }
+
+    return best;
+}
+
 function lineDiscount(item: CartItem): number {
     const gross = lineTotal(item);
     return item.discountMode === 'percent'
@@ -151,6 +190,7 @@ export default function Kasir({
     prefill,
     loyalty,
     needsShift,
+    promotions,
 }: {
     products: KasirProduct[];
     defaultTaxRate: number;
@@ -160,6 +200,7 @@ export default function Kasir({
     prefill: { table_number: string | null; customer_name: string | null };
     loyalty: LoyaltyConfig;
     needsShift: boolean;
+    promotions: RunningPromotion[];
 }) {
     const [keyword, setKeyword] = useState('');
     const [activeCategory, setActiveCategory] = useState('all');
@@ -258,7 +299,12 @@ export default function Kasir({
     }, [products, keyword, activeCategory]);
 
     const subtotal = cart.reduce((sum, item) => sum + lineTotal(item), 0);
-    const itemDiscountTotal = cart.reduce((sum, item) => sum + lineDiscount(item), 0);
+    const categoryOf = (productId: number) => products.find((product) => product.id === productId)?.category ?? null;
+    const promotionFor = (item: CartItem) => promotionOn(item, categoryOf(item.productId), promotions);
+    const itemDiscountTotal = cart.reduce(
+        (sum, item) => sum + lineDiscount(item) + (promotionFor(item)?.amount ?? 0),
+        0,
+    );
     const netSubtotal = subtotal - itemDiscountTotal;
     const transactionDiscount =
         discountMode === 'percent'
@@ -1056,8 +1102,17 @@ export default function Kasir({
                                                 <span className="text-[10px] text-slate-400 tabular-nums">
                                                     Netto{' '}
                                                     <span className="font-medium text-slate-600">
-                                                        {rupiah(lineTotal(item) - lineDiscount(item))}
+                                                        {rupiah(
+                                                            lineTotal(item) -
+                                                                lineDiscount(item) -
+                                                                (promotionFor(item)?.amount ?? 0),
+                                                        )}
                                                     </span>
+                                                    {promotionFor(item) && (
+                                                        <span className="ml-1 rounded bg-emerald-50 px-1 py-0.5 font-medium text-emerald-700">
+                                                            {promotionFor(item)?.name}
+                                                        </span>
+                                                    )}
                                                 </span>
                                                 <div className="flex items-center gap-1">
                                                     <span className="text-[10px] text-slate-400">Diskon</span>

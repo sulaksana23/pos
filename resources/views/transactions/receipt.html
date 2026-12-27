@@ -119,7 +119,7 @@
                                 <div class="item-detail">Catatan: {{ item.note }}</div>
                             {% endif %}
                             {% if item.discount > 0 %}
-                                <div class="item-detail">Diskon item - {{ item.discount|rupiah }}</div>
+                                <div class="item-detail">{% if item.promotion %}{{ item.promotion }}{% else %}Diskon item{% endif %} - {{ item.discount|rupiah }}</div>
                             {% endif %}
                         </td>
                         <td class="right">{{ item.subtotal|rupiah }}</td>

@@ -8,7 +8,7 @@ use serde::Serialize;
 
 use crate::actions::open_bills as open_bill_actions;
 use crate::actions::sales::{self, Payment, Sale, SaleLine};
-use crate::actions::{drawer, expiry, kitchen, stock};
+use crate::actions::{drawer, expiry, kitchen, promotions, stock};
 use crate::config::pos::Pos;
 use crate::http::handlers::open_bills::bill_payload;
 use crate::http::handlers::tables::active_tables;
@@ -247,6 +247,15 @@ pub async fn index(
             openBills => open_bills,
             tables,
             needsShift => Setting::require_shift().await? && drawer::open_shift_of(cashier.id).await?.is_none(),
+            promotions => promotions::running().await?.iter().map(|promotion| serde_json::json!({
+                "name": promotion.name,
+                "kind": promotion.kind,
+                "product_id": promotion.product_id,
+                "category": promotion.category,
+                "buy_qty": promotion.buy_qty,
+                "free_qty": promotion.free_qty,
+                "percent": promotion.percent,
+            })).collect::<Vec<_>>(),
             prefill => serde_json::json!({
                 "table_number": prefill_table,
                 "customer_name": prefill_customer,

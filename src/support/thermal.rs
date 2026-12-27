@@ -317,7 +317,8 @@ pub async fn print_receipt(transaction_id: u64) -> Result<(), String> {
         );
 
         if item.discount > 0 {
-            printer.row("  Diskon item", &format!("- {}", money::rupiah(item.discount)));
+            let label = item.promotion.as_deref().unwrap_or("Diskon item");
+            printer.row(&format!("  {label}"), &format!("- {}", money::rupiah(item.discount)));
         }
 
         if let Some(note) = item.note.as_deref().filter(|note| !note.is_empty()) {

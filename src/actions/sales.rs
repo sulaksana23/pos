@@ -7,7 +7,7 @@ use laravel::numeric::Decimal;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::actions::{modifiers, stock};
+use crate::actions::{modifiers, promotions, stock};
 use crate::models::{
     Branch, Customer, ModifierSnapshot, OrderType, PaymentMethod, Product, Setting, Transaction, TransactionPayment,
     User, Voucher,
@@ -144,6 +144,7 @@ struct ItemRow {
     subtotal: i64,
     discount: i64,
     note: Option<String>,
+    promotion: Option<String>,
 }
 
 /// Records the sale; callers run it inside a database transaction.
@@ -154,6 +155,7 @@ async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
     let mut subtotal = 0;
     let mut item_discount = 0;
     let mut rows: Vec<ItemRow> = Vec::new();
+    let running = promotions::running().await?;
 
     for line in &sale.lines {
         let product = &products[&line.product_id];
@@ -165,16 +167,20 @@ async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
             invalid!(items => format!("Diskon item {} melebihi subtotal baris.", product.name));
         }
 
+        let promotion = promotions::best(&running, product, unit_price, line.qty, line_subtotal - line.discount);
+        let discount = line.discount + promotion.map_or(0, |(_, amount)| amount);
+
         subtotal += line_subtotal;
-        item_discount += line.discount;
+        item_discount += discount;
         rows.push(ItemRow {
             product: product.clone(),
             price: unit_price,
             modifiers: resolved.snapshot,
             qty: line.qty,
             subtotal: line_subtotal,
-            discount: line.discount,
+            discount,
             note: line.note.clone().filter(|note| !note.trim().is_empty()),
+            promotion: promotion.map(|(promotion, _)| promotion.name.clone()),
         });
     }
 
@@ -342,6 +348,7 @@ async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
             subtotal: row.subtotal,
             discount: row.discount,
             note: row.note.clone(),
+            promotion: row.promotion.clone(),
             modifiers: row.modifiers.clone(),
         })
         .await?;

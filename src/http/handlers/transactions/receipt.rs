@@ -37,6 +37,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, mut transaction: Tra
                 "discount": item.discount,
                 "net_subtotal": item.net_subtotal(),
                 "note": item.note,
+                "promotion": item.promotion,
                 "modifiers": item.modifier_summary(),
             })
         })
