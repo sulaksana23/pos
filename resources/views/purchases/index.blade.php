@@ -1,7 +1,7 @@
 <x-app-layout title="Pembelian">
     <div class="flex flex-wrap items-center justify-between gap-2.5">
         <div>
-            <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
+            <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900 max-md:hidden">
                 <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600">
                     <x-icon name="truck" class="h-4 w-4" />
                 </span>
@@ -57,7 +57,7 @@
 
     <div class="card mt-2.5 overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
+            <table class="stack-table w-full text-left text-xs">
                 <thead class="border-b border-slate-100 bg-slate-50/50">
                     <tr>
                         <th class="th">Kode</th>
@@ -72,21 +72,21 @@
                 <tbody class="divide-y divide-slate-100">
                     @forelse ($purchases as $purchase)
                         <tr class="hover:bg-slate-50/60">
-                            <td class="td"><a href="{{ route('purchases.show', $purchase) }}" class="font-mono font-medium text-cyan-700 hover:text-cyan-800">{{ $purchase->code }}</a></td>
-                            <td class="td tabular-nums text-slate-500">{{ $purchase->ordered_at->format('d/m/Y') }}</td>
-                            <td class="td text-slate-700">{{ $purchase->supplier?->name }}</td>
-                            <td class="td">
+                            <td class="stack-title td"><a href="{{ route('purchases.show', $purchase) }}" class="font-mono font-medium text-cyan-700 hover:text-cyan-800">{{ $purchase->code }}</a></td>
+                            <td data-label="Tanggal" class="td tabular-nums text-slate-500">{{ $purchase->ordered_at->format('d/m/Y') }}</td>
+                            <td data-label="Supplier" class="td text-slate-700">{{ $purchase->supplier?->name }}</td>
+                            <td data-label="Status" class="td">
                                 <span class="badge {{ ['ordered' => 'badge-amber', 'received' => 'badge-emerald', 'cancelled' => 'badge-rose'][$purchase->status] ?? 'badge-slate' }}">{{ $purchase->statusLabel() }}</span>
                             </td>
-                            <td class="td text-right tabular-nums">@rupiah($purchase->total)</td>
-                            <td class="td text-right tabular-nums {{ $purchase->outstanding() > 0 ? 'font-semibold text-rose-600' : 'text-slate-400' }}">
+                            <td data-label="Total" class="td text-right tabular-nums">@rupiah($purchase->total)</td>
+                            <td data-label="Sisa hutang" class="td text-right tabular-nums {{ $purchase->outstanding() > 0 ? 'font-semibold text-rose-600' : 'text-slate-400' }}">
                                 @if ($purchase->outstanding() > 0)
                                     @rupiah($purchase->outstanding())
                                 @else
                                     Lunas
                                 @endif
                             </td>
-                            <td class="td tabular-nums {{ $purchase->isOverdue() ? 'font-semibold text-rose-600' : 'text-slate-500' }}">
+                            <td data-label="Jatuh tempo" class="td tabular-nums {{ $purchase->isOverdue() ? 'font-semibold text-rose-600' : 'text-slate-500' }}">
                                 {{ $purchase->due_date?->format('d/m/Y') ?? '—' }}
                             </td>
                         </tr>

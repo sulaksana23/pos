@@ -21,7 +21,7 @@
             ],
         ];
     @endphp
-    <div x-data="kasir(@js($kasirConfig))" x-cloak class="grid gap-3 lg:h-[calc(100vh-5.5rem)] lg:grid-cols-[minmax(0,1fr)_336px]"
+    <div x-data="kasir(@js($kasirConfig))" x-cloak class="grid gap-3 max-lg:pb-16 lg:h-[calc(100dvh-5.5rem)] lg:grid-cols-[minmax(0,1fr)_336px]"
          @keydown.window="focusSearch($event)"
          @keydown.escape.window="mobileCartOpen = false">
         {{-- Katalog produk --}}
@@ -53,13 +53,13 @@
             {{-- Filter kategori --}}
             <div class="mt-2 flex items-center gap-1.5 overflow-x-auto pb-0.5">
                 <button type="button" @click="activeCategory = 'all'"
-                        class="shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium transition"
+                        class="shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium transition max-lg:px-3.5 max-lg:py-2 max-lg:text-xs"
                         :class="activeCategory === 'all' ? 'border-cyan-500 bg-cyan-50 text-cyan-700' : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-700'">
                     Semua
                 </button>
                 <template x-for="category in categories()" :key="category">
                     <button type="button" @click="activeCategory = category"
-                            class="shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium transition"
+                            class="shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium transition max-lg:px-3.5 max-lg:py-2 max-lg:text-xs"
                             :class="activeCategory === category ? 'border-cyan-500 bg-cyan-50 text-cyan-700' : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-700'"
                             x-text="category"></button>
                 </template>
@@ -133,11 +133,11 @@
              @click="mobileCartOpen = false"></div>
 
         {{-- Panel keranjang --}}
-        <div class="fixed inset-y-0 right-0 z-40 w-[88%] max-w-sm bg-slate-50 p-3 transition-transform duration-300 lg:static lg:z-auto lg:w-auto lg:max-w-none lg:bg-transparent lg:p-0 lg:transition-none"
+        <div class="fixed inset-y-0 right-0 z-40 w-full max-w-md bg-slate-50 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-transform duration-300 lg:static lg:z-auto lg:w-auto lg:max-w-none lg:bg-transparent lg:p-0 lg:transition-none"
              :class="mobileCartOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'">
-            <div class="card flex h-full w-full flex-col overflow-hidden">
-                <div class="flex items-center justify-between border-b border-slate-100 px-3.5 py-2.5">
-                    <div class="flex items-center gap-2">
+            <div class="card flex h-full w-full flex-col max-lg:overflow-y-auto lg:overflow-hidden">
+                <div class="sticky top-0 z-10 flex shrink-0 items-center justify-between border-b border-slate-100 bg-white px-3.5 py-2.5">
+                    <div class="flex items-center gap-3">
                         <span class="relative text-slate-600">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="h-4 w-4">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13 5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm-8 2a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z" />
@@ -268,7 +268,7 @@
                 </div>
 
                 {{-- Item keranjang --}}
-                <div x-show="cart.length > 0" class="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-2.5 py-2">
+                <div x-show="cart.length > 0" class="grow space-y-1.5 px-2.5 py-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
                     <template x-for="item in cart" :key="item.lineId">
                         <div class="rounded-lg border border-slate-100 bg-slate-50/70 p-1.5">
                             <div class="flex items-center gap-2">
@@ -486,16 +486,15 @@
             </div>
         </div>
 
-        {{-- Tombol keranjang (mobile) --}}
-        <button class="fixed bottom-16 right-3 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-cyan-600 text-white shadow-lg shadow-cyan-600/25 lg:hidden"
-                @click="mobileCartOpen = true">
-            <span class="relative">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="h-5 w-5">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13 5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm-8 2a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z" />
-                </svg>
-                <span x-show="itemsCount() > 0" class="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-white px-1 text-[10px] font-bold text-cyan-600"
-                      x-text="itemsCount()"></span>
-            </span>
+        {{-- Bilah keranjang (ponsel dan tablet) --}}
+        <button type="button" @click="mobileCartOpen = true"
+                class="fixed inset-x-3 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 flex h-12 items-center gap-3 rounded-xl px-4 text-sm font-semibold shadow-lg md:bottom-3 lg:hidden"
+                :class="itemsCount() > 0 ? 'bg-cyan-700 text-white shadow-cyan-900/20' : 'border border-slate-200 bg-white text-slate-600 shadow-slate-900/10'">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="h-5 w-5" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13 5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm-8 2a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z" />
+            </svg>
+            <span x-text="itemsCount() > 0 ? itemsCount() + ' barang' : 'Keranjang kosong'"></span>
+            <span x-show="itemsCount() > 0" class="ml-auto tabular-nums" x-text="priceFormat(grandTotal())"></span>
         </button>
 
         {{-- Modal pesanan terbuka --}}

@@ -1,7 +1,7 @@
 <x-app-layout title="Audit Log">
     <div class="flex flex-wrap items-center justify-between gap-2.5">
         <div>
-            <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
+            <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900 max-md:hidden">
                 <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600">
                     <x-icon name="shield-check" class="h-4 w-4" />
                 </span>
@@ -47,7 +47,7 @@
 
     <div class="card mt-2.5 overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
+            <table class="stack-table w-full text-left text-xs">
                 <thead class="border-b border-slate-100 bg-slate-50/50">
                     <tr>
                         <th class="th">Waktu</th>
@@ -60,16 +60,16 @@
                 <tbody class="divide-y divide-slate-100">
                     @forelse ($logs as $log)
                         <tr class="align-top">
-                            <td class="td whitespace-nowrap tabular-nums text-slate-500">
+                            <td data-label="Waktu" class="td whitespace-nowrap tabular-nums text-slate-500">
                                 @waktu($log->created_at, 'd/m/Y H:i')
                                 @if ($log->ip_address)
                                     <span class="block text-[10px] text-slate-400">{{ $log->ip_address }}</span>
                                 @endif
                             </td>
-                            <td class="td whitespace-nowrap">{{ $log->user?->name ?? 'Sistem' }}</td>
-                            <td class="td whitespace-nowrap"><span class="badge badge-slate">{{ $log->actionLabel() }}</span></td>
-                            <td class="td text-slate-700">{{ $log->description }}</td>
-                            <td class="td">
+                            <td data-label="Pengguna" class="td whitespace-nowrap">{{ $log->user?->name ?? 'Sistem' }}</td>
+                            <td data-label="Aksi" class="td whitespace-nowrap"><span class="badge badge-slate">{{ $log->actionLabel() }}</span></td>
+                            <td class="stack-title td text-slate-700">{{ $log->description }}</td>
+                            <td class="stack-actions td">
                                 @if ($log->properties)
                                     <details>
                                         <summary class="cursor-pointer text-[11px] font-medium text-cyan-600">Lihat</summary>

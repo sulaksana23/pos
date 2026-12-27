@@ -1,7 +1,7 @@
 <x-app-layout title="Kasbon">
     <div class="flex flex-wrap items-end justify-between gap-2.5">
         <div>
-            <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
+            <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900 max-md:hidden">
                 <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600">
                     <x-icon name="wallet" class="h-4 w-4" />
                 </span>

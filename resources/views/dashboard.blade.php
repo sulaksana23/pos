@@ -218,7 +218,7 @@
                 <a href="{{ route('transactions.index') }}" class="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-600 hover:text-cyan-700">Lihat semua <x-icon name="arrow-right" class="h-3 w-3" /></a>
             </div>
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
+                <table class="stack-table w-full text-left text-xs">
                     <thead class="border-b border-slate-100 bg-slate-50/50">
                         <tr>
                             <th class="th">No. Struk</th>
@@ -232,14 +232,14 @@
                     <tbody class="divide-y divide-slate-100 text-slate-600">
                         @forelse ($latestTransactions as $trx)
                             <tr class="transition hover:bg-slate-50/70">
-                                <td class="td font-mono text-[11px] font-medium text-slate-700">
+                                <td class="stack-title td font-mono text-[11px] font-medium text-slate-700">
                                     <a href="{{ route('transactions.show', $trx) }}" class="hover:text-cyan-700">{{ $trx->receipt_no }}</a>
                                 </td>
-                                <td class="td whitespace-nowrap tabular-nums">@waktu($trx->created_at, 'H:i')</td>
-                                <td class="td">{{ $trx->items_count }} item</td>
-                                <td class="td text-slate-500">{{ $trx->paymentMethodLabel() }}</td>
-                                <td class="td text-right font-semibold text-slate-800 tabular-nums">@rupiah($trx->total)</td>
-                                <td class="td text-center">
+                                <td data-label="Waktu" class="td whitespace-nowrap tabular-nums">@waktu($trx->created_at, 'H:i')</td>
+                                <td data-label="Item" class="td">{{ $trx->items_count }} item</td>
+                                <td data-label="Metode" class="td text-slate-500">{{ $trx->paymentMethodLabel() }}</td>
+                                <td data-label="Total" class="td text-right font-semibold text-slate-800 tabular-nums">@rupiah($trx->total)</td>
+                                <td data-label="Status" class="td text-center">
                                     @if ($trx->isVoided())
                                         <span class="badge badge-rose">Dibatalkan</span>
                                     @else

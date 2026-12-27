@@ -1,7 +1,7 @@
 <x-app-layout title="Tutup Kasir">
     <div class="flex flex-wrap items-end justify-between gap-2.5">
         <div>
-            <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900"><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600"><x-icon name="lock-closed" class="h-4 w-4" /></span> Tutup Kasir</h2>
+            <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900 max-md:hidden"><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600"><x-icon name="lock-closed" class="h-4 w-4" /></span> Tutup Kasir</h2>
             <p class="mt-0.5 text-xs text-slate-500">Cocokkan uang tunai di laci dengan penjualan tunai, retur, dan beban tunai pada tanggal terpilih.</p>
         </div>
 
@@ -154,7 +154,7 @@
             <span class="badge badge-slate">{{ $history->total() }} hari</span>
         </div>
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
+            <table class="stack-table w-full text-left text-xs">
                 <thead class="border-b border-slate-100 bg-slate-50/50">
                     <tr>
                         <th class="th">Tanggal</th>
@@ -172,17 +172,17 @@
                 <tbody class="divide-y divide-slate-100 text-slate-600">
                     @forelse ($history as $item)
                         <tr class="transition hover:bg-slate-50/70">
-                            <td class="td whitespace-nowrap font-medium text-slate-800 tabular-nums">
+                            <td class="stack-title td whitespace-nowrap font-medium text-slate-800 tabular-nums">
                                 <a href="{{ route('cash-closings.index', ['date' => $item->date->format('Y-m-d')]) }}" class="hover:text-cyan-700">{{ $item->date->format('d/m/Y') }}</a>
                             </td>
-                            <td class="td">{{ $item->user->name ?? '—' }}</td>
-                            <td class="td text-right tabular-nums">@rupiah($item->opening_cash)</td>
-                            <td class="td text-right tabular-nums">@rupiah($item->cash_sales)</td>
-                            <td class="td text-right tabular-nums text-amber-700">- @rupiah($item->cash_refunds)</td>
-                            <td class="td text-right tabular-nums text-rose-600">- @rupiah($item->cash_expenses)</td>
-                            <td class="td text-right font-medium text-slate-800 tabular-nums">@rupiah($item->expected_cash)</td>
-                            <td class="td text-right font-medium text-slate-800 tabular-nums">@rupiah($item->counted_cash)</td>
-                            <td class="td text-right">
+                            <td data-label="Petugas" class="td">{{ $item->user->name ?? '—' }}</td>
+                            <td data-label="Kas awal" class="td text-right tabular-nums">@rupiah($item->opening_cash)</td>
+                            <td data-label="Tunai" class="td text-right tabular-nums">@rupiah($item->cash_sales)</td>
+                            <td data-label="Retur" class="td text-right tabular-nums text-amber-700">- @rupiah($item->cash_refunds)</td>
+                            <td data-label="Beban" class="td text-right tabular-nums text-rose-600">- @rupiah($item->cash_expenses)</td>
+                            <td data-label="Seharusnya" class="td text-right font-medium text-slate-800 tabular-nums">@rupiah($item->expected_cash)</td>
+                            <td data-label="Dihitung" class="td text-right font-medium text-slate-800 tabular-nums">@rupiah($item->counted_cash)</td>
+                            <td data-label="Selisih" class="td text-right">
                                 @if ($item->difference === 0)
                                     <span class="badge badge-emerald">Sesuai</span>
                                 @elseif ($item->difference > 0)
@@ -191,7 +191,7 @@
                                     <span class="badge badge-rose">-@rupiah(abs($item->difference))</span>
                                 @endif
                             </td>
-                            <td class="td max-w-[200px] truncate text-slate-500" title="{{ $item->note }}">{{ $item->note ?: '—' }}</td>
+                            <td data-label="Catatan" class="td max-w-[200px] truncate text-slate-500" title="{{ $item->note }}">{{ $item->note ?: '—' }}</td>
                         </tr>
                     @empty
                         <tr>

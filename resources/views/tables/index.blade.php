@@ -1,7 +1,7 @@
 <x-app-layout title="Meja">
     <div class="flex flex-wrap items-center justify-between gap-2.5">
         <div>
-            <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
+            <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900 max-md:hidden">
                 <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600">
                     <x-icon name="squares-2x2" class="h-4 w-4" />
                 </span>
@@ -143,7 +143,7 @@
 
     <div class="card mt-2.5 overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
+            <table class="stack-table w-full text-left text-xs">
                 <thead class="border-b border-slate-100 bg-slate-50/50">
                     <tr>
                         <th class="th">Meja</th>
@@ -156,7 +156,7 @@
                 <tbody class="divide-y divide-slate-100">
                     @forelse ($tables as $table)
                         <tr>
-                            <td class="td">
+                            <td class="stack-title td">
                                 <form id="table-update-{{ $table->id }}" method="POST" action="{{ route('tables.update', $table) }}" class="flex items-center gap-1.5">
                                     @csrf
                                     @method('PUT')
@@ -164,11 +164,11 @@
                                            class="input h-8 w-24 font-semibold tabular-nums" />
                                 </form>
                             </td>
-                            <td class="td text-center">
+                            <td data-label="Kapasitas" class="td text-center">
                                 <input type="number" name="capacity" form="table-update-{{ $table->id }}" value="{{ $table->capacity }}" min="1" max="100" step="1"
                                        placeholder="—" aria-label="Kapasitas meja" class="input mx-auto h-8 w-20 text-center tabular-nums" />
                             </td>
-                            <td class="td">
+                            <td data-label="Status" class="td">
                                 <div class="flex flex-col gap-1">
                                     @if ($table->open_bills_count > 0)
                                         <span class="badge badge-amber w-fit">Terisi</span>
@@ -182,7 +182,7 @@
                                     </label>
                                 </div>
                             </td>
-                            <td class="td text-slate-500">
+                            <td data-label="Pesanan terbuka" class="td text-slate-500">
                                 @if ($table->open_bills_count > 0)
                                     <span class="font-medium text-amber-700">{{ $table->open_bills_count }} pesanan</span>
                                     <span class="text-slate-400">· belum dibayar</span>
@@ -190,7 +190,7 @@
                                     —
                                 @endif
                             </td>
-                            <td class="td text-right whitespace-nowrap">
+                            <td class="stack-actions td text-right whitespace-nowrap">
                                 <a href="{{ route('tables.qr', $table) }}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm"
                                    title="Cetak QR pesan mandiri">
                                     <x-icon name="qr-code" /> QR

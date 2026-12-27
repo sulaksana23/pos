@@ -1,7 +1,7 @@
 <x-app-layout title="Supplier">
     <div class="flex flex-wrap items-center justify-between gap-2.5">
         <div>
-            <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
+            <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900 max-md:hidden">
                 <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600">
                     <x-icon name="truck" class="h-4 w-4" />
                 </span>
@@ -42,7 +42,7 @@
 
     <div class="card mt-2.5 overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
+            <table class="stack-table w-full text-left text-xs">
                 <thead class="border-b border-slate-100 bg-slate-50/50">
                     <tr>
                         <th class="th">Supplier</th>
@@ -57,7 +57,7 @@
                     @forelse ($suppliers as $supplier)
                         @php $debt = (int) $supplier->outstanding_total - (int) $supplier->outstanding_paid; @endphp
                         <tr>
-                            <td class="td">
+                            <td class="stack-title td">
                                 <form id="supplier-update-{{ $supplier->id }}" method="POST" action="{{ route('suppliers.update', $supplier) }}" class="flex flex-col gap-1">
                                     @csrf
                                     @method('PUT')
@@ -68,13 +68,13 @@
                                     </label>
                                 </form>
                             </td>
-                            <td class="td"><input type="text" name="phone" form="supplier-update-{{ $supplier->id }}" value="{{ $supplier->phone }}" maxlength="30" aria-label="No. HP" class="input h-8 w-32 tabular-nums" /></td>
-                            <td class="td"><input type="text" name="address" form="supplier-update-{{ $supplier->id }}" value="{{ $supplier->address }}" maxlength="255" aria-label="Alamat" class="input h-8 w-full min-w-40" /></td>
-                            <td class="td text-center tabular-nums">
+                            <td data-label="No. HP" class="td"><input type="text" name="phone" form="supplier-update-{{ $supplier->id }}" value="{{ $supplier->phone }}" maxlength="30" aria-label="No. HP" class="input h-8 w-32 tabular-nums" /></td>
+                            <td data-label="Alamat" class="td"><input type="text" name="address" form="supplier-update-{{ $supplier->id }}" value="{{ $supplier->address }}" maxlength="255" aria-label="Alamat" class="input h-8 w-full min-w-40" /></td>
+                            <td data-label="Pembelian" class="td text-center tabular-nums">
                                 <a href="{{ route('purchases.index', ['supplier_id' => $supplier->id]) }}" class="font-medium text-cyan-600 hover:text-cyan-700">{{ $supplier->purchases_count }}</a>
                             </td>
-                            <td class="td text-right tabular-nums {{ $debt > 0 ? 'font-semibold text-rose-600' : 'text-slate-400' }}">@rupiah($debt)</td>
-                            <td class="td whitespace-nowrap text-right">
+                            <td data-label="Sisa hutang" class="td text-right tabular-nums {{ $debt > 0 ? 'font-semibold text-rose-600' : 'text-slate-400' }}">@rupiah($debt)</td>
+                            <td class="stack-actions td whitespace-nowrap text-right">
                                 <button type="submit" form="supplier-update-{{ $supplier->id }}" class="btn btn-ghost btn-sm"><x-icon name="check" /> Simpan</button>
                                 <form method="POST" action="{{ route('suppliers.destroy', $supplier) }}" class="ml-1 inline" onsubmit="return confirm('Hapus supplier {{ $supplier->name }}?')">
                                     @csrf

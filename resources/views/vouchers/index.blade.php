@@ -1,6 +1,6 @@
 <x-app-layout title="Voucher">
     <div>
-        <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
+        <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900 max-md:hidden">
             <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600">
                 <x-icon name="tag" class="h-4 w-4" />
             </span>
@@ -12,7 +12,7 @@
     <div class="mt-3 grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div class="card overflow-hidden">
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
+                <table class="stack-table w-full text-left text-xs">
                     <thead class="border-b border-slate-100 bg-slate-50/50">
                         <tr>
                             <th class="th">Kode</th>
@@ -26,24 +26,24 @@
                         @forelse ($vouchers as $item)
                             @php $reason = $item->unavailableReason(PHP_INT_MAX); @endphp
                             <tr class="{{ $reason ? 'text-slate-400' : '' }}">
-                                <td class="td">
+                                <td class="stack-title td">
                                     <span class="font-mono font-semibold {{ $reason ? '' : 'text-slate-900' }}">{{ $item->code }}</span>
                                     <span class="block text-[11px] text-slate-500">{{ $item->name }}</span>
                                     @if ($reason)
                                         <span class="badge badge-slate mt-0.5">{{ rtrim($reason, '.') }}</span>
                                     @endif
                                 </td>
-                                <td class="td">
+                                <td data-label="Potongan" class="td">
                                     {{ $item->valueLabel() }}
                                     @if ($item->min_spend > 0)
                                         <span class="block text-[11px] text-slate-400">min. @rupiah($item->min_spend)</span>
                                     @endif
                                 </td>
-                                <td class="td tabular-nums text-slate-500">
+                                <td data-label="Berlaku" class="td tabular-nums text-slate-500">
                                     {{ $item->starts_at?->format('d/m/Y') ?? '—' }} s/d {{ $item->ends_at?->format('d/m/Y') ?? '—' }}
                                 </td>
-                                <td class="td text-center tabular-nums">{{ $item->used_count }}{{ $item->usage_limit ? ' / '.$item->usage_limit : '' }}</td>
-                                <td class="td whitespace-nowrap text-right">
+                                <td data-label="Terpakai" class="td text-center tabular-nums">{{ $item->used_count }}{{ $item->usage_limit ? ' / '.$item->usage_limit : '' }}</td>
+                                <td class="stack-actions td whitespace-nowrap text-right">
                                     <a href="{{ route('vouchers.edit', $item) }}" class="btn btn-ghost btn-sm"><x-icon name="pencil" /> Ubah</a>
                                     <form method="POST" action="{{ route('vouchers.destroy', $item) }}" class="ml-1 inline" onsubmit="return confirm('Hapus voucher {{ $item->code }}?')">
                                         @csrf

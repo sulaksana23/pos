@@ -60,7 +60,7 @@
             <span class="text-[11px] text-slate-400">Poin didapat {{ $stats['points_earned'] }} · ditukar {{ $stats['points_redeemed'] }}</span>
         </div>
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
+            <table class="stack-table w-full text-left text-xs">
                 <thead class="border-b border-slate-100 bg-slate-50/50">
                     <tr>
                         <th class="th">No. struk</th>
@@ -74,16 +74,16 @@
                 <tbody class="divide-y divide-slate-100">
                     @forelse ($transactions as $transaction)
                         <tr>
-                            <td class="td"><a href="{{ route('transactions.show', $transaction) }}" class="font-mono font-medium text-cyan-700 hover:text-cyan-800">{{ $transaction->receipt_no }}</a></td>
-                            <td class="td tabular-nums text-slate-500">@waktu($transaction->created_at, 'd/m/Y H:i')</td>
-                            <td class="td text-slate-600">{{ $transaction->user?->name }}</td>
-                            <td class="td text-right tabular-nums">@rupiah($transaction->total)</td>
-                            <td class="td text-right tabular-nums text-slate-500">
+                            <td class="stack-title td"><a href="{{ route('transactions.show', $transaction) }}" class="font-mono font-medium text-cyan-700 hover:text-cyan-800">{{ $transaction->receipt_no }}</a></td>
+                            <td data-label="Waktu" class="td tabular-nums text-slate-500">@waktu($transaction->created_at, 'd/m/Y H:i')</td>
+                            <td data-label="Kasir" class="td text-slate-600">{{ $transaction->user?->name }}</td>
+                            <td data-label="Total" class="td text-right tabular-nums">@rupiah($transaction->total)</td>
+                            <td data-label="Poin" class="td text-right tabular-nums text-slate-500">
                                 @if ($transaction->points_earned > 0)<span class="text-emerald-600">+{{ $transaction->points_earned }}</span>@endif
                                 @if ($transaction->points_redeemed > 0)<span class="text-rose-600">-{{ $transaction->points_redeemed }}</span>@endif
                                 @if ($transaction->points_earned === 0 && $transaction->points_redeemed === 0)—@endif
                             </td>
-                            <td class="td">
+                            <td data-label="Status" class="td">
                                 @if ($transaction->isVoided())
                                     <span class="badge badge-slate">Void</span>
                                 @else

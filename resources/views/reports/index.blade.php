@@ -15,7 +15,7 @@
 
     <div class="flex flex-wrap items-center justify-between gap-2.5">
         <div>
-            <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900"><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600"><x-icon name="presentation-chart" class="h-4 w-4" /></span> Laporan Penjualan</h2>
+            <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900 max-md:hidden"><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600"><x-icon name="presentation-chart" class="h-4 w-4" /></span> Laporan Penjualan</h2>
             <p class="mt-0.5 text-xs text-slate-500">
                 Periode {{ $from->translatedFormat('d M Y') }} &ndash; {{ $to->translatedFormat('d M Y') }}
             </p>

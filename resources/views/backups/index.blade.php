@@ -1,7 +1,7 @@
 <x-app-layout title="Backup">
     <div class="flex flex-wrap items-center justify-between gap-2.5">
         <div>
-            <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
+            <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900 max-md:hidden">
                 <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600">
                     <x-icon name="archive-box" class="h-4 w-4" />
                 </span>
@@ -19,7 +19,7 @@
 
     <div class="card mt-3 overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
+            <table class="stack-table w-full text-left text-xs">
                 <thead class="border-b border-slate-100 bg-slate-50/50">
                     <tr>
                         <th class="th">File</th>
@@ -31,10 +31,10 @@
                 <tbody class="divide-y divide-slate-100">
                     @forelse ($backups as $backup)
                         <tr>
-                            <td class="td font-mono text-slate-700">{{ $backup['name'] }}</td>
-                            <td class="td tabular-nums text-slate-500">@waktu($backup['created_at'], 'd/m/Y H:i')</td>
-                            <td class="td text-right tabular-nums">{{ number_format($backup['size'] / 1024, 1, ',', '.') }} KB</td>
-                            <td class="td text-right">
+                            <td class="stack-title td font-mono text-slate-700">{{ $backup['name'] }}</td>
+                            <td data-label="Waktu" class="td tabular-nums text-slate-500">@waktu($backup['created_at'], 'd/m/Y H:i')</td>
+                            <td data-label="Ukuran" class="td text-right tabular-nums">{{ number_format($backup['size'] / 1024, 1, ',', '.') }} KB</td>
+                            <td class="stack-actions td text-right">
                                 <a href="{{ route('backups.download', $backup['name']) }}" class="btn btn-ghost btn-sm"><x-icon name="download" /> Unduh</a>
                             </td>
                         </tr>

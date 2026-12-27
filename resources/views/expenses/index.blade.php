@@ -67,7 +67,7 @@
 
     <div class="card mt-3 overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
+            <table class="stack-table w-full text-left text-xs">
                 <thead class="border-b border-slate-100 bg-slate-50/50">
                     <tr>
                         <th class="th">Tanggal</th>
@@ -82,23 +82,23 @@
                 <tbody class="divide-y divide-slate-100 text-slate-600">
                     @forelse ($expenses as $expense)
                         <tr class="transition hover:bg-slate-50/70">
-                            <td class="td whitespace-nowrap tabular-nums">{{ $expense->date->format('d/m/Y') }}</td>
-                            <td class="td"><span class="badge badge-slate">{{ $expense->categoryLabel() }}</span></td>
-                            <td class="td">
+                            <td data-label="Tanggal" class="td whitespace-nowrap tabular-nums">{{ $expense->date->format('d/m/Y') }}</td>
+                            <td data-label="Kategori" class="td"><span class="badge badge-slate">{{ $expense->categoryLabel() }}</span></td>
+                            <td data-label="Metode" class="td">
                                 @php($methodIcon = ['cash' => 'banknotes', 'qris' => 'qr-code', 'transfer' => 'arrows-right-left', 'card' => 'credit-card'][$expense->payment_method] ?? 'wallet')
                                 <span class="inline-flex items-center gap-1 text-[11px] font-medium {{ $expense->isCash() ? 'text-slate-700' : 'text-slate-500' }}">
                                     <x-icon name="{{ $methodIcon }}" class="h-3.5 w-3.5 text-slate-400" /> {{ $expense->methodLabel() }}
                                 </span>
                             </td>
-                            <td class="td">
+                            <td class="stack-title td">
                                 <p class="font-medium text-slate-800">{{ $expense->description }}</p>
                                 @if ($expense->note)
                                     <p class="mt-0.5 text-[10px] text-slate-400">{{ $expense->note }}</p>
                                 @endif
                             </td>
-                            <td class="td text-slate-500">{{ $expense->user->name ?? '—' }}</td>
-                            <td class="td text-right font-semibold text-slate-800 tabular-nums">@rupiah($expense->amount)</td>
-                            <td class="td text-right whitespace-nowrap">
+                            <td data-label="Petugas" class="td text-slate-500">{{ $expense->user->name ?? '—' }}</td>
+                            <td data-label="Jumlah" class="td text-right font-semibold text-slate-800 tabular-nums">@rupiah($expense->amount)</td>
+                            <td class="stack-actions td text-right whitespace-nowrap">
                                 <div class="inline-flex items-center overflow-hidden rounded-lg border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
                                     <a href="{{ route('expenses.edit', $expense) }}" class="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-cyan-700 transition hover:bg-cyan-50"><x-icon name="pencil" class="h-3 w-3" /> Edit</a>
                                     <span class="h-4 w-px bg-slate-200"></span>

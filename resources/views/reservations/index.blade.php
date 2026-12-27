@@ -1,7 +1,7 @@
 <x-app-layout title="Reservasi">
     <div class="flex flex-wrap items-center justify-between gap-2.5">
         <div>
-            <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
+            <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900 max-md:hidden">
                 <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600">
                     <x-icon name="calendar-days" class="h-4 w-4" />
                 </span>
@@ -143,7 +143,7 @@
     {{-- Daftar reservasi --}}
     <div class="card mt-2.5 overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
+            <table class="stack-table w-full text-left text-xs">
                 <thead class="border-b border-slate-100 bg-slate-50/50">
                     <tr>
                         <th class="th">Jam</th>
@@ -165,13 +165,13 @@
                     @endphp
                     <tbody x-data="{ edit: false }" class="divide-y divide-slate-100 border-b border-slate-100 last:border-b-0">
                         <tr>
-                            <td class="td font-semibold tabular-nums text-slate-800">
+                            <td data-label="Jam" class="td font-semibold tabular-nums text-slate-800">
                                 {{ $reservation->reserved_at->format('H:i') }}
                             </td>
-                            <td class="td">
+                            <td data-label="Meja" class="td">
                                 <span class="font-semibold text-slate-800">Meja {{ $reservation->table_number }}</span>
                             </td>
-                            <td class="td">
+                            <td class="stack-title td">
                                 <p class="font-medium text-slate-800">{{ $reservation->customer_name }}</p>
                                 @if ($reservation->customer_phone)
                                     <p class="mt-0.5 text-[11px] text-slate-400">{{ $reservation->customer_phone }}</p>
@@ -180,14 +180,14 @@
                                     <p class="mt-0.5 text-[11px] text-slate-400">{{ $reservation->note }}</p>
                                 @endif
                             </td>
-                            <td class="td text-center tabular-nums text-slate-600">{{ $reservation->party_size }} org</td>
-                            <td class="td">
+                            <td data-label="Jumlah" class="td text-center tabular-nums text-slate-600">{{ $reservation->party_size }} org</td>
+                            <td data-label="Status" class="td">
                                 <span class="badge {{ $badge }}">{{ $reservation->statusLabel() }}</span>
                                 @if ($reservation->seated_at)
                                     <p class="mt-1 text-[10px] text-slate-400">Duduk @waktu($reservation->seated_at, 'H:i')</p>
                                 @endif
                             </td>
-                            <td class="td text-right whitespace-nowrap">
+                            <td class="stack-actions td text-right whitespace-nowrap">
                                 @if ($reservation->status === \App\Models\TableReservation::STATUS_BOOKED)
                                     <form method="POST" action="{{ route('reservations.seat', $reservation) }}" class="inline">
                                         @csrf

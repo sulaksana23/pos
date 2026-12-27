@@ -65,7 +65,7 @@
 
     <div class="card mt-3 overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
+            <table class="stack-table w-full text-left text-xs">
                 <thead class="border-b border-slate-100 bg-slate-50/50">
                     <tr>
                         <th class="th">Waktu</th>
@@ -81,24 +81,24 @@
                 <tbody class="divide-y divide-slate-100 text-slate-600">
                     @forelse ($adjustments as $adjustment)
                         <tr class="transition hover:bg-slate-50/70">
-                            <td class="td whitespace-nowrap tabular-nums">
+                            <td data-label="Waktu" class="td whitespace-nowrap tabular-nums">
                                 @waktu($adjustment->created_at, 'd/m/Y')
                                 <span class="text-slate-400">@waktu($adjustment->created_at, 'H:i')</span>
                             </td>
-                            <td class="td">
+                            <td class="stack-title td">
                                 <p class="font-medium text-slate-800">{{ $adjustment->product->name ?? '—' }}</p>
                                 <p class="font-mono text-[10px] text-slate-400">{{ $adjustment->product->sku ?? '' }}</p>
                             </td>
-                            <td class="td text-center tabular-nums">{{ $adjustment->qty_before }}</td>
-                            <td class="td text-center font-semibold tabular-nums {{ $adjustment->qty_change > 0 ? 'text-emerald-600' : 'text-rose-600' }}">
+                            <td data-label="Sebelum" class="td text-center tabular-nums">{{ $adjustment->qty_before }}</td>
+                            <td data-label="Perubahan" class="td text-center font-semibold tabular-nums {{ $adjustment->qty_change > 0 ? 'text-emerald-600' : 'text-rose-600' }}">
                                 {{ $adjustment->qty_change > 0 ? '+' : '' }}{{ $adjustment->qty_change }}
                             </td>
-                            <td class="td text-center font-semibold text-slate-800 tabular-nums">{{ $adjustment->qty_after }}</td>
-                            <td class="td">
+                            <td data-label="Sesudah" class="td text-center font-semibold text-slate-800 tabular-nums">{{ $adjustment->qty_after }}</td>
+                            <td data-label="Alasan" class="td">
                                 <span class="badge badge-slate">{{ $adjustment->reasonLabel() }}</span>
                             </td>
-                            <td class="td">{{ $adjustment->user->name ?? '—' }}</td>
-                            <td class="td max-w-[220px] truncate text-slate-500" title="{{ $adjustment->note }}">{{ $adjustment->note ?: '—' }}</td>
+                            <td data-label="Petugas" class="td">{{ $adjustment->user->name ?? '—' }}</td>
+                            <td data-label="Catatan" class="td max-w-[220px] truncate text-slate-500" title="{{ $adjustment->note }}">{{ $adjustment->note ?: '—' }}</td>
                         </tr>
                     @empty
                         <tr>

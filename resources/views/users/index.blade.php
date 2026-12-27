@@ -50,7 +50,7 @@
 
     <div class="card mt-3 overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
+            <table class="stack-table w-full text-left text-xs">
                 <thead class="border-b border-slate-100 bg-slate-50/50">
                     <tr>
                         <th class="th">Nama</th>
@@ -64,14 +64,14 @@
                 <tbody class="divide-y divide-slate-100 text-slate-600">
                     @forelse ($users as $user)
                         <tr class="transition hover:bg-slate-50/70">
-                            <td class="td font-medium text-slate-800">
+                            <td class="stack-title td font-medium text-slate-800">
                                 {{ $user->name }}
                                 @if ($user->id === auth()->id())
                                     <span class="ml-1.5 text-[10px] font-semibold text-cyan-600">(Anda)</span>
                                 @endif
                             </td>
-                            <td class="td text-slate-500">{{ $user->email }}</td>
-                            <td class="td text-center">
+                            <td data-label="Email" class="td text-slate-500">{{ $user->email }}</td>
+                            <td data-label="Peran" class="td text-center">
                                 @if ($user->isAdmin())
                                     <span class="badge badge-cyan">Admin</span>
                                 @else
@@ -81,15 +81,15 @@
                                     <span class="ml-1.5 text-[11px] text-slate-500">{{ $user->branch->name }}</span>
                                 @endif
                             </td>
-                            <td class="td text-center">
+                            <td data-label="Status" class="td text-center">
                                 @if ($user->isActive())
                                     <span class="badge badge-emerald">Aktif</span>
                                 @else
                                     <span class="badge badge-rose">Nonaktif</span>
                                 @endif
                             </td>
-                            <td class="td text-center tabular-nums">{{ $user->transactions_count }}</td>
-                            <td class="td text-right whitespace-nowrap">
+                            <td data-label="Transaksi" class="td text-center tabular-nums">{{ $user->transactions_count }}</td>
+                            <td class="stack-actions td text-right whitespace-nowrap">
                                 <a href="{{ route('users.edit', $user) }}" class="inline-flex items-center gap-1 text-xs font-medium text-cyan-600 hover:text-cyan-700"><x-icon name="pencil" class="h-3.5 w-3.5" /> Edit</a>
                                 @if ($user->id !== auth()->id())
                                     @if ($user->transactions_count > 0)

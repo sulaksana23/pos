@@ -8,7 +8,7 @@ Aplikasi **Point of Sale (POS)** open-source berbasis **Laravel 13** untuk toko,
 
 [![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg?branch=php-laravel)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml?query=branch%3Aphp-laravel)
 ![Tests](https://img.shields.io/badge/tests-296_passed-16a34a)
-[![Versi](https://img.shields.io/badge/versi-0.7.0-0891b2)](CHANGELOG.md)
+[![Versi](https://img.shields.io/badge/versi-0.7.1-0891b2)](CHANGELOG.md)
 ![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
 ![PHP](https://img.shields.io/badge/PHP-8.4-777BB4?logo=php&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
@@ -115,6 +115,8 @@ Rincian lengkap setiap fitur ada di **[docs/fitur.md](docs/fitur.md)**.
 | Laporan Penjualan | Arus Kas |
 |---|---|
 | ![Laporan](docs/screenshots/08-laporan.png) | ![Arus kas](docs/screenshots/30-arus-kas.png) |
+
+![Kasir, keranjang, menu, dan transaksi di ponsel](docs/screenshots/39-ponsel.png)
 
 | Pelanggan & Poin | Voucher Promo |
 |---|---|

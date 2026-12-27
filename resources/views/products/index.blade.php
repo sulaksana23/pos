@@ -21,7 +21,7 @@
                     @endif
                 </div>
                 @if ($categories->isNotEmpty())
-                    <select name="category" onchange="this.form.submit()" aria-label="Filter kategori" class="input w-36">
+                    <select name="category" onchange="this.form.submit()" aria-label="Filter kategori" class="input w-44">
                         <option value="">Semua kategori</option>
                         @foreach ($categories as $category)
                             <option value="{{ $category }}" @selected(request('category') === $category)>{{ $category }}</option>
@@ -63,7 +63,7 @@
 
     <div class="card mt-3 overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
+            <table class="stack-table w-full text-left text-xs">
                 <thead class="border-b border-slate-100 bg-slate-50/50">
                     <tr>
                         <th class="th">SKU</th>
@@ -78,8 +78,8 @@
                 <tbody class="divide-y divide-slate-100 text-slate-600">
                     @forelse ($products as $product)
                         <tr class="transition hover:bg-slate-50/70">
-                            <td class="td font-mono text-[11px] text-slate-500">{{ $product->sku }}</td>
-                            <td class="td">
+                            <td data-label="SKU" class="td font-mono text-[11px] text-slate-500">{{ $product->sku }}</td>
+                            <td class="stack-title td">
                                 <div class="flex items-center gap-2.5">
                                     <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-50 to-cyan-100 text-[11px] font-semibold text-cyan-700">
                                         {{ strtoupper(substr($product->name, 0, 1)) }}
@@ -87,14 +87,14 @@
                                     <span class="font-medium text-slate-800">{{ $product->name }}</span>
                                 </div>
                             </td>
-                            <td class="td text-slate-500">{{ $product->category ?? '—' }}</td>
-                            <td class="td text-right font-semibold whitespace-nowrap text-slate-800 tabular-nums">
+                            <td data-label="Kategori" class="td text-slate-500">{{ $product->category ?? '—' }}</td>
+                            <td data-label="Harga" class="td text-right font-semibold whitespace-nowrap text-slate-800 tabular-nums">
                                 @rupiah($product->price)
                                 @if ($product->wholesale_min_qty && $product->wholesale_price !== null)
                                     <span class="block text-[10px] font-medium text-emerald-700">Grosir {{ $product->wholesale_min_qty }}+: @rupiah($product->wholesale_price)</span>
                                 @endif
                             </td>
-                            <td class="td text-center">
+                            <td data-label="Stok" class="td text-center">
                                 @if ($product->is_active && $product->stock <= 0)
                                     <span class="badge badge-rose tabular-nums">Habis</span>
                                 @elseif ($product->isLowStock())
@@ -106,14 +106,14 @@
                                     <span class="block text-[10px] text-slate-500">Semua cabang {{ $product->stock_total }}</span>
                                 @endif
                             </td>
-                            <td class="td text-center">
+                            <td data-label="Status" class="td text-center">
                                 @if ($product->is_active)
                                     <span class="badge badge-emerald">Aktif</span>
                                 @else
                                     <span class="badge badge-slate">Nonaktif</span>
                                 @endif
                             </td>
-                            <td class="td text-right whitespace-nowrap">
+                            <td class="stack-actions td text-right whitespace-nowrap">
                                 @if (auth()->user()->isAdmin())
                                     <a href="{{ route('products.edit', $product) }}" class="inline-flex items-center gap-1 text-xs font-medium text-cyan-600 hover:text-cyan-700"><x-icon name="pencil" class="h-3.5 w-3.5" /> Edit</a>
                                     @if ($product->transaction_items_exists || $product->stock_adjustments_exists)

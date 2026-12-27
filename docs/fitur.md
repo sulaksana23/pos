@@ -66,6 +66,12 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 - Admin tidak bisa menurunkan peran atau menonaktifkan akunnya sendiri.
 - Pengguna yang sudah punya transaksi tidak bisa dihapus — nonaktifkan saja agar tetap bisa masuk riwayat/laporan.
 
+## Ponsel dan Tablet
+- Sidebar tersembunyi di layar di bawah 1024 px dan dibuka lewat tombol menu di kiri atas.
+- Bilah bawah di ponsel: Dashboard, Kasir, Transaksi, Produk, dan Dapur.
+- Daftar panjang tampil sebagai kartu di ponsel.
+- Bilah keranjang di kasir menampilkan jumlah barang dan total.
+
 ## Dashboard
 - Kartu statistik hari ini: penjualan, jumlah transaksi, item terjual, dan produk stok menipis.
 - **Langkah awal** untuk admin toko baru: data toko, produk, akun kasir, dan penjualan pertama. Hilang setelah ada penjualan.

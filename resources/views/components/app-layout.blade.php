@@ -2,18 +2,18 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
         <title>{{ $title ?? 'Dashboard' }} — {{ \App\Models\Setting::storeName() }}</title>
 
         <link rel="icon" href="/favicon.ico" sizes="any">
         <link rel="manifest" href="/manifest.webmanifest">
-        <meta name="theme-color" content="#0f172a">
+        <meta name="theme-color" content="#ffffff">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">
-        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+        <meta name="apple-mobile-web-app-status-bar-style" content="default">
         <meta name="apple-mobile-web-app-title" content="POS">
         <script>if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js')); }</script>
 
@@ -21,10 +21,21 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="bg-slate-50 font-sans text-[13px] text-slate-900 antialiased">
-        <div class="flex h-screen overflow-hidden print:block print:h-auto print:overflow-visible">
+        <div x-data="{ menuOpen: false }"
+             x-effect="if (menuOpen) { $nextTick(() => $refs.closeMenu.focus()) }"
+             @keydown.escape.window="if (menuOpen) { menuOpen = false; $refs.openMenu.focus() }"
+             class="flex h-dvh overflow-hidden print:block print:h-auto print:overflow-visible">
+            <div x-show="menuOpen" x-cloak x-transition.opacity @click="menuOpen = false" class="fixed inset-0 z-40 bg-slate-900/50 lg:hidden print:hidden"></div>
+
             {{-- Sidebar --}}
-            <aside class="hidden w-52 shrink-0 flex-col border-r border-slate-800 bg-slate-900 md:flex print:hidden">
-                <a href="{{ route('dashboard') }}" class="flex h-12 items-center gap-2.5 border-b border-white/5 px-3.5">
+            <aside id="main-menu" aria-label="Menu utama"
+                   class="invisible fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] shrink-0 -translate-x-full flex-col border-r border-slate-800 bg-slate-900 pb-[env(safe-area-inset-bottom)] duration-200 motion-reduce:transition-none lg:visible lg:static lg:w-52 lg:translate-x-0 print:hidden"
+                   :class="menuOpen ? '!visible !translate-x-0 transition-transform' : 'transition-[transform,visibility]'">
+                <button type="button" x-ref="closeMenu" @click="menuOpen = false" aria-label="Tutup menu"
+                        class="absolute right-1 top-1 flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white lg:hidden">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="h-5 w-5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+                </button>
+                <a href="{{ route('dashboard') }}" class="flex h-12 items-center gap-2.5 border-b border-white/5 px-3.5 pr-12 lg:pr-3.5">
                     <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-cyan-400 text-slate-900">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-3.5 w-3.5">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.526-1.417M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z" />
@@ -81,11 +92,12 @@
                             <p class="px-2.5 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500 first:pt-1">{{ $item['group'] }}</p>
                         @endif
                         <a href="{{ route($item['route']) }}"
-                           class="relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition {{ $item['active'] ? 'bg-white/[0.08] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]' : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200' }}">
+                           @if ($item['active']) aria-current="page" @endif
+                           class="relative flex items-center gap-3 rounded-lg px-2.5 py-2.5 text-sm font-medium transition lg:gap-2.5 lg:py-2 lg:text-[13px] {{ $item['active'] ? 'bg-white/[0.08] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]' : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200' }}">
                             @if ($item['active'])
                                 <span class="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-cyan-400"></span>
                             @endif
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="h-4 w-4 shrink-0 {{ $item['active'] ? 'text-cyan-400' : '' }}">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="h-[18px] w-[18px] shrink-0 lg:h-4 lg:w-4 {{ $item['active'] ? 'text-cyan-400' : '' }}">
                                 {!! $item['icon'] !!}
                             </svg>
                             {{ $item['label'] }}
@@ -135,12 +147,11 @@
             <div class="flex min-w-0 flex-1 flex-col">
                 <header class="print:hidden sticky top-0 z-20 flex h-12 items-center justify-between gap-3 border-b border-slate-200 bg-white/90 px-3 backdrop-blur-lg md:px-5">
                     <div class="flex min-w-0 items-center gap-2">
-                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-cyan-500 text-slate-900 md:hidden">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-3.5 w-3.5">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.526-1.417M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z" />
-                            </svg>
-                        </span>
-                        <h1 class="truncate text-[13px] font-semibold tracking-tight text-slate-900">{{ $title ?? 'Dashboard' }}</h1>
+                        <button type="button" x-ref="openMenu" @click="menuOpen = true" aria-label="Buka menu" aria-controls="main-menu" :aria-expanded="menuOpen"
+                                class="-ml-1.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 lg:hidden">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="h-5 w-5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" /></svg>
+                        </button>
+                        <h1 class="truncate text-sm font-semibold tracking-tight text-slate-900 lg:text-[13px]">{{ $title ?? 'Dashboard' }}</h1>
                     </div>
                     @php($openBranches = \App\Models\Branch::query()->active()->orderBy('id')->get(['id', 'name']))
                     <div class="flex min-w-0 items-center gap-1.5">
@@ -176,25 +187,18 @@
                 </main>
             </div>
 
-            {{-- Navigasi bawah (mobile) --}}
-            <nav class="fixed inset-x-0 bottom-0 z-30 flex items-center overflow-x-auto border-t border-slate-200 bg-white/95 py-1 backdrop-blur md:hidden print:hidden">
-                @foreach ($menu as $item)
-                    <a href="{{ route($item['route']) }}" class="flex shrink-0 flex-col items-center gap-0.5 whitespace-nowrap px-3 py-1 text-[10px] font-medium {{ $item['active'] ? 'text-cyan-600' : 'text-slate-400' }}">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="h-[18px] w-[18px]">
+            {{-- Jalan pintas di ponsel; menu lengkapnya ada di sidebar --}}
+            <nav aria-label="Jalan pintas" class="fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
+                @foreach (['dashboard', 'kasir', 'transactions.index', 'products.index', 'kitchen.index'] as $shortcut)
+                    @php($item = collect($menu)->firstWhere('route', $shortcut))
+                    <a href="{{ route($shortcut) }}" @if ($item['active']) aria-current="page" @endif
+                       class="flex h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium {{ $item['active'] ? 'text-cyan-700' : 'text-slate-500' }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="h-5 w-5" aria-hidden="true">
                             {!! $item['icon'] !!}
                         </svg>
                         {{ $item['label'] }}
                     </a>
                 @endforeach
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button type="submit" class="flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-medium text-slate-400">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="h-[18px] w-[18px]">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6.75A2.25 2.25 0 0 0 4.5 5.25v13.5A2.25 2.25 0 0 0 6.75 21h6.75a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
-                        </svg>
-                        Keluar
-                    </button>
-                </form>
             </nav>
         </div>
     </body>

@@ -125,8 +125,9 @@
     }
 }
 
+/* Tanpa `both`: animasi yang menetap mengurung panel keranjang di bawah kepala halaman. */
 @utility animate-fade-in {
-    animation: fade-in 0.2s ease both;
+    animation: fade-in 0.2s ease backwards;
 }
 
 @keyframes rise-in {
@@ -143,4 +144,83 @@
 
 @utility animate-rise-in {
     animation: rise-in 0.25s ease both;
+}
+
+/* Phones and tablets: list tables turn into cards, each value under its column name. */
+@media (max-width: 639px) {
+    .stack-table,
+    .stack-table tbody {
+        display: block;
+    }
+
+    .stack-table thead {
+        display: none;
+    }
+
+    .stack-table tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px 12px;
+        padding: 12px;
+    }
+
+    .stack-table td {
+        max-width: none;
+        padding: 0;
+        text-align: left;
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
+
+    .stack-table td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 2px;
+        color: var(--color-slate-500);
+        font-family: var(--font-sans);
+        font-size: 10px;
+        font-weight: 500;
+    }
+
+    .stack-table td.stack-title,
+    .stack-table td.stack-actions,
+    .stack-table td[colspan] {
+        grid-column: 1 / -1;
+    }
+
+    .stack-table td.stack-title {
+        order: -1;
+        font-size: 13px;
+    }
+
+    .stack-table td[colspan] {
+        text-align: center;
+    }
+}
+
+/* Fingers need bigger targets, and iPhones zoom in on fields with text under 16px. */
+@media (pointer: coarse) {
+    input:not([type='checkbox'], [type='radio']),
+    select,
+    textarea {
+        min-height: 36px;
+        font-size: 16px;
+    }
+
+    :is(a, button, label):is(.h-6, .h-7, .size-6, .size-7) {
+        min-height: 36px;
+    }
+
+    :is(a, button):is(.w-6, .w-7, .min-w-6, .size-6, .size-7) {
+        min-width: 36px;
+    }
+
+    .stack-table :is(td a, td button) {
+        min-height: 36px;
+    }
+
+    .stack-table :is(td a, td button):not(.hidden) {
+        display: inline-flex;
+        align-items: center;
+    }
 }

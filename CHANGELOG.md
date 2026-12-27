@@ -2,6 +2,19 @@
 
 Nomor versi mengikuti [Semantic Versioning](https://semver.org/) dan disamakan dengan versi Rust.
 
+## 0.7.1 - 2026-12-27
+
+### Diubah
+
+- Di ponsel dan tablet, sidebar tersembunyi dan dibuka lewat tombol menu di kiri atas. Bilah bawah di ponsel cukup berisi lima jalan pintas.
+- Daftar panjang seperti transaksi, produk, dan pelanggan tampil sebagai kartu di ponsel, jadi tidak perlu digeser ke samping.
+- Tombol keranjang di kasir menjadi bilah yang menampilkan jumlah barang dan total.
+- Tombol dan kolom isian lebih besar di layar sentuh. iPhone tidak lagi memperbesar halaman saat kolom ditekan.
+
+### Diperbaiki
+
+- Panel keranjang di ponsel tidak lagi tertutup kepala halaman dan bilah bawah.
+
 ## 0.7.0 - 2026-12-26
 
 ### Baru

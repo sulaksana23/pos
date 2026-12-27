@@ -1,7 +1,7 @@
 <x-app-layout title="Riwayat Transaksi">
     <div class="flex flex-wrap items-end justify-between gap-2.5">
         <div>
-            <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900"><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600"><x-icon name="receipt" class="h-4 w-4" /></span> Riwayat Transaksi</h2>
+            <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900 max-md:hidden"><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600"><x-icon name="receipt" class="h-4 w-4" /></span> Riwayat Transaksi</h2>
             <p class="mt-0.5 text-xs text-slate-500">
                 @if (auth()->user()->isAdmin())
                     Semua transaksi toko, terbaru di atas.
@@ -62,7 +62,7 @@
 
     <div class="card mt-2.5 overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
+            <table class="stack-table w-full text-left text-xs">
                 <thead class="border-b border-slate-100 bg-slate-50/50">
                     <tr>
                         <th class="th">No. Struk</th>
@@ -77,17 +77,17 @@
                 <tbody class="divide-y divide-slate-100 text-slate-600">
                     @forelse ($transactions as $transaction)
                         <tr class="transition hover:bg-slate-50/70">
-                            <td class="td font-mono text-[11px] font-medium text-slate-700">
+                            <td class="stack-title td font-mono text-[11px] font-medium text-slate-700">
                                 <a href="{{ route('transactions.show', $transaction) }}" class="hover:text-cyan-700">{{ $transaction->receipt_no }}</a>
                                 <span class="mt-0.5 block font-sans text-[10px] font-normal text-slate-400">{{ $transaction->orderLabel() }}</span>
                             </td>
-                            <td class="td whitespace-nowrap tabular-nums">
+                            <td data-label="Waktu" class="td whitespace-nowrap tabular-nums">
                                 @waktu($transaction->created_at, 'd/m/Y')
                                 <span class="text-slate-400">@waktu($transaction->created_at, 'H:i')</span>
                             </td>
-                            <td class="td">{{ $transaction->user->name ?? '—' }}</td>
-                            <td class="td text-center tabular-nums">{{ $transaction->items_qty ?? 0 }} item</td>
-                            <td class="td text-center">
+                            <td data-label="Kasir" class="td">{{ $transaction->user->name ?? '—' }}</td>
+                            <td data-label="Item" class="td text-center tabular-nums">{{ $transaction->items_qty ?? 0 }} item</td>
+                            <td data-label="Status" class="td text-center">
                                 @if ($transaction->isVoided())
                                     <span class="badge badge-rose">Dibatalkan</span>
                                 @else
@@ -97,8 +97,8 @@
                                     @endif
                                 @endif
                             </td>
-                            <td class="td text-right font-semibold tabular-nums {{ $transaction->isVoided() ? 'text-slate-400 line-through' : 'text-slate-800' }}">@rupiah($transaction->total)</td>
-                            <td class="td text-right whitespace-nowrap">
+                            <td data-label="Total" class="td text-right font-semibold tabular-nums {{ $transaction->isVoided() ? 'text-slate-400 line-through' : 'text-slate-800' }}">@rupiah($transaction->total)</td>
+                            <td class="stack-actions td text-right whitespace-nowrap">
                                 <div class="inline-flex items-center overflow-hidden rounded-lg border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
                                     <a href="{{ route('transactions.show', $transaction) }}" class="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-cyan-700 transition hover:bg-cyan-50"><x-icon name="document-text" class="h-3 w-3" /> Detail</a>
                                     <span class="h-4 w-px bg-slate-200"></span>

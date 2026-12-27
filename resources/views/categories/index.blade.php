@@ -1,7 +1,7 @@
 <x-app-layout title="Kategori">
     <div class="flex flex-wrap items-center justify-between gap-2.5">
         <div>
-            <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
+            <h2 class="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900 max-md:hidden">
                 <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600">
                     <x-icon name="tag" class="h-4 w-4" />
                 </span>
@@ -44,7 +44,7 @@
 
     <div class="card mt-2.5 overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
+            <table class="stack-table w-full text-left text-xs">
                 <thead class="border-b border-slate-100 bg-slate-50/50">
                     <tr>
                         <th class="th">Kategori</th>
@@ -56,7 +56,7 @@
                 <tbody class="divide-y divide-slate-100">
                     @forelse ($categories as $category)
                         <tr>
-                            <td class="td">
+                            <td class="stack-title td">
                                 <form id="category-update-{{ $category->id }}" method="POST" action="{{ route('categories.update', $category) }}">
                                     @csrf
                                     @method('PUT')
@@ -64,7 +64,7 @@
                                            class="input h-8 w-full max-w-xs font-semibold" />
                                 </form>
                             </td>
-                            <td class="td text-center tabular-nums">
+                            <td data-label="Produk" class="td text-center tabular-nums">
                                 @if ($category->products_count > 0)
                                     <a href="{{ route('products.index', ['category' => $category->name]) }}" class="font-medium text-cyan-600 hover:text-cyan-700">
                                         {{ $category->products_count }}
@@ -73,14 +73,14 @@
                                     <span class="text-slate-400">0</span>
                                 @endif
                             </td>
-                            <td class="td">
+                            <td data-label="Status" class="td">
                                 <label class="flex items-center gap-1.5 text-[11px] text-slate-500">
                                     <input type="checkbox" name="is_active" value="1" form="category-update-{{ $category->id }}" @checked($category->is_active)
                                            class="h-3 w-3 rounded border-slate-300 accent-cyan-600" />
                                     Aktif
                                 </label>
                             </td>
-                            <td class="td text-right whitespace-nowrap">
+                            <td class="stack-actions td text-right whitespace-nowrap">
                                 <button type="submit" form="category-update-{{ $category->id }}" class="btn btn-ghost btn-sm">
                                     <x-icon name="check" /> Simpan
                                 </button>
