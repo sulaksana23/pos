@@ -4,7 +4,7 @@ use laravel::validation::invalid;
 use serde_json::{Value, json};
 
 use crate::actions::self_order::{self, SelfOrderLine};
-use crate::actions::{modifiers, stock};
+use crate::actions::stock;
 use crate::models::{Branch, DiningTable, Modifier, ModifierGroup, Product};
 
 async fn resolve_table(token: &str) -> laravel::Result<DiningTable> {
@@ -194,10 +194,4 @@ pub async fn cancel(Params(token): Params<String>) -> laravel::Result<Json<Value
             "message": "Pesanan berhasil dibatalkan.",
         }))),
     }
-}
-
-/// Keeps the modifiers module import used if the payload shape changes.
-#[allow(dead_code)]
-fn _normalize(_: &[u64]) -> Vec<u64> {
-    modifiers::normalize(&[])
 }

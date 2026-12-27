@@ -62,6 +62,15 @@ pub async fn place(
             .map(|note| note.trim().to_owned())
             .filter(|note| !note.is_empty());
 
+        let modifier_ids = modifiers::normalize(&line.modifier_ids);
+
+        if let Some(same) = prepared.iter_mut().find(|other| {
+            other.product_id == product.id && other.note == item_note && other.modifier_ids == modifier_ids
+        }) {
+            same.qty += line.qty;
+            continue;
+        }
+
         prepared.push(PreparedLine {
             product_id: product.id,
             product_name: product.name.clone(),
@@ -69,7 +78,7 @@ pub async fn place(
             price: product.price + resolved.extra,
             qty: line.qty,
             note: item_note,
-            modifier_ids: modifiers::normalize(&line.modifier_ids),
+            modifier_ids,
             modifiers: resolved.snapshot,
             stock: product.stock,
         });
@@ -130,18 +139,27 @@ pub async fn place(
             .await?;
 
         for line in &prepared {
+            let in_bill: i64 = items
+                .iter()
+                .filter(|item| item.product_id == line.product_id)
+                .map(|item| item.qty)
+                .sum();
+            let ordered: i64 = prepared
+                .iter()
+                .filter(|other| other.product_id == line.product_id)
+                .map(|other| other.qty)
+                .sum();
+
+            if in_bill + ordered > line.stock {
+                invalid!(items => format!("Stok {} tidak cukup (tersisa {}).", line.product_name, line.stock));
+            }
+
             let existing_item = items.iter().find(|item| {
                 item.product_id == line.product_id
                     && item.discount == 0
                     && item.note.clone().unwrap_or_default() == line.note.clone().unwrap_or_default()
                     && item.modifier_ids() == line.modifier_ids
             });
-
-            let qty_in_bill = existing_item.map(|item| item.qty).unwrap_or(0);
-
-            if qty_in_bill + line.qty > line.stock {
-                invalid!(items => format!("Stok {} tidak cukup (tersisa {}).", line.product_name, line.stock));
-            }
 
             match existing_item {
                 Some(item) => {

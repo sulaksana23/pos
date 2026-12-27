@@ -324,3 +324,38 @@ async fn qr_order_submissions_are_rate_limited_per_table(app: Application) -> la
 
     Ok(())
 }
+
+#[laravel::test]
+async fn repeated_lines_of_one_product_count_together(app: Application) -> laravel::Result<()> {
+    let table = table("5", true).await?;
+    let coffee = product("KP-001", "Kopi Susu", 10_000, 5).await?;
+    let token = table.public_token.clone().unwrap();
+
+    app.post(format!("/order/{token}"))
+        .json(json!({ "items": [{ "product_id": coffee.id, "qty": 1 }] }))
+        .await
+        .assert_ok();
+
+    app.post(format!("/order/{token}"))
+        .json(json!({
+            "items": [
+                { "product_id": coffee.id, "qty": 2, "note": "less ice" },
+                { "product_id": coffee.id, "qty": 3 },
+            ],
+        }))
+        .await
+        .assert_invalid(&["items"]);
+
+    app.post(format!("/order/{token}"))
+        .json(json!({
+            "items": [
+                { "product_id": coffee.id, "qty": 1 },
+                { "product_id": coffee.id, "qty": 2 },
+            ],
+        }))
+        .await
+        .assert_ok()
+        .assert_json_path("open_bill.items.0.qty", 4);
+
+    Ok(())
+}
