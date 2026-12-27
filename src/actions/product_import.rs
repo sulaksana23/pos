@@ -23,6 +23,7 @@ pub const COLUMNS: [&str; 10] = [
 ];
 
 const SHOWN_PROBLEMS: usize = 8;
+const CLEAR: &str = "-";
 
 pub struct Imported {
     pub created: usize,
@@ -58,8 +59,13 @@ impl Row<'_> {
             .filter(|cell| !cell.is_empty())
     }
 
+    /// A lone `-` empties an optional column, since an empty cell keeps what the product has.
+    fn cleared(&self, column: &str) -> bool {
+        self.text(column) == Some(CLEAR)
+    }
+
     fn number(&self, column: &str, max: i64) -> Result<Option<i64>, String> {
-        let Some(cell) = self.text(column) else {
+        let Some(cell) = self.text(column).filter(|cell| *cell != CLEAR) else {
             return Ok(None);
         };
 
@@ -182,6 +188,7 @@ fn entry(row: &Row, existing: Option<&Product>) -> Result<Entry, String> {
 
     let required = |column: &str| format!("{column} wajib diisi untuk produk baru.");
     let text = |column: &str, max: usize, current: Option<&str>| match row.text(column) {
+        Some(CLEAR) if matches!(column, "barcode" | "kategori") => Ok(None),
         Some(cell) if cell.chars().count() > max => Err(format!("{column} terlalu panjang (maksimal {max} huruf).")),
         cell => Ok(cell.or(current).map(str::to_owned)),
     };
@@ -203,12 +210,15 @@ fn entry(row: &Row, existing: Option<&Product>) -> Result<Entry, String> {
         .number("harga_jual", MAX_PRICE)?
         .or(existing.map(|product| product.price))
         .ok_or_else(|| required("harga_jual"))?;
-    let wholesale_min_qty = row
-        .number("grosir_min", 999)?
-        .or(existing.and_then(|product| product.wholesale_min_qty));
-    let wholesale_price = row
-        .number("harga_grosir", MAX_PRICE)?
-        .or(existing.and_then(|product| product.wholesale_price));
+    let kept = |column: &str, current: Option<i64>| current.filter(|_| !row.cleared(column));
+    let wholesale_min_qty = row.number("grosir_min", 999)?.or(kept(
+        "grosir_min",
+        existing.and_then(|product| product.wholesale_min_qty),
+    ));
+    let wholesale_price = row.number("harga_grosir", MAX_PRICE)?.or(kept(
+        "harga_grosir",
+        existing.and_then(|product| product.wholesale_price),
+    ));
 
     match (wholesale_min_qty, wholesale_price) {
         (None, None) => {}

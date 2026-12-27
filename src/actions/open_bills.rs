@@ -108,6 +108,14 @@ pub async fn save(draft: &OpenBillDraft, user: &User) -> laravel::Result<OpenBil
             invalid!(items => "Produk tidak ditemukan.");
         };
 
+        if !product.is_active {
+            invalid!(items => format!("{} sudah tidak dijual.", product.name));
+        }
+
+        if ordered_qty > product.stock {
+            invalid!(items => format!("Stok {} tidak cukup (tersisa {}).", product.name, product.stock));
+        }
+
         let resolved = modifiers::resolve(product, &line.modifier_ids, true).await?;
         let unit_price = product.price_for(ordered_qty) + resolved.extra;
         let note = line

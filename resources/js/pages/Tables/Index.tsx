@@ -77,7 +77,7 @@ export default function Index({ tables, summary }: { tables: TableRow[]; summary
         event.preventDefault();
         if (!editing) return;
         router.put(
-            `/tables/${editing.id}`,
+            `/tables/${editing.uuid}`,
             {
                 number: editNumber,
                 capacity: editCapacity === '' ? null : Number(editCapacity),
@@ -92,7 +92,7 @@ export default function Index({ tables, summary }: { tables: TableRow[]; summary
 
     function remove(table: TableRow) {
         if (window.confirm(`Hapus ${table.label}?`)) {
-            router.delete(`/tables/${table.id}`, { preserveScroll: true });
+            router.delete(`/tables/${table.uuid}`, { preserveScroll: true });
         }
     }
 

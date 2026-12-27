@@ -414,7 +414,7 @@ async fn tables_with_the_same_number_stay_apart(app: Application) -> laravel::Re
         .assert_inertia()
         .satisfies("openBills", |bills: Vec<Value>| bills.len() == 1);
 
-    app.put(format!("/tables/{}", near.id))
+    app.put(format!("/tables/{}", near.uuid))
         .acting_as(&shop.admin)
         .json(json!({ "number": "1", "capacity": 4, "is_active": true }))
         .await

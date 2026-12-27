@@ -228,3 +228,38 @@ async fn new_shops_see_what_is_left_to_set_up(app: Application) -> laravel::Resu
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_dash_empties_optional_columns(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    create!(Product {
+        sku: "GL-001",
+        name: "Gula",
+        category: Some("Sembako"),
+        barcode: Some("222"),
+        price: 17_000,
+        cost: 15_000,
+        wholesale_min_qty: Some(10),
+        wholesale_price: Some(16_000),
+        stock: 5,
+    })
+    .await?;
+
+    app.post("/products/import")
+        .acting_as(&admin)
+        .attach(
+            "file",
+            csv("sku,kategori,barcode,grosir_min,harga_grosir\nGL-001,-,-,-,-\n"),
+        )
+        .await
+        .assert_redirect_to("/products");
+
+    let sugar = product("GL-001").await?;
+    assert_eq!(sugar.name, "Gula");
+    assert_eq!(sugar.category, None);
+    assert_eq!(sugar.barcode, None);
+    assert_eq!(sugar.wholesale_min_qty, None);
+    assert_eq!(sugar.wholesale_price, None);
+
+    Ok(())
+}

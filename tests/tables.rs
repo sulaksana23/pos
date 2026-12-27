@@ -63,7 +63,7 @@ async fn an_admin_manages_tables(app: Application) -> laravel::Result<()> {
                 .etc()
         });
 
-    app.put(format!("/tables/{}", created.id))
+    app.put(format!("/tables/{}", created.uuid))
         .acting_as(&admin)
         .form([("number", "6"), ("capacity", "6"), ("is_active", "1")])
         .await
@@ -80,7 +80,7 @@ async fn an_admin_manages_tables(app: Application) -> laravel::Result<()> {
         .await
         .assert_forbidden();
 
-    app.delete(format!("/tables/{}", created.id))
+    app.delete(format!("/tables/{}", created.uuid))
         .acting_as(&admin)
         .await
         .assert_redirect_to("/tables");
@@ -108,7 +108,7 @@ async fn renaming_a_table_is_blocked_while_it_has_an_open_bill(app: Application)
         .assert_ok();
     let bill = app::models::OpenBill::query().first_or_fail().await?;
 
-    app.put(format!("/tables/{}", table.id))
+    app.put(format!("/tables/{}", table.uuid))
         .acting_as(&admin)
         .form([("number", "6"), ("is_active", "1")])
         .await
@@ -119,7 +119,7 @@ async fn renaming_a_table_is_blocked_while_it_has_an_open_bill(app: Application)
         );
     assert_eq!(DiningTable::find_or_fail(table.id).await?.number, "5");
 
-    app.delete(format!("/tables/{}", table.id))
+    app.delete(format!("/tables/{}", table.uuid))
         .acting_as(&admin)
         .await
         .assert_redirect_to("/tables")
@@ -134,7 +134,7 @@ async fn renaming_a_table_is_blocked_while_it_has_an_open_bill(app: Application)
         .await
         .assert_ok();
 
-    app.put(format!("/tables/{}", table.id))
+    app.put(format!("/tables/{}", table.uuid))
         .acting_as(&admin)
         .form([("number", "6"), ("is_active", "1")])
         .await
@@ -165,7 +165,7 @@ async fn a_table_with_an_active_reservation_cannot_be_renamed_or_deleted(app: Ap
 
     let reservation = TableReservation::query().first_or_fail().await?;
 
-    app.put(format!("/tables/{}", table.id))
+    app.put(format!("/tables/{}", table.uuid))
         .acting_as(&admin)
         .form([("number", "8"), ("is_active", "1")])
         .await
@@ -175,7 +175,7 @@ async fn a_table_with_an_active_reservation_cannot_be_renamed_or_deleted(app: Ap
             "Meja 5 masih punya reservasi aktif. Selesaikan atau batalkan reservasinya sebelum mengganti nomor meja.",
         );
 
-    app.delete(format!("/tables/{}", table.id))
+    app.delete(format!("/tables/{}", table.uuid))
         .acting_as(&admin)
         .await
         .assert_redirect_to("/tables")
@@ -189,7 +189,7 @@ async fn a_table_with_an_active_reservation_cannot_be_renamed_or_deleted(app: Ap
         .await
         .assert_redirect_to(format!("/reservations?date={today}"));
 
-    app.delete(format!("/tables/{}", table.id))
+    app.delete(format!("/tables/{}", table.uuid))
         .acting_as(&admin)
         .await
         .assert_redirect_to("/tables");
@@ -216,7 +216,7 @@ async fn renaming_a_table_moves_active_kitchen_tickets_to_the_new_number(app: Ap
         .await
         .assert_ok();
 
-    app.put(format!("/tables/{}", table.id))
+    app.put(format!("/tables/{}", table.uuid))
         .acting_as(&admin)
         .form([("number", "7"), ("is_active", "1")])
         .await

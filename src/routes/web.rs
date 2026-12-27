@@ -93,8 +93,8 @@ pub fn routes(route: &mut Router) {
                 resource!(modifier_groups::{index, create, store, edit, update, destroy});
                 route.get("/tables", tables::index);
                 route.post("/tables", tables::store);
-                route.put("/tables/{dining_table}", tables::update);
-                route.delete("/tables/{dining_table}", tables::destroy);
+                route.put("/tables/{dining_table:uuid}", tables::update);
+                route.delete("/tables/{dining_table:uuid}", tables::destroy);
                 route.post("/transactions/{transaction}/void", transactions::void);
                 route.post("/transactions/{transaction}/returns", transactions::store_return);
                 route.post("/transactions/{transaction}/exchange", transactions::exchange);

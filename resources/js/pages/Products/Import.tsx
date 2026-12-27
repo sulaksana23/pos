@@ -90,7 +90,8 @@ export default function Import({ count }: { count: number }) {
                 <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
                     <p className="border-b border-slate-100 px-4 py-3 text-xs text-slate-600">
                         SKU yang sudah ada akan diperbarui, yang belum ada ditambahkan. Sel kosong tidak mengubah apa
-                        pun. Stok produk lama tidak ikut berubah; pakai{' '}
+                        pun, sedangkan <code>-</code> mengosongkan kategori, barcode, atau harga grosir. Stok produk
+                        lama tidak ikut berubah; pakai{' '}
                         <Link href="/stock-adjustments/create" className="font-semibold text-cyan-700 hover:underline">
                             Penyesuaian Stok
                         </Link>

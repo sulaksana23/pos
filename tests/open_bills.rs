@@ -476,3 +476,34 @@ async fn open_bills_require_authentication(app: Application) -> laravel::Result<
 
     Ok(())
 }
+
+#[laravel::test]
+async fn an_open_bill_cannot_hold_more_than_the_stock_or_retired_products(app: Application) -> laravel::Result<()> {
+    let cashier = User::factory().create().await?;
+    let coffee = product("KP-001", "Kopi Susu", 10_000).await?;
+    let retired = create!(Product {
+        sku: "KP-OLD",
+        name: "Kopi Lama",
+        price: 10_000,
+        cost: 5_000,
+        stock: 10,
+        is_active: false,
+    })
+    .await?;
+    let stock = coffee.stock;
+
+    for items in [
+        json!([{ "product_id": coffee.id, "qty": stock }, { "product_id": coffee.id, "qty": 1, "note": "panas" }]),
+        json!([{ "product_id": retired.id, "qty": 1 }]),
+    ] {
+        app.post("/open-bills")
+            .acting_as(&cashier)
+            .json(json!({ "order_type": "takeaway", "items": items }))
+            .await
+            .assert_invalid(&["items"]);
+    }
+
+    assert_eq!(OpenBill::query().count().await?, 0);
+
+    Ok(())
+}
