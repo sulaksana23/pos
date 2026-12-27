@@ -385,3 +385,35 @@ async fn voided_transactions_are_hidden_from_reports(app: Application) -> larave
 
     Ok(())
 }
+
+#[laravel::test]
+async fn cashiers_earn_commission_against_their_monthly_target(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let kasir = User::factory().state(|user, _| user.name("Kasir A")).create().await?;
+
+    app.put(format!("/users/{}", kasir.id))
+        .acting_as(&admin)
+        .json(serde_json::json!({
+            "name": "Kasir A",
+            "email": kasir.email,
+            "role": "kasir",
+            "commission_bps": 250,
+            "monthly_target": 31_000,
+        }))
+        .await
+        .assert_redirect();
+
+    sale(&kasir, "TRX-IN-0001", "2026-12-10T10:00:00Z", 18_000, 9_000, 2).await?;
+    sale(&kasir, "TRX-IN-0002", "2026-12-11T10:00:00Z", 10_000, 4_000, 1).await?;
+
+    app.get("/reports?from=2026-12-01&to=2026-12-30")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("byCashier.0.total", 46_000)
+        .equals("byCashier.0.commission", 1_150)
+        .equals("byCashier.0.target", 31_000)
+        .equals("byCashier.0.progress", 148.4);
+
+    Ok(())
+}

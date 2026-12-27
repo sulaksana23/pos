@@ -51,6 +51,10 @@ pub struct UpdateUserForm {
     pub role: Role,
     pub active: Option<bool>,
     pub branch_id: Option<u64>,
+    #[validate(min_value(0), max_value(10_000))]
+    pub commission_bps: Option<i64>,
+    #[validate(min_value(0), max_value(1_000_000_000_000))]
+    pub monthly_target: Option<i64>,
 }
 
 impl UpdateUserForm {
@@ -201,6 +205,8 @@ pub async fn edit(user: User) -> laravel::Result<Page> {
                 "role": user.role,
                 "active": user.active,
                 "branch_id": user.branch_id,
+                "commission_bps": user.commission_bps,
+                "monthly_target": user.monthly_target,
             }),
             roles => roles(),
             branches => branches().await?,
@@ -243,6 +249,8 @@ pub async fn update(
     }
 
     let branch_id = form.branch_id.unwrap_or(user.branch_id);
+    let commission_bps = form.commission_bps.unwrap_or(user.commission_bps);
+    let monthly_target = form.monthly_target.unwrap_or(user.monthly_target);
 
     if user.branch_id != branch_id {
         changed.push("branch_id");
@@ -260,6 +268,8 @@ pub async fn update(
             role: form.role,
             active,
             branch_id,
+            commission_bps,
+            monthly_target,
             password,
         })
         .await?;
@@ -270,6 +280,8 @@ pub async fn update(
             role: form.role,
             active,
             branch_id,
+            commission_bps,
+            monthly_target,
         })
         .await?;
     }

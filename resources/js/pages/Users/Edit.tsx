@@ -3,9 +3,19 @@ import { useState } from 'react';
 
 import Icon from '../../components/Icon';
 import AppLayout from '../../layouts/AppLayout';
+import { number, parseNumber } from '../../lib/format';
 
 type RoleOption = { value: string; label: string };
-type EditableUser = { id: number; name: string; email: string; role: string; active: boolean; branch_id: number };
+type EditableUser = {
+    id: number;
+    name: string;
+    email: string;
+    role: string;
+    active: boolean;
+    branch_id: number;
+    commission_bps: number;
+    monthly_target: number;
+};
 
 export default function Edit({
     user,
@@ -24,6 +34,8 @@ export default function Edit({
         role: user.role,
         active: user.active,
         branch_id: user.branch_id,
+        commission_percent: String(user.commission_bps / 100),
+        monthly_target: user.monthly_target,
     });
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
@@ -42,6 +54,8 @@ export default function Edit({
             role: form.role,
             active: form.active,
             branch_id: form.branch_id,
+            commission_bps: Math.round((parseFloat(form.commission_percent.replace(',', '.')) || 0) * 100),
+            monthly_target: form.monthly_target,
         };
         const payload =
             form.password !== ''
@@ -167,6 +181,41 @@ export default function Edit({
                             {errors.branch_id && <p className="mt-1 text-[11px] text-rose-600">{errors.branch_id}</p>}
                         </div>
                     )}
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                            <label htmlFor="commission_percent" className={labelClass}>
+                                Komisi (%)
+                            </label>
+                            <input
+                                id="commission_percent"
+                                inputMode="decimal"
+                                value={form.commission_percent}
+                                onChange={(event) => setForm({ ...form, commission_percent: event.target.value })}
+                                className={inputClass}
+                            />
+                            {errors.commission_bps && (
+                                <p className="mt-1 text-[11px] text-rose-600">Komisi harus antara 0 dan 100%.</p>
+                            )}
+                        </div>
+                        <div>
+                            <label htmlFor="monthly_target" className={labelClass}>
+                                Target penjualan per bulan
+                            </label>
+                            <input
+                                id="monthly_target"
+                                inputMode="numeric"
+                                value={form.monthly_target === 0 ? '' : number(form.monthly_target)}
+                                placeholder="Tanpa target"
+                                onChange={(event) =>
+                                    setForm({ ...form, monthly_target: parseNumber(event.target.value) })
+                                }
+                                className={inputClass}
+                            />
+                            {errors.monthly_target && (
+                                <p className="mt-1 text-[11px] text-rose-600">{errors.monthly_target}</p>
+                            )}
+                        </div>
+                    </div>
                     <label className="flex items-center gap-2 text-xs text-slate-700">
                         <input
                             type="checkbox"

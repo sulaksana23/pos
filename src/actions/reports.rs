@@ -306,7 +306,7 @@ pub async fn sales_report(from: Date, to: Date) -> laravel::Result<Value> {
 
     let mut product_aggs: HashMap<String, ProductAgg> = HashMap::new();
     let mut category_aggs: HashMap<String, ProductAgg> = HashMap::new();
-    let mut cashier_aggs: HashMap<String, (i64, i64)> = HashMap::new();
+    let mut cashier_aggs: HashMap<u64, (&crate::models::User, i64, i64)> = HashMap::new();
     let mut order_type_aggs: HashMap<String, (i64, i64)> = HashMap::new();
     let mut payment_aggs: HashMap<String, (Vec<u64>, i64)> = HashMap::new();
 
@@ -335,9 +335,11 @@ pub async fn sales_report(from: Date, to: Date) -> laravel::Result<Value> {
             entry.profit += item_profit;
         }
 
-        let cashier = cashier_aggs.entry(transaction.user.name.clone()).or_default();
-        cashier.0 += 1;
-        cashier.1 += transaction.total;
+        let cashier = cashier_aggs
+            .entry(transaction.user.id)
+            .or_insert((&transaction.user, 0, 0));
+        cashier.1 += 1;
+        cashier.2 += transaction.total;
 
         let order_type = order_type_aggs
             .entry(transaction.order_type.label().to_owned())
@@ -416,14 +418,24 @@ pub async fn sales_report(from: Date, to: Date) -> laravel::Result<Value> {
         })
         .collect();
 
-    let mut by_cashier: Vec<(String, i64, i64)> = cashier_aggs
-        .into_iter()
-        .map(|(name, (count, total))| (name, count, total))
-        .collect();
-    by_cashier.sort_by_key(|item| Reverse(item.2));
+    let period_days = (to - from).get_days() as i64 + 1;
+    let mut by_cashier: Vec<_> = cashier_aggs.into_values().collect();
+    by_cashier.sort_by_key(|(_, _, total)| Reverse(*total));
     let by_cashier: Vec<Value> = by_cashier
         .into_iter()
-        .map(|(cashier, trx_count, total)| json!({ "cashier": cashier, "trx_count": trx_count, "total": total }))
+        .map(|(user, trx_count, total)| {
+            // A monthly target, stretched or shrunk to the days in the report.
+            let target = user.monthly_target * period_days / 30;
+
+            json!({
+                "cashier": user.name,
+                "trx_count": trx_count,
+                "total": total,
+                "commission": total * user.commission_bps / 10_000,
+                "target": target,
+                "progress": (target > 0).then(|| (total as f64 / target as f64 * 1000.0).round() / 10.0),
+            })
+        })
         .collect();
 
     let mut by_order_type: Vec<(String, i64, i64)> = order_type_aggs

@@ -29,7 +29,14 @@ type ProductRow = { product_name: string; qty_sum: number; revenue: number; prof
 type CategoryRow = { category: string; qty_sum: number; revenue: number; profit: number; share: number };
 type OrderTypeRow = { order_type: string; trx_count: number; total: number };
 type BranchRow = { id: number; name: string; count: number; revenue: number; expenses: number };
-type CashierRow = { cashier: string; trx_count: number; total: number };
+type CashierRow = {
+    cashier: string;
+    trx_count: number;
+    total: number;
+    commission: number;
+    target: number;
+    progress: number | null;
+};
 type PaymentRow = { payment_method: string; trx_count: number; total: number };
 type ExpenseCategoryRow = { category: string; total: number };
 
@@ -612,7 +619,8 @@ export default function Index({
                                             <th className={th}>Kasir</th>
                                             <th className={`${th} text-center`}>Transaksi</th>
                                             <th className={`${th} text-right`}>Omzet</th>
-                                            <th className={`${th} w-28`}>Porsi</th>
+                                            <th className={`${th} text-right`}>Komisi</th>
+                                            <th className={`${th} w-28`}>Target</th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-slate-100 text-slate-600">
@@ -627,22 +635,43 @@ export default function Index({
                                                 >
                                                     {rupiah(row.total)}
                                                 </td>
+                                                <td className={`${td} text-right tabular-nums`}>
+                                                    {row.commission > 0 ? rupiah(row.commission) : '-'}
+                                                </td>
                                                 <td className={td}>
                                                     <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
                                                         <div
-                                                            className="h-1.5 rounded-full bg-cyan-500"
+                                                            className={`h-1.5 rounded-full ${
+                                                                row.progress !== null && row.progress >= 100
+                                                                    ? 'bg-emerald-500'
+                                                                    : 'bg-cyan-500'
+                                                            }`}
                                                             style={{
-                                                                width: `${Math.max(4, Math.round((row.total / maxCashier) * 100))}%`,
+                                                                width: `${Math.max(
+                                                                    4,
+                                                                    Math.min(
+                                                                        100,
+                                                                        Math.round(
+                                                                            row.progress ??
+                                                                                (row.total / maxCashier) * 100,
+                                                                        ),
+                                                                    ),
+                                                                )}%`,
                                                             }}
                                                         />
                                                     </div>
+                                                    {row.progress !== null && (
+                                                        <p className="mt-0.5 text-[10px] text-slate-500 tabular-nums">
+                                                            {row.progress}% dari {rupiah(row.target)}
+                                                        </p>
+                                                    )}
                                                 </td>
                                             </tr>
                                         ))}
                                         {byCashier.length === 0 && (
                                             <tr>
                                                 <td
-                                                    colSpan={4}
+                                                    colSpan={5}
                                                     className="px-4 py-8 text-center text-xs text-slate-400"
                                                 >
                                                     Tidak ada data.

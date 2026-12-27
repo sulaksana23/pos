@@ -40,6 +40,10 @@ pub struct User {
     pub role: Role,
     #[default]
     pub active: bool,
+    #[default]
+    pub commission_bps: i64,
+    #[default]
+    pub monthly_target: i64,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
