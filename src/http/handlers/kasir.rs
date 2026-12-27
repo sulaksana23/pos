@@ -72,6 +72,7 @@ pub struct NewSalePayment {
     pub method: PaymentMethod,
     #[validate(required, min_value(1), max_value(1_000_000_000))]
     pub amount: i64,
+    pub qris_charge_id: Option<u64>,
 }
 
 impl NewSale {
@@ -98,6 +99,7 @@ impl NewSale {
                     .map(|payment| Payment {
                         method: payment.method,
                         amount: payment.amount,
+                        qris_charge_id: payment.qris_charge_id,
                     })
                     .collect()
             }),
@@ -257,6 +259,7 @@ pub async fn index(
             openBills => open_bills,
             tables,
             needsShift => Setting::require_shift().await? && drawer::open_shift_of(cashier.id).await?.is_none(),
+            qrisEnabled => crate::actions::qris::enabled(),
             promotions => promotions::running().await?.iter().map(|promotion| serde_json::json!({
                 "name": promotion.name,
                 "kind": promotion.kind,

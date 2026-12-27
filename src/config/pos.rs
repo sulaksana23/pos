@@ -41,4 +41,12 @@ pub struct Pos {
 
     #[env("POS_TELEGRAM_CHAT_ID")]
     pub telegram_chat_id: Option<String>,
+
+    /// Midtrans server key; set it to make QRIS payments with a generated code.
+    #[env("POS_MIDTRANS_SERVER_KEY")]
+    pub midtrans_server_key: Option<String>,
+
+    /// Uses Midtrans production instead of its sandbox.
+    #[env("POS_MIDTRANS_PRODUCTION", default = false)]
+    pub midtrans_production: bool,
 }

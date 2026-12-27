@@ -5,8 +5,8 @@ use laravel::routing::resource;
 use crate::http::handlers::{
     activity_logs, backups, branches, cash_closings, categories, customer_display, customers, dashboard, debts,
     expenses, home, kasir, kitchen, login, logout, modifier_groups, open_bills, product_batches, product_imports,
-    product_units, products, promotions, purchases, register, reports, reservations, self_order, settings, shifts,
-    stock_adjustments, stock_transfers, suppliers, tables, transactions, users, vouchers,
+    product_units, products, promotions, purchases, qris_charges, register, reports, reservations, self_order,
+    settings, shifts, stock_adjustments, stock_transfers, suppliers, tables, transactions, users, vouchers,
 };
 use crate::http::middleware::{ensure_active, ensure_admin, same_branch, throttle_self_order};
 
@@ -41,6 +41,8 @@ pub fn routes(route: &mut Router) {
             route.get("/kasir", kasir::index);
             route.post("/kasir", kasir::store);
             route.get("/customer-display", customer_display::show);
+            route.post("/qris-charges", qris_charges::store);
+            route.get("/qris-charges/{qris_charge}", qris_charges::show);
 
             resource!(transactions::{index, show});
             resource!(transactions::receipt).single();

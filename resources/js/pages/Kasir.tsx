@@ -101,6 +101,7 @@ type CartItem = {
     unitSize: number;
 };
 type Payment = { method: string; amount: number };
+type QrisCharge = { id: number; amount: number; status: 'pending' | 'paid' | 'failed'; qr_svg: string };
 type RunningPromotion = {
     name: string;
     kind: 'free_items' | 'percent';
@@ -197,6 +198,7 @@ export default function Kasir({
     loyalty,
     needsShift,
     promotions,
+    qrisEnabled,
 }: {
     products: KasirProduct[];
     defaultTaxRate: number;
@@ -207,6 +209,7 @@ export default function Kasir({
     loyalty: LoyaltyConfig;
     needsShift: boolean;
     promotions: RunningPromotion[];
+    qrisEnabled: boolean;
 }) {
     const [keyword, setKeyword] = useState('');
     const [activeCategory, setActiveCategory] = useState('all');
@@ -341,6 +344,31 @@ export default function Kasir({
         0,
     );
     const change = paidTotal - total;
+
+    const [qris, setQris] = useState<QrisCharge | null>(null);
+    const [qrisError, setQrisError] = useState('');
+    const usesQrisCode = qrisEnabled && payments.length === 1 && payments[0].method === 'qris';
+    const qrisReady = qris !== null && qris.status === 'paid' && qris.amount === total;
+
+    async function startQris() {
+        setQrisError('');
+        const result = await postJson<QrisCharge & { message?: string }>('/qris-charges', { amount: total });
+        if (result.ok) setQris(result.data);
+        else setQrisError(errorMessage(result.data, 'QRIS gagal dibuat. Coba lagi atau pakai metode lain.'));
+    }
+
+    useEffect(() => {
+        if (qris === null || qris.status !== 'pending') return;
+        const timer = window.setInterval(async () => {
+            const result = await getJson<QrisCharge>(`/qris-charges/${qris.id}`);
+            if (result.ok && result.data.status !== 'pending') setQris(result.data);
+        }, 3000);
+        return () => window.clearInterval(timer);
+    }, [qris]);
+
+    useEffect(() => {
+        if (qrisReady && usesQrisCode) void submit();
+    }, [qrisReady]);
 
     const displayChannel = useRef<BroadcastChannel | null>(null);
     useEffect(() => {
@@ -579,6 +607,8 @@ export default function Kasir({
 
     function resetSale() {
         clearCart();
+        setQris(null);
+        setQrisError('');
         setCustomer(null);
         setCustomerQuery('');
         setCustomerResults([]);
@@ -662,7 +692,11 @@ export default function Kasir({
                 modifier_ids: item.modifierIds,
                 unit_id: item.unitId,
             })),
-            payments: payments.map((payment) => ({ method: payment.method, amount: paymentAmount(payment) })),
+            payments: payments.map((payment) => ({
+                method: payment.method,
+                amount: paymentAmount(payment),
+                qris_charge_id: usesQrisCode && qrisReady ? qris?.id : null,
+            })),
             discount: transactionDiscount,
             tax_rate: taxRate,
             order_type: orderType,
@@ -1620,10 +1654,47 @@ export default function Kasir({
                                 </button>
                             )}
 
+                            {usesQrisCode && (
+                                <div className="mt-2.5 rounded-xl border border-slate-200 p-2.5 text-center">
+                                    {qris && qris.amount === total ? (
+                                        <>
+                                            <div
+                                                className="mx-auto w-44 [&>svg]:h-auto [&>svg]:w-full"
+                                                dangerouslySetInnerHTML={{ __html: qris.qr_svg }}
+                                            />
+                                            <p className="mt-1 text-[11px] font-medium text-slate-600">
+                                                {qris.status === 'pending' && 'Menunggu pelanggan membayar…'}
+                                                {qris.status === 'paid' && 'Lunas. Menyimpan transaksi…'}
+                                                {qris.status === 'failed' && 'QRIS kedaluwarsa atau dibatalkan.'}
+                                            </p>
+                                        </>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            onClick={startQris}
+                                            disabled={cart.length === 0 || total <= 0}
+                                            className="h-9 w-full rounded-lg bg-slate-900 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-40"
+                                        >
+                                            Tampilkan QRIS {rupiah(total)}
+                                        </button>
+                                    )}
+                                    {qris?.status === 'failed' && (
+                                        <button
+                                            type="button"
+                                            onClick={startQris}
+                                            className="mt-1 text-[11px] font-semibold text-cyan-700 hover:underline"
+                                        >
+                                            Buat QRIS baru
+                                        </button>
+                                    )}
+                                    {qrisError && <p className="mt-1 text-[11px] text-rose-600">{qrisError}</p>}
+                                </div>
+                            )}
+
                             <button
                                 type="button"
                                 onClick={submit}
-                                disabled={!canSubmit || submitting}
+                                disabled={!canSubmit || submitting || (usesQrisCode && !qrisReady)}
                                 className={`mt-2.5 flex h-10 w-full items-center justify-center gap-2 rounded-xl text-[13px] font-semibold transition ${canSubmit && !submitting ? 'bg-cyan-600 text-white shadow-[0_2px_4px_rgba(8,145,178,0.25),0_12px_20px_-12px_rgba(8,145,178,0.6)] hover:bg-cyan-700' : 'cursor-not-allowed bg-slate-200 text-slate-400'}`}
                             >
                                 {submitting ? 'Memproses...' : activeBill ? 'Bayar Pesanan' : 'Bayar'}

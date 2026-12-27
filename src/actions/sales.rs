@@ -9,8 +9,8 @@ use laravel::validation::invalid;
 
 use crate::actions::{modifiers, promotions, stock};
 use crate::models::{
-    Branch, Customer, ModifierSnapshot, OrderType, PaymentMethod, Product, ProductUnit, Setting, Transaction,
-    TransactionPayment, User, Voucher,
+    Branch, Customer, ModifierSnapshot, OrderType, PaymentMethod, Product, ProductUnit, QrisCharge, QrisStatus,
+    Setting, Transaction, TransactionPayment, User, Voucher,
 };
 use crate::support::clock::StoreClock;
 
@@ -54,6 +54,8 @@ impl SaleLine {
 pub struct Payment {
     pub method: PaymentMethod,
     pub amount: i64,
+    /// A QRIS code Midtrans says is paid, which this payment uses up.
+    pub qris_charge_id: Option<u64>,
 }
 
 /// A checkout from the cashier screen.
@@ -348,6 +350,10 @@ async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
     }
 
     for payment in &settlement.payments {
+        if let Some(charge_id) = payment.qris_charge_id {
+            use_qris_charge(charge_id, payment, transaction.id).await?;
+        }
+
         create!(TransactionPayment {
             transaction_id: transaction.id,
             method: payment.method,
@@ -522,6 +528,7 @@ fn settle(sale: &Sale, total: i64) -> laravel::Result<Settlement> {
             payments: vec![Payment {
                 method: sale.payment_method,
                 amount: total,
+                qris_charge_id: None,
             }],
         });
     }
@@ -537,8 +544,41 @@ fn settle(sale: &Sale, total: i64) -> laravel::Result<Settlement> {
         payments: vec![Payment {
             method: PaymentMethod::Cash,
             amount: sale.cash,
+            qris_charge_id: None,
         }],
     })
+}
+
+/// Ties a paid QRIS code to this sale, once, for exactly what it was generated for.
+async fn use_qris_charge(charge_id: u64, payment: &Payment, transaction_id: u64) -> laravel::Result<()> {
+    let charge = QrisCharge::query()
+        .filter(QrisCharge::id.eq(charge_id) & QrisCharge::branch_id.eq(Branch::current_id()))
+        .lock_for_update()
+        .first()
+        .await?;
+
+    let Some(charge) = charge else {
+        invalid!(payments => "Kode QRIS tidak ditemukan.");
+    };
+
+    if payment.method != PaymentMethod::Qris || charge.amount != payment.amount {
+        invalid!(payments => "Nominal QRIS tidak sama dengan pembayaran.");
+    }
+
+    if charge.status != QrisStatus::Paid {
+        invalid!(payments => "QRIS belum dibayar pelanggan.");
+    }
+
+    if charge.transaction_id.is_some() {
+        invalid!(payments => "QRIS ini sudah dipakai untuk transaksi lain.");
+    }
+
+    update!(QrisCharge::query().filter(QrisCharge::id.eq(charge.id)) {
+        transaction_id: Some(transaction_id),
+    })
+    .await?;
+
+    Ok(())
 }
 
 /// Points earned on net spend (after discounts, before tax).

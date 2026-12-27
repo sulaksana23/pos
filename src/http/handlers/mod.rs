@@ -21,6 +21,7 @@ pub mod product_units;
 pub mod products;
 pub mod promotions;
 pub mod purchases;
+pub mod qris_charges;
 pub mod register;
 pub mod reports;
 pub mod reservations;

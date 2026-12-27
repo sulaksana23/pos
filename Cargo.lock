@@ -3279,11 +3279,13 @@ name = "pos-rust"
 version = "0.7.0"
 dependencies = [
  "flate2",
+ "hex",
  "laravel-rust",
  "mimalloc",
  "qrcode",
  "serde",
  "serde_json",
+ "sha2",
  "thiserror",
  "tokio",
  "tracing",
