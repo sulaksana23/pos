@@ -1,4 +1,5 @@
 mod backup;
+mod daily_report;
 mod inspire;
 
 use laravel::config::Config;
@@ -22,6 +23,19 @@ fn schedule(schedule: &mut Schedule, config: &Config) {
             let clock = StoreClock::load().await?;
 
             Ok::<_, laravel::Error>(clock.time(laravel::now().timestamp()) == backup_time)
+        }
+    });
+
+    let report_time = format!("{:0>5}", pos.report_time.trim());
+    let wants_report = pos.report_emails.is_some() || pos.telegram_bot_token.is_some();
+
+    schedule.command("pos:daily-report").every_minute().when(move || {
+        let report_time = report_time.clone();
+
+        async move {
+            let clock = StoreClock::load().await?;
+
+            Ok::<_, laravel::Error>(wants_report && clock.time(laravel::now().timestamp()) == report_time)
         }
     });
 }

@@ -1,3 +1,4 @@
+pub mod daily_report;
 pub mod debts;
 pub mod drawer;
 pub mod expiry;

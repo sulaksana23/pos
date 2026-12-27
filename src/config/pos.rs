@@ -26,4 +26,19 @@ pub struct Pos {
     /// Directory holding backup files; defaults to storage/app/backups.
     #[env("POS_BACKUP_PATH")]
     pub backup_path: Option<String>,
+
+    /// Shop time (HH:MM) when the end-of-day report goes out.
+    #[env("POS_REPORT_TIME", default = "21:00".to_owned())]
+    pub report_time: String,
+
+    /// Comma-separated addresses that receive the daily report by email.
+    #[env("POS_REPORT_EMAILS")]
+    pub report_emails: Option<String>,
+
+    /// Telegram bot token and chat id that receive the daily report.
+    #[env("POS_TELEGRAM_BOT_TOKEN")]
+    pub telegram_bot_token: Option<String>,
+
+    #[env("POS_TELEGRAM_CHAT_ID")]
+    pub telegram_chat_id: Option<String>,
 }
