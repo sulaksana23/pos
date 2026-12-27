@@ -103,7 +103,7 @@ pub async fn deliver(reports: Vec<DailyReport>, pos: &Pos) -> laravel::Result<us
     for report in reports {
         if let Some((token, chat)) = telegram {
             client::post(format!("https://api.telegram.org/bot{token}/sendMessage"))
-                .json(&serde_json::json!({ "chat_id": chat, "text": report.body }))
+                .json(serde_json::json!({ "chat_id": chat, "text": report.body }))
                 .ensure_successful()
                 .await?;
         }
