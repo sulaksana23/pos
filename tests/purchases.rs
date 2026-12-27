@@ -505,3 +505,44 @@ async fn index_filters_by_status_supplier_and_unpaid(app: Application) -> larave
 
     Ok(())
 }
+
+#[laravel::test]
+async fn low_stock_products_are_suggested_for_restocking(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let sugar = create!(Product {
+        sku: "GL-001",
+        name: "Gula",
+        price: 17_000,
+        cost: 15_000,
+        stock: 33,
+        stock_alert: 5,
+    })
+    .await?;
+    create!(Product {
+        sku: "KP-001",
+        name: "Kopi",
+        price: 10_000,
+        cost: 5_000,
+        stock: 50,
+        stock_alert: 5,
+    })
+    .await?;
+
+    // 30 sold over the month is about 14 for the next two weeks.
+    app.post("/kasir")
+        .acting_as(&admin)
+        .json(json!({ "items": [{ "product_id": sugar.id, "qty": 30 }], "cash": 600_000 }))
+        .await
+        .assert_ok();
+
+    app.get("/purchases/create")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .satisfies("suggestions", |rows: Vec<Value>| rows.len() == 1)
+        .equals("suggestions.0.product_id", sugar.id)
+        .equals("suggestions.0.qty", 11)
+        .equals("suggestions.0.cost", 15_000);
+
+    Ok(())
+}

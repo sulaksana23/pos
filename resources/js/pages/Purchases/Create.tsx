@@ -9,10 +9,19 @@ import type { SharedProps } from '../../types';
 type SupplierOption = { id: number; name: string };
 type ProductOption = { id: number; label: string; cost: number; stock: number };
 type ItemRow = { product_id: string; qty: number; cost: number; expires_at: string };
+type Suggestion = { product_id: number; qty: number; cost: number };
 
 const emptyItem: ItemRow = { product_id: '', qty: 1, cost: 0, expires_at: '' };
 
-export default function Create({ suppliers, products }: { suppliers: SupplierOption[]; products: ProductOption[] }) {
+export default function Create({
+    suppliers,
+    products,
+    suggestions,
+}: {
+    suppliers: SupplierOption[];
+    products: ProductOption[];
+    suggestions: Suggestion[];
+}) {
     const { today } = usePage<SharedProps>().props;
     const [supplierId, setSupplierId] = useState('');
     const [orderedAt, setOrderedAt] = useState(today);
@@ -149,13 +158,33 @@ export default function Create({ suppliers, products }: { suppliers: SupplierOpt
                     <div className="rounded-xl border border-slate-200 bg-white p-3">
                         <div className="flex items-center justify-between">
                             <h3 className="text-[13px] font-semibold text-slate-800">Barang</h3>
-                            <button
-                                type="button"
-                                onClick={() => setItems([...items, emptyItem])}
-                                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50"
-                            >
-                                <Icon name="plus" className="h-3.5 w-3.5" /> Tambah baris
-                            </button>
+                            <div className="flex flex-wrap gap-2">
+                                {suggestions.length > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setItems(
+                                                suggestions.map((suggestion) => ({
+                                                    product_id: String(suggestion.product_id),
+                                                    qty: suggestion.qty,
+                                                    cost: suggestion.cost,
+                                                    expires_at: '',
+                                                })),
+                                            )
+                                        }
+                                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 text-xs font-medium text-amber-700 transition hover:bg-amber-100"
+                                    >
+                                        Isi dari stok menipis ({suggestions.length})
+                                    </button>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={() => setItems([...items, emptyItem])}
+                                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50"
+                                >
+                                    <Icon name="plus" className="h-3.5 w-3.5" /> Tambah baris
+                                </button>
+                            </div>
                         </div>
                         {errors.items && <p className="mt-1 text-[11px] text-rose-600">{errors.items}</p>}
 

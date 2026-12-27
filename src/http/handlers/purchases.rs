@@ -9,7 +9,7 @@ use laravel::validation::{Rule, Rules, invalid};
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::actions::{expiry, stock};
+use crate::actions::{expiry, restock, stock};
 use crate::models::{
     ActivityLog, Branch, PaymentMethod, Product, ProductBatch, Purchase, PurchaseItem, PurchasePayment, PurchaseStatus,
     StockAdjustment, StockAdjustmentReason, Supplier, User,
@@ -197,11 +197,24 @@ pub async fn create() -> laravel::Result<Page> {
         })
         .collect();
 
+    let suggestions: Vec<Value> = restock::suggestions()
+        .await?
+        .iter()
+        .map(|suggestion| {
+            json!({
+                "product_id": suggestion.product.id,
+                "qty": suggestion.qty,
+                "cost": suggestion.product.cost,
+            })
+        })
+        .collect();
+
     Ok(inertia::render(
         "Purchases/Create",
         props! {
             suppliers,
             products,
+            suggestions,
         },
     ))
 }
