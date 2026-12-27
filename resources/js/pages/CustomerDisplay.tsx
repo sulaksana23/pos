@@ -47,7 +47,7 @@ export default function CustomerDisplay({ storeName }: { storeName: string }) {
                             </li>
                         ))}
                     </ul>
-                    <aside className="rounded-2xl bg-slate-800 p-6 lg:w-96">
+                    <aside className="rounded-2xl bg-slate-800 p-6 lg:w-96 lg:self-start">
                         <dl className="space-y-2 text-lg text-slate-300">
                             <div className="flex justify-between">
                                 <dt>Subtotal</dt>

@@ -109,13 +109,13 @@ export default function Index({ tables, summary }: { tables: TableRow[]; summary
 
             <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div>
-                    <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600">
-                            <Icon name="grid" className="h-4 w-4" />
+                    <h2 className="page-title">
+                        <span className="page-icon">
+                            <Icon name="grid" className="size-4" />
                         </span>
                         Meja & Lantai
                     </h2>
-                    <p className="mt-0.5 text-xs text-slate-500">
+                    <p className="page-subtitle">
                         Kelola meja, pantau pesanan terbuka dan reservasi hari ini, cetak QR pesan mandiri.
                     </p>
                 </div>
@@ -123,17 +123,14 @@ export default function Index({ tables, summary }: { tables: TableRow[]; summary
 
             <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {stats.map((stat) => (
-                    <div key={stat.label} className="rounded-xl border border-slate-200 bg-white px-3 py-2">
+                    <div key={stat.label} className="card px-3 py-2">
                         <p className="text-[10px] font-semibold tracking-wide text-slate-400 uppercase">{stat.label}</p>
                         <p className={`mt-0.5 text-lg font-semibold tabular-nums ${stat.tone}`}>{stat.value}</p>
                     </div>
                 ))}
             </div>
 
-            <form
-                onSubmit={add}
-                className="mt-3 flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-3"
-            >
+            <form onSubmit={add} className="mt-3 flex flex-wrap items-end gap-2 card p-3">
                 <div className="w-28">
                     <label className="text-[10px] font-semibold text-slate-500">Nomor meja</label>
                     <input
@@ -159,7 +156,7 @@ export default function Index({ tables, summary }: { tables: TableRow[]; summary
                     type="submit"
                     className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-cyan-600 px-3 text-xs font-semibold text-white transition hover:bg-cyan-700"
                 >
-                    <Icon name="plus" className="h-3.5 w-3.5" /> Tambah Meja
+                    <Icon name="plus" className="size-3.5" /> Tambah Meja
                 </button>
             </form>
 
@@ -192,25 +189,25 @@ export default function Index({ tables, summary }: { tables: TableRow[]; summary
                                     <Link
                                         href={`/tables/${table.uuid}/qr`}
                                         title="Cetak QR pesan mandiri"
-                                        className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 text-slate-500 transition hover:border-cyan-300 hover:text-cyan-700"
+                                        className="flex size-7 items-center justify-center rounded-md border border-slate-200 text-slate-500 transition hover:border-cyan-300 hover:text-cyan-700"
                                     >
-                                        <Icon name="qr" className="h-3.5 w-3.5" />
+                                        <Icon name="qr" className="size-3.5" />
                                     </Link>
                                     <button
                                         type="button"
                                         onClick={() => startEdit(table)}
                                         title="Ubah meja"
-                                        className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 text-slate-500 transition hover:border-cyan-300 hover:text-cyan-700"
+                                        className="flex size-7 items-center justify-center rounded-md border border-slate-200 text-slate-500 transition hover:border-cyan-300 hover:text-cyan-700"
                                     >
-                                        <Icon name="pencil" className="h-3.5 w-3.5" />
+                                        <Icon name="pencil" className="size-3.5" />
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => remove(table)}
                                         title="Hapus meja"
-                                        className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 text-slate-400 transition hover:border-rose-300 hover:text-rose-600"
+                                        className="flex size-7 items-center justify-center rounded-md border border-slate-200 text-slate-400 transition hover:border-rose-300 hover:text-rose-600"
                                     >
-                                        <Icon name="trash" className="h-3.5 w-3.5" />
+                                        <Icon name="trash" className="size-3.5" />
                                     </button>
                                 </div>
                             </div>
@@ -252,10 +249,7 @@ export default function Index({ tables, summary }: { tables: TableRow[]; summary
 
             {editing && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
-                    <form
-                        onSubmit={saveEdit}
-                        className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-4"
-                    >
+                    <form onSubmit={saveEdit} className="w-full max-w-sm card p-4">
                         <h3 className="text-sm font-semibold text-slate-900">Ubah {editing.label}</h3>
                         <div className="mt-3 space-y-2">
                             <div>

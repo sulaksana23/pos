@@ -73,7 +73,7 @@ export default function Index({
                         <div className="relative w-full sm:w-60">
                             <Icon
                                 name="search"
-                                className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                                className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-slate-400"
                             />
                             <input
                                 type="text"
@@ -102,7 +102,7 @@ export default function Index({
 
                     <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
                         <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-1">
-                            <span className="h-1.5 w-1.5 rounded-full bg-cyan-500" />
+                            <span className="size-1.5 rounded-full bg-cyan-500" />
                             {summary.total} produk
                         </span>
                         <span
@@ -113,12 +113,12 @@ export default function Index({
                             }`}
                         >
                             <span
-                                className={`h-1.5 w-1.5 rounded-full ${summary.low > 0 ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                                className={`size-1.5 rounded-full ${summary.low > 0 ? 'bg-amber-500' : 'bg-emerald-500'}`}
                             />
                             {summary.low} stok menipis
                         </span>
                         <span className="hidden items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-1 text-slate-500 sm:inline-flex">
-                            <span className="h-1.5 w-1.5 rounded-full bg-slate-300" />
+                            <span className="size-1.5 rounded-full bg-slate-300" />
                             {summary.inactive} nonaktif
                         </span>
                     </div>
@@ -130,41 +130,39 @@ export default function Index({
                             href="/products/import"
                             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700"
                         >
-                            <Icon name="document-text" className="h-3.5 w-3.5" />
+                            <Icon name="document-text" className="size-3.5" />
                             Impor / Ekspor
                         </Link>
                         <Link
                             href="/products/labels"
                             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700"
                         >
-                            <Icon name="printer" className="h-3.5 w-3.5" />
+                            <Icon name="printer" className="size-3.5" />
                             Label Barcode
                         </Link>
                         <Link
                             href="/products/create"
                             className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-cyan-600 px-3 text-xs font-semibold text-white transition hover:bg-cyan-700"
                         >
-                            <Icon name="plus" className="h-3.5 w-3.5" />
+                            <Icon name="plus" className="size-3.5" />
                             Tambah Produk
                         </Link>
                     </div>
                 )}
             </div>
 
-            <div className="mt-3 overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <div className="mt-3 overflow-hidden card">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
                         <thead className="border-b border-slate-100 bg-slate-50/50">
                             <tr>
-                                <th className="px-3 py-2 text-[11px] font-semibold text-slate-500">SKU</th>
-                                <th className="px-3 py-2 text-[11px] font-semibold text-slate-500">Nama</th>
-                                <th className="px-3 py-2 text-[11px] font-semibold text-slate-500">Kategori</th>
-                                <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">Harga</th>
-                                <th className="px-3 py-2 text-center text-[11px] font-semibold text-slate-500">Stok</th>
-                                <th className="px-3 py-2 text-center text-[11px] font-semibold text-slate-500">
-                                    Status
-                                </th>
-                                <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">Aksi</th>
+                                <th className="th">SKU</th>
+                                <th className="th">Nama</th>
+                                <th className="th">Kategori</th>
+                                <th className="th text-right">Harga</th>
+                                <th className="th text-center">Stok</th>
+                                <th className="th text-center">Status</th>
+                                <th className="th text-right">Aksi</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 text-slate-600">
@@ -173,7 +171,7 @@ export default function Index({
                                     <td className="px-3 py-2 font-mono text-[11px] text-slate-500">{product.sku}</td>
                                     <td className="px-3 py-2">
                                         <div className="flex items-center gap-2.5">
-                                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-cyan-50 text-[11px] font-semibold text-cyan-700">
+                                            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-cyan-50 text-[11px] font-semibold text-cyan-700">
                                                 {product.name.slice(0, 1).toUpperCase()}
                                             </span>
                                             <span className="font-medium text-slate-800">{product.name}</span>
@@ -226,14 +224,14 @@ export default function Index({
                                                     href={`/products/${product.id}/edit`}
                                                     className="inline-flex items-center gap-1 text-xs font-medium text-cyan-600 hover:text-cyan-700"
                                                 >
-                                                    <Icon name="pencil" className="h-3.5 w-3.5" /> Edit
+                                                    <Icon name="pencil" className="size-3.5" /> Edit
                                                 </Link>
                                                 {product.has_transactions ? (
                                                     <span
                                                         className="ml-3 inline-flex cursor-not-allowed items-center gap-1 text-xs font-medium text-slate-300"
                                                         title="Sudah ada transaksi — nonaktifkan produk sebagai gantinya"
                                                     >
-                                                        <Icon name="trash" className="h-3.5 w-3.5" /> Hapus
+                                                        <Icon name="trash" className="size-3.5" /> Hapus
                                                     </span>
                                                 ) : (
                                                     <button
@@ -241,7 +239,7 @@ export default function Index({
                                                         onClick={() => remove(product)}
                                                         className="ml-3 inline-flex items-center gap-1 text-xs font-medium text-rose-600 hover:text-rose-700"
                                                     >
-                                                        <Icon name="trash" className="h-3.5 w-3.5" /> Hapus
+                                                        <Icon name="trash" className="size-3.5" /> Hapus
                                                     </button>
                                                 )}
                                             </>

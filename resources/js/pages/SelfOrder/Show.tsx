@@ -321,8 +321,8 @@ export default function Show({
             <main className="mx-auto max-w-3xl px-4 py-4">
                 {paid && !bill ? (
                     <div className="rounded-2xl border border-emerald-200 bg-white p-6 text-center">
-                        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-                            <Icon name="check" className="h-6 w-6" />
+                        <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                            <Icon name="check" className="size-6" />
                         </span>
                         <h2 className="mt-3 text-base font-semibold text-slate-900">Pesanan sudah dibayar</h2>
                         <p className="mt-1 text-xs text-slate-500">Terima kasih! Selamat menikmati pesanan Anda.</p>
@@ -345,7 +345,7 @@ export default function Show({
                                     <h2 className="mt-0.5 text-base font-semibold text-slate-900">
                                         {bill.status_label}
                                     </h2>
-                                    <p className="mt-0.5 text-xs text-slate-500">{bill.status_hint}</p>
+                                    <p className="page-subtitle">{bill.status_hint}</p>
                                 </div>
                                 <div className="text-right text-[11px] text-slate-400">
                                     <p>{bill.updated_at}</p>
@@ -366,7 +366,7 @@ export default function Show({
                                         }`}
                                     >
                                         <span
-                                            className={`mx-auto flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold ${
+                                            className={`mx-auto flex size-6 items-center justify-center rounded-full text-[10px] font-bold ${
                                                 step.done ? 'bg-cyan-600 text-white' : 'bg-slate-200 text-slate-500'
                                             }`}
                                         >
@@ -444,13 +444,13 @@ export default function Show({
                         <div className="relative">
                             <Icon
                                 name="search"
-                                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
+                                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400"
                             />
                             <input
                                 value={keyword}
                                 onChange={(event) => setKeyword(event.target.value)}
                                 placeholder="Cari menu..."
-                                className="h-10 w-full rounded-xl border border-slate-200 bg-white pr-3 pl-9 text-sm outline-none focus:border-cyan-500"
+                                className="h-10 w-full card pr-3 pl-9 text-sm outline-none focus:border-cyan-500"
                             />
                         </div>
 
@@ -519,11 +519,11 @@ export default function Show({
                                                     src={product.image}
                                                     alt={product.name}
                                                     loading="lazy"
-                                                    className="h-full w-full object-cover"
+                                                    className="size-full object-cover"
                                                 />
                                             ) : (
                                                 <div
-                                                    className={`flex h-full w-full items-center justify-center bg-gradient-to-br ${art.tone} text-4xl`}
+                                                    className={`flex size-full items-center justify-center bg-gradient-to-br ${art.tone} text-4xl`}
                                                 >
                                                     {art.emoji}
                                                 </div>
@@ -551,7 +551,7 @@ export default function Show({
                                                     {rupiah(product.price)}
                                                 </span>
                                                 <span
-                                                    className={`flex h-6 w-6 items-center justify-center rounded-lg border text-sm leading-none ${
+                                                    className={`flex size-6 items-center justify-center rounded-lg border text-sm leading-none ${
                                                         inCart > 0
                                                             ? 'border-cyan-600 bg-cyan-600 text-white'
                                                             : 'border-slate-200 text-slate-400'
@@ -596,7 +596,7 @@ export default function Show({
                                         <button
                                             type="button"
                                             onClick={() => changeQty(line.key, -1)}
-                                            className="flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 text-slate-500"
+                                            className="flex size-6 items-center justify-center rounded-md border border-slate-200 text-slate-500"
                                         >
                                             −
                                         </button>
@@ -606,7 +606,7 @@ export default function Show({
                                         <button
                                             type="button"
                                             onClick={() => changeQty(line.key, 1)}
-                                            className="flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 text-slate-500"
+                                            className="flex size-6 items-center justify-center rounded-md border border-slate-200 text-slate-500"
                                         >
                                             +
                                         </button>
@@ -669,7 +669,7 @@ export default function Show({
                             <button
                                 type="button"
                                 onClick={() => setPicking(null)}
-                                className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100"
+                                className="flex size-7 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100"
                             >
                                 ×
                             </button>

@@ -52,11 +52,7 @@ export default function Index({
     const [editing, setEditing] = useState<number | null>(null);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
-
-    const inputClass =
-        'h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15';
-    const labelClass = 'mb-1 block text-[11px] font-medium text-slate-600';
-    const error = (key: string) => errors[key] && <p className="mt-1 text-[11px] text-rose-600">{errors[key]}</p>;
+    const error = (key: string) => errors[key] && <p className="field-error">{errors[key]}</p>;
 
     function edit(promotion: PromotionRow) {
         setEditing(promotion.id);
@@ -139,22 +135,22 @@ export default function Index({
             <Head title="Promo Otomatis" />
 
             <div>
-                <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
-                        <Icon name="tag" className="h-4 w-4" />
+                <h2 className="page-title">
+                    <span className="flex size-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+                        <Icon name="tag" className="size-4" />
                     </span>
                     Promo Otomatis
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-500">
+                <p className="page-subtitle">
                     Beli X gratis Y atau diskon persen, termasuk happy hour. Kasir tidak perlu memasukkan kode; potongan
                     terbaik dipasang sendiri di keranjang.
                 </p>
             </div>
 
-            <form onSubmit={submit} className="mt-3 rounded-xl border border-slate-200 bg-white p-3">
+            <form onSubmit={submit} className="mt-3 card p-3">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <div className="lg:col-span-2">
-                        <label htmlFor="name" className={labelClass}>
+                        <label htmlFor="name" className="field-label">
                             Nama promo
                         </label>
                         <input
@@ -162,19 +158,19 @@ export default function Index({
                             value={form.name}
                             placeholder="Happy hour kopi"
                             onChange={(event) => setForm({ ...form, name: event.target.value })}
-                            className={inputClass}
+                            className="field"
                         />
                         {error('name')}
                     </div>
                     <div>
-                        <label htmlFor="kind" className={labelClass}>
+                        <label htmlFor="kind" className="field-label">
                             Jenis
                         </label>
                         <select
                             id="kind"
                             value={form.kind}
                             onChange={(event) => setForm({ ...form, kind: event.target.value as Kind })}
-                            className={inputClass}
+                            className="field"
                         >
                             <option value="free_items">Beli X gratis Y</option>
                             <option value="percent">Diskon %</option>
@@ -183,7 +179,7 @@ export default function Index({
                     {form.kind === 'free_items' ? (
                         <div className="grid grid-cols-2 gap-2">
                             <div>
-                                <label htmlFor="buy_qty" className={labelClass}>
+                                <label htmlFor="buy_qty" className="field-label">
                                     Beli
                                 </label>
                                 <input
@@ -191,11 +187,11 @@ export default function Index({
                                     inputMode="numeric"
                                     value={form.buy_qty}
                                     onChange={(event) => setForm({ ...form, buy_qty: event.target.value })}
-                                    className={inputClass}
+                                    className="field"
                                 />
                             </div>
                             <div>
-                                <label htmlFor="free_qty" className={labelClass}>
+                                <label htmlFor="free_qty" className="field-label">
                                     Gratis
                                 </label>
                                 <input
@@ -203,7 +199,7 @@ export default function Index({
                                     inputMode="numeric"
                                     value={form.free_qty}
                                     onChange={(event) => setForm({ ...form, free_qty: event.target.value })}
-                                    className={inputClass}
+                                    className="field"
                                 />
                             </div>
                             <div className="col-span-2">
@@ -213,7 +209,7 @@ export default function Index({
                         </div>
                     ) : (
                         <div>
-                            <label htmlFor="percent" className={labelClass}>
+                            <label htmlFor="percent" className="field-label">
                                 Diskon (%)
                             </label>
                             <input
@@ -221,21 +217,21 @@ export default function Index({
                                 inputMode="numeric"
                                 value={form.percent}
                                 onChange={(event) => setForm({ ...form, percent: event.target.value })}
-                                className={inputClass}
+                                className="field"
                             />
                             {error('percent')}
                         </div>
                     )}
 
                     <div>
-                        <label htmlFor="scope" className={labelClass}>
+                        <label htmlFor="scope" className="field-label">
                             Berlaku untuk
                         </label>
                         <select
                             id="scope"
                             value={form.scope}
                             onChange={(event) => setForm({ ...form, scope: event.target.value as typeof form.scope })}
-                            className={inputClass}
+                            className="field"
                         >
                             <option value="product">Satu produk</option>
                             <option value="category">Satu kategori</option>
@@ -244,14 +240,14 @@ export default function Index({
                     </div>
                     {form.scope === 'product' && (
                         <div className="lg:col-span-3">
-                            <label htmlFor="product_id" className={labelClass}>
+                            <label htmlFor="product_id" className="field-label">
                                 Produk
                             </label>
                             <select
                                 id="product_id"
                                 value={form.product_id}
                                 onChange={(event) => setForm({ ...form, product_id: event.target.value })}
-                                className={inputClass}
+                                className="field"
                             >
                                 <option value="">Pilih produk</option>
                                 {products.map((product) => (
@@ -265,14 +261,14 @@ export default function Index({
                     )}
                     {form.scope === 'category' && (
                         <div className="lg:col-span-3">
-                            <label htmlFor="category" className={labelClass}>
+                            <label htmlFor="category" className="field-label">
                                 Kategori
                             </label>
                             <select
                                 id="category"
                                 value={form.category}
                                 onChange={(event) => setForm({ ...form, category: event.target.value })}
-                                className={inputClass}
+                                className="field"
                             >
                                 <option value="">Pilih kategori</option>
                                 {categories.map((category) => (
@@ -286,7 +282,7 @@ export default function Index({
                     {form.scope === 'all' && <div className="hidden lg:col-span-3 lg:block" />}
 
                     <div>
-                        <label htmlFor="starts_on" className={labelClass}>
+                        <label htmlFor="starts_on" className="field-label">
                             Mulai tanggal (opsional)
                         </label>
                         <input
@@ -294,11 +290,11 @@ export default function Index({
                             type="date"
                             value={form.starts_on}
                             onChange={(event) => setForm({ ...form, starts_on: event.target.value })}
-                            className={inputClass}
+                            className="field"
                         />
                     </div>
                     <div>
-                        <label htmlFor="ends_on" className={labelClass}>
+                        <label htmlFor="ends_on" className="field-label">
                             Sampai tanggal (opsional)
                         </label>
                         <input
@@ -306,12 +302,12 @@ export default function Index({
                             type="date"
                             value={form.ends_on}
                             onChange={(event) => setForm({ ...form, ends_on: event.target.value })}
-                            className={inputClass}
+                            className="field"
                         />
                         {error('ends_on')}
                     </div>
                     <div>
-                        <label htmlFor="start_time" className={labelClass}>
+                        <label htmlFor="start_time" className="field-label">
                             Jam mulai (happy hour)
                         </label>
                         <input
@@ -319,12 +315,12 @@ export default function Index({
                             type="time"
                             value={form.start_time}
                             onChange={(event) => setForm({ ...form, start_time: event.target.value })}
-                            className={inputClass}
+                            className="field"
                         />
                         {error('start_time')}
                     </div>
                     <div>
-                        <label htmlFor="end_time" className={labelClass}>
+                        <label htmlFor="end_time" className="field-label">
                             Jam selesai
                         </label>
                         <input
@@ -332,7 +328,7 @@ export default function Index({
                             type="time"
                             value={form.end_time}
                             onChange={(event) => setForm({ ...form, end_time: event.target.value })}
-                            className={inputClass}
+                            className="field"
                         />
                     </div>
                 </div>
@@ -343,7 +339,7 @@ export default function Index({
                             type="checkbox"
                             checked={form.is_active}
                             onChange={(event) => setForm({ ...form, is_active: event.target.checked })}
-                            className="h-4 w-4 rounded border-slate-300 text-cyan-600"
+                            className="size-4 rounded border-slate-300 text-cyan-600"
                         />
                         Aktif
                     </label>
@@ -368,19 +364,17 @@ export default function Index({
                 </div>
             </form>
 
-            <div className="mt-2.5 overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <div className="mt-2.5 overflow-hidden card">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
                         <thead className="border-b border-slate-100 bg-slate-50/50">
                             <tr>
-                                <th className="px-3 py-2 text-[11px] font-semibold text-slate-500">Nama</th>
-                                <th className="px-3 py-2 text-[11px] font-semibold text-slate-500">Promo</th>
-                                <th className="px-3 py-2 text-[11px] font-semibold text-slate-500">Untuk</th>
-                                <th className="px-3 py-2 text-[11px] font-semibold text-slate-500">Waktu</th>
-                                <th className="px-3 py-2 text-center text-[11px] font-semibold text-slate-500">
-                                    Status
-                                </th>
-                                <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">Aksi</th>
+                                <th className="th">Nama</th>
+                                <th className="th">Promo</th>
+                                <th className="th">Untuk</th>
+                                <th className="th">Waktu</th>
+                                <th className="th text-center">Status</th>
+                                <th className="th text-right">Aksi</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 text-slate-600">

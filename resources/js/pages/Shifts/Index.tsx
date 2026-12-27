@@ -36,22 +36,20 @@ export default function Index({
         <AppLayout title="Shift Kasir">
             <Head title="Shift Kasir" />
 
-            <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600">
-                    <Icon name="clock" className="h-4 w-4" />
+            <h2 className="page-title">
+                <span className="page-icon">
+                    <Icon name="clock" className="size-4" />
                 </span>
                 Shift Kasir
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
-                Hitung uang laci tiap kasir sendiri-sendiri, dari buka sampai tutup shift.
-            </p>
+            <p className="page-subtitle">Hitung uang laci tiap kasir sendiri-sendiri, dari buka sampai tutup shift.</p>
 
-            <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3.5">
+            <div className="mt-3 card p-3.5">
                 {current ? (
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <p className="text-[13px] font-semibold text-slate-800">Shift Anda sedang berjalan</p>
-                            <p className="mt-0.5 text-xs text-slate-500">
+                            <p className="page-subtitle">
                                 Sejak {current.opened_at}, uang awal {rupiah(current.opening_cash)}
                             </p>
                         </div>
@@ -65,7 +63,7 @@ export default function Index({
                 ) : (
                     <form onSubmit={open} className="flex flex-wrap items-end gap-2">
                         <div className="w-full sm:w-56">
-                            <label htmlFor="opening_cash" className="mb-1 block text-[11px] font-medium text-slate-600">
+                            <label htmlFor="opening_cash" className="field-label">
                                 Uang awal di laci (Rp)
                             </label>
                             <input
@@ -92,7 +90,7 @@ export default function Index({
                 )}
             </div>
 
-            <ul className="mt-3 divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <ul className="mt-3 divide-y divide-slate-100 overflow-hidden card">
                 {shifts.data.map((shift) => (
                     <li key={shift.id}>
                         <Link

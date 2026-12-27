@@ -24,7 +24,7 @@ export default function Register() {
 
             <form onSubmit={submit} className="space-y-3">
                 <div>
-                    <label htmlFor="name" className="mb-1 block text-[11px] font-medium text-slate-600">
+                    <label htmlFor="name" className="field-label">
                         Nama
                     </label>
                     <input
@@ -38,11 +38,11 @@ export default function Register() {
                         onChange={(event) => setData('name', event.target.value)}
                         className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15"
                     />
-                    {errors.name && <p className="mt-1 text-[11px] text-rose-600">{errors.name}</p>}
+                    {errors.name && <p className="field-error">{errors.name}</p>}
                 </div>
 
                 <div>
-                    <label htmlFor="email" className="mb-1 block text-[11px] font-medium text-slate-600">
+                    <label htmlFor="email" className="field-label">
                         Email
                     </label>
                     <input
@@ -55,11 +55,11 @@ export default function Register() {
                         onChange={(event) => setData('email', event.target.value)}
                         className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15"
                     />
-                    {errors.email && <p className="mt-1 text-[11px] text-rose-600">{errors.email}</p>}
+                    {errors.email && <p className="field-error">{errors.email}</p>}
                 </div>
 
                 <div>
-                    <label htmlFor="password" className="mb-1 block text-[11px] font-medium text-slate-600">
+                    <label htmlFor="password" className="field-label">
                         Password
                     </label>
                     <input
@@ -72,14 +72,11 @@ export default function Register() {
                         onChange={(event) => setData('password', event.target.value)}
                         className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15"
                     />
-                    {errors.password && <p className="mt-1 text-[11px] text-rose-600">{errors.password}</p>}
+                    {errors.password && <p className="field-error">{errors.password}</p>}
                 </div>
 
                 <div>
-                    <label
-                        htmlFor="password_confirmation"
-                        className="mb-1 block text-[11px] font-medium text-slate-600"
-                    >
+                    <label htmlFor="password_confirmation" className="field-label">
                         Konfirmasi password
                     </label>
                     <input
@@ -99,7 +96,7 @@ export default function Register() {
                     disabled={processing}
                     className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-cyan-600 text-xs font-semibold text-white transition hover:bg-cyan-700 disabled:opacity-50"
                 >
-                    <Icon name="check" className="h-3.5 w-3.5" />
+                    <Icon name="check" className="size-3.5" />
                     {processing ? 'Memproses...' : 'Daftar'}
                 </button>
             </form>

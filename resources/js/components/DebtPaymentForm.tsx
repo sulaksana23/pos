@@ -11,8 +11,7 @@ const methods = [
 
 export default function DebtPaymentForm({ customerId, debt }: { customerId: number; debt: number }) {
     const { data, setData, post, processing, errors, reset } = useForm({ amount: 0, method: 'cash', note: '' });
-    const input =
-        'h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15';
+    const input = 'field';
 
     function submit(event: React.FormEvent) {
         event.preventDefault();
@@ -40,7 +39,7 @@ export default function DebtPaymentForm({ customerId, debt }: { customerId: numb
                         Lunasi
                     </button>
                 </div>
-                {errors.amount && <p className="mt-1 text-[11px] text-rose-600">{errors.amount}</p>}
+                {errors.amount && <p className="field-error">{errors.amount}</p>}
             </div>
             <select
                 aria-label="Metode bayar"

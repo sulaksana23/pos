@@ -20,15 +20,13 @@ export default function Index({ vouchers }: { vouchers: Paginator<VoucherValues>
 
             <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div>
-                    <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600">
-                            <Icon name="tag" className="h-4 w-4" />
+                    <h2 className="page-title">
+                        <span className="page-icon">
+                            <Icon name="tag" className="size-4" />
                         </span>
                         Voucher Promo
                     </h2>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                        Kode promo yang bisa dipakai kasir di layar pembayaran.
-                    </p>
+                    <p className="page-subtitle">Kode promo yang bisa dipakai kasir di layar pembayaran.</p>
                 </div>
             </div>
 
@@ -36,25 +34,19 @@ export default function Index({ vouchers }: { vouchers: Paginator<VoucherValues>
                 <VoucherForm action="/vouchers" method="post" />
             </div>
 
-            <div className="mt-2.5 overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <div className="mt-2.5 overflow-hidden card">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
                         <thead className="border-b border-slate-100 bg-slate-50/50">
                             <tr>
-                                <th className="px-3 py-2 text-[11px] font-semibold text-slate-500">Kode</th>
-                                <th className="px-3 py-2 text-[11px] font-semibold text-slate-500">Nama</th>
-                                <th className="px-3 py-2 text-[11px] font-semibold text-slate-500">Potongan</th>
-                                <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">
-                                    Min. Belanja
-                                </th>
-                                <th className="px-3 py-2 text-[11px] font-semibold text-slate-500">Periode</th>
-                                <th className="px-3 py-2 text-center text-[11px] font-semibold text-slate-500">
-                                    Kuota
-                                </th>
-                                <th className="px-3 py-2 text-center text-[11px] font-semibold text-slate-500">
-                                    Status
-                                </th>
-                                <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">Aksi</th>
+                                <th className="th">Kode</th>
+                                <th className="th">Nama</th>
+                                <th className="th">Potongan</th>
+                                <th className="th text-right">Min. Belanja</th>
+                                <th className="th">Periode</th>
+                                <th className="th text-center">Kuota</th>
+                                <th className="th text-center">Status</th>
+                                <th className="th text-right">Aksi</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 text-slate-600">
@@ -88,14 +80,14 @@ export default function Index({ vouchers }: { vouchers: Paginator<VoucherValues>
                                             href={`/vouchers/${voucher.id}/edit`}
                                             className="inline-flex items-center gap-1 text-xs font-medium text-cyan-600 hover:text-cyan-700"
                                         >
-                                            <Icon name="pencil" className="h-3.5 w-3.5" /> Edit
+                                            <Icon name="pencil" className="size-3.5" /> Edit
                                         </Link>
                                         <button
                                             type="button"
                                             onClick={() => remove(voucher)}
                                             className="ml-3 inline-flex items-center gap-1 text-xs font-medium text-rose-600 hover:text-rose-700"
                                         >
-                                            <Icon name="trash" className="h-3.5 w-3.5" /> Hapus
+                                            <Icon name="trash" className="size-3.5" /> Hapus
                                         </button>
                                     </td>
                                 </tr>

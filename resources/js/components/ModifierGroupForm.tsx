@@ -68,14 +68,11 @@ export default function ModifierGroupForm({ group, products, selectedProductIds,
         }
     }
 
-    const inputClass =
-        'h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15';
-
     return (
         <form onSubmit={submit} className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_300px]">
             <div className="space-y-3">
-                <div className="rounded-xl border border-slate-200 bg-white p-4">
-                    <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                <div className="card p-4">
+                    <label className="field-label">
                         Nama grup <span className="text-rose-500">*</span>
                     </label>
                     <input
@@ -85,9 +82,9 @@ export default function ModifierGroupForm({ group, products, selectedProductIds,
                         placeholder="mis. Ukuran"
                         value={data.name}
                         onChange={(event) => setData('name', event.target.value)}
-                        className={inputClass}
+                        className="field"
                     />
-                    {errors.name && <p className="mt-1 text-[11px] text-rose-600">{errors.name}</p>}
+                    {errors.name && <p className="field-error">{errors.name}</p>}
 
                     <div className="mt-3 flex flex-wrap gap-4 text-xs text-slate-600">
                         <label className="flex items-center gap-2">
@@ -95,7 +92,7 @@ export default function ModifierGroupForm({ group, products, selectedProductIds,
                                 type="checkbox"
                                 checked={data.is_multiple}
                                 onChange={(event) => setData('is_multiple', event.target.checked)}
-                                className="h-3.5 w-3.5 rounded border-slate-300 accent-cyan-600"
+                                className="size-3.5 rounded border-slate-300 accent-cyan-600"
                             />
                             Boleh pilih beberapa
                         </label>
@@ -104,7 +101,7 @@ export default function ModifierGroupForm({ group, products, selectedProductIds,
                                 type="checkbox"
                                 checked={data.is_required}
                                 onChange={(event) => setData('is_required', event.target.checked)}
-                                className="h-3.5 w-3.5 rounded border-slate-300 accent-cyan-600"
+                                className="size-3.5 rounded border-slate-300 accent-cyan-600"
                             />
                             Wajib dipilih
                         </label>
@@ -113,14 +110,14 @@ export default function ModifierGroupForm({ group, products, selectedProductIds,
                                 type="checkbox"
                                 checked={data.is_active}
                                 onChange={(event) => setData('is_active', event.target.checked)}
-                                className="h-3.5 w-3.5 rounded border-slate-300 accent-cyan-600"
+                                className="size-3.5 rounded border-slate-300 accent-cyan-600"
                             />
                             Aktif
                         </label>
                     </div>
                 </div>
 
-                <div className="rounded-xl border border-slate-200 bg-white">
+                <div className="card">
                     <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5">
                         <h3 className="text-xs font-semibold text-slate-700">Opsi</h3>
                         <button
@@ -128,7 +125,7 @@ export default function ModifierGroupForm({ group, products, selectedProductIds,
                             onClick={addOption}
                             className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700"
                         >
-                            <Icon name="plus" className="h-3 w-3" /> Tambah opsi
+                            <Icon name="plus" className="size-3" /> Tambah opsi
                         </button>
                     </div>
 
@@ -145,7 +142,7 @@ export default function ModifierGroupForm({ group, products, selectedProductIds,
                                     placeholder="Nama opsi"
                                     value={option.name}
                                     onChange={(event) => setOption(index, { name: event.target.value })}
-                                    className={`${inputClass} h-8 min-w-[140px] flex-1`}
+                                    className={`field h-8 min-w-[140px] flex-1`}
                                 />
                                 <div className="flex items-center gap-1">
                                     <span className="text-[10px] font-medium text-slate-400">+Rp</span>
@@ -156,7 +153,7 @@ export default function ModifierGroupForm({ group, products, selectedProductIds,
                                         onChange={(event) =>
                                             setOption(index, { price: Number(event.target.value || 0) })
                                         }
-                                        className={`${inputClass} h-8 w-28 text-right`}
+                                        className={`field h-8 w-28 text-right`}
                                     />
                                 </div>
                                 <label className="flex items-center gap-1.5 text-[11px] text-slate-500">
@@ -164,7 +161,7 @@ export default function ModifierGroupForm({ group, products, selectedProductIds,
                                         type="checkbox"
                                         checked={option.is_active}
                                         onChange={(event) => setOption(index, { is_active: event.target.checked })}
-                                        className="h-3 w-3 rounded border-slate-300 accent-cyan-600"
+                                        className="size-3 rounded border-slate-300 accent-cyan-600"
                                     />
                                     Aktif
                                 </label>
@@ -173,9 +170,9 @@ export default function ModifierGroupForm({ group, products, selectedProductIds,
                                     onClick={() => removeOption(index)}
                                     disabled={data.options.length <= 1}
                                     title="Hapus opsi"
-                                    className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-white hover:text-rose-600 disabled:opacity-30"
+                                    className="flex size-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-white hover:text-rose-600 disabled:opacity-30"
                                 >
-                                    <Icon name="trash" className="h-3.5 w-3.5" />
+                                    <Icon name="trash" className="size-3.5" />
                                 </button>
                             </div>
                         ))}
@@ -189,7 +186,7 @@ export default function ModifierGroupForm({ group, products, selectedProductIds,
                         disabled={processing}
                         className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-cyan-600 px-4 text-xs font-semibold text-white transition hover:bg-cyan-700 disabled:opacity-50"
                     >
-                        <Icon name="check" className="h-3.5 w-3.5" />
+                        <Icon name="check" className="size-3.5" />
                         {processing ? 'Menyimpan...' : 'Simpan Grup'}
                     </button>
                     <Link
@@ -201,7 +198,7 @@ export default function ModifierGroupForm({ group, products, selectedProductIds,
                 </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white">
+            <div className="card">
                 <div className="border-b border-slate-100 px-3.5 py-2.5">
                     <h3 className="text-xs font-semibold text-slate-700">Produk yang memakai grup ini</h3>
                     <p className="mt-0.5 text-[10px] text-slate-400">{data.product_ids.length} produk dipilih</p>
@@ -216,7 +213,7 @@ export default function ModifierGroupForm({ group, products, selectedProductIds,
                                 type="checkbox"
                                 checked={data.product_ids.includes(product.id)}
                                 onChange={() => toggleProduct(product.id)}
-                                className="h-3.5 w-3.5 rounded border-slate-300 accent-cyan-600"
+                                className="size-3.5 rounded border-slate-300 accent-cyan-600"
                             />
                             <span className="min-w-0 flex-1 truncate">{product.name}</span>
                             {!product.is_active && <span className="text-[10px] text-slate-400">nonaktif</span>}

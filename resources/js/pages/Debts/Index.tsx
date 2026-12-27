@@ -34,15 +34,13 @@ export default function Index({
 
             <div className="flex flex-wrap items-end justify-between gap-2.5">
                 <div>
-                    <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600">
-                            <Icon name="wallet" className="h-4 w-4" />
+                    <h2 className="page-title">
+                        <span className="page-icon">
+                            <Icon name="wallet" className="size-4" />
                         </span>
                         Kasbon Pelanggan
                     </h2>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                        Catat kasbon baru dari layar Kasir dengan metode bayar Kasbon.
-                    </p>
+                    <p className="page-subtitle">Catat kasbon baru dari layar Kasir dengan metode bayar Kasbon.</p>
                 </div>
                 <div className="sm:text-right">
                     <p className="text-[11px] font-medium text-slate-500">
@@ -54,7 +52,7 @@ export default function Index({
 
             <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_340px]">
                 <div>
-                    <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
+                    <ul className="divide-y divide-slate-100 overflow-hidden card">
                         {customers.data.map((customer) => (
                             <li key={customer.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-3">
                                 <div className="min-w-32 flex-1">
@@ -101,7 +99,7 @@ export default function Index({
                     <Pagination links={customers.links} />
                 </div>
 
-                <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+                <div className="card p-3.5">
                     <h3 className="text-[13px] font-semibold text-slate-800">Pembayaran terakhir</h3>
                     <ul className="mt-2 divide-y divide-slate-100">
                         {recent.map((payment) => (

@@ -45,31 +45,26 @@ export default function Index({
 
             <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div>
-                    <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600">
-                            <Icon name="user" className="h-4 w-4" />
+                    <h2 className="page-title">
+                        <span className="page-icon">
+                            <Icon name="user" className="size-4" />
                         </span>
                         Pelanggan & Member
                     </h2>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                        Riwayat belanja, poin loyalti, dan data kontak pelanggan.
-                    </p>
+                    <p className="page-subtitle">Riwayat belanja, poin loyalti, dan data kontak pelanggan.</p>
                 </div>
 
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-500">
-                    <span className="h-1.5 w-1.5 rounded-full bg-cyan-500" />
+                    <span className="size-1.5 rounded-full bg-cyan-500" />
                     {totalCustomers} pelanggan
                 </span>
             </div>
 
-            <form
-                onSubmit={apply}
-                className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3"
-            >
+            <form onSubmit={apply} className="mt-3 flex flex-wrap items-center gap-2 card p-3">
                 <div className="relative min-w-[200px] flex-1">
                     <Icon
                         name="search"
-                        className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                        className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-slate-400"
                     />
                     <input
                         type="text"
@@ -83,25 +78,21 @@ export default function Index({
                     type="submit"
                     className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-cyan-600 px-3 text-xs font-semibold text-white transition hover:bg-cyan-700"
                 >
-                    <Icon name="search" className="h-3.5 w-3.5" /> Cari
+                    <Icon name="search" className="size-3.5" /> Cari
                 </button>
             </form>
 
-            <div className="mt-2.5 overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <div className="mt-2.5 overflow-hidden card">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
                         <thead className="border-b border-slate-100 bg-slate-50/50">
                             <tr>
-                                <th className="px-3 py-2 text-[11px] font-semibold text-slate-500">Nama</th>
-                                <th className="px-3 py-2 text-[11px] font-semibold text-slate-500">No. HP</th>
-                                <th className="px-3 py-2 text-center text-[11px] font-semibold text-slate-500">Poin</th>
-                                <th className="px-3 py-2 text-center text-[11px] font-semibold text-slate-500">
-                                    Transaksi
-                                </th>
-                                <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">
-                                    Total Belanja
-                                </th>
-                                <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">Aksi</th>
+                                <th className="th">Nama</th>
+                                <th className="th">No. HP</th>
+                                <th className="th text-center">Poin</th>
+                                <th className="th text-center">Transaksi</th>
+                                <th className="th text-right">Total Belanja</th>
+                                <th className="th text-right">Aksi</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 text-slate-600">

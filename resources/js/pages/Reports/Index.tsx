@@ -111,13 +111,13 @@ export default function Index({
 
             <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div>
-                    <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600">
-                            <Icon name="chart-bar" className="h-4 w-4" />
+                    <h2 className="page-title">
+                        <span className="page-icon">
+                            <Icon name="chart-bar" className="size-4" />
                         </span>
                         Laporan Penjualan
                     </h2>
-                    <p className="mt-0.5 text-xs text-slate-500">
+                    <p className="page-subtitle">
                         Periode {longDate(from)} – {longDate(to)}
                     </p>
                 </div>
@@ -127,21 +127,21 @@ export default function Index({
                         href={`/reports/cash-flow?from=${from}&to=${to}`}
                         className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700"
                     >
-                        <Icon name="arrows-right-left" className="h-3.5 w-3.5" /> Arus Kas
+                        <Icon name="arrows-right-left" className="size-3.5" /> Arus Kas
                     </Link>
                     <a
                         href={`/reports/export?from=${from}&to=${to}`}
                         className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700"
                     >
-                        <Icon name="download" className="h-3.5 w-3.5" /> Ekspor CSV
+                        <Icon name="download" className="size-3.5" /> Ekspor CSV
                     </a>
                 </div>
             </div>
 
-            <form onSubmit={apply} className="mt-3 rounded-xl border border-slate-200 bg-white p-3">
+            <form onSubmit={apply} className="mt-3 card p-3">
                 <div className="flex flex-wrap items-end gap-2">
                     <div>
-                        <label htmlFor="from" className="mb-1 block text-[11px] font-medium text-slate-600">
+                        <label htmlFor="from" className="field-label">
                             Dari tanggal
                         </label>
                         <input
@@ -153,7 +153,7 @@ export default function Index({
                         />
                     </div>
                     <div>
-                        <label htmlFor="to" className="mb-1 block text-[11px] font-medium text-slate-600">
+                        <label htmlFor="to" className="field-label">
                             Sampai tanggal
                         </label>
                         <input
@@ -168,7 +168,7 @@ export default function Index({
                         type="submit"
                         className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-cyan-600 px-3 text-xs font-semibold text-white transition hover:bg-cyan-700"
                     >
-                        <Icon name="filter" className="h-3.5 w-3.5" /> Terapkan
+                        <Icon name="filter" className="size-3.5" /> Terapkan
                     </button>
 
                     <div className="ml-auto flex flex-wrap items-center gap-1.5">
@@ -195,7 +195,7 @@ export default function Index({
             </form>
 
             {byBranch.length > 0 && (
-                <div className="mt-2.5 overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                <div className="mt-2.5 overflow-x-auto card">
                     <h3 className="px-3 pt-3 text-[13px] font-semibold text-slate-800">Semua cabang</h3>
                     <table className="mt-1 w-full text-left text-xs">
                         <thead className="border-b border-slate-100">
@@ -244,7 +244,7 @@ export default function Index({
             )}
 
             <div className="mt-2.5 grid grid-cols-2 gap-2.5 xl:grid-cols-4">
-                <div className="rounded-xl border border-slate-200 bg-white p-3">
+                <div className="card p-3">
                     <p className="text-[11px] font-medium text-slate-500">Omzet</p>
                     <p className="mt-1 text-lg font-semibold tracking-tight text-slate-900 tabular-nums">
                         {rupiah(summary.revenue)}
@@ -253,7 +253,7 @@ export default function Index({
                         {number(summary.count)} transaksi · {number(summary.items_sold)} item
                     </p>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-white p-3">
+                <div className="card p-3">
                     <p className="text-[11px] font-medium text-slate-500">Laba kotor</p>
                     <p className="mt-1 text-lg font-semibold tracking-tight text-emerald-700 tabular-nums">
                         {rupiah(summary.profit)}
@@ -264,7 +264,7 @@ export default function Index({
                         %
                     </p>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-white p-3">
+                <div className="card p-3">
                     <p className="text-[11px] font-medium text-slate-500">Beban operasional</p>
                     <p
                         className={`mt-1 text-lg font-semibold tracking-tight tabular-nums ${
@@ -276,7 +276,7 @@ export default function Index({
                     </p>
                     <p className="mt-1 text-[11px] font-medium text-slate-400">Listrik, sewa, gaji, dll.</p>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-white p-3">
+                <div className="card p-3">
                     <p className="text-[11px] font-medium text-slate-500">Laba bersih</p>
                     <p
                         className={`mt-1 text-lg font-semibold tracking-tight tabular-nums ${
@@ -290,13 +290,13 @@ export default function Index({
             </div>
 
             <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
-                <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
+                <div className="card px-3.5 py-2.5">
                     <p className="text-[10px] font-semibold tracking-wide text-slate-400 uppercase">Penjualan kotor</p>
                     <p className="mt-1 text-[13px] font-semibold text-slate-800 tabular-nums">
                         {rupiah(summary.gross)}
                     </p>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
+                <div className="card px-3.5 py-2.5">
                     <p className="text-[10px] font-semibold tracking-wide text-slate-400 uppercase">Total diskon</p>
                     <p
                         className={`mt-1 text-[13px] font-semibold tabular-nums ${
@@ -307,7 +307,7 @@ export default function Index({
                         {rupiah(summary.discount)}
                     </p>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
+                <div className="card px-3.5 py-2.5">
                     <p className="text-[10px] font-semibold tracking-wide text-slate-400 uppercase">Total PPN</p>
                     <p
                         className={`mt-1 text-[13px] font-semibold tabular-nums ${
@@ -317,7 +317,7 @@ export default function Index({
                         {rupiah(summary.tax)}
                     </p>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
+                <div className="card px-3.5 py-2.5">
                     <p className="text-[10px] font-semibold tracking-wide text-slate-400 uppercase">Total retur</p>
                     <p
                         className={`mt-1 text-[13px] font-semibold tabular-nums ${
@@ -328,11 +328,11 @@ export default function Index({
                         {rupiah(summary.returns)}
                     </p>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
+                <div className="card px-3.5 py-2.5">
                     <p className="text-[10px] font-semibold tracking-wide text-slate-400 uppercase">Modal terjual</p>
                     <p className="mt-1 text-[13px] font-semibold text-slate-800 tabular-nums">{rupiah(summary.cost)}</p>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
+                <div className="card px-3.5 py-2.5">
                     <p className="text-[10px] font-semibold tracking-wide text-slate-400 uppercase">
                         Rata-rata / transaksi
                     </p>
@@ -343,10 +343,10 @@ export default function Index({
             </div>
 
             {expensesByCategory.length > 0 && (
-                <div className="mt-2.5 overflow-hidden rounded-xl border border-slate-200 bg-white">
+                <div className="mt-2.5 overflow-hidden card">
                     <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
                         <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-800">
-                            <Icon name="tag" className="h-4 w-4 shrink-0 text-slate-400" /> Beban operasional per
+                            <Icon name="tag" className="size-4 shrink-0 text-slate-400" /> Beban operasional per
                             kategori
                         </h2>
                         <Link
@@ -373,17 +373,17 @@ export default function Index({
             )}
 
             {summary.count === 0 ? (
-                <div className="mt-2.5 rounded-xl border border-slate-200 bg-white px-4 py-12 text-center text-xs text-slate-400">
-                    <Icon name="chart-bar" className="mx-auto mb-2 block h-7 w-7 text-slate-300" />
+                <div className="mt-2.5 card px-4 py-12 text-center text-xs text-slate-400">
+                    <Icon name="chart-bar" className="mx-auto mb-2 block size-7 text-slate-300" />
                     Belum ada transaksi pada periode ini.
                 </div>
             ) : (
                 <>
                     <div className="mt-2.5 grid items-start gap-2.5 lg:grid-cols-3">
-                        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white lg:col-span-2">
+                        <div className="overflow-hidden card lg:col-span-2">
                             <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
                                 <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-800">
-                                    <Icon name="calendar-days" className="h-4 w-4 shrink-0 text-slate-400" /> Penjualan
+                                    <Icon name="calendar-days" className="size-4 shrink-0 text-slate-400" /> Penjualan
                                     harian
                                 </h2>
                                 <span className="text-[11px] text-slate-400">
@@ -452,10 +452,10 @@ export default function Index({
                             </div>
                         </div>
 
-                        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                        <div className="overflow-hidden card">
                             <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
                                 <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-800">
-                                    <Icon name="box" className="h-4 w-4 shrink-0 text-slate-400" /> Produk terlaris
+                                    <Icon name="box" className="size-4 shrink-0 text-slate-400" /> Produk terlaris
                                 </h2>
                                 <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
                                     Urut jumlah terjual
@@ -468,7 +468,7 @@ export default function Index({
                                         className="flex items-center gap-2.5 px-3.5 py-2 transition hover:bg-slate-50/70"
                                     >
                                         <span
-                                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[10px] font-semibold ${
+                                            className={`flex size-5 shrink-0 items-center justify-center rounded-md text-[10px] font-semibold ${
                                                 index === 0 ? 'bg-cyan-600 text-white' : 'bg-slate-100 text-slate-500'
                                             }`}
                                         >
@@ -504,7 +504,7 @@ export default function Index({
                                 ))}
                                 {topProducts.length === 0 && (
                                     <li className="px-3.5 py-6 text-center text-xs text-slate-400">
-                                        <Icon name="inbox" className="mx-auto mb-1.5 block h-5 w-5 text-slate-300" />
+                                        <Icon name="inbox" className="mx-auto mb-1.5 block size-5 text-slate-300" />
                                         Tidak ada penjualan.
                                     </li>
                                 )}
@@ -512,10 +512,10 @@ export default function Index({
                         </div>
                     </div>
 
-                    <div className="mt-2.5 overflow-hidden rounded-xl border border-slate-200 bg-white">
+                    <div className="mt-2.5 overflow-hidden card">
                         <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
                             <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-800">
-                                <Icon name="tag" className="h-4 w-4 shrink-0 text-slate-400" /> Penjualan per kategori
+                                <Icon name="tag" className="size-4 shrink-0 text-slate-400" /> Penjualan per kategori
                                 produk
                             </h2>
                             <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
@@ -524,7 +524,7 @@ export default function Index({
                         </div>
                         {byCategory.length === 0 ? (
                             <p className="py-6 text-center text-xs text-slate-400">
-                                <Icon name="inbox" className="mx-auto mb-1.5 block h-5 w-5 text-slate-300" />
+                                <Icon name="inbox" className="mx-auto mb-1.5 block size-5 text-slate-300" />
                                 Tidak ada data.
                             </p>
                         ) : (
@@ -566,10 +566,10 @@ export default function Index({
                     </div>
 
                     {byOrderType.length > 0 && (
-                        <div className="mt-2.5 overflow-hidden rounded-xl border border-slate-200 bg-white">
+                        <div className="mt-2.5 overflow-hidden card">
                             <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
                                 <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-800">
-                                    <Icon name="cart" className="h-4 w-4 shrink-0 text-slate-400" /> Tipe pesanan
+                                    <Icon name="cart" className="size-4 shrink-0 text-slate-400" /> Tipe pesanan
                                 </h2>
                                 <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
                                     {byOrderType.length} tipe
@@ -605,11 +605,10 @@ export default function Index({
                     )}
 
                     <div className="mt-2.5 grid gap-2.5 lg:grid-cols-3">
-                        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                        <div className="overflow-hidden card">
                             <div className="border-b border-slate-100 px-4 py-3">
                                 <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-800">
-                                    <Icon name="users" className="h-4 w-4 shrink-0 text-slate-400" /> Penjualan per
-                                    kasir
+                                    <Icon name="users" className="size-4 shrink-0 text-slate-400" /> Penjualan per kasir
                                 </h2>
                             </div>
                             <div className="overflow-x-auto">
@@ -683,10 +682,10 @@ export default function Index({
                             </div>
                         </div>
 
-                        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                        <div className="overflow-hidden card">
                             <div className="border-b border-slate-100 px-4 py-3">
                                 <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-800">
-                                    <Icon name="credit-card" className="h-4 w-4 shrink-0 text-slate-400" /> Metode
+                                    <Icon name="credit-card" className="size-4 shrink-0 text-slate-400" /> Metode
                                     pembayaran
                                 </h2>
                             </div>
@@ -720,10 +719,10 @@ export default function Index({
                             </div>
                         </div>
 
-                        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                        <div className="overflow-hidden card">
                             <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
                                 <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-800">
-                                    <Icon name="document-text" className="h-4 w-4 shrink-0 text-slate-400" /> Rincian
+                                    <Icon name="document-text" className="size-4 shrink-0 text-slate-400" /> Rincian
                                     harian
                                 </h2>
                                 <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">

@@ -18,9 +18,9 @@ export default function Edit({
             <Head title={`Edit ${group.name}`} />
 
             <div className="mb-3">
-                <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600">
-                        <Icon name="pencil" className="h-4 w-4" />
+                <h2 className="page-title">
+                    <span className="page-icon">
+                        <Icon name="pencil" className="size-4" />
                     </span>
                     Edit Grup <span className="text-slate-900">{group.name}</span>
                 </h2>

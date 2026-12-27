@@ -15,10 +15,6 @@ type Batch = {
     loss: number;
 };
 
-const inputClass =
-    'h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15';
-const labelClass = 'mb-1 block text-[11px] font-medium text-slate-600';
-
 function daysLabel(days: number): string {
     if (days < 0) return `Lewat ${-days} hari`;
 
@@ -50,9 +46,9 @@ export default function Index({
 
             <div className="flex flex-wrap items-end justify-between gap-2.5">
                 <div>
-                    <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600">
-                            <Icon name="calendar-days" className="h-4 w-4" />
+                    <h2 className="page-title">
+                        <span className="page-icon">
+                            <Icon name="calendar-days" className="size-4" />
                         </span>
                         Kedaluwarsa
                     </h2>
@@ -84,7 +80,7 @@ export default function Index({
                             </button>
                         ))}
                     </div>
-                    <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
+                    <ul className="divide-y divide-slate-100 overflow-hidden card">
                         {rows.map((batch) => (
                             <BatchRow key={batch.id} batch={batch} warningDays={warningDays} />
                         ))}
@@ -190,13 +186,13 @@ function DateForm({ products }: { products: { id: number; label: string }[] }) {
     }
 
     return (
-        <form onSubmit={submit} className="space-y-3 rounded-xl border border-slate-200 bg-white p-3.5">
+        <form onSubmit={submit} className="space-y-3 card p-3.5">
             <div>
                 <h3 className="text-[13px] font-semibold text-slate-800">Beri tanggal stok yang ada</h3>
                 <p className="mt-0.5 text-[11px] text-slate-500">Jumlah stok tidak berubah.</p>
             </div>
             <div>
-                <label htmlFor="batch_product" className={labelClass}>
+                <label htmlFor="batch_product" className="field-label">
                     Produk
                 </label>
                 <select
@@ -204,7 +200,7 @@ function DateForm({ products }: { products: { id: number; label: string }[] }) {
                     required
                     value={data.product_id}
                     onChange={(event) => setData('product_id', event.target.value)}
-                    className={inputClass}
+                    className="field"
                 >
                     <option value="">Pilih produk</option>
                     {products.map((product) => (
@@ -213,11 +209,11 @@ function DateForm({ products }: { products: { id: number; label: string }[] }) {
                         </option>
                     ))}
                 </select>
-                {errors.product_id && <p className="mt-1 text-[11px] text-rose-600">{errors.product_id}</p>}
+                {errors.product_id && <p className="field-error">{errors.product_id}</p>}
             </div>
             <div className="grid grid-cols-[90px_1fr] gap-2">
                 <div>
-                    <label htmlFor="batch_qty" className={labelClass}>
+                    <label htmlFor="batch_qty" className="field-label">
                         Jumlah
                     </label>
                     <input
@@ -227,11 +223,11 @@ function DateForm({ products }: { products: { id: number; label: string }[] }) {
                         required
                         value={data.qty}
                         onChange={(event) => setData('qty', event.target.value)}
-                        className={`${inputClass} tabular-nums`}
+                        className={`field tabular-nums`}
                     />
                 </div>
                 <div>
-                    <label htmlFor="batch_date" className={labelClass}>
+                    <label htmlFor="batch_date" className="field-label">
                         Kedaluwarsa
                     </label>
                     <input
@@ -240,7 +236,7 @@ function DateForm({ products }: { products: { id: number; label: string }[] }) {
                         required
                         value={data.expires_at}
                         onChange={(event) => setData('expires_at', event.target.value)}
-                        className={`${inputClass} tabular-nums`}
+                        className={`field tabular-nums`}
                     />
                 </div>
             </div>

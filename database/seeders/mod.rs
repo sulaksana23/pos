@@ -8,8 +8,8 @@ use laravel::time::ToSpan;
 use crate::actions::kitchen;
 use crate::models::{
     Category, DiningTable, Expense, ExpenseCategory, KitchenStatus, Modifier, ModifierGroup, OpenBill, OpenBillItem,
-    OrderType, PaymentMethod, Product, ReservationStatus, Role, TableReservation, Transaction, TransactionPayment,
-    TransactionStatus, User,
+    OrderType, PaymentMethod, Product, ProductUnit, Promotion, PromotionKind, ReservationStatus, Role,
+    TableReservation, Transaction, TransactionPayment, TransactionStatus, User,
 };
 use crate::support::clock::StoreClock;
 
@@ -47,6 +47,7 @@ pub async fn database() -> laravel::Result<()> {
     seed_categories().await?;
     seed_products().await?;
     seed_modifier_groups().await?;
+    seed_promotions().await?;
     seed_expenses(admin.id).await?;
     seed_tables().await?;
     seed_reservations(admin.id).await?;
@@ -544,6 +545,43 @@ async fn seed_products() -> laravel::Result<()> {
         if product.image.as_deref() != Some(image) {
             update!(Product::query().filter(Product::id.eq(product.id)) { image: Some(image) }).await?;
         }
+    }
+
+    Ok(())
+}
+
+/// A happy hour and a box size, so the promotions and pack pages start with an example.
+async fn seed_promotions() -> laravel::Result<()> {
+    if Promotion::query().exists().await? {
+        return Ok(());
+    }
+
+    create!(Promotion {
+        name: "Happy hour kopi",
+        kind: PromotionKind::Percent,
+        category: Some("Minuman"),
+        percent: 15,
+        start_time: Some("14:00"),
+        end_time: Some("17:00"),
+    })
+    .await?;
+
+    if let Some(snack) = Product::query().filter(Product::sku.eq("SN-001")).first().await? {
+        create!(Promotion {
+            name: "Keripik beli 2 gratis 1",
+            kind: PromotionKind::FreeItems,
+            product_id: Some(snack.id),
+            buy_qty: 2,
+            free_qty: 1,
+        })
+        .await?;
+        create!(ProductUnit {
+            product_id: snack.id,
+            name: "Pak",
+            qty: 10,
+            price: 110_000,
+        })
+        .await?;
     }
 
     Ok(())

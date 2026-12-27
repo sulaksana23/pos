@@ -25,11 +25,7 @@ type ShiftDetail = {
         expected_cash: number;
     };
 };
-
-const inputClass =
-    'h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15';
-const labelClass = 'mb-1 block text-[11px] font-medium text-slate-600';
-const panelClass = 'rounded-xl border border-slate-200 bg-white p-3.5';
+const panelClass = 'card p-3.5';
 
 export default function Show({ shift }: { shift: ShiftDetail }) {
     const { totals } = shift;
@@ -51,9 +47,9 @@ export default function Show({ shift }: { shift: ShiftDetail }) {
                 <Link
                     href="/shifts"
                     aria-label="Kembali ke daftar shift"
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:text-cyan-600"
+                    className="flex size-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:text-cyan-600"
                 >
-                    <Icon name="arrow-left" className="h-4 w-4" />
+                    <Icon name="arrow-left" className="size-4" />
                 </Link>
                 <div>
                     <h2 className="text-[15px] font-semibold tracking-tight text-slate-900">Shift {shift.cashier}</h2>
@@ -147,7 +143,7 @@ function MovementForm({ shiftId }: { shiftId: number }) {
                     aria-label="Jenis"
                     value={data.direction}
                     onChange={(event) => setData('direction', event.target.value)}
-                    className={inputClass}
+                    className="field"
                 >
                     <option value="out">Keluar</option>
                     <option value="in">Masuk</option>
@@ -159,7 +155,7 @@ function MovementForm({ shiftId }: { shiftId: number }) {
                     placeholder="Jumlah (Rp)"
                     value={data.amount || ''}
                     onChange={(event) => setData('amount', parseNumber(event.target.value))}
-                    className={`${inputClass} tabular-nums`}
+                    className={`field tabular-nums`}
                 />
                 <input
                     type="text"
@@ -169,7 +165,7 @@ function MovementForm({ shiftId }: { shiftId: number }) {
                     required
                     value={data.note}
                     onChange={(event) => setData('note', event.target.value)}
-                    className={inputClass}
+                    className="field"
                 />
                 <button
                     type="submit"
@@ -180,7 +176,7 @@ function MovementForm({ shiftId }: { shiftId: number }) {
                 </button>
             </div>
             {Object.values(errors).map((message) => (
-                <p key={message} className="mt-1 text-[11px] text-rose-600">
+                <p key={message} className="field-error">
                     {message}
                 </p>
             ))}
@@ -206,7 +202,7 @@ function CloseForm({ shiftId, expected }: { shiftId: number; expected: number })
         <form onSubmit={submit} className={`${panelClass} space-y-3`}>
             <h3 className="text-[13px] font-semibold text-slate-800">Tutup shift</h3>
             <div>
-                <label htmlFor="counted_cash" className={labelClass}>
+                <label htmlFor="counted_cash" className="field-label">
                     Uang yang dihitung di laci (Rp)
                 </label>
                 <input
@@ -216,17 +212,17 @@ function CloseForm({ shiftId, expected }: { shiftId: number; expected: number })
                     required
                     value={form.data.counted_cash}
                     onChange={(event) => form.setData('counted_cash', event.target.value.replace(/\D/g, ''))}
-                    className={`${inputClass} tabular-nums`}
+                    className={`field tabular-nums`}
                 />
                 {Object.values(form.errors).map((message) => (
-                    <p key={message} className="mt-1 text-[11px] text-rose-600">
+                    <p key={message} className="field-error">
                         {message}
                     </p>
                 ))}
             </div>
             {form.data.counted_cash !== '' && <ShiftDifference difference={counted - expected} />}
             <div>
-                <label htmlFor="shift_note" className={labelClass}>
+                <label htmlFor="shift_note" className="field-label">
                     Catatan
                 </label>
                 <input
@@ -235,7 +231,7 @@ function CloseForm({ shiftId, expected }: { shiftId: number; expected: number })
                     maxLength={255}
                     value={form.data.note}
                     onChange={(event) => form.setData('note', event.target.value)}
-                    className={inputClass}
+                    className="field"
                 />
             </div>
             <button

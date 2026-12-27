@@ -822,7 +822,7 @@ export default function Kasir({
         setMobileCartOpen(true);
     }
 
-    const cardClass = 'rounded-xl border border-slate-200 bg-white';
+    const cardClass = 'card';
     const currencyInput =
         'h-6 w-14 rounded-md border border-slate-200 bg-white px-1 text-right text-[10px] font-medium text-slate-700 tabular-nums outline-none focus:border-cyan-500';
     const smallInput =
@@ -855,7 +855,7 @@ export default function Kasir({
                     <div className="relative">
                         <Icon
                             name="search"
-                            className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                            className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-slate-400"
                         />
                         <input
                             ref={searchRef}
@@ -906,14 +906,14 @@ export default function Kasir({
                         {products.length === 0 ? (
                             <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white/60 p-8">
                                 <div className="text-center">
-                                    <Icon name="box" className="mx-auto block h-7 w-7 text-slate-300" />
+                                    <Icon name="box" className="mx-auto block size-7 text-slate-300" />
                                     <p className="mt-2 text-xs font-medium text-slate-600">Belum ada produk aktif</p>
                                 </div>
                             </div>
                         ) : filtered.length === 0 ? (
                             <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white/60 p-8">
                                 <div className="text-center">
-                                    <Icon name="search" className="mx-auto block h-7 w-7 text-slate-300" />
+                                    <Icon name="search" className="mx-auto block size-7 text-slate-300" />
                                     <p className="mt-2 text-xs font-medium text-slate-600">
                                         Tidak ada produk yang cocok
                                     </p>
@@ -946,11 +946,11 @@ export default function Kasir({
                                                             src={product.image}
                                                             alt={product.name}
                                                             loading="lazy"
-                                                            className="h-full w-full object-cover"
+                                                            className="size-full object-cover"
                                                         />
                                                     </div>
                                                 ) : (
-                                                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-50 text-sm font-semibold text-cyan-700">
+                                                    <div className="flex size-9 items-center justify-center rounded-xl bg-cyan-50 text-sm font-semibold text-cyan-700">
                                                         {product.name.slice(0, 1).toUpperCase()}
                                                     </div>
                                                 )}
@@ -1017,11 +1017,11 @@ export default function Kasir({
                 <div
                     className={`fixed inset-y-0 right-0 z-40 w-[92%] max-w-sm bg-slate-50 p-3 transition-transform duration-300 lg:static lg:z-auto lg:w-auto lg:max-w-none lg:bg-transparent lg:p-0 lg:transition-none ${mobileCartOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'}`}
                 >
-                    <div className={`${cardClass} flex h-full w-full flex-col overflow-hidden`}>
+                    <div className={`${cardClass} flex size-full flex-col overflow-hidden`}>
                         <div className="flex items-center justify-between border-b border-slate-100 px-3.5 py-2.5">
                             <div className="flex items-center gap-2">
                                 <span className="relative text-slate-600">
-                                    <Icon name="cart" className="h-4 w-4" />
+                                    <Icon name="cart" className="size-4" />
                                     {itemCount > 0 && (
                                         <span className="absolute -top-1.5 -right-2 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-cyan-600 px-1 text-[9px] leading-none font-bold text-white">
                                             {itemCount}
@@ -1042,23 +1042,23 @@ export default function Kasir({
                                     title="Pesanan terbuka"
                                     className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-200 px-2 text-[10px] font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700"
                                 >
-                                    <Icon name="receipt" className="h-3 w-3" /> {openBills.length}
+                                    <Icon name="receipt" className="size-3" /> {openBills.length}
                                 </button>
                                 {cart.length > 0 && (
                                     <button
                                         type="button"
                                         onClick={clearCart}
                                         title="Kosongkan keranjang"
-                                        className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-rose-600"
+                                        className="flex size-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-rose-600"
                                     >
-                                        <Icon name="trash" className="h-3.5 w-3.5" />
+                                        <Icon name="trash" className="size-3.5" />
                                     </button>
                                 )}
                                 <button
                                     type="button"
                                     title="Tutup"
                                     onClick={() => setMobileCartOpen(false)}
-                                    className="flex h-7 w-7 items-center justify-center rounded-md text-xs text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 lg:hidden"
+                                    className="flex size-7 items-center justify-center rounded-md text-xs text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 lg:hidden"
                                 >
                                     ×
                                 </button>
@@ -1141,7 +1141,7 @@ export default function Kasir({
                                                 setCustomer(null);
                                                 setRedeemPoints(0);
                                             }}
-                                            className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-cyan-700 hover:bg-cyan-100"
+                                            className="flex size-6 shrink-0 items-center justify-center rounded text-cyan-700 hover:bg-cyan-100"
                                         >
                                             ×
                                         </button>
@@ -1182,7 +1182,7 @@ export default function Kasir({
                                                     onClick={quickAddCustomer}
                                                     className="flex w-full items-center gap-1 border-t border-slate-100 px-2 py-1.5 text-left text-[11px] font-semibold text-cyan-700 hover:bg-cyan-50"
                                                 >
-                                                    <Icon name="plus" className="h-3 w-3" /> Tambah pelanggan baru:{' '}
+                                                    <Icon name="plus" className="size-3" /> Tambah pelanggan baru:{' '}
                                                     {customerQuery.trim()}
                                                 </button>
                                             </div>
@@ -1196,7 +1196,7 @@ export default function Kasir({
 
                             {cart.length === 0 ? (
                                 <div className="flex flex-col items-center justify-center gap-1.5 p-8 text-center">
-                                    <Icon name="cart" className="h-8 w-8 text-slate-300" />
+                                    <Icon name="cart" className="size-8 text-slate-300" />
                                     <p className="text-xs font-medium text-slate-400">
                                         Pilih produk untuk mulai transaksi
                                     </p>
@@ -1209,7 +1209,7 @@ export default function Kasir({
                                             className="rounded-lg border border-slate-100 bg-slate-50/70 p-1.5"
                                         >
                                             <div className="flex items-center gap-2">
-                                                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-[11px] font-semibold text-slate-600">
+                                                <div className="flex size-7 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-[11px] font-semibold text-slate-600">
                                                     {item.name.slice(0, 1).toUpperCase()}
                                                 </div>
                                                 <div className="min-w-0 flex-1 leading-tight">
@@ -1236,9 +1236,9 @@ export default function Kasir({
                                                     <button
                                                         type="button"
                                                         onClick={() => changeQty(item, -1)}
-                                                        className="flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
+                                                        className="flex size-6 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
                                                     >
-                                                        <Icon name="minus" className="h-3 w-3" />
+                                                        <Icon name="minus" className="size-3" />
                                                     </button>
                                                     <span className="w-5 text-center text-xs font-semibold text-slate-800 tabular-nums">
                                                         {item.qty}
@@ -1246,9 +1246,9 @@ export default function Kasir({
                                                     <button
                                                         type="button"
                                                         onClick={() => changeQty(item, 1)}
-                                                        className="flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
+                                                        className="flex size-6 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
                                                     >
-                                                        <Icon name="plus" className="h-3 w-3" />
+                                                        <Icon name="plus" className="size-3" />
                                                     </button>
                                                 </div>
                                             </div>
@@ -1687,7 +1687,7 @@ export default function Kasir({
                                             Buat QRIS baru
                                         </button>
                                     )}
-                                    {qrisError && <p className="mt-1 text-[11px] text-rose-600">{qrisError}</p>}
+                                    {qrisError && <p className="field-error">{qrisError}</p>}
                                 </div>
                             )}
 
@@ -1719,10 +1719,10 @@ export default function Kasir({
                 <button
                     type="button"
                     onClick={() => setMobileCartOpen(true)}
-                    className="fixed right-3 bottom-16 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-cyan-600 text-white shadow-lg shadow-cyan-600/25 lg:hidden"
+                    className="fixed right-3 bottom-16 z-20 flex size-11 items-center justify-center rounded-full bg-cyan-600 text-white shadow-lg shadow-cyan-600/25 lg:hidden"
                 >
                     <span className="relative">
-                        <Icon name="cart" className="h-5 w-5" />
+                        <Icon name="cart" className="size-5" />
                         {itemCount > 0 && (
                             <span className="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-white px-1 text-[10px] font-bold text-cyan-600">
                                 {itemCount}
@@ -1800,8 +1800,8 @@ export default function Kasir({
                     <div className="w-full max-w-[340px] overflow-hidden rounded-xl bg-white shadow-xl">
                         <div className="p-4">
                             <div className="text-center">
-                                <span className="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-                                    <Icon name="check" className="h-4 w-4" />
+                                <span className="mx-auto flex size-9 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                                    <Icon name="check" className="size-4" />
                                 </span>
                                 <h2 className="mt-2 text-[13px] font-semibold tracking-tight text-slate-900">
                                     Transaksi Berhasil
@@ -1958,7 +1958,7 @@ export default function Kasir({
                                 rel="noopener"
                                 className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700"
                             >
-                                <Icon name="printer" className="h-3.5 w-3.5" /> Cetak Struk
+                                <Icon name="printer" className="size-3.5" /> Cetak Struk
                             </a>
                             <button
                                 type="button"

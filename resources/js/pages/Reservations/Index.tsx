@@ -127,15 +127,13 @@ export default function Index({
 
             <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div>
-                    <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600">
-                            <Icon name="calendar" className="h-4 w-4" />
+                    <h2 className="page-title">
+                        <span className="page-icon">
+                            <Icon name="calendar" className="size-4" />
                         </span>
                         Reservasi Meja
                     </h2>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                        Catat booking tamu, lalu dudukkan langsung ke layar kasir.
-                    </p>
+                    <p className="page-subtitle">Catat booking tamu, lalu dudukkan langsung ke layar kasir.</p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -196,7 +194,7 @@ export default function Index({
             )}
 
             {tables.length > 0 && (
-                <form onSubmit={book} className="mt-3 rounded-xl border border-slate-200 bg-white p-3">
+                <form onSubmit={book} className="mt-3 card p-3">
                     <h3 className="text-xs font-semibold text-slate-700">Catat reservasi baru</h3>
                     <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                         <select value={tableId} onChange={(e) => setTableId(e.target.value)} className={input} required>
@@ -258,7 +256,7 @@ export default function Index({
                         type="submit"
                         className="mt-2.5 inline-flex h-8 items-center gap-1.5 rounded-lg bg-cyan-600 px-3 text-xs font-semibold text-white hover:bg-cyan-700"
                     >
-                        <Icon name="plus" className="h-3.5 w-3.5" /> Simpan Reservasi
+                        <Icon name="plus" className="size-3.5" /> Simpan Reservasi
                     </button>
                 </form>
             )}
@@ -270,7 +268,7 @@ export default function Index({
                     </p>
                 ) : (
                     reservations.map((reservation) => (
-                        <div key={reservation.id} className="rounded-xl border border-slate-200 bg-white p-3">
+                        <div key={reservation.id} className="card p-3">
                             <div className="flex flex-wrap items-start justify-between gap-2">
                                 <div className="min-w-0">
                                     <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
@@ -316,7 +314,7 @@ export default function Index({
                                                 onClick={() => act(reservation, 'seat')}
                                                 className="inline-flex h-7 items-center gap-1 rounded-md bg-cyan-600 px-2.5 text-[11px] font-semibold text-white hover:bg-cyan-700"
                                             >
-                                                Dudukkan <Icon name="arrow-right" className="h-3 w-3" />
+                                                Dudukkan <Icon name="arrow-right" className="size-3" />
                                             </button>
                                         </>
                                     )}
@@ -326,7 +324,7 @@ export default function Index({
                                             onClick={() => act(reservation, 'complete')}
                                             className="inline-flex h-7 items-center gap-1 rounded-md bg-emerald-600 px-2.5 text-[11px] font-semibold text-white hover:bg-emerald-700"
                                         >
-                                            <Icon name="check" className="h-3 w-3" /> Selesai
+                                            <Icon name="check" className="size-3" /> Selesai
                                         </button>
                                     )}
                                 </div>
@@ -338,10 +336,7 @@ export default function Index({
 
             {editing && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
-                    <form
-                        onSubmit={saveEdit}
-                        className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-4"
-                    >
+                    <form onSubmit={saveEdit} className="w-full max-w-md card p-4">
                         <h3 className="text-sm font-semibold text-slate-900">Ubah reservasi</h3>
                         <div className="mt-3 grid gap-2 sm:grid-cols-2">
                             <select

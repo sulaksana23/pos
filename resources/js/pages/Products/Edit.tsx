@@ -22,13 +22,13 @@ export default function Edit({
             <Head title={`Edit ${product.name}`} />
 
             <div className="mb-3">
-                <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600">
-                        <Icon name="pencil" className="h-4 w-4" />
+                <h2 className="page-title">
+                    <span className="page-icon">
+                        <Icon name="pencil" className="size-4" />
                     </span>
                     Edit Produk
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-500">
+                <p className="page-subtitle">
                     {product.name} · <span className="font-mono">{product.sku}</span>
                 </p>
             </div>
@@ -53,8 +53,6 @@ function Units({ productId, units }: { productId: number; units: Unit[] }) {
     const [form, setForm] = useState(blank);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
-    const inputClass =
-        'h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15';
 
     function add(event: React.FormEvent) {
         event.preventDefault();
@@ -86,7 +84,7 @@ function Units({ productId, units }: { productId: number; units: Unit[] }) {
     }
 
     return (
-        <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3">
+        <div className="mt-3 card p-3">
             <h3 className="text-[13px] font-semibold text-slate-800">Satuan lain</h3>
             <p className="mt-0.5 text-[11px] text-slate-500">
                 Jual dalam pak atau dus dengan harga sendiri. Stok tetap dihitung dalam satuan dasar.
@@ -119,7 +117,7 @@ function Units({ productId, units }: { productId: number; units: Unit[] }) {
                     placeholder="Dus"
                     value={form.name}
                     onChange={(event) => setForm({ ...form, name: event.target.value })}
-                    className={inputClass}
+                    className="field"
                 />
                 <input
                     aria-label="Isi"
@@ -127,7 +125,7 @@ function Units({ productId, units }: { productId: number; units: Unit[] }) {
                     inputMode="numeric"
                     value={form.qty}
                     onChange={(event) => setForm({ ...form, qty: event.target.value })}
-                    className={inputClass}
+                    className="field"
                 />
                 <input
                     aria-label="Harga"
@@ -135,14 +133,14 @@ function Units({ productId, units }: { productId: number; units: Unit[] }) {
                     inputMode="numeric"
                     value={form.price}
                     onChange={(event) => setForm({ ...form, price: event.target.value })}
-                    className={inputClass}
+                    className="field"
                 />
                 <input
                     aria-label="Barcode"
                     placeholder="Barcode (opsional)"
                     value={form.barcode}
                     onChange={(event) => setForm({ ...form, barcode: event.target.value })}
-                    className={inputClass}
+                    className="field"
                 />
                 <button
                     type="submit"
@@ -153,7 +151,7 @@ function Units({ productId, units }: { productId: number; units: Unit[] }) {
                 </button>
             </form>
             {Object.values(errors).map((message) => (
-                <p key={message} className="mt-1 text-[11px] text-rose-600">
+                <p key={message} className="field-error">
                     {message}
                 </p>
             ))}

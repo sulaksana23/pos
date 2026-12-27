@@ -85,23 +85,19 @@ export default function Index({
         router.get('/cash-closings', value ? { date: value } : {}, { preserveScroll: true });
     }
 
-    const inputClass =
-        'h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15';
-    const labelClass = 'mb-1 block text-[11px] font-medium text-slate-600';
-
     return (
         <AppLayout title="Tutup Kasir">
             <Head title="Tutup Kasir" />
 
             <div className="flex flex-wrap items-end justify-between gap-2.5">
                 <div>
-                    <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600">
-                            <Icon name="lock" className="h-4 w-4" />
+                    <h2 className="page-title">
+                        <span className="page-icon">
+                            <Icon name="lock" className="size-4" />
                         </span>
                         Tutup Kasir
                     </h2>
-                    <p className="mt-0.5 text-xs text-slate-500">
+                    <p className="page-subtitle">
                         Cocokkan uang tunai di laci dengan penjualan tunai, retur, dan beban tunai pada tanggal
                         terpilih.
                     </p>
@@ -109,7 +105,7 @@ export default function Index({
 
                 <div className="flex items-end gap-2">
                     <div>
-                        <label htmlFor="closing-date" className={labelClass}>
+                        <label htmlFor="closing-date" className="field-label">
                             Tanggal
                         </label>
                         <input
@@ -117,14 +113,14 @@ export default function Index({
                             type="date"
                             value={date}
                             onChange={(event) => changeDate(event.target.value)}
-                            className={`${inputClass} w-auto tabular-nums`}
+                            className={`field w-auto tabular-nums`}
                         />
                     </div>
                 </div>
             </div>
 
             <div className="mt-3 grid grid-cols-2 gap-2.5 xl:grid-cols-5">
-                <div className="rounded-xl border border-slate-200 bg-white p-3">
+                <div className="card p-3">
                     <p className="text-[11px] font-medium text-slate-500">Penjualan tunai</p>
                     <p className="mt-1 text-lg font-semibold tracking-tight text-slate-900 tabular-nums">
                         {rupiah(summary.cash_sales)}
@@ -133,21 +129,21 @@ export default function Index({
                         {summary.transaction_count} transaksi selesai
                     </p>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-white p-3">
+                <div className="card p-3">
                     <p className="text-[11px] font-medium text-slate-500">Beban &amp; bayar supplier tunai</p>
                     <p className="mt-1 text-lg font-semibold tracking-tight text-rose-600 tabular-nums">
                         - {rupiah(summary.cash_expenses)}
                     </p>
                     <p className="mt-1 text-[11px] font-medium text-slate-400">Beban operasional dibayar tunai</p>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-white p-3">
+                <div className="card p-3">
                     <p className="text-[11px] font-medium text-slate-500">Retur tunai</p>
                     <p className="mt-1 text-lg font-semibold tracking-tight text-amber-700 tabular-nums">
                         - {rupiah(summary.cash_refunds)}
                     </p>
                     <p className="mt-1 text-[11px] font-medium text-slate-400">Kas keluar untuk refund tunai</p>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-white p-3">
+                <div className="card p-3">
                     <p className="text-[11px] font-medium text-slate-500">Penjualan non-tunai</p>
                     <p className="mt-1 text-lg font-semibold tracking-tight text-slate-900 tabular-nums">
                         {rupiah(summary.non_cash_sales)}
@@ -156,7 +152,7 @@ export default function Index({
                         QRIS / transfer / kartu. Kasbon baru: {rupiah(summary.credit_sales)}
                     </p>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-white p-3">
+                <div className="card p-3">
                     <p className="text-[11px] font-medium text-slate-500">Status tanggal ini</p>
                     {closing ? (
                         <>
@@ -175,10 +171,10 @@ export default function Index({
             </div>
 
             {closing ? (
-                <div className="mt-2.5 overflow-hidden rounded-xl border border-slate-200 bg-white">
+                <div className="mt-2.5 overflow-hidden card">
                     <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
                         <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-800">
-                            <Icon name="check" className="h-4 w-4 shrink-0 text-slate-400" /> Hasil Tutup Kasir ·{' '}
+                            <Icon name="check" className="size-4 shrink-0 text-slate-400" /> Hasil Tutup Kasir ·{' '}
                             {formatDate(closing.date)}
                         </h2>
                         <span
@@ -261,9 +257,9 @@ export default function Index({
                 </div>
             ) : (
                 <div className="mt-2.5 grid items-start gap-2.5 lg:grid-cols-[minmax(0,1fr)_380px]">
-                    <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+                    <div className="card p-3.5">
                         <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-800">
-                            <Icon name="calendar-days" className="h-4 w-4 shrink-0 text-slate-400" /> Ringkasan Tanggal{' '}
+                            <Icon name="calendar-days" className="size-4 shrink-0 text-slate-400" /> Ringkasan Tanggal{' '}
                             {formatDate(date)}
                         </h2>
                         <p className="mt-1 text-xs text-slate-500">
@@ -305,13 +301,13 @@ export default function Index({
                         </div>
                     </div>
 
-                    <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+                    <div className="card p-3.5">
                         <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-800">
-                            <Icon name="lock" className="h-4 w-4 shrink-0 text-slate-400" /> Tutup Kasir
+                            <Icon name="lock" className="size-4 shrink-0 text-slate-400" /> Tutup Kasir
                         </h2>
                         <form onSubmit={submit} className="mt-3 space-y-3">
                             <div>
-                                <label htmlFor="opening_cash" className={labelClass}>
+                                <label htmlFor="opening_cash" className="field-label">
                                     Kas awal di laci (Rp) <span className="text-rose-500">*</span>
                                 </label>
                                 <input
@@ -322,15 +318,13 @@ export default function Index({
                                     required
                                     value={form.data.opening_cash}
                                     onChange={(event) => form.setData('opening_cash', event.target.value)}
-                                    className={`${inputClass} tabular-nums`}
+                                    className={`field tabular-nums`}
                                 />
-                                {form.errors.opening_cash && (
-                                    <p className="mt-1 text-[11px] text-rose-600">{form.errors.opening_cash}</p>
-                                )}
+                                {form.errors.opening_cash && <p className="field-error">{form.errors.opening_cash}</p>}
                             </div>
 
                             <div>
-                                <label htmlFor="counted_cash" className={labelClass}>
+                                <label htmlFor="counted_cash" className="field-label">
                                     Kas dihitung fisik (Rp) <span className="text-rose-500">*</span>
                                 </label>
                                 <input
@@ -341,11 +335,9 @@ export default function Index({
                                     required
                                     value={form.data.counted_cash}
                                     onChange={(event) => form.setData('counted_cash', event.target.value)}
-                                    className={`${inputClass} tabular-nums`}
+                                    className={`field tabular-nums`}
                                 />
-                                {form.errors.counted_cash && (
-                                    <p className="mt-1 text-[11px] text-rose-600">{form.errors.counted_cash}</p>
-                                )}
+                                {form.errors.counted_cash && <p className="field-error">{form.errors.counted_cash}</p>}
                             </div>
 
                             <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 text-xs">
@@ -373,7 +365,7 @@ export default function Index({
                             </div>
 
                             <div>
-                                <label htmlFor="note" className={labelClass}>
+                                <label htmlFor="note" className="field-label">
                                     Catatan
                                 </label>
                                 <input
@@ -383,11 +375,9 @@ export default function Index({
                                     value={form.data.note}
                                     onChange={(event) => form.setData('note', event.target.value)}
                                     placeholder="mis. selisih karena kembalian"
-                                    className={inputClass}
+                                    className="field"
                                 />
-                                {form.errors.note && (
-                                    <p className="mt-1 text-[11px] text-rose-600">{form.errors.note}</p>
-                                )}
+                                {form.errors.note && <p className="field-error">{form.errors.note}</p>}
                             </div>
 
                             {form.errors.date && (
@@ -399,17 +389,17 @@ export default function Index({
                                 disabled={form.processing}
                                 className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-cyan-600 px-3 text-xs font-semibold text-white transition hover:bg-cyan-700 disabled:opacity-50"
                             >
-                                <Icon name="check" className="h-3.5 w-3.5" /> Simpan Tutup Kasir
+                                <Icon name="check" className="size-3.5" /> Simpan Tutup Kasir
                             </button>
                         </form>
                     </div>
                 </div>
             )}
 
-            <div className="mt-2.5 overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <div className="mt-2.5 overflow-hidden card">
                 <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
                     <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-800">
-                        <Icon name="clock" className="h-4 w-4 shrink-0 text-slate-400" /> Riwayat Tutup Kasir
+                        <Icon name="clock" className="size-4 shrink-0 text-slate-400" /> Riwayat Tutup Kasir
                     </h2>
                     <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
                         {number(history.total)} hari
@@ -419,24 +409,16 @@ export default function Index({
                     <table className="w-full text-left text-xs">
                         <thead className="border-b border-slate-100 bg-slate-50/50">
                             <tr>
-                                <th className="px-3 py-2 text-[11px] font-semibold text-slate-500">Tanggal</th>
-                                <th className="px-3 py-2 text-[11px] font-semibold text-slate-500">Petugas</th>
-                                <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">
-                                    Kas awal
-                                </th>
-                                <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">Tunai</th>
-                                <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">Retur</th>
-                                <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">Beban</th>
-                                <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">
-                                    Seharusnya
-                                </th>
-                                <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">
-                                    Dihitung
-                                </th>
-                                <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">
-                                    Selisih
-                                </th>
-                                <th className="px-3 py-2 text-[11px] font-semibold text-slate-500">Catatan</th>
+                                <th className="th">Tanggal</th>
+                                <th className="th">Petugas</th>
+                                <th className="th text-right">Kas awal</th>
+                                <th className="th text-right">Tunai</th>
+                                <th className="th text-right">Retur</th>
+                                <th className="th text-right">Beban</th>
+                                <th className="th text-right">Seharusnya</th>
+                                <th className="th text-right">Dihitung</th>
+                                <th className="th text-right">Selisih</th>
+                                <th className="th">Catatan</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 text-slate-600">
@@ -484,7 +466,7 @@ export default function Index({
                             {history.data.length === 0 && (
                                 <tr>
                                     <td colSpan={10} className="px-4 py-10 text-center text-xs text-slate-400">
-                                        <Icon name="lock" className="mx-auto mb-2 block h-6 w-6 text-slate-300" />
+                                        <Icon name="lock" className="mx-auto mb-2 block size-6 text-slate-300" />
                                         Belum ada riwayat tutup kasir.
                                     </td>
                                 </tr>

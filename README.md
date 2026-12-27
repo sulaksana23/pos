@@ -13,7 +13,7 @@ The PHP version is on the [`php-laravel` branch of pos](https://github.com/sulak
 
 [Features](#features) | [Flow](#flow) | [Quick start](#quick-start) | [Technology](#technology) | [Current limits](#current-limits)
 
-*Every name, sale and figure in these screenshots is sample data.*
+*Every name, sale and figure in these screenshots is sample data. The menu is grouped into Penjualan (sales), Pelanggan & Promo, Produk & Stok, Keuangan (finance) and Sistem.*
 
 ## Features
 
@@ -22,6 +22,8 @@ The PHP version is on the [`php-laravel` branch of pos](https://github.com/sulak
 Dine-in, takeaway and delivery, with options, notes, discounts, vouchers, member points and tax. Take cash, QRIS, transfer, card or a mix. Unpaid orders can be saved, moved to another table, merged or split.
 
 A second window, opened with **Buka layar pelanggan**, faces the customer: it shows each item, the promotion on it, the total and the change, fed straight from the cashier's tab of the same browser.
+
+![Customer display](docs/images/layar-pelanggan.png)
 
 ![Receipt after payment](docs/images/struk.png)
 
@@ -42,6 +44,8 @@ Scan a product with a USB or Bluetooth scanner to add it to the basket. Print ba
 ### Automatic promotions
 
 Buy X get Y free, or a percent off, for one product, a category or everything. Limit a promotion to dates, to hours (happy hour, overnight included), or both. The cashier enters no code: each line gets the promotion that takes the most off, shown in the basket and named on the receipt.
+
+![Automatic promotions](docs/images/promo.png)
 
 ### Packs and boxes
 
@@ -116,6 +120,8 @@ Stock, vouchers and points adjust automatically.
 ### Purchasing and cash closing
 
 Record supplier purchases and what you owe, then match the cash drawer each day. **Isi dari stok menipis** fills a new purchase with every product at or under its minimum, enough for two weeks of last month's sales or twice the minimum, whichever is more.
+
+![Purchase filled from low stock](docs/images/usulan-belanja.png)
 
 ![Daily cash closing](docs/images/tutup-kasir.png)
 

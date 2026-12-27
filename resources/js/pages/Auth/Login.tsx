@@ -23,13 +23,13 @@ export default function Login({ registrationOpen }: { registrationOpen: boolean 
 
             <form onSubmit={submit} className="space-y-3">
                 <div>
-                    <label htmlFor="email" className="mb-1 block text-[11px] font-medium text-slate-600">
+                    <label htmlFor="email" className="field-label">
                         Email
                     </label>
                     <div className="relative">
                         <Icon
                             name="envelope"
-                            className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-slate-400"
+                            className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-slate-400"
                         />
                         <input
                             id="email"
@@ -43,17 +43,17 @@ export default function Login({ registrationOpen }: { registrationOpen: boolean 
                             className="h-9 w-full rounded-lg border border-slate-200 bg-white pr-3 pl-8 text-xs text-slate-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15"
                         />
                     </div>
-                    {errors.email && <p className="mt-1 text-[11px] text-rose-600">{errors.email}</p>}
+                    {errors.email && <p className="field-error">{errors.email}</p>}
                 </div>
 
                 <div>
-                    <label htmlFor="password" className="mb-1 block text-[11px] font-medium text-slate-600">
+                    <label htmlFor="password" className="field-label">
                         Password
                     </label>
                     <div className="relative">
                         <Icon
                             name="lock"
-                            className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-slate-400"
+                            className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-slate-400"
                         />
                         <input
                             id="password"
@@ -66,7 +66,7 @@ export default function Login({ registrationOpen }: { registrationOpen: boolean 
                             className="h-9 w-full rounded-lg border border-slate-200 bg-white pr-3 pl-8 text-xs text-slate-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15"
                         />
                     </div>
-                    {errors.password && <p className="mt-1 text-[11px] text-rose-600">{errors.password}</p>}
+                    {errors.password && <p className="field-error">{errors.password}</p>}
                 </div>
 
                 <label className="flex items-center gap-2 pt-0.5">
@@ -74,7 +74,7 @@ export default function Login({ registrationOpen }: { registrationOpen: boolean 
                         type="checkbox"
                         checked={data.remember}
                         onChange={(event) => setData('remember', event.target.checked)}
-                        className="h-3.5 w-3.5 rounded border-slate-300 accent-cyan-600"
+                        className="size-3.5 rounded border-slate-300 accent-cyan-600"
                     />
                     <span className="text-xs text-slate-600">Ingat saya</span>
                 </label>
@@ -84,7 +84,7 @@ export default function Login({ registrationOpen }: { registrationOpen: boolean 
                     disabled={processing}
                     className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-cyan-600 text-xs font-semibold text-white transition hover:bg-cyan-700 disabled:opacity-50"
                 >
-                    <Icon name="check" className="h-3.5 w-3.5" />
+                    <Icon name="check" className="size-3.5" />
                     {processing ? 'Memproses...' : 'Masuk'}
                 </button>
             </form>

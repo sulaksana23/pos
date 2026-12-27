@@ -20,9 +20,6 @@ type Transfer = {
 type Row = { product_id: string; qty: string };
 
 const emptyRow: Row = { product_id: '', qty: '' };
-const inputClass =
-    'h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15';
-const labelClass = 'mb-1 block text-[11px] font-medium text-slate-600';
 
 export default function Index({
     transfers,
@@ -72,13 +69,13 @@ export default function Index({
         <AppLayout title="Kirim Stok">
             <Head title="Kirim Stok" />
 
-            <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600">
-                    <Icon name="arrows-right-left" className="h-4 w-4" />
+            <h2 className="page-title">
+                <span className="page-icon">
+                    <Icon name="arrows-right-left" className="size-4" />
                 </span>
                 Kirim Stok
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="page-subtitle">
                 {canSend
                     ? `Stok keluar dari ${branch.name} saat dikirim, dan masuk ke cabang tujuan setelah dihitung di sana.`
                     : 'Hitung barang yang sampai, lalu terima agar masuk ke stok cabang ini.'}
@@ -86,7 +83,7 @@ export default function Index({
 
             <div className={`mt-3 grid items-start gap-3 ${canSend ? 'lg:grid-cols-[minmax(0,1fr)_400px]' : ''}`}>
                 {!canSend ? null : destinations.length === 0 ? (
-                    <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-xs text-slate-500 lg:order-2">
+                    <div className="card p-6 text-center text-xs text-slate-500 lg:order-2">
                         Baru ada satu cabang.{' '}
                         <Link href="/branches" className="font-semibold text-cyan-700 underline">
                             Tambah cabang
@@ -94,12 +91,9 @@ export default function Index({
                         dulu untuk mengirim stok.
                     </div>
                 ) : (
-                    <form
-                        onSubmit={submit}
-                        className="space-y-3 rounded-xl border border-slate-200 bg-white p-3.5 lg:order-2"
-                    >
+                    <form onSubmit={submit} className="space-y-3 card p-3.5 lg:order-2">
                         <div>
-                            <label htmlFor="to_branch_id" className={labelClass}>
+                            <label htmlFor="to_branch_id" className="field-label">
                                 Cabang tujuan
                             </label>
                             <select
@@ -107,7 +101,7 @@ export default function Index({
                                 required
                                 value={destination}
                                 onChange={(event) => setDestination(event.target.value)}
-                                className={inputClass}
+                                className="field"
                             >
                                 <option value="">Pilih cabang</option>
                                 {destinations.map((option) => (
@@ -116,9 +110,7 @@ export default function Index({
                                     </option>
                                 ))}
                             </select>
-                            {errors.to_branch_id && (
-                                <p className="mt-1 text-[11px] text-rose-600">{errors.to_branch_id}</p>
-                            )}
+                            {errors.to_branch_id && <p className="field-error">{errors.to_branch_id}</p>}
                         </div>
                         <div className="space-y-2">
                             {rows.map((row, index) => {
@@ -131,7 +123,7 @@ export default function Index({
                                             required
                                             value={row.product_id}
                                             onChange={(event) => update(index, { product_id: event.target.value })}
-                                            className={`${inputClass} min-w-0 flex-1`}
+                                            className={`field min-w-0 flex-1`}
                                         >
                                             <option value="">Pilih produk</option>
                                             {products.map((product) => (
@@ -149,7 +141,7 @@ export default function Index({
                                             max={stock}
                                             value={row.qty}
                                             onChange={(event) => update(index, { qty: event.target.value })}
-                                            className={`${inputClass} !w-20 shrink-0 tabular-nums`}
+                                            className={`field !w-20 shrink-0 tabular-nums`}
                                         />
                                         <button
                                             type="button"
@@ -158,7 +150,7 @@ export default function Index({
                                             onClick={() => setRows(rows.filter((_, current) => current !== index))}
                                             className="flex h-8 w-6 shrink-0 items-center justify-center text-slate-400 transition hover:text-rose-600 disabled:opacity-30"
                                         >
-                                            <Icon name="trash" className="h-3.5 w-3.5" />
+                                            <Icon name="trash" className="size-3.5" />
                                         </button>
                                     </div>
                                 );
@@ -179,7 +171,7 @@ export default function Index({
                             maxLength={255}
                             value={note}
                             onChange={(event) => setNote(event.target.value)}
-                            className={inputClass}
+                            className="field"
                         />
                         <button
                             type="submit"
@@ -192,7 +184,7 @@ export default function Index({
                 )}
 
                 <div>
-                    <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
+                    <ul className="divide-y divide-slate-100 overflow-hidden card">
                         {transfers.data.map((transfer) => (
                             <TransferRow key={transfer.id} transfer={transfer} canSend={canSend} />
                         ))}

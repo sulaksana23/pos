@@ -81,7 +81,7 @@ export default function Ticket({
                     onClick={() => window.print()}
                     className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-cyan-600 px-3.5 text-xs font-semibold text-white hover:bg-cyan-700"
                 >
-                    <Icon name="printer" className="h-3.5 w-3.5" /> Cetak
+                    <Icon name="printer" className="size-3.5" /> Cetak
                 </button>
                 {printerEnabled && (
                     <button
@@ -89,7 +89,7 @@ export default function Ticket({
                         onClick={() => router.post(`/kitchen/${ticket.id}/print-thermal`, {}, { preserveScroll: true })}
                         className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-600 hover:border-cyan-300 hover:text-cyan-700"
                     >
-                        <Icon name="printer" className="h-3.5 w-3.5" /> Cetak ke Printer
+                        <Icon name="printer" className="size-3.5" /> Cetak ke Printer
                     </button>
                 )}
             </div>

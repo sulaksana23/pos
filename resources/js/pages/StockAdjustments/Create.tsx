@@ -18,10 +18,6 @@ export default function Create({ products, reasons }: { products: ProductOption[
     const [importErrors, setImportErrors] = useState<Record<string, string>>({});
     const [importing, setImporting] = useState(false);
     const fileRef = useRef<HTMLInputElement>(null);
-
-    const inputClass =
-        'h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15';
-    const labelClass = 'mb-1 block text-[11px] font-medium text-slate-600';
     const selected = products.find((product) => String(product.id) === productId);
     const amount = Number(qty) || 0;
     const preview =
@@ -86,27 +82,27 @@ export default function Create({ products, reasons }: { products: ProductOption[
             <div className="flex items-center gap-2">
                 <Link
                     href="/stock-adjustments"
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:text-cyan-600"
+                    className="flex size-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:text-cyan-600"
                 >
-                    <Icon name="arrow-left" className="h-4 w-4" />
+                    <Icon name="arrow-left" className="size-4" />
                 </Link>
                 <h2 className="text-[15px] font-semibold tracking-tight text-slate-900">Sesuaikan Stok</h2>
             </div>
 
             <div className="mt-3 grid gap-3 lg:grid-cols-[1fr_360px]">
-                <form onSubmit={submit} className="rounded-xl border border-slate-200 bg-white p-3">
+                <form onSubmit={submit} className="card p-3">
                     <h3 className="text-[13px] font-semibold text-slate-800">Penyesuaian Manual</h3>
 
                     <div className="mt-2 space-y-2">
                         <div>
-                            <label htmlFor="product_id" className={labelClass}>
+                            <label htmlFor="product_id" className="field-label">
                                 Produk
                             </label>
                             <select
                                 id="product_id"
                                 value={productId}
                                 onChange={(event) => setProductId(event.target.value)}
-                                className={inputClass}
+                                className="field"
                                 required
                             >
                                 <option value="">Pilih produk</option>
@@ -116,28 +112,28 @@ export default function Create({ products, reasons }: { products: ProductOption[
                                     </option>
                                 ))}
                             </select>
-                            {errors.product_id && <p className="mt-1 text-[11px] text-rose-600">{errors.product_id}</p>}
+                            {errors.product_id && <p className="field-error">{errors.product_id}</p>}
                         </div>
 
                         <div className="grid gap-2 sm:grid-cols-3">
                             <div>
-                                <label htmlFor="mode" className={labelClass}>
+                                <label htmlFor="mode" className="field-label">
                                     Mode
                                 </label>
                                 <select
                                     id="mode"
                                     value={mode}
                                     onChange={(event) => setMode(event.target.value as 'add' | 'subtract' | 'set')}
-                                    className={inputClass}
+                                    className="field"
                                 >
                                     <option value="add">Tambah (+)</option>
                                     <option value="subtract">Kurangi (-)</option>
                                     <option value="set">Setel (=)</option>
                                 </select>
-                                {errors.mode && <p className="mt-1 text-[11px] text-rose-600">{errors.mode}</p>}
+                                {errors.mode && <p className="field-error">{errors.mode}</p>}
                             </div>
                             <div>
-                                <label htmlFor="qty" className={labelClass}>
+                                <label htmlFor="qty" className="field-label">
                                     Jumlah
                                 </label>
                                 <input
@@ -147,20 +143,20 @@ export default function Create({ products, reasons }: { products: ProductOption[
                                     max={1000000}
                                     value={qty}
                                     onChange={(event) => setQty(event.target.value)}
-                                    className={`${inputClass} tabular-nums`}
+                                    className={`field tabular-nums`}
                                     required
                                 />
-                                {errors.qty && <p className="mt-1 text-[11px] text-rose-600">{errors.qty}</p>}
+                                {errors.qty && <p className="field-error">{errors.qty}</p>}
                             </div>
                             <div>
-                                <label htmlFor="reason" className={labelClass}>
+                                <label htmlFor="reason" className="field-label">
                                     Alasan
                                 </label>
                                 <select
                                     id="reason"
                                     value={reason}
                                     onChange={(event) => setReason(event.target.value)}
-                                    className={inputClass}
+                                    className="field"
                                 >
                                     {reasons.map((option) => (
                                         <option key={option.value} value={option.value}>
@@ -168,12 +164,12 @@ export default function Create({ products, reasons }: { products: ProductOption[
                                         </option>
                                     ))}
                                 </select>
-                                {errors.reason && <p className="mt-1 text-[11px] text-rose-600">{errors.reason}</p>}
+                                {errors.reason && <p className="field-error">{errors.reason}</p>}
                             </div>
                         </div>
 
                         <div>
-                            <label htmlFor="note" className={labelClass}>
+                            <label htmlFor="note" className="field-label">
                                 Catatan
                             </label>
                             <input
@@ -181,9 +177,9 @@ export default function Create({ products, reasons }: { products: ProductOption[
                                 type="text"
                                 value={note}
                                 onChange={(event) => setNote(event.target.value)}
-                                className={inputClass}
+                                className="field"
                             />
-                            {errors.note && <p className="mt-1 text-[11px] text-rose-600">{errors.note}</p>}
+                            {errors.note && <p className="field-error">{errors.note}</p>}
                         </div>
 
                         {selected && preview !== null && (
@@ -204,11 +200,11 @@ export default function Create({ products, reasons }: { products: ProductOption[
                         disabled={processing}
                         className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-lg bg-cyan-600 px-3 text-xs font-semibold text-white transition hover:bg-cyan-700 disabled:opacity-60"
                     >
-                        <Icon name="check" className="h-3.5 w-3.5" /> Simpan Penyesuaian
+                        <Icon name="check" className="size-3.5" /> Simpan Penyesuaian
                     </button>
                 </form>
 
-                <form onSubmit={submitImport} className="h-fit rounded-xl border border-slate-200 bg-white p-3">
+                <form onSubmit={submitImport} className="h-fit card p-3">
                     <h3 className="text-[13px] font-semibold text-slate-800">Impor Stok Massal</h3>
                     <p className="mt-1 text-[11px] text-slate-500">
                         Unggah CSV berisi kolom <code>sku</code> dan <code>stok</code>. Unduh{' '}
@@ -219,7 +215,7 @@ export default function Create({ products, reasons }: { products: ProductOption[
                     </p>
 
                     <div className="mt-2">
-                        <label htmlFor="file" className={labelClass}>
+                        <label htmlFor="file" className="field-label">
                             File CSV (maks 2 MB)
                         </label>
                         <input
@@ -230,7 +226,7 @@ export default function Create({ products, reasons }: { products: ProductOption[
                             className="block w-full text-xs text-slate-600 file:mr-2 file:h-8 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:text-xs file:font-semibold file:text-slate-700 hover:file:bg-slate-200"
                             required
                         />
-                        {importErrors.file && <p className="mt-1 text-[11px] text-rose-600">{importErrors.file}</p>}
+                        {importErrors.file && <p className="field-error">{importErrors.file}</p>}
                     </div>
 
                     <button
@@ -238,7 +234,7 @@ export default function Create({ products, reasons }: { products: ProductOption[
                         disabled={importing}
                         className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
                     >
-                        <Icon name="download" className="h-3.5 w-3.5" /> Impor Sekarang
+                        <Icon name="download" className="size-3.5" /> Impor Sekarang
                     </button>
                 </form>
             </div>

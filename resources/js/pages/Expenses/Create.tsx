@@ -14,18 +14,18 @@ export default function Create({ categories, methods }: { categories: Option[]; 
                     href="/expenses"
                     className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 transition hover:text-slate-800"
                 >
-                    <Icon name="arrow-left" className="h-3.5 w-3.5" /> Kembali ke daftar beban
+                    <Icon name="arrow-left" className="size-3.5" /> Kembali ke daftar beban
                 </Link>
 
                 <div className="mt-2.5">
                     <div className="mb-3">
-                        <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
-                            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600">
-                                <Icon name="plus" className="h-4 w-4" />
+                        <h2 className="page-title">
+                            <span className="page-icon">
+                                <Icon name="plus" className="size-4" />
                             </span>
                             Catat Beban Operasional
                         </h2>
-                        <p className="mt-0.5 text-xs text-slate-500">
+                        <p className="page-subtitle">
                             Listrik, sewa, gaji, bahan baku, dan pengeluaran operasional lain.
                         </p>
                     </div>

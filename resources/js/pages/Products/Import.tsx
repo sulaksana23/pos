@@ -33,15 +33,15 @@ export default function Import({ count }: { count: number }) {
                 <Link
                     href="/products"
                     aria-label="Kembali ke produk"
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:text-cyan-600"
+                    className="flex size-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:text-cyan-600"
                 >
-                    <Icon name="arrow-left" className="h-4 w-4" />
+                    <Icon name="arrow-left" className="size-4" />
                 </Link>
                 <h2 className="text-[15px] font-semibold tracking-tight text-slate-900">Impor Produk</h2>
             </div>
 
             <div className="mt-3 grid items-start gap-3 lg:grid-cols-[360px_minmax(0,1fr)]">
-                <form onSubmit={submit} className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 text-xs">
+                <form onSubmit={submit} className="space-y-4 card p-4 text-xs">
                     <div>
                         <p className="font-semibold text-slate-800">1. Unduh filenya</p>
                         <p className="mt-0.5 text-slate-500">
@@ -53,7 +53,7 @@ export default function Import({ count }: { count: number }) {
                             href="/products/export"
                             className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3 font-semibold text-slate-700 transition hover:bg-slate-50"
                         >
-                            <Icon name="download" className="h-3.5 w-3.5" /> Unduh CSV
+                            <Icon name="download" className="size-3.5" /> Unduh CSV
                         </a>
                     </div>
 
@@ -87,7 +87,7 @@ export default function Import({ count }: { count: number }) {
                     </button>
                 </form>
 
-                <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                <div className="overflow-hidden card">
                     <p className="border-b border-slate-100 px-4 py-3 text-xs text-slate-600">
                         SKU yang sudah ada akan diperbarui, yang belum ada ditambahkan. Sel kosong tidak mengubah apa
                         pun, sedangkan <code>-</code> mengosongkan kategori, barcode, atau harga grosir. Stok produk

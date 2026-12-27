@@ -49,10 +49,6 @@ export default function Edit({
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
 
-    const inputClass =
-        'h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15';
-    const labelClass = 'mb-1 block text-[11px] font-medium text-slate-600';
-
     function submit(event: React.FormEvent) {
         event.preventDefault();
         setProcessing(true);
@@ -79,13 +75,13 @@ export default function Edit({
 
             <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div>
-                    <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600">
-                            <Icon name="lock" className="h-4 w-4" />
+                    <h2 className="page-title">
+                        <span className="page-icon">
+                            <Icon name="lock" className="size-4" />
                         </span>
                         Pengaturan Toko
                     </h2>
-                    <p className="mt-0.5 text-xs text-slate-500">
+                    <p className="page-subtitle">
                         Identitas toko, zona waktu, pajak, poin member, dan printer thermal. Cabang bisa punya alamat,
                         zona waktu, dan printer sendiri di menu Cabang.
                     </p>
@@ -93,11 +89,11 @@ export default function Edit({
             </div>
 
             <form onSubmit={submit} className="mt-3 grid gap-3 lg:grid-cols-2">
-                <div className="rounded-xl border border-slate-200 bg-white p-3">
+                <div className="card p-3">
                     <h3 className="text-[13px] font-semibold text-slate-800">Toko</h3>
                     <div className="mt-2 space-y-2">
                         <div>
-                            <label htmlFor="store_name" className={labelClass}>
+                            <label htmlFor="store_name" className="field-label">
                                 Nama toko
                             </label>
                             <input
@@ -105,27 +101,25 @@ export default function Edit({
                                 type="text"
                                 value={form.store_name}
                                 onChange={(event) => setForm({ ...form, store_name: event.target.value })}
-                                className={inputClass}
+                                className="field"
                                 required
                             />
-                            {errors.store_name && <p className="mt-1 text-[11px] text-rose-600">{errors.store_name}</p>}
+                            {errors.store_name && <p className="field-error">{errors.store_name}</p>}
                         </div>
                         <div>
-                            <label htmlFor="store_address" className={labelClass}>
+                            <label htmlFor="store_address" className="field-label">
                                 Alamat
                             </label>
                             <textarea
                                 id="store_address"
                                 value={form.store_address}
                                 onChange={(event) => setForm({ ...form, store_address: event.target.value })}
-                                className={`${inputClass} h-16 py-2`}
+                                className={`field h-16 py-2`}
                             />
-                            {errors.store_address && (
-                                <p className="mt-1 text-[11px] text-rose-600">{errors.store_address}</p>
-                            )}
+                            {errors.store_address && <p className="field-error">{errors.store_address}</p>}
                         </div>
                         <div>
-                            <label htmlFor="store_phone" className={labelClass}>
+                            <label htmlFor="store_phone" className="field-label">
                                 Telepon
                             </label>
                             <input
@@ -133,14 +127,12 @@ export default function Edit({
                                 type="text"
                                 value={form.store_phone}
                                 onChange={(event) => setForm({ ...form, store_phone: event.target.value })}
-                                className={inputClass}
+                                className="field"
                             />
-                            {errors.store_phone && (
-                                <p className="mt-1 text-[11px] text-rose-600">{errors.store_phone}</p>
-                            )}
+                            {errors.store_phone && <p className="field-error">{errors.store_phone}</p>}
                         </div>
                         <div>
-                            <label htmlFor="receipt_footer" className={labelClass}>
+                            <label htmlFor="receipt_footer" className="field-label">
                                 Kalimat penutup struk
                             </label>
                             <input
@@ -148,21 +140,19 @@ export default function Edit({
                                 type="text"
                                 value={form.receipt_footer}
                                 onChange={(event) => setForm({ ...form, receipt_footer: event.target.value })}
-                                className={inputClass}
+                                className="field"
                             />
-                            {errors.receipt_footer && (
-                                <p className="mt-1 text-[11px] text-rose-600">{errors.receipt_footer}</p>
-                            )}
+                            {errors.receipt_footer && <p className="field-error">{errors.receipt_footer}</p>}
                         </div>
                         <div>
-                            <label htmlFor="timezone" className={labelClass}>
+                            <label htmlFor="timezone" className="field-label">
                                 Zona waktu
                             </label>
                             <select
                                 id="timezone"
                                 value={form.timezone}
                                 onChange={(event) => setForm({ ...form, timezone: event.target.value })}
-                                className={inputClass}
+                                className="field"
                             >
                                 {timezones.map((zone) => (
                                     <option key={zone.value} value={zone.value}>
@@ -173,14 +163,14 @@ export default function Edit({
                             <p className="mt-1 text-[11px] text-slate-400">
                                 Menentukan jam di struk serta pergantian hari pada laporan dan tutup kasir.
                             </p>
-                            {errors.timezone && <p className="mt-1 text-[11px] text-rose-600">{errors.timezone}</p>}
+                            {errors.timezone && <p className="field-error">{errors.timezone}</p>}
                         </div>
                         <label className="flex items-center gap-2 text-xs text-slate-700">
                             <input
                                 type="checkbox"
                                 checked={form.require_shift}
                                 onChange={(event) => setForm({ ...form, require_shift: event.target.checked })}
-                                className="h-4 w-4 rounded border-slate-300 text-cyan-600"
+                                className="size-4 rounded border-slate-300 text-cyan-600"
                             />
                             Kasir wajib buka shift sebelum mencatat penjualan
                         </label>
@@ -188,11 +178,11 @@ export default function Edit({
                 </div>
 
                 <div className="space-y-3">
-                    <div className="rounded-xl border border-slate-200 bg-white p-3">
+                    <div className="card p-3">
                         <h3 className="text-[13px] font-semibold text-slate-800">Pajak & Poin</h3>
                         <div className="mt-2 grid gap-2 sm:grid-cols-3">
                             <div>
-                                <label htmlFor="default_tax_rate" className={labelClass}>
+                                <label htmlFor="default_tax_rate" className="field-label">
                                     PPN bawaan (%)
                                 </label>
                                 <input
@@ -201,15 +191,13 @@ export default function Edit({
                                     inputMode="decimal"
                                     value={form.default_tax_rate}
                                     onChange={(event) => setForm({ ...form, default_tax_rate: event.target.value })}
-                                    className={`${inputClass} tabular-nums`}
+                                    className={`field tabular-nums`}
                                     required
                                 />
-                                {errors.default_tax_rate && (
-                                    <p className="mt-1 text-[11px] text-rose-600">{errors.default_tax_rate}</p>
-                                )}
+                                {errors.default_tax_rate && <p className="field-error">{errors.default_tax_rate}</p>}
                             </div>
                             <div>
-                                <label htmlFor="loyalty_earn_per" className={labelClass}>
+                                <label htmlFor="loyalty_earn_per" className="field-label">
                                     Belanja per 1 poin (Rp)
                                 </label>
                                 <input
@@ -218,14 +206,12 @@ export default function Edit({
                                     min={0}
                                     value={form.loyalty_earn_per}
                                     onChange={(event) => setForm({ ...form, loyalty_earn_per: event.target.value })}
-                                    className={`${inputClass} tabular-nums`}
+                                    className={`field tabular-nums`}
                                 />
-                                {errors.loyalty_earn_per && (
-                                    <p className="mt-1 text-[11px] text-rose-600">{errors.loyalty_earn_per}</p>
-                                )}
+                                {errors.loyalty_earn_per && <p className="field-error">{errors.loyalty_earn_per}</p>}
                             </div>
                             <div>
-                                <label htmlFor="loyalty_point_value" className={labelClass}>
+                                <label htmlFor="loyalty_point_value" className="field-label">
                                     Nilai 1 poin (Rp)
                                 </label>
                                 <input
@@ -234,10 +220,10 @@ export default function Edit({
                                     min={0}
                                     value={form.loyalty_point_value}
                                     onChange={(event) => setForm({ ...form, loyalty_point_value: event.target.value })}
-                                    className={`${inputClass} tabular-nums`}
+                                    className={`field tabular-nums`}
                                 />
                                 {errors.loyalty_point_value && (
-                                    <p className="mt-1 text-[11px] text-rose-600">{errors.loyalty_point_value}</p>
+                                    <p className="field-error">{errors.loyalty_point_value}</p>
                                 )}
                             </div>
                         </div>
@@ -246,23 +232,23 @@ export default function Edit({
                         </p>
                     </div>
 
-                    <div className="rounded-xl border border-slate-200 bg-white p-3">
+                    <div className="card p-3">
                         <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-800">
-                            <Icon name="printer" className="h-4 w-4 text-slate-400" /> Printer Thermal
+                            <Icon name="printer" className="size-4 text-slate-400" /> Printer Thermal
                         </h3>
                         <label className="mt-2 flex items-center gap-2 text-xs text-slate-700">
                             <input
                                 type="checkbox"
                                 checked={form.printer_enabled}
                                 onChange={(event) => setForm({ ...form, printer_enabled: event.target.checked })}
-                                className="h-4 w-4 rounded border-slate-300 text-cyan-600"
+                                className="size-4 rounded border-slate-300 text-cyan-600"
                             />
                             Aktifkan cetak langsung ke printer thermal (ESC/POS jaringan)
                         </label>
 
                         <div className="mt-2 grid gap-2 sm:grid-cols-3">
                             <div className="sm:col-span-2">
-                                <label htmlFor="printer_host" className={labelClass}>
+                                <label htmlFor="printer_host" className="field-label">
                                     IP / host printer
                                 </label>
                                 <input
@@ -270,15 +256,13 @@ export default function Edit({
                                     type="text"
                                     value={form.printer_host}
                                     onChange={(event) => setForm({ ...form, printer_host: event.target.value })}
-                                    className={inputClass}
+                                    className="field"
                                     placeholder="mis. 192.168.1.100"
                                 />
-                                {errors.printer_host && (
-                                    <p className="mt-1 text-[11px] text-rose-600">{errors.printer_host}</p>
-                                )}
+                                {errors.printer_host && <p className="field-error">{errors.printer_host}</p>}
                             </div>
                             <div>
-                                <label htmlFor="printer_port" className={labelClass}>
+                                <label htmlFor="printer_port" className="field-label">
                                     Port
                                 </label>
                                 <input
@@ -288,30 +272,28 @@ export default function Edit({
                                     max={65535}
                                     value={form.printer_port}
                                     onChange={(event) => setForm({ ...form, printer_port: event.target.value })}
-                                    className={`${inputClass} tabular-nums`}
+                                    className={`field tabular-nums`}
                                 />
-                                {errors.printer_port && (
-                                    <p className="mt-1 text-[11px] text-rose-600">{errors.printer_port}</p>
-                                )}
+                                {errors.printer_port && <p className="field-error">{errors.printer_port}</p>}
                             </div>
                         </div>
 
                         <div className="mt-2 grid gap-2 sm:grid-cols-2">
                             <div>
-                                <label htmlFor="printer_paper_width" className={labelClass}>
+                                <label htmlFor="printer_paper_width" className="field-label">
                                     Lebar kertas
                                 </label>
                                 <select
                                     id="printer_paper_width"
                                     value={form.printer_paper_width}
                                     onChange={(event) => setForm({ ...form, printer_paper_width: event.target.value })}
-                                    className={inputClass}
+                                    className="field"
                                 >
                                     <option value="80">80 mm (48 karakter)</option>
                                     <option value="58">58 mm (32 karakter)</option>
                                 </select>
                                 {errors.printer_paper_width && (
-                                    <p className="mt-1 text-[11px] text-rose-600">{errors.printer_paper_width}</p>
+                                    <p className="field-error">{errors.printer_paper_width}</p>
                                 )}
                             </div>
                             <label className="flex items-end gap-2 pb-2 text-xs text-slate-700">
@@ -321,7 +303,7 @@ export default function Edit({
                                     onChange={(event) =>
                                         setForm({ ...form, printer_auto_kitchen: event.target.checked })
                                     }
-                                    className="h-4 w-4 rounded border-slate-300 text-cyan-600"
+                                    className="size-4 rounded border-slate-300 text-cyan-600"
                                 />
                                 Cetak tiket dapur otomatis
                             </label>
@@ -335,7 +317,7 @@ export default function Edit({
                         disabled={processing}
                         className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-cyan-600 px-4 text-xs font-semibold text-white transition hover:bg-cyan-700 disabled:opacity-60"
                     >
-                        <Icon name="check" className="h-3.5 w-3.5" /> Simpan Pengaturan
+                        <Icon name="check" className="size-3.5" /> Simpan Pengaturan
                     </button>
                     <span className="text-[11px] tabular-nums text-slate-400">POS versi {version}</span>
                 </div>

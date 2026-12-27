@@ -60,24 +60,22 @@ export default function Index({
 
             <div className="flex flex-wrap items-end justify-between gap-2.5">
                 <div>
-                    <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600">
-                            <Icon name="receipt" className="h-4 w-4" />
+                    <h2 className="page-title">
+                        <span className="page-icon">
+                            <Icon name="receipt" className="size-4" />
                         </span>
                         Riwayat Transaksi
                     </h2>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                        Semua transaksi yang boleh kamu lihat, terbaru di atas.
-                    </p>
+                    <p className="page-subtitle">Semua transaksi yang boleh kamu lihat, terbaru di atas.</p>
                 </div>
 
                 <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-1">
-                        <span className="h-1.5 w-1.5 rounded-full bg-cyan-500" />
+                        <span className="size-1.5 rounded-full bg-cyan-500" />
                         {summary.count} transaksi
                     </span>
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-1">
-                        <span className="h-1.5 w-1.5 rounded-full bg-slate-300" />
+                        <span className="size-1.5 rounded-full bg-slate-300" />
                         {summary.items} item
                     </span>
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-emerald-700">
@@ -86,10 +84,10 @@ export default function Index({
                 </div>
             </div>
 
-            <form onSubmit={apply} className="mt-3 rounded-xl border border-slate-200 bg-white p-3">
+            <form onSubmit={apply} className="mt-3 card p-3">
                 <div className="flex flex-wrap items-end gap-2">
                     <div className="min-w-[180px] flex-1">
-                        <label htmlFor="q" className="mb-1 block text-[11px] font-medium text-slate-600">
+                        <label htmlFor="q" className="field-label">
                             Cari nomor struk
                         </label>
                         <input
@@ -98,11 +96,11 @@ export default function Index({
                             value={query}
                             onChange={(event) => setQuery(event.target.value)}
                             placeholder="mis. TRX-20261224"
-                            className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15"
+                            className="field"
                         />
                     </div>
                     <div>
-                        <label htmlFor="from" className="mb-1 block text-[11px] font-medium text-slate-600">
+                        <label htmlFor="from" className="field-label">
                             Dari tanggal
                         </label>
                         <input
@@ -114,7 +112,7 @@ export default function Index({
                         />
                     </div>
                     <div>
-                        <label htmlFor="to" className="mb-1 block text-[11px] font-medium text-slate-600">
+                        <label htmlFor="to" className="field-label">
                             Sampai tanggal
                         </label>
                         <input
@@ -129,7 +127,7 @@ export default function Index({
                         type="submit"
                         className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-cyan-600 px-3 text-xs font-semibold text-white transition hover:bg-cyan-700"
                     >
-                        <Icon name="search" className="h-3.5 w-3.5" /> Filter
+                        <Icon name="search" className="size-3.5" /> Filter
                     </button>
                     {hasFilters && (
                         <button
@@ -143,20 +141,18 @@ export default function Index({
                 </div>
             </form>
 
-            <div className="mt-2.5 overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <div className="mt-2.5 overflow-hidden card">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
                         <thead className="border-b border-slate-100 bg-slate-50/50">
                             <tr>
-                                <th className="px-3 py-2 text-[11px] font-semibold text-slate-500">No. Struk</th>
-                                <th className="px-3 py-2 text-[11px] font-semibold text-slate-500">Waktu</th>
-                                <th className="px-3 py-2 text-[11px] font-semibold text-slate-500">Kasir</th>
-                                <th className="px-3 py-2 text-center text-[11px] font-semibold text-slate-500">Item</th>
-                                <th className="px-3 py-2 text-center text-[11px] font-semibold text-slate-500">
-                                    Status
-                                </th>
-                                <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">Total</th>
-                                <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">Aksi</th>
+                                <th className="th">No. Struk</th>
+                                <th className="th">Waktu</th>
+                                <th className="th">Kasir</th>
+                                <th className="th text-center">Item</th>
+                                <th className="th text-center">Status</th>
+                                <th className="th text-right">Total</th>
+                                <th className="th text-right">Aksi</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 text-slate-600">

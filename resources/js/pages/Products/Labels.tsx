@@ -56,7 +56,7 @@ export default function Labels({ products, selected }: { products: LabelProduct[
             <div className="flex flex-wrap items-center justify-between gap-2.5 print:hidden">
                 <div>
                     <h2 className="text-[15px] font-semibold tracking-tight text-slate-900">Label Barcode</h2>
-                    <p className="mt-0.5 text-xs text-slate-500">
+                    <p className="page-subtitle">
                         Isi jumlah label tiap produk, lalu cetak. Produk tanpa barcode memakai SKU.
                     </p>
                 </div>
@@ -65,7 +65,7 @@ export default function Labels({ products, selected }: { products: LabelProduct[
                         href="/products"
                         className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700"
                     >
-                        <Icon name="arrow-left" className="h-3.5 w-3.5" /> Kembali
+                        <Icon name="arrow-left" className="size-3.5" /> Kembali
                     </Link>
                     <button
                         type="button"
@@ -73,13 +73,13 @@ export default function Labels({ products, selected }: { products: LabelProduct[
                         onClick={() => window.print()}
                         className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-cyan-600 px-3 text-xs font-semibold text-white transition hover:bg-cyan-700 disabled:opacity-40"
                     >
-                        <Icon name="printer" className="h-3.5 w-3.5" /> Cetak {labels.length} label
+                        <Icon name="printer" className="size-3.5" /> Cetak {labels.length} label
                     </button>
                 </div>
             </div>
 
             <div className="mt-3 grid items-start gap-3 lg:grid-cols-[320px_minmax(0,1fr)] print:mt-0 print:block">
-                <div className="rounded-xl border border-slate-200 bg-white print:hidden">
+                <div className="card print:hidden">
                     <input
                         type="text"
                         value={query}

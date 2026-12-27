@@ -90,7 +90,7 @@ export default function Dashboard({
                     <h2 className="mt-0.5 text-[17px] font-semibold tracking-tight text-slate-900">
                         Selamat datang, {firstName}
                     </h2>
-                    <p className="mt-0.5 text-xs text-slate-500">Pantau performa toko hari ini.</p>
+                    <p className="page-subtitle">Pantau performa toko hari ini.</p>
                 </div>
 
                 <div className="flex items-center gap-1.5">
@@ -99,21 +99,21 @@ export default function Dashboard({
                             href="/products/create"
                             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700"
                         >
-                            <Icon name="plus" className="h-3.5 w-3.5" /> Produk
+                            <Icon name="plus" className="size-3.5" /> Produk
                         </Link>
                     ) : (
                         <Link
                             href="/products"
                             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700"
                         >
-                            <Icon name="box" className="h-3.5 w-3.5" /> Produk
+                            <Icon name="box" className="size-3.5" /> Produk
                         </Link>
                     )}
                     <Link
                         href="/kasir"
                         className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-cyan-600 px-3 text-xs font-semibold text-white transition hover:bg-cyan-700"
                     >
-                        <Icon name="calculator" className="h-3.5 w-3.5" /> Transaksi Baru
+                        <Icon name="calculator" className="size-3.5" /> Transaksi Baru
                     </Link>
                 </div>
             </div>
@@ -125,7 +125,7 @@ export default function Dashboard({
                     href="/stock-transfers"
                     className="mt-3 flex items-center gap-2 rounded-lg border border-cyan-200 bg-cyan-50 px-3 py-2 text-xs font-medium text-cyan-800 transition hover:bg-cyan-100"
                 >
-                    <Icon name="arrows-right-left" className="h-4 w-4 shrink-0" />
+                    <Icon name="arrows-right-left" className="size-4 shrink-0" />
                     {incoming} kiriman stok menunggu diterima
                 </Link>
             )}
@@ -135,7 +135,7 @@ export default function Dashboard({
                     href="/expiry"
                     className="mt-3 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 transition hover:bg-amber-100"
                 >
-                    <Icon name="calendar-days" className="h-4 w-4 shrink-0" />
+                    <Icon name="calendar-days" className="size-4 shrink-0" />
                     {[
                         expiry.expired > 0 && `${expiry.expired} stok sudah kedaluwarsa`,
                         expiry.soon > 0 && `${expiry.soon} stok akan kedaluwarsa dalam ${expiry.days} hari`,
@@ -149,19 +149,19 @@ export default function Dashboard({
                 {stats.map((stat) => (
                     <div
                         key={stat.label}
-                        className="relative overflow-hidden rounded-xl border border-slate-200 bg-white p-3.5 transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-[0_2px_4px_rgba(15,23,42,0.04),0_18px_36px_-22px_rgba(15,23,42,0.28)]"
+                        className="relative overflow-hidden card p-3.5 transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-[0_2px_4px_rgba(15,23,42,0.04),0_18px_36px_-22px_rgba(15,23,42,0.28)]"
                     >
-                        <div className="pointer-events-none absolute -top-10 -right-8 h-24 w-24 rounded-full bg-slate-50" />
+                        <div className="pointer-events-none absolute -top-10 -right-8 size-24 rounded-full bg-slate-50" />
                         <div className="relative flex items-start justify-between gap-2">
                             <p className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
                                 {stat.label}
                             </p>
                             <span
-                                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset ${
+                                className={`flex size-8 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset ${
                                     iconTints[stat.icon] ?? 'bg-slate-50 text-slate-500 ring-slate-100'
                                 }`}
                             >
-                                <Icon name={statIcons[stat.icon] ?? 'chart-bar'} className="h-4 w-4" />
+                                <Icon name={statIcons[stat.icon] ?? 'chart-bar'} className="size-4" />
                             </span>
                         </div>
                         <p className="relative mt-2 text-[20px] leading-none font-semibold tracking-tight text-slate-900 tabular-nums">
@@ -179,10 +179,10 @@ export default function Dashboard({
             </div>
 
             <div className="mt-2.5 grid items-start gap-2.5 lg:grid-cols-3">
-                <div className="overflow-hidden rounded-xl border border-slate-200 bg-white lg:col-span-2">
+                <div className="overflow-hidden card lg:col-span-2">
                     <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
                         <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-800">
-                            <Icon name="chart-bar" className="h-4 w-4 shrink-0 text-slate-400" />
+                            <Icon name="chart-bar" className="size-4 shrink-0 text-slate-400" />
                             Penjualan 7 hari terakhir
                         </h2>
                         <span className="rounded-full bg-slate-50 px-2 py-0.5 text-[11px] text-slate-500">
@@ -259,10 +259,10 @@ export default function Dashboard({
                     </div>
                 </div>
 
-                <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                <div className="overflow-hidden card">
                     <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
                         <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-800">
-                            <Icon name="box" className="h-4 w-4 shrink-0 text-slate-400" /> Produk terlaris
+                            <Icon name="box" className="size-4 shrink-0 text-slate-400" /> Produk terlaris
                         </h2>
                         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
                             7 hari
@@ -275,7 +275,7 @@ export default function Dashboard({
                                 className="flex items-center gap-2.5 px-4 py-2.5 transition hover:bg-slate-50/70"
                             >
                                 <span
-                                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[10px] font-semibold ${
+                                    className={`flex size-6 shrink-0 items-center justify-center rounded-lg text-[10px] font-semibold ${
                                         index === 0
                                             ? 'bg-cyan-600 text-white shadow-[0_4px_10px_-4px_rgba(8,145,178,0.7)]'
                                             : 'bg-slate-100 text-slate-500'
@@ -310,7 +310,7 @@ export default function Dashboard({
                         ))}
                         {topProducts.length === 0 && (
                             <li className="px-4 py-8 text-center text-xs text-slate-400">
-                                <Icon name="chart-bar" className="mx-auto mb-1.5 block h-5 w-5 text-slate-300" />
+                                <Icon name="chart-bar" className="mx-auto mb-1.5 block size-5 text-slate-300" />
                                 Belum ada penjualan minggu ini.
                             </li>
                         )}
@@ -319,10 +319,10 @@ export default function Dashboard({
             </div>
 
             <div className="mt-2.5 grid items-start gap-2.5 lg:grid-cols-3">
-                <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                <div className="overflow-hidden card">
                     <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
                         <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-800">
-                            <Icon name="alert-triangle" className="h-4 w-4 shrink-0 text-slate-400" /> Stok menipis
+                            <Icon name="alert-triangle" className="size-4 shrink-0 text-slate-400" /> Stok menipis
                         </h2>
                         <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
                             {lowStockProducts.length}
@@ -334,7 +334,7 @@ export default function Dashboard({
                                 key={product.id}
                                 className="flex items-center gap-2.5 px-4 py-2.5 transition hover:bg-slate-50/70"
                             >
-                                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-[10px] font-semibold text-amber-700">
+                                <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-[10px] font-semibold text-amber-700">
                                     {product.name.slice(0, 1).toUpperCase()}
                                 </span>
                                 <div className="min-w-0 flex-1 leading-tight">
@@ -356,32 +356,28 @@ export default function Dashboard({
                     </ul>
                 </div>
 
-                <div className="overflow-hidden rounded-xl border border-slate-200 bg-white lg:col-span-2">
+                <div className="overflow-hidden card lg:col-span-2">
                     <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
                         <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-800">
-                            <Icon name="receipt" className="h-4 w-4 shrink-0 text-slate-400" /> Transaksi terakhir
+                            <Icon name="receipt" className="size-4 shrink-0 text-slate-400" /> Transaksi terakhir
                         </h2>
                         <Link
                             href="/transactions"
                             className="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-600 hover:text-cyan-700"
                         >
-                            Lihat semua <Icon name="arrow-right" className="h-3 w-3" />
+                            Lihat semua <Icon name="arrow-right" className="size-3" />
                         </Link>
                     </div>
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs">
                             <thead className="border-b border-slate-100 bg-slate-50/50">
                                 <tr>
-                                    <th className="px-3 py-2 text-[11px] font-semibold text-slate-500">No. Struk</th>
-                                    <th className="px-3 py-2 text-[11px] font-semibold text-slate-500">Waktu</th>
-                                    <th className="px-3 py-2 text-[11px] font-semibold text-slate-500">Item</th>
-                                    <th className="px-3 py-2 text-[11px] font-semibold text-slate-500">Metode</th>
-                                    <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">
-                                        Total
-                                    </th>
-                                    <th className="px-3 py-2 text-center text-[11px] font-semibold text-slate-500">
-                                        Status
-                                    </th>
+                                    <th className="th">No. Struk</th>
+                                    <th className="th">Waktu</th>
+                                    <th className="th">Item</th>
+                                    <th className="th">Metode</th>
+                                    <th className="th text-right">Total</th>
+                                    <th className="th text-center">Status</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100 text-slate-600">
@@ -419,10 +415,7 @@ export default function Dashboard({
                                 {latestTransactions.length === 0 && (
                                     <tr>
                                         <td colSpan={6} className="px-4 py-10 text-center text-xs text-slate-400">
-                                            <Icon
-                                                name="receipt"
-                                                className="mx-auto mb-2 block h-6 w-6 text-slate-300"
-                                            />
+                                            <Icon name="receipt" className="mx-auto mb-2 block size-6 text-slate-300" />
                                             Belum ada transaksi. Mulai dari menu{' '}
                                             <Link
                                                 href="/kasir"
@@ -477,17 +470,17 @@ function SetupGuide({ setup }: { setup: Setup }) {
     ];
 
     return (
-        <section className="mt-3.5 rounded-xl border border-slate-200 bg-white p-4">
+        <section className="mt-3.5 card p-4">
             <h3 className="text-[13px] font-semibold text-slate-800">Langkah awal</h3>
             <ol className="mt-2 divide-y divide-slate-100">
                 {steps.map((step, index) => (
                     <li key={step.title} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2.5">
                         <span
-                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${
+                            className={`flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${
                                 step.done ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'
                             }`}
                         >
-                            {step.done ? <Icon name="check" className="h-3.5 w-3.5" /> : index + 1}
+                            {step.done ? <Icon name="check" className="size-3.5" /> : index + 1}
                         </span>
                         <div className="min-w-0 flex-1">
                             <p className={`text-xs font-medium ${step.done ? 'text-slate-500' : 'text-slate-800'}`}>

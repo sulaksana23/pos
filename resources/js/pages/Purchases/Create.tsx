@@ -31,10 +31,6 @@ export default function Create({
     const [items, setItems] = useState<ItemRow[]>([emptyItem]);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
-
-    const inputClass =
-        'h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15';
-    const labelClass = 'mb-1 block text-[11px] font-medium text-slate-600';
     const total = items.reduce((sum, item) => sum + item.qty * item.cost, 0);
 
     function updateItem(index: number, patch: Partial<ItemRow>) {
@@ -78,26 +74,26 @@ export default function Create({
             <div className="flex items-center gap-2">
                 <Link
                     href="/purchases"
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:text-cyan-600"
+                    className="flex size-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:text-cyan-600"
                 >
-                    <Icon name="arrow-left" className="h-4 w-4" />
+                    <Icon name="arrow-left" className="size-4" />
                 </Link>
                 <h2 className="text-[15px] font-semibold tracking-tight text-slate-900">Buat Pembelian</h2>
             </div>
 
             <form onSubmit={submit} className="mt-3 grid gap-3 lg:grid-cols-[1fr_320px]">
                 <div className="space-y-3">
-                    <div className="rounded-xl border border-slate-200 bg-white p-3">
+                    <div className="card p-3">
                         <div className="grid gap-2 sm:grid-cols-3">
                             <div>
-                                <label htmlFor="supplier_id" className={labelClass}>
+                                <label htmlFor="supplier_id" className="field-label">
                                     Supplier
                                 </label>
                                 <select
                                     id="supplier_id"
                                     value={supplierId}
                                     onChange={(event) => setSupplierId(event.target.value)}
-                                    className={inputClass}
+                                    className="field"
                                     required
                                 >
                                     <option value="">Pilih supplier</option>
@@ -107,12 +103,10 @@ export default function Create({
                                         </option>
                                     ))}
                                 </select>
-                                {errors.supplier_id && (
-                                    <p className="mt-1 text-[11px] text-rose-600">{errors.supplier_id}</p>
-                                )}
+                                {errors.supplier_id && <p className="field-error">{errors.supplier_id}</p>}
                             </div>
                             <div>
-                                <label htmlFor="ordered_at" className={labelClass}>
+                                <label htmlFor="ordered_at" className="field-label">
                                     Tanggal pesan
                                 </label>
                                 <input
@@ -120,15 +114,13 @@ export default function Create({
                                     type="date"
                                     value={orderedAt}
                                     onChange={(event) => setOrderedAt(event.target.value)}
-                                    className={`${inputClass} tabular-nums`}
+                                    className={`field tabular-nums`}
                                     required
                                 />
-                                {errors.ordered_at && (
-                                    <p className="mt-1 text-[11px] text-rose-600">{errors.ordered_at}</p>
-                                )}
+                                {errors.ordered_at && <p className="field-error">{errors.ordered_at}</p>}
                             </div>
                             <div>
-                                <label htmlFor="due_date" className={labelClass}>
+                                <label htmlFor="due_date" className="field-label">
                                     Jatuh tempo
                                 </label>
                                 <input
@@ -136,13 +128,13 @@ export default function Create({
                                     type="date"
                                     value={dueDate}
                                     onChange={(event) => setDueDate(event.target.value)}
-                                    className={`${inputClass} tabular-nums`}
+                                    className={`field tabular-nums`}
                                 />
-                                {errors.due_date && <p className="mt-1 text-[11px] text-rose-600">{errors.due_date}</p>}
+                                {errors.due_date && <p className="field-error">{errors.due_date}</p>}
                             </div>
                         </div>
                         <div className="mt-2">
-                            <label htmlFor="note" className={labelClass}>
+                            <label htmlFor="note" className="field-label">
                                 Catatan
                             </label>
                             <input
@@ -150,12 +142,12 @@ export default function Create({
                                 type="text"
                                 value={note}
                                 onChange={(event) => setNote(event.target.value)}
-                                className={inputClass}
+                                className="field"
                             />
                         </div>
                     </div>
 
-                    <div className="rounded-xl border border-slate-200 bg-white p-3">
+                    <div className="card p-3">
                         <div className="flex items-center justify-between">
                             <h3 className="text-[13px] font-semibold text-slate-800">Barang</h3>
                             <div className="flex flex-wrap gap-2">
@@ -182,24 +174,24 @@ export default function Create({
                                     onClick={() => setItems([...items, emptyItem])}
                                     className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50"
                                 >
-                                    <Icon name="plus" className="h-3.5 w-3.5" /> Tambah baris
+                                    <Icon name="plus" className="size-3.5" /> Tambah baris
                                 </button>
                             </div>
                         </div>
-                        {errors.items && <p className="mt-1 text-[11px] text-rose-600">{errors.items}</p>}
+                        {errors.items && <p className="field-error">{errors.items}</p>}
 
                         <div className="mt-2 space-y-2">
                             {items.map((item, index) => (
                                 <div key={index} className="flex flex-wrap items-end gap-2">
                                     <div className="min-w-[200px] flex-1">
-                                        <label htmlFor={`product-${index}`} className={labelClass}>
+                                        <label htmlFor={`product-${index}`} className="field-label">
                                             Produk
                                         </label>
                                         <select
                                             id={`product-${index}`}
                                             value={item.product_id}
                                             onChange={(event) => pickProduct(index, event.target.value)}
-                                            className={inputClass}
+                                            className="field"
                                             required
                                         >
                                             <option value="">Pilih produk</option>
@@ -211,7 +203,7 @@ export default function Create({
                                         </select>
                                     </div>
                                     <div className="w-20">
-                                        <label htmlFor={`qty-${index}`} className={labelClass}>
+                                        <label htmlFor={`qty-${index}`} className="field-label">
                                             Qty
                                         </label>
                                         <input
@@ -220,12 +212,12 @@ export default function Create({
                                             min={1}
                                             value={item.qty}
                                             onChange={(event) => updateItem(index, { qty: Number(event.target.value) })}
-                                            className={`${inputClass} tabular-nums`}
+                                            className={`field tabular-nums`}
                                             required
                                         />
                                     </div>
                                     <div className="w-32">
-                                        <label htmlFor={`cost-${index}`} className={labelClass}>
+                                        <label htmlFor={`cost-${index}`} className="field-label">
                                             Harga beli
                                         </label>
                                         <input
@@ -236,12 +228,12 @@ export default function Create({
                                             onChange={(event) =>
                                                 updateItem(index, { cost: parseNumber(event.target.value) })
                                             }
-                                            className={`${inputClass} tabular-nums`}
+                                            className={`field tabular-nums`}
                                             required
                                         />
                                     </div>
                                     <div className="w-36">
-                                        <label htmlFor={`expires-${index}`} className={labelClass}>
+                                        <label htmlFor={`expires-${index}`} className="field-label">
                                             Kedaluwarsa
                                         </label>
                                         <input
@@ -249,7 +241,7 @@ export default function Create({
                                             type="date"
                                             value={item.expires_at}
                                             onChange={(event) => updateItem(index, { expires_at: event.target.value })}
-                                            className={`${inputClass} tabular-nums`}
+                                            className={`field tabular-nums`}
                                         />
                                     </div>
                                     <div className="w-24 pb-2 text-right text-xs font-medium tabular-nums text-slate-700">
@@ -259,10 +251,10 @@ export default function Create({
                                         type="button"
                                         onClick={() => setItems(items.filter((_, current) => current !== index))}
                                         disabled={items.length === 1}
-                                        className="mb-0.5 flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40"
+                                        className="mb-0.5 flex size-8 items-center justify-center rounded-md text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40"
                                         title="Hapus baris"
                                     >
-                                        <Icon name="trash" className="h-3.5 w-3.5" />
+                                        <Icon name="trash" className="size-3.5" />
                                     </button>
                                 </div>
                             ))}
@@ -270,7 +262,7 @@ export default function Create({
                     </div>
                 </div>
 
-                <div className="h-fit rounded-xl border border-slate-200 bg-white p-3">
+                <div className="h-fit card p-3">
                     <h3 className="text-[13px] font-semibold text-slate-800">Ringkasan</h3>
                     <div className="mt-2 flex items-center justify-between text-xs text-slate-600">
                         <span>Total</span>
@@ -281,7 +273,7 @@ export default function Create({
                             type="checkbox"
                             checked={receiveNow}
                             onChange={(event) => setReceiveNow(event.target.checked)}
-                            className="h-4 w-4 rounded border-slate-300 text-cyan-600"
+                            className="size-4 rounded border-slate-300 text-cyan-600"
                         />
                         Barang langsung diterima
                     </label>
@@ -293,7 +285,7 @@ export default function Create({
                         disabled={processing}
                         className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-cyan-600 px-3 text-xs font-semibold text-white transition hover:bg-cyan-700 disabled:opacity-60"
                     >
-                        <Icon name="check" className="h-3.5 w-3.5" /> Simpan Pembelian
+                        <Icon name="check" className="size-3.5" /> Simpan Pembelian
                     </button>
                 </div>
             </form>

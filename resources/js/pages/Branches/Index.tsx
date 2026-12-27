@@ -17,10 +17,6 @@ type Branch = {
 };
 type Zone = { value: string; label: string };
 
-const inputClass =
-    'h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15';
-const labelClass = 'mb-1 block text-[11px] font-medium text-slate-600';
-
 export default function Index({ branches, timezones }: { branches: Branch[]; timezones: Zone[] }) {
     const [editing, setEditing] = useState<Branch | null>(null);
 
@@ -28,9 +24,9 @@ export default function Index({ branches, timezones }: { branches: Branch[]; tim
         <AppLayout title="Cabang">
             <Head title="Cabang" />
 
-            <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600">
-                    <Icon name="grid" className="h-4 w-4" />
+            <h2 className="page-title">
+                <span className="page-icon">
+                    <Icon name="grid" className="size-4" />
                 </span>
                 Cabang
             </h2>
@@ -40,7 +36,7 @@ export default function Index({ branches, timezones }: { branches: Branch[]; tim
             </p>
 
             <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_320px]">
-                <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
+                <ul className="divide-y divide-slate-100 overflow-hidden card">
                     {branches.map((branch) => (
                         <li key={branch.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-3">
                             <div className="min-w-40 flex-1">
@@ -120,13 +116,13 @@ function BranchForm({ branch, timezones, onDone }: { branch: Branch | null; time
     ] as const;
 
     return (
-        <form onSubmit={submit} className="space-y-3 rounded-xl border border-slate-200 bg-white p-3.5">
+        <form onSubmit={submit} className="space-y-3 card p-3.5">
             <h3 className="text-[13px] font-semibold text-slate-800">
                 {branch ? `Ubah ${branch.name}` : 'Tambah cabang'}
             </h3>
             {texts.map((field) => (
                 <div key={field.key}>
-                    <label htmlFor={`branch_${field.key}`} className={labelClass}>
+                    <label htmlFor={`branch_${field.key}`} className="field-label">
                         {field.label}
                     </label>
                     <input
@@ -136,22 +132,20 @@ function BranchForm({ branch, timezones, onDone }: { branch: Branch | null; time
                         maxLength={field.max}
                         value={form.data[field.key]}
                         onChange={(event) => form.setData(field.key, event.target.value)}
-                        className={inputClass}
+                        className="field"
                     />
-                    {form.errors[field.key] && (
-                        <p className="mt-1 text-[11px] text-rose-600">{form.errors[field.key]}</p>
-                    )}
+                    {form.errors[field.key] && <p className="field-error">{form.errors[field.key]}</p>}
                 </div>
             ))}
             <div>
-                <label htmlFor="branch_timezone" className={labelClass}>
+                <label htmlFor="branch_timezone" className="field-label">
                     Zona waktu
                 </label>
                 <select
                     id="branch_timezone"
                     value={form.data.timezone}
                     onChange={(event) => form.setData('timezone', event.target.value)}
-                    className={inputClass}
+                    className="field"
                 >
                     <option value="">Ikut Pengaturan</option>
                     {timezones.map((zone) => (
@@ -167,7 +161,7 @@ function BranchForm({ branch, timezones, onDone }: { branch: Branch | null; time
                         type="checkbox"
                         checked={form.data.is_active}
                         onChange={(event) => form.setData('is_active', event.target.checked)}
-                        className="h-4 w-4 rounded border-slate-300 text-cyan-600"
+                        className="size-4 rounded border-slate-300 text-cyan-600"
                     />
                     Cabang aktif
                 </label>

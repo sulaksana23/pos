@@ -90,7 +90,7 @@ export default function CashFlow({
                 <div>
                     <p className="text-[10px] font-semibold tracking-[0.16em] text-cyan-600 uppercase">Laporan</p>
                     <h2 className="mt-0.5 text-[17px] font-semibold tracking-tight text-slate-900">Arus Kas</h2>
-                    <p className="mt-0.5 text-xs text-slate-500">
+                    <p className="page-subtitle">
                         Periode {longDate(from)} – {longDate(to)} · {number(summary.sales_count)} transaksi selesai.
                     </p>
                 </div>
@@ -99,14 +99,14 @@ export default function CashFlow({
                     href={`/reports?from=${from}&to=${to}`}
                     className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700"
                 >
-                    <Icon name="chart-bar" className="h-3.5 w-3.5" /> Laporan Penjualan
+                    <Icon name="chart-bar" className="size-3.5" /> Laporan Penjualan
                 </Link>
             </div>
 
-            <form onSubmit={apply} className="mt-3 rounded-xl border border-slate-200 bg-white p-3">
+            <form onSubmit={apply} className="mt-3 card p-3">
                 <div className="flex flex-wrap items-end gap-2">
                     <div>
-                        <label htmlFor="from" className="mb-1 block text-[11px] font-medium text-slate-600">
+                        <label htmlFor="from" className="field-label">
                             Dari tanggal
                         </label>
                         <input
@@ -118,7 +118,7 @@ export default function CashFlow({
                         />
                     </div>
                     <div>
-                        <label htmlFor="to" className="mb-1 block text-[11px] font-medium text-slate-600">
+                        <label htmlFor="to" className="field-label">
                             Sampai tanggal
                         </label>
                         <input
@@ -133,7 +133,7 @@ export default function CashFlow({
                         type="submit"
                         className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-cyan-600 px-3 text-xs font-semibold text-white transition hover:bg-cyan-700"
                     >
-                        <Icon name="filter" className="h-3.5 w-3.5" /> Terapkan
+                        <Icon name="filter" className="size-3.5" /> Terapkan
                     </button>
 
                     <div className="ml-auto flex flex-wrap items-center gap-1.5">
@@ -167,21 +167,21 @@ export default function CashFlow({
             )}
 
             <div className="mt-2.5 grid grid-cols-2 gap-2.5 xl:grid-cols-5">
-                <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+                <div className="card p-3.5">
                     <p className="text-[11px] font-medium text-slate-500">Kas masuk tunai</p>
                     <p className="mt-1 text-lg font-semibold tracking-tight text-slate-900 tabular-nums">
                         {rupiah(summary.cash_in)}
                     </p>
                     <p className="mt-1 text-[11px] font-medium text-slate-400">Tunai diterima − kembalian</p>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+                <div className="card p-3.5">
                     <p className="text-[11px] font-medium text-slate-500">Kas masuk non-tunai</p>
                     <p className="mt-1 text-lg font-semibold tracking-tight text-slate-900 tabular-nums">
                         {rupiah(summary.non_cash_in)}
                     </p>
                     <p className="mt-1 text-[11px] font-medium text-slate-400">QRIS / transfer / kartu</p>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+                <div className="card p-3.5">
                     <p className="text-[11px] font-medium text-slate-500">Refund / retur</p>
                     <p
                         className={`mt-1 text-lg font-semibold tracking-tight tabular-nums ${
@@ -195,7 +195,7 @@ export default function CashFlow({
                         Tunai {rupiah(summary.cash_refund)} · non-tunai {rupiah(summary.non_cash_refund)}
                     </p>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+                <div className="card p-3.5">
                     <p className="text-[11px] font-medium text-slate-500">Beban operasional</p>
                     <p
                         className={`mt-1 text-lg font-semibold tracking-tight tabular-nums ${
@@ -209,7 +209,7 @@ export default function CashFlow({
                         Tunai {rupiah(summary.cash_expenses)} · non-tunai {rupiah(summary.non_cash_expenses)}
                     </p>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+                <div className="card p-3.5">
                     <p className="text-[11px] font-medium text-slate-500">Arus kas setelah beban</p>
                     <p
                         className={`mt-1 text-lg font-semibold tracking-tight tabular-nums ${
@@ -223,10 +223,10 @@ export default function CashFlow({
             </div>
 
             <div className="mt-2.5 grid items-start gap-2.5 lg:grid-cols-3">
-                <div className="overflow-hidden rounded-xl border border-slate-200 bg-white lg:col-span-2">
+                <div className="overflow-hidden card lg:col-span-2">
                     <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
                         <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-800">
-                            <Icon name="calendar-days" className="h-4 w-4 shrink-0 text-slate-400" /> Arus kas harian
+                            <Icon name="calendar-days" className="size-4 shrink-0 text-slate-400" /> Arus kas harian
                         </h2>
                         {daily.length > 31 && (
                             <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
@@ -301,10 +301,10 @@ export default function CashFlow({
                 </div>
 
                 <div className="flex flex-col gap-2.5">
-                    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                    <div className="overflow-hidden card">
                         <div className="border-b border-slate-100 px-4 py-3">
                             <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-800">
-                                <Icon name="wallet" className="h-4 w-4 shrink-0 text-slate-400" /> Penerimaan per metode
+                                <Icon name="wallet" className="size-4 shrink-0 text-slate-400" /> Penerimaan per metode
                             </h2>
                         </div>
                         <div className="p-3.5">
@@ -333,7 +333,7 @@ export default function CashFlow({
                             ))}
                             {byMethod.length === 0 && (
                                 <p className="py-6 text-center text-xs text-slate-400">
-                                    <Icon name="inbox" className="mx-auto mb-1.5 block h-5 w-5 text-slate-300" />
+                                    <Icon name="inbox" className="mx-auto mb-1.5 block size-5 text-slate-300" />
                                     Belum ada penerimaan pada periode ini.
                                 </p>
                             )}
@@ -341,10 +341,10 @@ export default function CashFlow({
                     </div>
 
                     {byCategory.length > 0 && (
-                        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                        <div className="overflow-hidden card">
                             <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
                                 <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-800">
-                                    <Icon name="tag" className="h-4 w-4 shrink-0 text-slate-400" /> Beban per kategori
+                                    <Icon name="tag" className="size-4 shrink-0 text-slate-400" /> Beban per kategori
                                 </h2>
                                 <Link
                                     href={`/expenses?from=${from}&to=${to}`}

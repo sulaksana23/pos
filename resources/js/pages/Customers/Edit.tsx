@@ -18,27 +18,24 @@ export default function Edit({ customer }: { customer: Customer }) {
         put(`/customers/${customer.id}`);
     }
 
-    const inputClass =
-        'h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15';
-
     return (
         <AppLayout title="Edit Pelanggan">
             <Head title="Edit Pelanggan" />
 
             <div className="mb-3">
-                <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600">
-                        <Icon name="pencil" className="h-4 w-4" />
+                <h2 className="page-title">
+                    <span className="page-icon">
+                        <Icon name="pencil" className="size-4" />
                     </span>
                     Edit Pelanggan
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-500">Perbarui data kontak pelanggan.</p>
+                <p className="page-subtitle">Perbarui data kontak pelanggan.</p>
             </div>
 
-            <form onSubmit={submit} className="max-w-lg overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <form onSubmit={submit} className="max-w-lg overflow-hidden card">
                 <div className="grid gap-3 p-4">
                     <div>
-                        <label htmlFor="name" className="mb-1 block text-[11px] font-medium text-slate-600">
+                        <label htmlFor="name" className="field-label">
                             Nama <span className="text-rose-500">*</span>
                         </label>
                         <input
@@ -48,12 +45,12 @@ export default function Edit({ customer }: { customer: Customer }) {
                             maxLength={100}
                             value={data.name}
                             onChange={(event) => setData('name', event.target.value)}
-                            className={inputClass}
+                            className="field"
                         />
-                        {errors.name && <p className="mt-1 text-[11px] text-rose-600">{errors.name}</p>}
+                        {errors.name && <p className="field-error">{errors.name}</p>}
                     </div>
                     <div>
-                        <label htmlFor="phone" className="mb-1 block text-[11px] font-medium text-slate-600">
+                        <label htmlFor="phone" className="field-label">
                             No. HP
                         </label>
                         <input
@@ -62,12 +59,12 @@ export default function Edit({ customer }: { customer: Customer }) {
                             maxLength={30}
                             value={data.phone}
                             onChange={(event) => setData('phone', event.target.value)}
-                            className={inputClass}
+                            className="field"
                         />
-                        {errors.phone && <p className="mt-1 text-[11px] text-rose-600">{errors.phone}</p>}
+                        {errors.phone && <p className="field-error">{errors.phone}</p>}
                     </div>
                     <div>
-                        <label htmlFor="email" className="mb-1 block text-[11px] font-medium text-slate-600">
+                        <label htmlFor="email" className="field-label">
                             Email
                         </label>
                         <input
@@ -76,12 +73,12 @@ export default function Edit({ customer }: { customer: Customer }) {
                             maxLength={255}
                             value={data.email}
                             onChange={(event) => setData('email', event.target.value)}
-                            className={inputClass}
+                            className="field"
                         />
-                        {errors.email && <p className="mt-1 text-[11px] text-rose-600">{errors.email}</p>}
+                        {errors.email && <p className="field-error">{errors.email}</p>}
                     </div>
                     <div>
-                        <label htmlFor="note" className="mb-1 block text-[11px] font-medium text-slate-600">
+                        <label htmlFor="note" className="field-label">
                             Catatan
                         </label>
                         <input
@@ -90,9 +87,9 @@ export default function Edit({ customer }: { customer: Customer }) {
                             maxLength={255}
                             value={data.note}
                             onChange={(event) => setData('note', event.target.value)}
-                            className={inputClass}
+                            className="field"
                         />
-                        {errors.note && <p className="mt-1 text-[11px] text-rose-600">{errors.note}</p>}
+                        {errors.note && <p className="field-error">{errors.note}</p>}
                     </div>
                 </div>
 
@@ -102,7 +99,7 @@ export default function Edit({ customer }: { customer: Customer }) {
                         disabled={processing}
                         className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-cyan-600 px-4 text-xs font-semibold text-white transition hover:bg-cyan-700 disabled:opacity-50"
                     >
-                        <Icon name="check" className="h-3.5 w-3.5" />
+                        <Icon name="check" className="size-3.5" />
                         {processing ? 'Menyimpan...' : 'Simpan'}
                     </button>
                     <Link

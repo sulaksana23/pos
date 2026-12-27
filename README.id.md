@@ -13,7 +13,7 @@ Versi PHP ada di [cabang `php-laravel` pada repositori pos](https://github.com/s
 
 [Fitur](#fitur) | [Alur](#alur) | [Mulai cepat](#mulai-cepat) | [Teknologi](#teknologi) | [Batas saat ini](#batas-saat-ini)
 
-*Semua nama, transaksi, dan angka di tangkapan layar adalah data contoh.*
+*Semua nama, transaksi, dan angka di tangkapan layar adalah data contoh. Menu dikelompokkan menjadi Penjualan, Pelanggan & Promo, Produk & Stok, Keuangan, dan Sistem.*
 
 ## Fitur
 
@@ -22,6 +22,8 @@ Versi PHP ada di [cabang `php-laravel` pada repositori pos](https://github.com/s
 Dine-in, takeaway, dan delivery, dengan varian, catatan, diskon, voucher, poin member, dan PPN. Pembayaran bisa tunai, QRIS, transfer, kartu, atau gabungan. Pesanan yang belum dibayar bisa disimpan, dipindah meja, digabung, atau dipisah.
 
 Jendela kedua dari tombol **Buka layar pelanggan** menghadap pelanggan: isinya setiap barang, promonya, total, dan kembalian. Datanya dikirim langsung dari tab kasir di browser yang sama.
+
+![Layar pelanggan](docs/images/layar-pelanggan.png)
 
 ![Struk setelah pembayaran](docs/images/struk.png)
 
@@ -42,6 +44,8 @@ Pindai barang dengan alat pemindai USB atau Bluetooth untuk memasukkannya ke ker
 ### Promo otomatis
 
 Beli X gratis Y, atau diskon persen, untuk satu produk, satu kategori, atau semua produk. Promo bisa dibatasi tanggal, jam (happy hour, termasuk yang lewat tengah malam), atau keduanya. Kasir tidak memasukkan kode: setiap baris mendapat promo dengan potongan terbesar, tampil di keranjang dan tercetak di struk.
+
+![Promo otomatis](docs/images/promo.png)
 
 ### Satuan pak dan dus
 
@@ -116,6 +120,8 @@ Stok, voucher, dan poin disesuaikan otomatis.
 ### Pembelian dan tutup kasir
 
 Catat pembelian ke supplier dan hutangnya, lalu cocokkan uang di laci setiap hari. Tombol **Isi dari stok menipis** mengisi pembelian baru dengan semua produk yang stoknya di batas minimum atau kurang, cukup untuk dua minggu penjualan bulan lalu atau dua kali batas minimum, mana yang lebih banyak.
+
+![Pembelian diisi dari stok menipis](docs/images/usulan-belanja.png)
 
 ![Tutup kasir harian](docs/images/tutup-kasir.png)
 

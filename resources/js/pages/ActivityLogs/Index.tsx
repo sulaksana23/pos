@@ -35,10 +35,6 @@ export default function Index({
     const [from, setFrom] = useState(filters.from ?? '');
     const [to, setTo] = useState(filters.to ?? '');
 
-    const inputClass =
-        'h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15';
-    const labelClass = 'mb-1 block text-[11px] font-medium text-slate-600';
-
     function apply(event: React.FormEvent) {
         event.preventDefault();
         router.get(
@@ -56,13 +52,13 @@ export default function Index({
 
             <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div>
-                    <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600">
-                            <Icon name="document-text" className="h-4 w-4" />
+                    <h2 className="page-title">
+                        <span className="page-icon">
+                            <Icon name="document-text" className="size-4" />
                         </span>
                         Audit Log
                     </h2>
-                    <p className="mt-0.5 text-xs text-slate-500">
+                    <p className="page-subtitle">
                         Jejak aksi sensitif: void, retur, tukar, harga, pengguna, dan backup.
                     </p>
                 </div>
@@ -71,19 +67,16 @@ export default function Index({
                 </span>
             </div>
 
-            <form
-                onSubmit={apply}
-                className="mt-3 flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-3"
-            >
+            <form onSubmit={apply} className="mt-3 flex flex-wrap items-end gap-2 card p-3">
                 <div>
-                    <label htmlFor="action" className={labelClass}>
+                    <label htmlFor="action" className="field-label">
                         Aksi
                     </label>
                     <select
                         id="action"
                         value={action}
                         onChange={(event) => setAction(event.target.value)}
-                        className={`${inputClass} w-48`}
+                        className={`field w-48`}
                     >
                         <option value="">Semua aksi</option>
                         {actions.map((option) => (
@@ -94,14 +87,14 @@ export default function Index({
                     </select>
                 </div>
                 <div>
-                    <label htmlFor="user_id" className={labelClass}>
+                    <label htmlFor="user_id" className="field-label">
                         Pengguna
                     </label>
                     <select
                         id="user_id"
                         value={userId}
                         onChange={(event) => setUserId(event.target.value)}
-                        className={`${inputClass} w-40`}
+                        className={`field w-40`}
                     >
                         <option value="">Semua</option>
                         {users.map((user) => (
@@ -112,7 +105,7 @@ export default function Index({
                     </select>
                 </div>
                 <div>
-                    <label htmlFor="from" className={labelClass}>
+                    <label htmlFor="from" className="field-label">
                         Dari
                     </label>
                     <input
@@ -120,11 +113,11 @@ export default function Index({
                         type="date"
                         value={from}
                         onChange={(event) => setFrom(event.target.value)}
-                        className={`${inputClass} tabular-nums`}
+                        className={`field tabular-nums`}
                     />
                 </div>
                 <div>
-                    <label htmlFor="to" className={labelClass}>
+                    <label htmlFor="to" className="field-label">
                         Sampai
                     </label>
                     <input
@@ -132,18 +125,18 @@ export default function Index({
                         type="date"
                         value={to}
                         onChange={(event) => setTo(event.target.value)}
-                        className={`${inputClass} tabular-nums`}
+                        className={`field tabular-nums`}
                     />
                 </div>
                 <button
                     type="submit"
                     className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
                 >
-                    <Icon name="filter" className="h-3.5 w-3.5" /> Terapkan
+                    <Icon name="filter" className="size-3.5" /> Terapkan
                 </button>
             </form>
 
-            <div className="mt-3 overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <div className="mt-3 overflow-hidden card">
                 <table className="w-full text-xs">
                     <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
                         <tr>

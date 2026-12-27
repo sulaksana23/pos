@@ -70,14 +70,14 @@ export default function Qr({
                             onClick={() => window.print()}
                             className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-cyan-600 px-3.5 text-xs font-semibold text-white transition hover:bg-cyan-700"
                         >
-                            <Icon name="printer" className="h-3.5 w-3.5" /> Cetak QR
+                            <Icon name="printer" className="size-3.5" /> Cetak QR
                         </button>
                         <button
                             type="button"
                             onClick={copyOrderLink}
                             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700"
                         >
-                            <Icon name="receipt" className="h-3.5 w-3.5" /> Salin Link
+                            <Icon name="receipt" className="size-3.5" /> Salin Link
                         </button>
                         <Link
                             href="/tables"
@@ -89,12 +89,12 @@ export default function Qr({
 
                     <div className="w-full overflow-hidden rounded-[26px] bg-white shadow-[0_24px_60px_-30px_rgba(15,23,42,0.35)] ring-1 ring-slate-200 print:shadow-none">
                         <div className="relative overflow-hidden bg-slate-900 px-6 pt-6 pb-7 text-center text-white">
-                            <div className="pointer-events-none absolute -top-14 -left-10 h-32 w-32 rounded-full bg-cyan-500/25 blur-2xl" />
-                            <div className="pointer-events-none absolute -right-8 -bottom-16 h-36 w-36 rounded-full bg-cyan-400/15 blur-2xl" />
+                            <div className="pointer-events-none absolute -top-14 -left-10 size-32 rounded-full bg-cyan-500/25 blur-2xl" />
+                            <div className="pointer-events-none absolute -right-8 -bottom-16 size-36 rounded-full bg-cyan-400/15 blur-2xl" />
 
                             <div className="relative flex items-center justify-center gap-2.5">
-                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-cyan-400 text-slate-900 shadow-lg shadow-cyan-500/20">
-                                    <Icon name="cart" className="h-4 w-4" />
+                                <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-cyan-400 text-slate-900 shadow-lg shadow-cyan-500/20">
+                                    <Icon name="cart" className="size-4" />
                                 </span>
                                 <div className="min-w-0 text-left leading-tight">
                                     <p className="max-w-[220px] truncate text-[13px] font-semibold tracking-tight">
@@ -121,10 +121,10 @@ export default function Qr({
 
                         <div className="px-6 pt-6 pb-6 text-center">
                             <div className="relative mx-auto w-[248px] max-w-full rounded-3xl border border-slate-200 bg-white p-4 shadow-[0_10px_30px_-18px_rgba(8,145,178,0.45)] print:shadow-none">
-                                <span className="pointer-events-none absolute top-2 left-2 h-5 w-5 rounded-tl-lg border-t-[3px] border-l-[3px] border-cyan-500" />
-                                <span className="pointer-events-none absolute top-2 right-2 h-5 w-5 rounded-tr-lg border-t-[3px] border-r-[3px] border-cyan-500" />
-                                <span className="pointer-events-none absolute bottom-2 left-2 h-5 w-5 rounded-bl-lg border-b-[3px] border-l-[3px] border-cyan-500" />
-                                <span className="pointer-events-none absolute right-2 bottom-2 h-5 w-5 rounded-br-lg border-r-[3px] border-b-[3px] border-cyan-500" />
+                                <span className="pointer-events-none absolute top-2 left-2 size-5 rounded-tl-lg border-t-[3px] border-l-[3px] border-cyan-500" />
+                                <span className="pointer-events-none absolute top-2 right-2 size-5 rounded-tr-lg border-t-[3px] border-r-[3px] border-cyan-500" />
+                                <span className="pointer-events-none absolute bottom-2 left-2 size-5 rounded-bl-lg border-b-[3px] border-l-[3px] border-cyan-500" />
+                                <span className="pointer-events-none absolute right-2 bottom-2 size-5 rounded-br-lg border-r-[3px] border-b-[3px] border-cyan-500" />
                                 <div
                                     className="[&>svg]:mx-auto [&>svg]:block [&>svg]:h-auto [&>svg]:w-full"
                                     dangerouslySetInnerHTML={{ __html: qrSvg }}
@@ -137,7 +137,7 @@ export default function Qr({
                                         key={step}
                                         className="rounded-xl bg-slate-50 px-1.5 py-2.5 ring-1 ring-slate-100"
                                     >
-                                        <span className="mx-auto flex h-6 w-6 items-center justify-center rounded-full bg-cyan-600 text-[11px] font-bold text-white">
+                                        <span className="mx-auto flex size-6 items-center justify-center rounded-full bg-cyan-600 text-[11px] font-bold text-white">
                                             {index + 1}
                                         </span>
                                         <p className="mt-1.5 text-[10px] leading-tight font-semibold text-slate-600">

@@ -32,10 +32,6 @@ export default function Index({ suppliers, totalDebt }: { suppliers: SupplierRow
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
 
-    const inputClass =
-        'h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15';
-    const labelClass = 'mb-1 block text-[11px] font-medium text-slate-600';
-
     function submit(event: React.FormEvent) {
         event.preventDefault();
         setProcessing(true);
@@ -81,15 +77,13 @@ export default function Index({ suppliers, totalDebt }: { suppliers: SupplierRow
 
             <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div>
-                    <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600">
-                            <Icon name="inbox" className="h-4 w-4" />
+                    <h2 className="page-title">
+                        <span className="page-icon">
+                            <Icon name="inbox" className="size-4" />
                         </span>
                         Supplier
                     </h2>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                        Daftar pemasok barang beserta sisa hutang pembelian.
-                    </p>
+                    <p className="page-subtitle">Daftar pemasok barang beserta sisa hutang pembelian.</p>
                 </div>
 
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-medium text-rose-700">
@@ -98,7 +92,7 @@ export default function Index({ suppliers, totalDebt }: { suppliers: SupplierRow
             </div>
 
             <div className="mt-3 grid gap-3 lg:grid-cols-[1fr_320px]">
-                <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                <div className="overflow-hidden card">
                     <table className="w-full text-xs">
                         <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
                             <tr>
@@ -149,17 +143,17 @@ export default function Index({ suppliers, totalDebt }: { suppliers: SupplierRow
                                                 type="button"
                                                 onClick={() => edit(supplier)}
                                                 title="Ubah"
-                                                className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-cyan-50 hover:text-cyan-600"
+                                                className="flex size-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-cyan-50 hover:text-cyan-600"
                                             >
-                                                <Icon name="pencil" className="h-3.5 w-3.5" />
+                                                <Icon name="pencil" className="size-3.5" />
                                             </button>
                                             <button
                                                 type="button"
                                                 onClick={() => remove(supplier)}
                                                 title="Hapus"
-                                                className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+                                                className="flex size-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
                                             >
-                                                <Icon name="trash" className="h-3.5 w-3.5" />
+                                                <Icon name="trash" className="size-3.5" />
                                             </button>
                                         </div>
                                     </td>
@@ -169,14 +163,14 @@ export default function Index({ suppliers, totalDebt }: { suppliers: SupplierRow
                     </table>
                 </div>
 
-                <form onSubmit={submit} className="h-fit rounded-xl border border-slate-200 bg-white p-3">
+                <form onSubmit={submit} className="h-fit card p-3">
                     <h3 className="text-[13px] font-semibold text-slate-800">
                         {form.id ? 'Ubah Supplier' : 'Tambah Supplier'}
                     </h3>
 
                     <div className="mt-2 space-y-2">
                         <div>
-                            <label htmlFor="name" className={labelClass}>
+                            <label htmlFor="name" className="field-label">
                                 Nama supplier
                             </label>
                             <input
@@ -184,13 +178,13 @@ export default function Index({ suppliers, totalDebt }: { suppliers: SupplierRow
                                 type="text"
                                 value={form.name}
                                 onChange={(event) => setForm({ ...form, name: event.target.value })}
-                                className={inputClass}
+                                className="field"
                                 required
                             />
-                            {errors.name && <p className="mt-1 text-[11px] text-rose-600">{errors.name}</p>}
+                            {errors.name && <p className="field-error">{errors.name}</p>}
                         </div>
                         <div>
-                            <label htmlFor="phone" className={labelClass}>
+                            <label htmlFor="phone" className="field-label">
                                 Telepon
                             </label>
                             <input
@@ -198,24 +192,24 @@ export default function Index({ suppliers, totalDebt }: { suppliers: SupplierRow
                                 type="text"
                                 value={form.phone}
                                 onChange={(event) => setForm({ ...form, phone: event.target.value })}
-                                className={inputClass}
+                                className="field"
                             />
-                            {errors.phone && <p className="mt-1 text-[11px] text-rose-600">{errors.phone}</p>}
+                            {errors.phone && <p className="field-error">{errors.phone}</p>}
                         </div>
                         <div>
-                            <label htmlFor="address" className={labelClass}>
+                            <label htmlFor="address" className="field-label">
                                 Alamat
                             </label>
                             <textarea
                                 id="address"
                                 value={form.address}
                                 onChange={(event) => setForm({ ...form, address: event.target.value })}
-                                className={`${inputClass} h-16 py-2`}
+                                className={`field h-16 py-2`}
                             />
-                            {errors.address && <p className="mt-1 text-[11px] text-rose-600">{errors.address}</p>}
+                            {errors.address && <p className="field-error">{errors.address}</p>}
                         </div>
                         <div>
-                            <label htmlFor="note" className={labelClass}>
+                            <label htmlFor="note" className="field-label">
                                 Catatan
                             </label>
                             <input
@@ -223,16 +217,16 @@ export default function Index({ suppliers, totalDebt }: { suppliers: SupplierRow
                                 type="text"
                                 value={form.note}
                                 onChange={(event) => setForm({ ...form, note: event.target.value })}
-                                className={inputClass}
+                                className="field"
                             />
-                            {errors.note && <p className="mt-1 text-[11px] text-rose-600">{errors.note}</p>}
+                            {errors.note && <p className="field-error">{errors.note}</p>}
                         </div>
                         <label className="flex items-center gap-2 text-xs text-slate-700">
                             <input
                                 type="checkbox"
                                 checked={form.is_active}
                                 onChange={(event) => setForm({ ...form, is_active: event.target.checked })}
-                                className="h-4 w-4 rounded border-slate-300 text-cyan-600"
+                                className="size-4 rounded border-slate-300 text-cyan-600"
                             />
                             Supplier aktif
                         </label>
@@ -244,7 +238,7 @@ export default function Index({ suppliers, totalDebt }: { suppliers: SupplierRow
                             disabled={processing}
                             className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-cyan-600 px-3 text-xs font-semibold text-white transition hover:bg-cyan-700 disabled:opacity-60"
                         >
-                            <Icon name="check" className="h-3.5 w-3.5" /> Simpan
+                            <Icon name="check" className="size-3.5" /> Simpan
                         </button>
                         {form.id && (
                             <button

@@ -53,16 +53,12 @@ export default function ExpenseForm({ expense, categories, methods, action, meth
         }
     }
 
-    const inputClass =
-        'h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15';
-    const labelClass = 'mb-1 block text-[11px] font-medium text-slate-600';
-
     return (
-        <form onSubmit={submit} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <form onSubmit={submit} className="overflow-hidden card">
             <div className="space-y-3 p-4">
                 <div className="grid gap-3 sm:grid-cols-2">
                     <div>
-                        <label htmlFor="date" className={labelClass}>
+                        <label htmlFor="date" className="field-label">
                             Tanggal <span className="text-rose-500">*</span>
                         </label>
                         <input
@@ -72,13 +68,13 @@ export default function ExpenseForm({ expense, categories, methods, action, meth
                             onChange={(event) => setData('date', event.target.value)}
                             required
                             max={today}
-                            className={`${inputClass} tabular-nums`}
+                            className={`field tabular-nums`}
                         />
-                        {errors.date && <p className="mt-1 text-[11px] text-rose-600">{errors.date}</p>}
+                        {errors.date && <p className="field-error">{errors.date}</p>}
                     </div>
 
                     <div>
-                        <label htmlFor="category" className={labelClass}>
+                        <label htmlFor="category" className="field-label">
                             Kategori <span className="text-rose-500">*</span>
                         </label>
                         <select
@@ -86,7 +82,7 @@ export default function ExpenseForm({ expense, categories, methods, action, meth
                             value={data.category}
                             onChange={(event) => setData('category', event.target.value)}
                             required
-                            className={inputClass}
+                            className="field"
                         >
                             {categories.map((category) => (
                                 <option key={category.value} value={category.value}>
@@ -94,12 +90,12 @@ export default function ExpenseForm({ expense, categories, methods, action, meth
                                 </option>
                             ))}
                         </select>
-                        {errors.category && <p className="mt-1 text-[11px] text-rose-600">{errors.category}</p>}
+                        {errors.category && <p className="field-error">{errors.category}</p>}
                     </div>
                 </div>
 
                 <div>
-                    <label htmlFor="description" className={labelClass}>
+                    <label htmlFor="description" className="field-label">
                         Deskripsi <span className="text-rose-500">*</span>
                     </label>
                     <input
@@ -110,14 +106,14 @@ export default function ExpenseForm({ expense, categories, methods, action, meth
                         required
                         maxLength={255}
                         placeholder="mis. Tagihan listrik Desember"
-                        className={inputClass}
+                        className="field"
                     />
-                    {errors.description && <p className="mt-1 text-[11px] text-rose-600">{errors.description}</p>}
+                    {errors.description && <p className="field-error">{errors.description}</p>}
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">
                     <div>
-                        <label htmlFor="amount" className={labelClass}>
+                        <label htmlFor="amount" className="field-label">
                             Jumlah (Rp) <span className="text-rose-500">*</span>
                         </label>
                         <input
@@ -130,13 +126,13 @@ export default function ExpenseForm({ expense, categories, methods, action, meth
                             max={1_000_000_000}
                             step={1}
                             placeholder="0"
-                            className={`${inputClass} tabular-nums`}
+                            className={`field tabular-nums`}
                         />
-                        {errors.amount && <p className="mt-1 text-[11px] text-rose-600">{errors.amount}</p>}
+                        {errors.amount && <p className="field-error">{errors.amount}</p>}
                     </div>
 
                     <div>
-                        <label htmlFor="payment_method" className={labelClass}>
+                        <label htmlFor="payment_method" className="field-label">
                             Metode pembayaran <span className="text-rose-500">*</span>
                         </label>
                         <select
@@ -144,7 +140,7 @@ export default function ExpenseForm({ expense, categories, methods, action, meth
                             value={data.payment_method}
                             onChange={(event) => setData('payment_method', event.target.value)}
                             required
-                            className={inputClass}
+                            className="field"
                         >
                             {methods.map((option) => (
                                 <option key={option.value} value={option.value}>
@@ -155,14 +151,12 @@ export default function ExpenseForm({ expense, categories, methods, action, meth
                         <p className="mt-1 text-[11px] text-slate-400">
                             Hanya metode Tunai yang mengurangi kas di laci saat tutup kasir.
                         </p>
-                        {errors.payment_method && (
-                            <p className="mt-1 text-[11px] text-rose-600">{errors.payment_method}</p>
-                        )}
+                        {errors.payment_method && <p className="field-error">{errors.payment_method}</p>}
                     </div>
                 </div>
 
                 <div>
-                    <label htmlFor="note" className={labelClass}>
+                    <label htmlFor="note" className="field-label">
                         Catatan
                     </label>
                     <input
@@ -172,9 +166,9 @@ export default function ExpenseForm({ expense, categories, methods, action, meth
                         onChange={(event) => setData('note', event.target.value)}
                         maxLength={255}
                         placeholder="opsional"
-                        className={inputClass}
+                        className="field"
                     />
-                    {errors.note && <p className="mt-1 text-[11px] text-rose-600">{errors.note}</p>}
+                    {errors.note && <p className="field-error">{errors.note}</p>}
                 </div>
             </div>
 
@@ -184,7 +178,7 @@ export default function ExpenseForm({ expense, categories, methods, action, meth
                     disabled={processing}
                     className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-cyan-600 px-3 text-xs font-semibold text-white transition hover:bg-cyan-700 disabled:opacity-50"
                 >
-                    <Icon name="check" className="h-3.5 w-3.5" />
+                    <Icon name="check" className="size-3.5" />
                     {method === 'put' ? 'Simpan Perubahan' : 'Simpan Beban'}
                 </button>
                 <Link

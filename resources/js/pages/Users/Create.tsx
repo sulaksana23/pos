@@ -21,10 +21,6 @@ export default function Create({ roles, branches }: { roles: RoleOption[]; branc
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
 
-    const inputClass =
-        'h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15';
-    const labelClass = 'mb-1 block text-[11px] font-medium text-slate-600';
-
     function submit(event: React.FormEvent) {
         event.preventDefault();
         setProcessing(true);
@@ -41,17 +37,17 @@ export default function Create({ roles, branches }: { roles: RoleOption[]; branc
             <div className="flex items-center gap-2">
                 <Link
                     href="/users"
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:text-cyan-600"
+                    className="flex size-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:text-cyan-600"
                 >
-                    <Icon name="arrow-left" className="h-4 w-4" />
+                    <Icon name="arrow-left" className="size-4" />
                 </Link>
                 <h2 className="text-[15px] font-semibold tracking-tight text-slate-900">Tambah Pengguna</h2>
             </div>
 
-            <form onSubmit={submit} className="mt-3 max-w-md rounded-xl border border-slate-200 bg-white p-3">
+            <form onSubmit={submit} className="mt-3 max-w-md card p-3">
                 <div className="space-y-2">
                     <div>
-                        <label htmlFor="name" className={labelClass}>
+                        <label htmlFor="name" className="field-label">
                             Nama
                         </label>
                         <input
@@ -59,13 +55,13 @@ export default function Create({ roles, branches }: { roles: RoleOption[]; branc
                             type="text"
                             value={form.name}
                             onChange={(event) => setForm({ ...form, name: event.target.value })}
-                            className={inputClass}
+                            className="field"
                             required
                         />
-                        {errors.name && <p className="mt-1 text-[11px] text-rose-600">{errors.name}</p>}
+                        {errors.name && <p className="field-error">{errors.name}</p>}
                     </div>
                     <div>
-                        <label htmlFor="email" className={labelClass}>
+                        <label htmlFor="email" className="field-label">
                             Email
                         </label>
                         <input
@@ -73,14 +69,14 @@ export default function Create({ roles, branches }: { roles: RoleOption[]; branc
                             type="email"
                             value={form.email}
                             onChange={(event) => setForm({ ...form, email: event.target.value.toLowerCase() })}
-                            className={inputClass}
+                            className="field"
                             required
                         />
-                        {errors.email && <p className="mt-1 text-[11px] text-rose-600">{errors.email}</p>}
+                        {errors.email && <p className="field-error">{errors.email}</p>}
                     </div>
                     <div className="grid gap-2 sm:grid-cols-2">
                         <div>
-                            <label htmlFor="password" className={labelClass}>
+                            <label htmlFor="password" className="field-label">
                                 Kata sandi
                             </label>
                             <input
@@ -88,13 +84,13 @@ export default function Create({ roles, branches }: { roles: RoleOption[]; branc
                                 type="password"
                                 value={form.password}
                                 onChange={(event) => setForm({ ...form, password: event.target.value })}
-                                className={inputClass}
+                                className="field"
                                 required
                             />
-                            {errors.password && <p className="mt-1 text-[11px] text-rose-600">{errors.password}</p>}
+                            {errors.password && <p className="field-error">{errors.password}</p>}
                         </div>
                         <div>
-                            <label htmlFor="password_confirmation" className={labelClass}>
+                            <label htmlFor="password_confirmation" className="field-label">
                                 Ulangi kata sandi
                             </label>
                             <input
@@ -102,20 +98,20 @@ export default function Create({ roles, branches }: { roles: RoleOption[]; branc
                                 type="password"
                                 value={form.password_confirmation}
                                 onChange={(event) => setForm({ ...form, password_confirmation: event.target.value })}
-                                className={inputClass}
+                                className="field"
                                 required
                             />
                         </div>
                     </div>
                     <div>
-                        <label htmlFor="role" className={labelClass}>
+                        <label htmlFor="role" className="field-label">
                             Peran
                         </label>
                         <select
                             id="role"
                             value={form.role}
                             onChange={(event) => setForm({ ...form, role: event.target.value })}
-                            className={inputClass}
+                            className="field"
                         >
                             {roles.map((option) => (
                                 <option key={option.value} value={option.value}>
@@ -123,18 +119,18 @@ export default function Create({ roles, branches }: { roles: RoleOption[]; branc
                                 </option>
                             ))}
                         </select>
-                        {errors.role && <p className="mt-1 text-[11px] text-rose-600">{errors.role}</p>}
+                        {errors.role && <p className="field-error">{errors.role}</p>}
                     </div>
                     {branches.length > 1 && (
                         <div>
-                            <label htmlFor="branch_id" className={labelClass}>
+                            <label htmlFor="branch_id" className="field-label">
                                 Cabang
                             </label>
                             <select
                                 id="branch_id"
                                 value={form.branch_id}
                                 onChange={(event) => setForm({ ...form, branch_id: Number(event.target.value) })}
-                                className={inputClass}
+                                className="field"
                             >
                                 {branches.map((option) => (
                                     <option key={option.id} value={option.id}>
@@ -145,7 +141,7 @@ export default function Create({ roles, branches }: { roles: RoleOption[]; branc
                             <p className="mt-1 text-[11px] text-slate-500">
                                 Kasir hanya bekerja di cabang ini. Admin bisa pindah kapan saja.
                             </p>
-                            {errors.branch_id && <p className="mt-1 text-[11px] text-rose-600">{errors.branch_id}</p>}
+                            {errors.branch_id && <p className="field-error">{errors.branch_id}</p>}
                         </div>
                     )}
                     <label className="flex items-center gap-2 text-xs text-slate-700">
@@ -153,7 +149,7 @@ export default function Create({ roles, branches }: { roles: RoleOption[]; branc
                             type="checkbox"
                             checked={form.active}
                             onChange={(event) => setForm({ ...form, active: event.target.checked })}
-                            className="h-4 w-4 rounded border-slate-300 text-cyan-600"
+                            className="size-4 rounded border-slate-300 text-cyan-600"
                         />
                         Akun aktif (bisa masuk)
                     </label>
@@ -164,7 +160,7 @@ export default function Create({ roles, branches }: { roles: RoleOption[]; branc
                     disabled={processing}
                     className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-cyan-600 px-3 text-xs font-semibold text-white transition hover:bg-cyan-700 disabled:opacity-60"
                 >
-                    <Icon name="check" className="h-3.5 w-3.5" /> Simpan Pengguna
+                    <Icon name="check" className="size-3.5" /> Simpan Pengguna
                 </button>
             </form>
         </AppLayout>
