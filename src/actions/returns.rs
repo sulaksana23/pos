@@ -15,6 +15,7 @@ struct ReturnLine {
     qty: i64,
     subtotal: i64,
     discount_share: i64,
+    unit_qty: i64,
 }
 
 /// Records returned quantities on a locked transaction and puts the stock back.
@@ -111,6 +112,7 @@ pub async fn record(
             qty: *qty,
             subtotal: item.price * qty,
             discount_share: line_discount_share,
+            unit_qty: item.unit_qty,
         });
     }
 
@@ -186,7 +188,7 @@ pub async fn record(
         })
         .await?;
 
-        stock::change(row.product_id, row.qty).await?;
+        stock::change(row.product_id, row.qty * row.unit_qty).await?;
     }
 
     let transaction_return = TransactionReturn::query()

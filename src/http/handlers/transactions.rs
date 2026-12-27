@@ -337,7 +337,7 @@ pub async fn void(
             .await?;
 
         for item in &items {
-            stock::change(item.product_id, item.qty).await?;
+            stock::change(item.product_id, item.qty * item.unit_qty).await?;
         }
 
         if let Some(voucher_id) = locked.voucher_id
@@ -554,6 +554,7 @@ pub async fn exchange(
             discount: 0,
             note: None,
             modifier_ids: Vec::new(),
+            unit_id: None,
             enforce_required_modifiers: false,
         })
         .collect();

@@ -16,6 +16,7 @@ pub mod modifier_groups;
 pub mod open_bills;
 pub mod product_batches;
 pub mod product_imports;
+pub mod product_units;
 pub mod products;
 pub mod promotions;
 pub mod purchases;

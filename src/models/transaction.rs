@@ -179,6 +179,8 @@ pub struct TransactionItem {
     pub discount: i64,
     pub note: Option<String>,
     pub promotion: Option<String>,
+    #[default]
+    pub unit_qty: i64,
     pub modifiers: Option<Json<Vec<ModifierSnapshot>>>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,

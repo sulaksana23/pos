@@ -30,7 +30,9 @@ type KasirProduct = {
     stock: number;
     has_expired: boolean;
     modifier_groups: ModifierGroup[];
+    units: ProductUnit[];
 };
+type ProductUnit = { id: number; name: string; qty: number; price: number; barcode: string | null };
 type OrderTypeOption = { value: string; label: string };
 type LoyaltyConfig = { earn_per: number; point_value: number };
 type Customer = { id: number; name: string; phone: string | null; points: number; debt: number };
@@ -93,6 +95,9 @@ type CartItem = {
     modifierIds: number[];
     modifierLabel: string | null;
     note: string;
+    /** A pack size sold instead of single units, and how many base units it holds. */
+    unitId: number | null;
+    unitSize: number;
 };
 type Payment = { method: string; amount: number };
 type RunningPromotion = {
@@ -126,7 +131,7 @@ function withWholesale(cart: CartItem[]): CartItem[] {
     return cart.map((item) => {
         const qty = cart
             .filter((other) => other.productId === item.productId)
-            .reduce((sum, other) => sum + other.qty, 0);
+            .reduce((sum, other) => sum + other.qty * other.unitSize, 0);
         const applies = item.wholesaleMinQty !== null && qty >= item.wholesaleMinQty;
 
         return applies ? { ...item, price: item.price - item.wholesaleOff } : item;
@@ -344,7 +349,9 @@ export default function Kasir({
     const canSubmit = cart.length > 0 && paidTotal >= total && nonCashTotal <= total && !needsCustomer;
 
     function cartQty(productId: number): number {
-        return cart.filter((item) => item.productId === productId).reduce((sum, item) => sum + item.qty, 0);
+        return cart
+            .filter((item) => item.productId === productId)
+            .reduce((sum, item) => sum + item.qty * item.unitSize, 0);
     }
 
     function addLine(product: KasirProduct, modifierIds: number[], modifierLabel: string | null, extra: number) {
@@ -357,7 +364,7 @@ export default function Kasir({
             if (existing) {
                 const totalQty = current
                     .filter((item) => item.productId === product.id)
-                    .reduce((sum, item) => sum + item.qty, 0);
+                    .reduce((sum, item) => sum + item.qty * item.unitSize, 0);
                 if (totalQty >= product.stock) return current;
                 return current.map((item) => (item.lineId === lineId ? { ...item, qty: item.qty + 1 } : item));
             }
@@ -376,6 +383,43 @@ export default function Kasir({
                     modifierIds: normalized,
                     modifierLabel,
                     note: '',
+                    unitId: null,
+                    unitSize: 1,
+                },
+            ];
+        });
+    }
+
+    function addUnit(product: KasirProduct, unit: ProductUnit) {
+        const lineId = `${product.id}|u${unit.id}`;
+        setErrors([]);
+        setScanError('');
+        setCart((current) => {
+            const used = current
+                .filter((item) => item.productId === product.id)
+                .reduce((sum, item) => sum + item.qty * item.unitSize, 0);
+            if (used + unit.qty > product.stock) return current;
+            if (current.some((item) => item.lineId === lineId)) {
+                return current.map((item) => (item.lineId === lineId ? { ...item, qty: item.qty + 1 } : item));
+            }
+            return [
+                ...current,
+                {
+                    lineId,
+                    productId: product.id,
+                    name: `${product.name} (${unit.name})`,
+                    price: unit.price,
+                    wholesaleOff: 0,
+                    wholesaleMinQty: null,
+                    stock: product.stock,
+                    qty: 1,
+                    discountValue: 0,
+                    discountMode: 'nominal',
+                    modifierIds: [],
+                    modifierLabel: null,
+                    note: '',
+                    unitId: unit.id,
+                    unitSize: unit.qty,
                 },
             ];
         });
@@ -394,6 +438,15 @@ export default function Kasir({
     function submitSearch() {
         const code = keyword.trim().toLowerCase();
         if (code === '') return;
+        const unitOwner = products.find((product) =>
+            product.units.some((unit) => unit.barcode?.toLowerCase() === code),
+        );
+        const scannedUnit = unitOwner?.units.find((unit) => unit.barcode?.toLowerCase() === code);
+        if (unitOwner && scannedUnit) {
+            addUnit(unitOwner, scannedUnit);
+            setKeyword('');
+            return;
+        }
         const scanned =
             products.find((product) => product.barcode?.toLowerCase() === code) ??
             products.find((product) => product.sku.toLowerCase() === code);
@@ -470,8 +523,8 @@ export default function Kasir({
                     if (line.lineId !== item.lineId) return line;
                     const otherQty = current
                         .filter((other) => other.productId === line.productId && other.lineId !== line.lineId)
-                        .reduce((sum, other) => sum + other.qty, 0);
-                    const cap = Math.max(line.stock - otherQty, 0);
+                        .reduce((sum, other) => sum + other.qty * other.unitSize, 0);
+                    const cap = Math.max(Math.floor((line.stock - otherQty) / line.unitSize), 0);
                     return { ...line, qty: Math.min(Math.max(line.qty + delta, 0), cap) };
                 })
                 .filter((line) => line.qty > 0),
@@ -572,6 +625,7 @@ export default function Kasir({
                 discount: lineDiscount(item),
                 note: item.note.trim() === '' ? null : item.note.trim(),
                 modifier_ids: item.modifierIds,
+                unit_id: item.unitId,
             })),
             payments: payments.map((payment) => ({ method: payment.method, amount: paymentAmount(payment) })),
             discount: transactionDiscount,
@@ -612,6 +666,10 @@ export default function Kasir({
 
     async function saveBill() {
         if (cart.length === 0 || savingBill) return;
+        if (cart.some((item) => item.unitId !== null)) {
+            setErrors(['Pesanan dengan satuan pak/dus langsung dibayar saja, tidak bisa disimpan sebagai open bill.']);
+            return;
+        }
         setSavingBill(true);
         setErrors([]);
         const body = {
@@ -676,6 +734,8 @@ export default function Kasir({
                 modifierIds: item.modifier_ids,
                 modifierLabel: item.modifiers,
                 note: item.note ?? '',
+                unitId: null,
+                unitSize: 1,
             })),
         );
         setOrderType(bill.order_type);
@@ -790,62 +850,78 @@ export default function Kasir({
                                     const qty = cartQty(product.id);
                                     const soldOut = product.stock <= 0;
                                     return (
-                                        <button
-                                            key={product.id}
-                                            type="button"
-                                            disabled={soldOut}
-                                            onClick={() => pickProduct(product)}
-                                            className={`group relative flex flex-col rounded-xl border p-3 text-left transition duration-150 ${soldOut ? 'cursor-not-allowed border-dashed border-slate-200 bg-slate-50/70 opacity-70' : 'border-slate-200 bg-white hover:-translate-y-0.5 hover:border-cyan-300 hover:shadow-[0_2px_4px_rgba(15,23,42,0.04),0_16px_30px_-18px_rgba(8,145,178,0.35)]'}`}
-                                        >
-                                            <span
-                                                className={`absolute top-2.5 right-2.5 rounded-full px-1.5 py-0.5 text-[10px] leading-none font-semibold ${soldOut ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200' : product.stock <= 5 ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200' : 'bg-slate-100 text-slate-500'}`}
+                                        <div key={product.id} className="flex flex-col gap-1">
+                                            <button
+                                                type="button"
+                                                disabled={soldOut}
+                                                onClick={() => pickProduct(product)}
+                                                className={`group relative flex flex-col rounded-xl border p-3 text-left transition duration-150 ${soldOut ? 'cursor-not-allowed border-dashed border-slate-200 bg-slate-50/70 opacity-70' : 'border-slate-200 bg-white hover:-translate-y-0.5 hover:border-cyan-300 hover:shadow-[0_2px_4px_rgba(15,23,42,0.04),0_16px_30px_-18px_rgba(8,145,178,0.35)]'}`}
                                             >
-                                                {soldOut ? 'Habis' : `Stok ${product.stock}`}
-                                            </span>
-                                            {product.image ? (
-                                                <div className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-slate-100">
-                                                    <img
-                                                        src={product.image}
-                                                        alt={product.name}
-                                                        loading="lazy"
-                                                        className="h-full w-full object-cover"
-                                                    />
-                                                </div>
-                                            ) : (
-                                                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-50 text-sm font-semibold text-cyan-700">
-                                                    {product.name.slice(0, 1).toUpperCase()}
-                                                </div>
-                                            )}
-                                            <p
-                                                className="mt-2.5 truncate text-[13px] font-medium text-slate-800"
-                                                title={product.name}
-                                            >
-                                                {product.name}
-                                            </p>
-                                            <p className="truncate text-[10px] text-slate-400">
-                                                {product.category ?? product.sku}
-                                            </p>
-                                            {product.has_expired && (
-                                                <p className="truncate text-[10px] font-semibold text-rose-700">
-                                                    Cek tanggal: ada yang lewat
-                                                </p>
-                                            )}
-                                            <div className="mt-1.5 flex items-center justify-between gap-2">
-                                                <p className="text-sm font-semibold text-slate-900 tabular-nums">
-                                                    {rupiah(product.price)}
-                                                </p>
                                                 <span
-                                                    className={`flex h-6 min-w-6 items-center justify-center rounded-lg px-1 text-[11px] font-bold transition ${qty > 0 ? 'bg-cyan-600 text-white shadow-[0_4px_10px_-4px_rgba(8,145,178,0.8)]' : soldOut ? 'border border-slate-200 bg-white text-slate-300' : 'border border-slate-200 bg-white text-slate-400 group-hover:border-cyan-400 group-hover:text-cyan-600'}`}
+                                                    className={`absolute top-2.5 right-2.5 rounded-full px-1.5 py-0.5 text-[10px] leading-none font-semibold ${soldOut ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200' : product.stock <= 5 ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200' : 'bg-slate-100 text-slate-500'}`}
                                                 >
-                                                    {qty > 0 ? qty : '+'}
+                                                    {soldOut ? 'Habis' : `Stok ${product.stock}`}
                                                 </span>
-                                            </div>
-                                            {product.modifier_groups.length > 0 && (
-                                                <p className="mt-1 text-[10px] font-medium text-cyan-600">
-                                                    Punya varian/tambahan
+                                                {product.image ? (
+                                                    <div className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-slate-100">
+                                                        <img
+                                                            src={product.image}
+                                                            alt={product.name}
+                                                            loading="lazy"
+                                                            className="h-full w-full object-cover"
+                                                        />
+                                                    </div>
+                                                ) : (
+                                                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-50 text-sm font-semibold text-cyan-700">
+                                                        {product.name.slice(0, 1).toUpperCase()}
+                                                    </div>
+                                                )}
+                                                <p
+                                                    className="mt-2.5 truncate text-[13px] font-medium text-slate-800"
+                                                    title={product.name}
+                                                >
+                                                    {product.name}
                                                 </p>
+                                                <p className="truncate text-[10px] text-slate-400">
+                                                    {product.category ?? product.sku}
+                                                </p>
+                                                {product.has_expired && (
+                                                    <p className="truncate text-[10px] font-semibold text-rose-700">
+                                                        Cek tanggal: ada yang lewat
+                                                    </p>
+                                                )}
+                                                <div className="mt-1.5 flex items-center justify-between gap-2">
+                                                    <p className="text-sm font-semibold text-slate-900 tabular-nums">
+                                                        {rupiah(product.price)}
+                                                    </p>
+                                                    <span
+                                                        className={`flex h-6 min-w-6 items-center justify-center rounded-lg px-1 text-[11px] font-bold transition ${qty > 0 ? 'bg-cyan-600 text-white shadow-[0_4px_10px_-4px_rgba(8,145,178,0.8)]' : soldOut ? 'border border-slate-200 bg-white text-slate-300' : 'border border-slate-200 bg-white text-slate-400 group-hover:border-cyan-400 group-hover:text-cyan-600'}`}
+                                                    >
+                                                        {qty > 0 ? qty : '+'}
+                                                    </span>
+                                                </div>
+                                                {product.modifier_groups.length > 0 && (
+                                                    <p className="mt-1 text-[10px] font-medium text-cyan-600">
+                                                        Punya varian/tambahan
+                                                    </p>
+                                                )}
+                                            </button>
+                                            {product.units.length > 0 && (
+                                                <div className="flex flex-wrap gap-1">
+                                                    {product.units.map((unit) => (
+                                                        <button
+                                                            key={unit.id}
+                                                            type="button"
+                                                            disabled={product.stock - qty < unit.qty}
+                                                            onClick={() => addUnit(product, unit)}
+                                                            className="rounded-md border border-cyan-200 bg-cyan-50 px-1.5 py-0.5 text-[10px] font-medium text-cyan-700 transition hover:bg-cyan-100 disabled:opacity-40"
+                                                        >
+                                                            + {unit.name} ({unit.qty}) {rupiah(unit.price)}
+                                                        </button>
+                                                    ))}
+                                                </div>
                                             )}
-                                        </button>
+                                        </div>
                                     );
                                 })}
                             </div>

@@ -9,8 +9,8 @@ use laravel::validation::invalid;
 
 use crate::actions::{modifiers, promotions, stock};
 use crate::models::{
-    Branch, Customer, ModifierSnapshot, OrderType, PaymentMethod, Product, Setting, Transaction, TransactionPayment,
-    User, Voucher,
+    Branch, Customer, ModifierSnapshot, OrderType, PaymentMethod, Product, ProductUnit, Setting, Transaction,
+    TransactionPayment, User, Voucher,
 };
 use crate::support::clock::StoreClock;
 
@@ -24,6 +24,8 @@ pub struct SaleLine {
     pub discount: i64,
     pub note: Option<String>,
     pub modifier_ids: Vec<u64>,
+    /// A pack size of the product, like a box, instead of a single unit.
+    pub unit_id: Option<u64>,
     /// Required modifier groups are enforced unless a line opts out (exchange replacements).
     pub enforce_required_modifiers: bool,
 }
@@ -42,6 +44,7 @@ impl SaleLine {
             discount,
             note: None,
             modifier_ids: Vec::new(),
+            unit_id: None,
             enforce_required_modifiers: true,
         }
     }
@@ -124,6 +127,7 @@ pub fn merge_lines(lines: impl IntoIterator<Item = SaleLine>) -> Vec<SaleLine> {
             existing.product_id == line.product_id
                 && existing.note == line.note
                 && existing.modifier_ids == line.modifier_ids
+                && existing.unit_id == line.unit_id
         }) {
             Some(existing) => {
                 existing.qty += line.qty;
@@ -145,12 +149,16 @@ struct ItemRow {
     discount: i64,
     note: Option<String>,
     promotion: Option<String>,
+    name: String,
+    cost: i64,
+    unit_qty: i64,
 }
 
 /// Records the sale; callers run it inside a database transaction.
 async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
-    let products = lock_products(&sale.lines).await?;
-    let requested = requested_quantities(&sale.lines);
+    let units = units_of(&sale.lines).await?;
+    let products = lock_products(&sale.lines, &units).await?;
+    let requested = requested_quantities(&sale.lines, &units);
 
     let mut subtotal = 0;
     let mut item_discount = 0;
@@ -160,8 +168,13 @@ async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
     for line in &sale.lines {
         let product = &products[&line.product_id];
         let resolved = modifiers::resolve(product, &line.modifier_ids, line.enforce_required_modifiers).await?;
-        let unit_price = product.price_for(requested[&product.id]) + resolved.extra;
+        let unit = line.unit_id.map(|id| &units[&id]);
+        let unit_price = match unit {
+            Some(unit) => unit.price,
+            None => product.price_for(requested[&product.id]),
+        } + resolved.extra;
         let line_subtotal = unit_price * line.qty;
+        let unit_qty = unit.map_or(1, |unit| unit.qty);
 
         if line.discount > line_subtotal {
             invalid!(items => format!("Diskon item {} melebihi subtotal baris.", product.name));
@@ -181,6 +194,12 @@ async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
             discount,
             note: line.note.clone().filter(|note| !note.trim().is_empty()),
             promotion: promotion.map(|(promotion, _)| promotion.name.clone()),
+            name: match unit {
+                Some(unit) => format!("{} ({})", product.name, unit.name),
+                None => product.name.clone(),
+            },
+            cost: product.cost * unit_qty,
+            unit_qty,
         });
     }
 
@@ -340,20 +359,21 @@ async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
     for row in &rows {
         create!(transaction.items() {
             product_id: row.product.id,
-            product_name: &row.product.name,
+            product_name: &row.name,
             product_category: row.product.category.clone(),
             price: row.price,
-            cost: row.product.cost,
+            cost: row.cost,
             qty: row.qty,
             subtotal: row.subtotal,
             discount: row.discount,
             note: row.note.clone(),
             promotion: row.promotion.clone(),
+            unit_qty: row.unit_qty,
             modifiers: row.modifiers.clone(),
         })
         .await?;
 
-        stock::change(row.product.id, -row.qty).await?;
+        stock::change(row.product.id, -row.qty * row.unit_qty).await?;
     }
 
     Transaction::query()
@@ -368,20 +388,52 @@ async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
 }
 
 /// Units per product across every line, so different options still add up to a wholesale price.
-fn requested_quantities(lines: &[SaleLine]) -> BTreeMap<u64, i64> {
+/// Base units each product is asked for, counting packs by their size.
+fn requested_quantities(lines: &[SaleLine], units: &HashMap<u64, ProductUnit>) -> BTreeMap<u64, i64> {
     let mut requested: BTreeMap<u64, i64> = BTreeMap::new();
 
     for line in lines {
-        *requested.entry(line.product_id).or_default() += line.qty;
+        let size = line.unit_id.map_or(1, |id| units[&id].qty);
+        *requested.entry(line.product_id).or_default() += line.qty * size;
     }
 
     requested
 }
 
+/// The pack sizes the sale names, each checked to belong to its line's product.
+async fn units_of(lines: &[SaleLine]) -> laravel::Result<HashMap<u64, ProductUnit>> {
+    let ids: Vec<u64> = lines.iter().filter_map(|line| line.unit_id).collect();
+
+    if ids.is_empty() {
+        return Ok(HashMap::new());
+    }
+
+    let units: HashMap<u64, ProductUnit> = ProductUnit::query()
+        .filter(ProductUnit::id.is_in(&ids))
+        .get()
+        .await?
+        .into_iter()
+        .map(|unit| (unit.id, unit))
+        .collect();
+
+    for line in lines {
+        if let Some(id) = line.unit_id
+            && units.get(&id).is_none_or(|unit| unit.product_id != line.product_id)
+        {
+            invalid!(items => "Satuan produk tidak ditemukan. Muat ulang halaman lalu coba lagi.");
+        }
+    }
+
+    Ok(units)
+}
+
 /// Locks the sale's product rows so concurrent sales can't oversell, and checks each product
 /// can cover the total quantity the sale asks for.
-async fn lock_products(lines: &[SaleLine]) -> laravel::Result<HashMap<u64, Product>> {
-    let requested = requested_quantities(lines);
+async fn lock_products(
+    lines: &[SaleLine],
+    units: &HashMap<u64, ProductUnit>,
+) -> laravel::Result<HashMap<u64, Product>> {
+    let requested = requested_quantities(lines, units);
     let ids: Vec<u64> = requested.keys().copied().collect();
 
     let locked = Product::query()

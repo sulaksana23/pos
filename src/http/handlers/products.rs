@@ -10,7 +10,7 @@ use serde_json::json;
 
 use crate::actions::stock;
 use crate::models::{
-    ActivityLog, Branch, BranchPrice, Category, Product, StockAdjustment, StockAdjustmentReason, User,
+    ActivityLog, Branch, BranchPrice, Category, Product, ProductUnit, StockAdjustment, StockAdjustmentReason, User,
 };
 
 #[laravel::query]
@@ -228,9 +228,18 @@ pub async fn edit(product: Product) -> laravel::Result<Page> {
         .map(|branch| json!({ "id": branch.id, "name": branch.name, "price": own_prices.get(&branch.id) }))
         .collect();
 
+    let units: Vec<serde_json::Value> = ProductUnit::query()
+        .filter(ProductUnit::product_id.eq(product.id))
+        .order_by(ProductUnit::qty)
+        .get()
+        .await?
+        .iter()
+        .map(|unit| json!({ "id": unit.id, "name": unit.name, "qty": unit.qty, "price": unit.price, "barcode": unit.barcode }))
+        .collect();
+
     Ok(inertia::render(
         "Products/Edit",
-        props! { product, categoryOptions => category_options, branchPrices => branch_prices },
+        props! { product, categoryOptions => category_options, branchPrices => branch_prices, units },
     ))
 }
 

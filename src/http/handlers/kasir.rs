@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use laravel::inertia::{self, Page, props};
 use laravel::numeric::Decimal;
@@ -14,7 +14,8 @@ use crate::http::handlers::open_bills::bill_payload;
 use crate::http::handlers::tables::active_tables;
 use crate::http::handlers::transactions;
 use crate::models::{
-    Branch, Customer, Modifier, ModifierGroup, OpenBill, OrderType, PaymentMethod, Product, Setting, Transaction, User,
+    Branch, Customer, Modifier, ModifierGroup, OpenBill, OrderType, PaymentMethod, Product, ProductUnit, Setting,
+    Transaction, User,
 };
 use crate::support::clock::StoreClock;
 
@@ -62,6 +63,7 @@ pub struct NewSaleItem {
     pub note: Option<String>,
     #[validate(max_items(20))]
     pub modifier_ids: Option<Vec<u64>>,
+    pub unit_id: Option<u64>,
 }
 
 #[laravel::input]
@@ -80,6 +82,7 @@ impl NewSale {
             discount: item.discount.unwrap_or(0),
             note: item.note,
             modifier_ids: item.modifier_ids.unwrap_or_default(),
+            unit_id: item.unit_id,
             enforce_required_modifiers: true,
         });
 
@@ -124,6 +127,7 @@ struct KasirProduct {
     stock: i64,
     has_expired: bool,
     modifier_groups: Vec<ModifierGroupPayload>,
+    units: Vec<ProductUnit>,
 }
 
 #[derive(Serialize)]
@@ -168,6 +172,11 @@ pub async fn index(
         .collect();
     let levels = stock::levels().await?;
     let mut products: Vec<KasirProduct> = Vec::new();
+    let mut units: HashMap<u64, Vec<ProductUnit>> = HashMap::new();
+
+    for unit in ProductUnit::query().order_by(ProductUnit::qty).get().await? {
+        units.entry(unit.product_id).or_default().push(unit);
+    }
 
     for product in Product::query()
         .filter(Product::active())
@@ -191,6 +200,7 @@ pub async fn index(
             stock: product.stock,
             has_expired: expired.contains(&product.id),
             modifier_groups,
+            units: units.remove(&product.id).unwrap_or_default(),
         });
     }
 
