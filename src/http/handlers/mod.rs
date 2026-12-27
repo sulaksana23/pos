@@ -3,6 +3,7 @@ pub mod backups;
 pub mod branches;
 pub mod cash_closings;
 pub mod categories;
+pub mod customer_display;
 pub mod customers;
 pub mod dashboard;
 pub mod debts;

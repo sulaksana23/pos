@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '../components/Icon';
 import OpenBillsPanel, { type OpenBill } from '../components/OpenBillsPanel';
 import AppLayout from '../layouts/AppLayout';
+import { DISPLAY_CHANNEL, type DisplayState } from '../lib/customerDisplay';
 import { number, rupiah } from '../lib/format';
 import { errorMessage, getJson, postJson } from '../lib/http';
 import { receiptMessage, whatsappUrl } from '../lib/whatsapp';
@@ -340,6 +341,40 @@ export default function Kasir({
         0,
     );
     const change = paidTotal - total;
+
+    const displayChannel = useRef<BroadcastChannel | null>(null);
+    useEffect(() => {
+        if (typeof BroadcastChannel === 'undefined') return;
+        displayChannel.current = new BroadcastChannel(DISPLAY_CHANNEL);
+        return () => displayChannel.current?.close();
+    }, []);
+    useEffect(() => {
+        const state: DisplayState = receipt
+            ? {
+                  kind: 'paid',
+                  receiptNo: receipt.receipt_no,
+                  total: receipt.total,
+                  paid: receipt.cash,
+                  change: receipt.change,
+              }
+            : {
+                  kind: 'cart',
+                  items: cart.map((item) => {
+                      const promotion = promotionFor(item);
+                      return {
+                          name: item.name,
+                          qty: item.qty,
+                          total: lineTotal(item) - lineDiscount(item) - (promotion?.amount ?? 0),
+                          promotion: promotion?.name ?? null,
+                      };
+                  }),
+                  subtotal,
+                  discount: subtotal - taxable,
+                  tax,
+                  total,
+              };
+        displayChannel.current?.postMessage(state);
+    });
     const usesCredit = payments.some((payment) => payment.method === 'credit');
     const creditTotal = payments.reduce(
         (sum, payment) => (payment.method === 'credit' ? sum + paymentAmount(payment) : sum),
@@ -774,6 +809,15 @@ export default function Kasir({
                             agar bisa mencatat penjualan.
                         </Link>
                     )}
+                    <div className="mb-2 flex justify-end">
+                        <button
+                            type="button"
+                            onClick={() => window.open('/customer-display', 'customer-display', 'popup')}
+                            className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-medium text-slate-600 transition hover:bg-slate-50"
+                        >
+                            Buka layar pelanggan
+                        </button>
+                    </div>
                     <div className="relative">
                         <Icon
                             name="search"
