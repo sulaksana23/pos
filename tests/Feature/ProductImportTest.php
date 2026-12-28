@@ -26,7 +26,7 @@ class ProductImportTest extends TestCase
     {
         parent::setUp();
 
-        $this->admin = User::factory()->admin()->create();
+        $this->admin = User::factory()->superadmin()->create();
     }
 
     /**
@@ -151,5 +151,19 @@ class ProductImportTest extends TestCase
         $this->actingAs($kasir)->get(route('dashboard'))->assertDontSee('Langkah awal');
         $this->postJson(route('kasir.store'), ['items' => [['product_id' => $product->id, 'qty' => 1]], 'cash' => 15000, 'payment_method' => 'cash'])->assertOk();
         $this->actingAs($this->admin)->get(route('dashboard'))->assertDontSee('Langkah awal');
+    }
+
+    public function test_a_dash_clears_optional_columns_of_a_known_product(): void
+    {
+        $coffee = $this->product(['category' => 'Minuman', 'wholesale_min_qty' => 10, 'wholesale_price' => 14000]);
+
+        $this->import("SKU,Nama,Kategori,Barcode,Harga Jual,Grosir_Min,Harga_Grosir\nKP-001,,-,-,,-,-\n")->assertSessionHas('success');
+        $coffee->refresh();
+        $this->assertSame([null, null, null, null], [$coffee->category, $coffee->barcode, $coffee->wholesale_min_qty, $coffee->wholesale_price]);
+        $this->assertSame(['Kopi', 15000], [$coffee->name, $coffee->price]);
+        $this->assertSame(0, Category::where('name', '-')->count());
+
+        $this->import("SKU,Nama,Harga Jual\nKP-001,,-\n")->assertSessionHasErrors('file');
+        $this->assertSame(15000, $coffee->refresh()->price);
     }
 }

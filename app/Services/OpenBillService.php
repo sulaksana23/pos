@@ -8,6 +8,7 @@ use App\Models\KitchenTicket;
 use App\Models\OpenBill;
 use App\Models\OpenBillItem;
 use App\Models\Product;
+use App\Models\ProductUnit;
 use App\Models\User;
 use App\Support\RetryOnDuplicate;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +26,7 @@ class OpenBillService
      * Simpan pesanan berjalan (belum dibayar) untuk meja/pelanggan.
      * Bila open_bill_id dikirim, isi pesanan yang ada diganti.
      *
-     * @param  array{open_bill_id?: ?int, order_type: string, table_number?: ?string, customer_name?: ?string, note?: ?string, items: array<int, array{product_id: int|string, qty: int|string, discount?: int|string|null, note?: ?string, modifier_ids?: ?array<int, int>}>}  $validated
+     * @param  array{open_bill_id?: ?int, order_type: string, table_number?: ?string, customer_name?: ?string, note?: ?string, items: array<int, array{product_id: int|string, qty: int|string, discount?: int|string|null, note?: ?string, modifier_ids?: ?array<int, int>, unit_id?: int|string|null}>}  $validated
      */
     public function save(array $validated, User $user): OpenBill
     {
@@ -35,26 +36,53 @@ class OpenBillService
             ->keyBy('id');
         $this->stock->localize($products);
 
-        // Harga grosir dihitung dari jumlah total produk di semua baris.
+        $units = ProductUnit::forLines($validated['items']);
+
+        // Stok dan harga grosir dihitung dari jumlah biji produk di semua baris.
         $orderedQty = collect($validated['items'])
             ->groupBy('product_id')
-            ->map(fn ($rows) => (int) $rows->sum('qty'))
+            ->map(fn ($rows) => (int) $rows->sum(
+                fn (array $row) => (int) $row['qty'] * ($units->get((int) ($row['unit_id'] ?? 0))->qty ?? 1)
+            ))
             ->all();
-        $resolvedModifiers = [];
+        $prepared = [];
 
         foreach ($validated['items'] as $index => $row) {
             $product = $products->get((int) $row['product_id']);
-            $resolvedModifiers[$index] = $this->modifierResolver->resolve($product, $row['modifier_ids'] ?? null);
-            $unitPrice = $product->priceFor($orderedQty[$product->id]) + $resolvedModifiers[$index]['extra'];
+            $unit = $units->get((int) ($row['unit_id'] ?? 0));
+
+            if (! $product->is_active) {
+                throw ValidationException::withMessages(['items' => "{$product->name} sudah tidak dijual."]);
+            }
+
+            if ($orderedQty[$product->id] > $product->stock) {
+                throw ValidationException::withMessages(['items' => "Stok {$product->name} tidak cukup (tersisa {$product->stock})."]);
+            }
+
+            $resolved = $this->modifierResolver->resolve($product, $row['modifier_ids'] ?? null, $unit === null);
+            $unitPrice = ($unit->price ?? $product->priceFor($orderedQty[$product->id])) + $resolved['extra'];
 
             if ((int) ($row['discount'] ?? 0) > $unitPrice * (int) $row['qty']) {
                 throw ValidationException::withMessages([
                     "items.$index.discount" => "Diskon item {$product->name} melebihi subtotal baris.",
                 ]);
             }
+
+            $prepared[] = [
+                'product_id' => $product->id,
+                'product_name' => $unit?->nameOn($product->name) ?? $product->name,
+                'product_category' => $product->category,
+                'price' => $unitPrice,
+                'qty' => (int) $row['qty'],
+                'discount' => (int) ($row['discount'] ?? 0),
+                'note' => filled($row['note'] ?? null) ? trim($row['note']) : null,
+                'modifiers' => $resolved['modifiers'],
+                'unit_id' => $unit?->id,
+                'unit_qty' => $unit->qty ?? 1,
+            ];
         }
 
-        $bill = RetryOnDuplicate::transaction(function () use ($user, $validated, $products, $resolvedModifiers, $orderedQty) {
+        $bill = RetryOnDuplicate::transaction(function () use ($user, $validated, $prepared) {
             $bill = ! empty($validated['open_bill_id'])
                 ? OpenBill::query()->lockForUpdate()->findOrFail($validated['open_bill_id'])
                 : new OpenBill(['code' => OpenBill::nextCode()]);
@@ -69,20 +97,7 @@ class OpenBillService
 
             $bill->items()->delete();
 
-            foreach ($validated['items'] as $index => $row) {
-                $product = $products->get((int) $row['product_id']);
-
-                $bill->items()->create([
-                    'product_id' => $product->id,
-                    'product_name' => $product->name,
-                    'product_category' => $product->category,
-                    'price' => $product->priceFor($orderedQty[$product->id]) + $resolvedModifiers[$index]['extra'],
-                    'qty' => (int) $row['qty'],
-                    'discount' => (int) ($row['discount'] ?? 0),
-                    'note' => filled($row['note'] ?? null) ? trim($row['note']) : null,
-                    'modifiers' => $resolvedModifiers[$index]['modifiers'],
-                ]);
-            }
+            $bill->items()->createMany($prepared);
 
             return $bill->load('items');
         });
@@ -130,7 +145,7 @@ class OpenBillService
 
     /**
      * Gabungkan pesanan terbuka lain (sumber) ke pesanan ini (tujuan).
-     * Item yang produk, harga, diskon, dan catatannya sama digabung qty-nya.
+     * Item yang produk, satuan, harga, diskon, dan catatannya sama digabung qty-nya.
      */
     public function merge(OpenBill $openBill, int $sourceId): OpenBill
     {
@@ -154,6 +169,7 @@ class OpenBillService
 
             foreach ($source->items as $item) {
                 $existing = $target->items->first(fn (OpenBillItem $row) => (int) $row->product_id === (int) $item->product_id
+                    && $row->unit_id === $item->unit_id
                     && (int) $row->price === (int) $item->price
                     && (int) $row->discount === (int) $item->discount
                     && (string) $row->note === (string) $item->note
@@ -259,6 +275,8 @@ class OpenBillService
                     'discount' => $discountMoved,
                     'note' => $item->note,
                     'modifiers' => $item->modifiers,
+                    'unit_id' => $item->unit_id,
+                    'unit_qty' => $item->unit_qty,
                 ]);
 
                 $item->update([

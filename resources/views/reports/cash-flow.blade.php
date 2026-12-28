@@ -60,7 +60,7 @@
         </p>
     @endif
 
-    <div class="mt-2.5 grid grid-cols-2 gap-2.5 xl:grid-cols-5">
+    <div class="mt-2.5 grid grid-cols-2 gap-2.5 xl:grid-cols-6">
         <div class="card p-3.5">
             <p class="text-[11px] font-medium text-slate-500">Kas masuk tunai</p>
             <p class="mt-1 text-lg font-semibold tracking-tight text-slate-900 tabular-nums">@rupiah($summary['cash_in'])</p>
@@ -90,11 +90,16 @@
             </p>
         </div>
         <div class="card p-3.5">
-            <p class="text-[11px] font-medium text-slate-500">Arus kas setelah beban</p>
+            <p class="text-[11px] font-medium text-slate-500">Bayar supplier</p>
+            <p class="mt-1 text-lg font-semibold tracking-tight tabular-nums {{ $summary['supplier_paid'] > 0 ? 'text-rose-600' : 'text-slate-400' }}">{{ $rupiah(-$summary['supplier_paid']) }}</p>
+            <p class="mt-1 text-[11px] font-medium text-slate-400">Tunai {{ $rupiah($summary['cash_supplier_paid']) }}, sudah dikurangi uang kembali</p>
+        </div>
+        <div class="card p-3.5">
+            <p class="text-[11px] font-medium text-slate-500">Arus kas bersih</p>
             <p class="mt-1 text-lg font-semibold tracking-tight tabular-nums {{ $summary['net_after_expenses'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">
                 {{ $rupiah($summary['net_after_expenses']) }}
             </p>
-            <p class="mt-1 text-[11px] font-medium text-slate-400">Penerimaan &minus; refund &minus; beban</p>
+            <p class="mt-1 text-[11px] font-medium text-slate-400">Penerimaan &minus; refund &minus; beban &minus; supplier</p>
         </div>
     </div>
 
@@ -116,18 +121,20 @@
                             <th class="th text-right">Non-tunai masuk</th>
                             <th class="th text-right">Refund</th>
                             <th class="th text-right">Beban</th>
+                            <th class="th text-right">Supplier</th>
                             <th class="th text-right">Bersih</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 text-slate-600">
                         @foreach (array_reverse($dailyRows) as $day)
-                            <tr class="{{ $day['net_after_expenses'] === 0 && $day['cash_in'] === 0 && $day['non_cash_in'] === 0 && $day['cash_refund'] === 0 && $day['non_cash_refund'] === 0 && $day['expenses'] === 0 ? 'text-slate-400' : '' }}">
+                            <tr class="{{ $day['net_after_expenses'] === 0 && $day['cash_in'] === 0 && $day['non_cash_in'] === 0 && $day['cash_refund'] === 0 && $day['non_cash_refund'] === 0 && $day['expenses'] === 0 && $day['supplier_paid'] === 0 ? 'text-slate-400' : '' }}">
                                 <td class="td whitespace-nowrap tabular-nums">{{ $day['date']->translatedFormat('D, d M Y') }}</td>
                                 <td class="td text-right tabular-nums">{{ $rupiah($day['cash_in']) }}</td>
                                 <td class="td text-right tabular-nums">{{ $rupiah($day['non_cash_in']) }}</td>
                                 @php($dayRefund = $day['cash_refund'] + $day['non_cash_refund'])
                                 <td class="td text-right tabular-nums {{ $dayRefund > 0 ? 'text-amber-700' : '' }}">{{ $dayRefund > 0 ? '- ' : '' }}{{ $rupiah($dayRefund) }}</td>
                                 <td class="td text-right tabular-nums {{ $day['expenses'] > 0 ? 'text-rose-600' : '' }}">{{ $day['expenses'] > 0 ? '- ' : '' }}{{ $rupiah($day['expenses']) }}</td>
+                                <td class="td text-right tabular-nums {{ $day['supplier_paid'] > 0 ? 'text-rose-600' : '' }}">{{ $rupiah(-$day['supplier_paid']) }}</td>
                                 <td class="td text-right font-semibold tabular-nums {{ $day['net_after_expenses'] < 0 ? 'text-rose-700' : ($day['net_after_expenses'] > 0 ? 'text-slate-800' : '') }}">{{ $rupiah($day['net_after_expenses']) }}</td>
                             </tr>
                         @endforeach

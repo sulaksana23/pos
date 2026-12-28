@@ -7,8 +7,8 @@
 Aplikasi **Point of Sale (POS)** open-source berbasis **Laravel 13** untuk toko, kedai, dan restoran kecil–menengah. Satu aplikasi untuk kasir cepat, pesanan dine-in/takeaway/delivery per meja, **pesan mandiri lewat QR meja**, **layar dapur real-time**, **cetak langsung ke printer thermal**, stok & pembelian dari supplier, member & voucher, hingga laporan laba bersih dan arus kas untuk pemilik — berjalan di jaringan toko Anda sendiri lewat Docker.
 
 [![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg?branch=php-laravel)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml?query=branch%3Aphp-laravel)
-![Tests](https://img.shields.io/badge/tests-296_passed-16a34a)
-[![Versi](https://img.shields.io/badge/versi-0.7.1-0891b2)](CHANGELOG.md)
+![Tests](https://img.shields.io/badge/tests-335_passed-16a34a)
+[![Versi](https://img.shields.io/badge/versi-0.15.0-0891b2)](CHANGELOG.md)
 ![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
 ![PHP](https://img.shields.io/badge/PHP-8.4-777BB4?logo=php&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
@@ -42,7 +42,7 @@ Aplikasi **Point of Sale (POS)** open-source berbasis **Laravel 13** untuk toko,
 - **Aman untuk dipakai sehari-hari** — peran admin/kasir dijaga di server, rate limiting, audit log aksi sensitif, dan backup harian otomatis.
 - **Tanpa langganan & self-hosted** — data tetap di server Anda; satu `docker compose up` sudah cukup.
 - **Bisa dipasang seperti aplikasi** — PWA untuk tablet kasir/dapur dan HP.
-- **Teruji** — 296 test otomatis, Larastan level 5, dan CI GitHub Actions di setiap perubahan.
+- **Teruji** — 335 test otomatis, Larastan level 5, dan CI GitHub Actions di setiap perubahan.
 
 ## Fitur
 
@@ -51,6 +51,7 @@ Rincian lengkap setiap fitur ada di **[docs/fitur.md](docs/fitur.md)**.
 ### Penjualan & Kasir
 - Kasir cepat dengan pencarian (shortcut `/`), diskon per item & per transaksi, PPN, dan kembalian otomatis.
 - **Barcode**: pindai langsung ke keranjang; **harga grosir** berlaku otomatis mulai jumlah tertentu.
+- **Satuan pak/dus**, **QRIS otomatis** lewat Midtrans, dan **layar pelanggan** di jendela kedua.
 - Pembayaran Tunai/QRIS/Transfer/Kartu/**Kasbon**, termasuk **split payment**; struk 80 mm, printer thermal, atau **WhatsApp**.
 - Riwayat transaksi, **void**, **retur sebagian**, dan **tukar barang** (khusus admin).
 
@@ -62,24 +63,26 @@ Rincian lengkap setiap fitur ada di **[docs/fitur.md](docs/fitur.md)**.
 ### Pelanggan & Promo
 - **Kasbon**: utang per pelanggan, cicilan, dan pengingat lewat WhatsApp.
 - **Member** dengan poin loyalti (dapat & tukar poin di kasir).
+- **Promo otomatis**: beli X gratis Y atau diskon persen, dengan batas tanggal dan jam.
 - **Voucher** nominal/persen dengan minimal belanja, periode, dan kuota.
 
 ### Inventori & Pembelian
-- **Beberapa cabang** dengan stok, kas, meja, dan jam toko masing-masing. Harga bisa berbeda per cabang, dan kiriman stok baru masuk setelah dihitung cabang tujuan.
+- **Beberapa cabang** (restoran atau toko) dengan stok, kas, meja, dan jam toko masing-masing. Harga bisa berbeda per cabang, dan kiriman stok baru masuk setelah dihitung cabang tujuan.
 - **Kedaluwarsa** per barang masuk, dengan peringatan dan pembuangan stok.
 - Produk, **kategori**, serta **varian & tambahan** berbayar (ukuran, level, topping).
 - **Impor/ekspor produk** dari Excel lewat CSV, dan **langkah awal** di Dashboard untuk toko baru.
 - **Cetak label barcode** dari halaman Produk.
 - Penyesuaian stok, stok opname, dan **impor/ekspor CSV** massal.
-- **Supplier & pembelian (PO)**: terima barang, HPP rata-rata tertimbang, dan hutang supplier.
+- **Supplier & pembelian (PO)**: usulan belanja, terima bertahap, retur, cetak, kirim lewat WhatsApp, HPP rata-rata tertimbang, dan hutang supplier dengan jatuh tempo.
 
 ### Keuangan & Laporan
 - **Shift per kasir** dengan uang awal, uang laci, dan selisihnya.
-- Dashboard harian, **laporan penjualan** (laba kotor & bersih, per kategori, per kasir, tipe pesanan) dan ekspor CSV.
+- **Laporan harian** lewat email/Telegram, serta **komisi dan target** per kasir.
+- Dashboard 7–30 hari yang memperbarui sendiri, **laporan penjualan** (laba kotor & bersih, per kategori, per kasir, tipe pesanan) dan ekspor CSV.
 - **Arus kas**, **beban operasional**, dan **tutup kasir** (pencocokan uang laci).
 
 ### Sistem & Keamanan
-- Peran Admin/Kasir, pengelolaan pengguna, pendaftaran publik tertutup, dan rate limiting.
+- Peran Superadmin/Admin/Kasir, pengelolaan pengguna, pendaftaran publik tertutup, dan rate limiting.
 - **Audit log**, **backup harian otomatis** + restore, pengaturan toko & printer, dan **PWA** (bisa dipasang, layar offline).
 
 ## Tangkapan Layar
@@ -125,6 +128,10 @@ Rincian lengkap setiap fitur ada di **[docs/fitur.md](docs/fitur.md)**.
 | Pembelian & Hutang Supplier | Pengaturan Toko & Printer |
 |---|---|
 | ![Detail pembelian](docs/screenshots/27-detail-pembelian.png) | ![Pengaturan](docs/screenshots/12-pengaturan.png) |
+
+| Promo Otomatis | Pembelian Baru |
+|---|---|
+| ![Promo](docs/screenshots/40-promo.png) | ![Pembelian baru](docs/screenshots/41-pembelian-baru.png) |
 
 | Penyesuaian Stok | Audit Log |
 |---|---|
@@ -214,6 +221,8 @@ Variabel `.env` yang penting (daftar lengkap di [docs/instalasi.md](docs/instala
 | `POS_TIMEZONE` | `Asia/Makassar` | Zona waktu toko sebelum dipilih di Pengaturan |
 | `POS_BACKUP_TIME` | `23:30` | Jam backup harian (jam toko) |
 | `POS_BACKUP_KEEP` | `14` | Jumlah backup yang disimpan |
+| `POS_REPORT_TIME`, `POS_REPORT_EMAILS`, `POS_TELEGRAM_*` | `21:00` / kosong | Laporan harian lewat email atau Telegram |
+| `POS_MIDTRANS_SERVER_KEY` / `POS_MIDTRANS_PRODUCTION` | kosong / `false` | QRIS otomatis lewat Midtrans |
 | `BROADCAST_CONNECTION` | `reverb` | Driver broadcast real-time |
 | `REVERB_APP_ID` / `_KEY` / `_SECRET` | `pos-local…` | Kredensial Reverb (ganti di produksi) |
 | `REVERB_HOST` / `REVERB_PORT` | `reverb` / `8080` | Alamat Reverb dari sisi server |
@@ -227,8 +236,9 @@ Identitas toko, footer struk, poin member, dan **printer thermal** diatur dari m
 | Area | Admin | Kasir |
 |---|---|---|
 | Dashboard, kasir, pesanan terbuka, reservasi, layar dapur | ✅ | ✅ |
-| Cabang | semua, bisa berpindah | cabangnya sendiri |
-| Kelola cabang, kirim stok, harga per cabang | ✅ | ❌ |
+| Cabang | cabangnya sendiri; superadmin semua | cabangnya sendiri |
+| Kelola cabang & akun superadmin | hanya superadmin | ❌ |
+| Kirim stok, harga per cabang | ✅ | ❌ |
 | Terima kiriman stok | ✅ | ✅ |
 | Shift kasir | semua | miliknya sendiri |
 | Kedaluwarsa | ✅ | ❌ |
@@ -236,7 +246,7 @@ Identitas toko, footer struk, poin member, dan **printer thermal** diatur dari m
 | Riwayat transaksi & struk | semua | miliknya sendiri |
 | Void, retur, tukar barang | ✅ | ❌ |
 | Produk, kategori, varian, stok, supplier, pembelian | ✅ | ❌ |
-| Meja, voucher, ubah/hapus pelanggan | ✅ | ❌ |
+| Meja, promo, voucher, ubah/hapus pelanggan | ✅ | ❌ |
 | Laporan, arus kas, beban, tutup kasir | ✅ | ❌ |
 | Pengguna, pengaturan, audit log, backup | ✅ | ❌ |
 
@@ -256,7 +266,7 @@ Halaman pesan mandiri `/order/{token}` bersifat publik (hanya dengan token QR me
 ## Pengujian & Kualitas
 
 ```bash
-php artisan test --compact                          # 296 test, SQLite in-memory
+php artisan test --compact                          # 335 test, SQLite in-memory
 vendor/bin/pint                                     # format kode
 vendor/bin/phpstan analyse --memory-limit=1G        # Larastan level 5
 ```

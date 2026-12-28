@@ -20,7 +20,7 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'Admin Toko',
                 'password' => 'password',
-                'role' => User::ROLE_ADMIN,
+                'role' => User::ROLE_SUPERADMIN,
                 'active' => true,
             ],
         );
@@ -32,6 +32,7 @@ class DatabaseSeeder extends Seeder
             DemoExpenseSeeder::class,
             DemoOpenBillSeeder::class,
             DemoReservationSeeder::class,
+            DemoStoreSeeder::class,
         ]);
     }
 }

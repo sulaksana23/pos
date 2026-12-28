@@ -13,9 +13,11 @@
             'alert' => 'bg-amber-50 text-amber-600 ring-amber-100',
         ];
         $maxWeekly = max(1, $weekly->max('total'));
-        $maxQty = max(1, (int) ($topProducts->max('qty_sum') ?? 0));
+        $dense = $days > 14;
+        $gap = $dense ? 'gap-0.5 sm:gap-1' : ($days > 7 ? 'gap-1 sm:gap-2' : 'gap-2 sm:gap-4');
     @endphp
 
+    <div x-data="dashboard">
     {{-- Sapaan + aksi --}}
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -23,8 +25,15 @@
             <h2 class="mt-0.5 text-[17px] font-semibold tracking-tight text-slate-900">
                 Selamat datang, {{ explode(' ', auth()->user()->name)[0] }}
             </h2>
-            <p class="mt-0.5 text-xs text-slate-500">
-                {{ \App\Support\StoreClock::now()->translatedFormat('l, d F Y') }} &middot; Pantau performa toko hari ini.
+            <p class="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
+                <span class="relative flex h-2 w-2">
+                    <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60 motion-reduce:animate-none"></span>
+                    <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
+                </span>
+                Diperbarui <span class="tabular-nums" x-text="updatedAt">{{ \App\Support\StoreClock::now()->format('H.i.s') }}</span>
+                <button type="button" @click="refresh()" title="Muat ulang sekarang" aria-label="Muat ulang sekarang" class="flex h-6 w-6 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-cyan-700">
+                    <x-icon name="arrow-path" class="h-3.5 w-3.5" ::class="refreshing && 'animate-spin'" />
+                </button>
             </p>
         </div>
 
@@ -52,6 +61,7 @@
         <x-setup-guide :setup="$setup" />
     @endif
 
+    <div x-ref="live">
     @if ($incomingTransfers > 0)
         <a href="{{ route('stock-transfers.index') }}" class="mt-3 flex items-center gap-2 rounded-lg border border-cyan-200 bg-cyan-50 px-3 py-2 text-xs font-medium text-cyan-800 transition hover:bg-cyan-100">
             <x-icon name="arrows-right-left" class="h-4 w-4 shrink-0" />
@@ -72,7 +82,7 @@
     {{-- Kartu statistik --}}
     <div class="animate-rise-in mt-3.5 grid grid-cols-2 gap-2.5 xl:grid-cols-4">
         @foreach ($stats as $stat)
-            <div class="card relative overflow-hidden p-3.5 transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-[0_2px_4px_rgba(15,23,42,0.04),0_18px_36px_-22px_rgba(15,23,42,0.28)]">
+            <a href="{{ $stat['url'] }}" class="card relative block overflow-hidden p-3.5 transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-[0_2px_4px_rgba(15,23,42,0.04),0_18px_36px_-22px_rgba(15,23,42,0.28)]">
                 <div class="pointer-events-none absolute -right-8 -top-10 h-24 w-24 rounded-full bg-slate-50"></div>
                 <div class="relative flex items-start justify-between gap-2">
                     <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{{ $stat['label'] }}</p>
@@ -82,7 +92,7 @@
                         </svg>
                     </span>
                 </div>
-                <p class="relative mt-2 text-[20px] font-semibold leading-none tracking-tight text-slate-900 tabular-nums">{{ $stat['value'] }}</p>
+                <p class="relative mt-2 text-[20px] font-semibold leading-none tracking-tight text-slate-900 tabular-nums" data-count-up>{{ $stat['value'] }}</p>
                 <p class="relative mt-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium {{ $stat['up'] ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700' }}">
                     @if ($stat['icon'] !== 'alert')
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="h-2.5 w-2.5 {{ $stat['up'] ? '' : 'rotate-180' }}">
@@ -91,56 +101,70 @@
                     @endif
                     {{ $stat['change'] }}
                 </p>
-            </div>
+            </a>
         @endforeach
     </div>
 
-    <div class="mt-2.5 grid items-start gap-2.5 lg:grid-cols-3">
-        {{-- Grafik penjualan 7 hari --}}
-        <div class="card lg:col-span-2">
+    <div class="mt-2.5 grid gap-2.5 max-lg:items-start lg:grid-cols-3">
+        {{-- Grafik penjualan per hari --}}
+        <div class="card flex flex-col lg:col-span-2">
             <div class="card-head">
-                <h2 class="card-title flex items-center gap-1.5"><x-icon name="chart-bar" class="h-4 w-4 shrink-0 text-slate-400" /> Penjualan 7 hari terakhir</h2>
-                <span class="rounded-full bg-slate-50 px-2 py-0.5 text-[11px] text-slate-500">
+                <h2 class="card-title flex items-center gap-1.5"><x-icon name="chart-bar" class="h-4 w-4 shrink-0 text-slate-400" /> Penjualan {{ $days }} hari terakhir</h2>
+                <div class="flex items-center gap-2">
+                <div class="flex rounded-lg bg-slate-100 p-0.5">
+                    @foreach ($periods as $period)
+                        <a href="{{ route('dashboard', $period === $periods[0] ? [] : ['days' => $period]) }}" @click.prevent="choosePeriod($el.href)" @if ($period === $days) aria-current="true" @endif
+                           aria-label="{{ $period }} hari" class="rounded-md px-2 py-0.5 text-[10px] font-semibold transition {{ $period === $days ? 'bg-white text-cyan-700 shadow-sm' : 'text-slate-500 hover:text-slate-700' }}">{{ $period }}H</a>
+                    @endforeach
+                </div>
+                <span class="rounded-full bg-slate-50 px-2 py-0.5 text-[11px] text-slate-500 max-sm:hidden">
                     Total <span class="font-semibold text-slate-800 tabular-nums">@rupiah($weeklyTotal)</span>
                 </span>
+                </div>
             </div>
-            <div class="p-4">
-                @php($chartHeight = 112)
-                <div class="flex gap-2">
-                    <div class="flex h-[136px] w-8 shrink-0 flex-col justify-between pb-5 text-right text-[10px] font-medium text-slate-400 tabular-nums">
+            <div class="flex flex-1 flex-col p-4 pt-9">
+                <div class="flex flex-1 gap-2">
+                    <div class="-my-1.5 flex w-8 shrink-0 flex-col justify-between pb-6 text-right text-[10px] font-medium text-slate-400 tabular-nums">
                         <span>{{ number_format($maxWeekly / 1000, 0) }}k</span>
                         <span>{{ number_format($maxWeekly / 2000, 0) }}k</span>
                         <span>0</span>
                     </div>
 
-                    <div class="min-w-0 flex-1">
-                        <div class="relative h-[136px]">
-                            <div class="pointer-events-none absolute inset-x-0 bottom-5 top-0 flex flex-col justify-between">
+                    <div class="flex min-w-0 flex-1 flex-col">
+                        <div class="relative min-h-28 flex-1">
+                            <div class="pointer-events-none absolute inset-0 flex flex-col justify-between">
                                 <div class="border-t border-dashed border-slate-200/80"></div>
                                 <div class="border-t border-dashed border-slate-200/80"></div>
                                 <div class="border-t border-dashed border-slate-200/80"></div>
                             </div>
 
-                            <div class="absolute inset-0 flex items-end gap-2 sm:gap-4">
+                            <div class="absolute inset-0 flex items-end {{ $gap }}">
                                 @foreach ($weekly as $day)
-                                    @php($barPx = $day['total'] > 0 ? max(6, (int) round($day['total'] / $maxWeekly * $chartHeight)) : 3)
-                                    <div class="group flex h-full flex-1 flex-col items-center justify-end"
-                                         title="{{ $day['day'] }}: @rupiah($day['total'])">
+                                    @php($bar = $day['total'] > 0 ? max(5, (int) round($day['total'] / $maxWeekly * 100)) : 2)
+                                    <a href="{{ route('transactions.index', ['from' => $day['date'], 'to' => $day['date']]) }}" aria-label="{{ $day['title'] }}: @rupiah($day['total'])"
+                                       class="group relative flex h-full min-w-0 flex-1 flex-col items-center justify-end outline-none">
+                                        <span class="pointer-events-none absolute z-10 rounded-lg bg-slate-900 px-2 py-1 text-center text-[10px] leading-tight whitespace-nowrap text-white opacity-0 shadow-lg transition group-hover:opacity-100 group-focus-visible:opacity-100"
+                                              style="bottom: calc({{ min($bar, 85) }}% + 6px)">
+                                            <span class="block text-slate-300">{{ $day['title'] }}</span>
+                                            <span class="font-semibold tabular-nums">@rupiah($day['total'])</span>
+                                        </span>
+                                        @if ($days === 7)
                                         <span class="mb-1.5 text-[10px] font-semibold tabular-nums {{ $day['is_today'] ? 'text-cyan-700' : 'text-slate-400' }}">
                                             {{ $day['total'] > 0 ? number_format($day['total'] / 1000, 0) . 'k' : '0' }}
                                         </span>
-                                        <div class="w-full max-w-10 rounded-t-md transition-all duration-300 {{ $day['total'] === 0
+                                        @endif
+                                        <div class="animate-grow-up w-full max-w-10 shrink-0 origin-bottom rounded-t-md transition-all duration-300 {{ $day['total'] === 0
                                             ? 'bg-slate-200/80'
                                             : ($day['is_today'] ? 'bg-gradient-to-t from-cyan-600 to-cyan-400 shadow-[0_4px_12px_-4px_rgba(8,145,178,0.6)]' : 'bg-cyan-200 group-hover:bg-cyan-300') }}"
-                                             style="height: {{ $barPx }}px"></div>
-                                    </div>
+                                             style="height: {{ $bar }}%"></div>
+                                    </a>
                                 @endforeach
                             </div>
                         </div>
 
-                        <div class="mt-1.5 flex gap-2 sm:gap-4">
+                        <div class="mt-1.5 flex {{ $gap }}">
                             @foreach ($weekly as $day)
-                                <span class="flex-1 text-center text-[11px] font-semibold {{ $day['is_today'] ? 'text-cyan-700' : 'text-slate-400' }}">{{ $day['day'] }}</span>
+                                <span class="flex-1 text-center font-semibold whitespace-nowrap {{ $dense ? 'text-[9px]' : 'text-[11px]' }} {{ $day['is_today'] ? 'text-cyan-700' : 'text-slate-400' }}">{{ $dense && $loop->index % 5 !== 0 && ! $day['is_today'] ? '' : $day['day'] }}</span>
                             @endforeach
                         </div>
                     </div>
@@ -152,10 +176,17 @@
         <div class="card">
             <div class="card-head">
                 <h2 class="card-title flex items-center gap-1.5"><x-icon name="cube" class="h-4 w-4 shrink-0 text-slate-400" /> Produk terlaris</h2>
-                <span class="badge badge-slate">7 hari</span>
+                <div class="flex rounded-lg bg-slate-100 p-0.5">
+                    @foreach (['qty' => 'Terjual', 'revenue' => 'Omzet'] as $order => $label)
+                        <button type="button" @click="rankBy = '{{ $order }}'" :aria-pressed="rankBy === '{{ $order }}'"
+                                class="rounded-md px-2 py-0.5 text-[10px] font-semibold text-slate-500 transition hover:text-slate-700 aria-pressed:bg-white aria-pressed:text-cyan-700 aria-pressed:shadow-sm">{{ $label }}</button>
+                    @endforeach
+                </div>
             </div>
-            <ul class="divide-y divide-slate-100">
-                @forelse ($topProducts as $i => $item)
+            @foreach ($topProducts as $order => $ranked)
+            @php($maxRank = max(1, (int) $ranked->max($order === 'qty' ? 'qty_sum' : 'revenue')))
+            <ul x-show="rankBy === '{{ $order }}'" @if ($order !== 'qty') x-cloak @endif class="divide-y divide-slate-100">
+                @forelse ($ranked as $i => $item)
                     <li class="flex items-center gap-2.5 px-4 py-2.5 transition hover:bg-slate-50/70">
                         <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[10px] font-semibold {{ $i === 0 ? 'bg-cyan-600 text-white shadow-[0_4px_10px_-4px_rgba(8,145,178,0.7)]' : 'bg-slate-100 text-slate-500' }}">
                             {{ $i + 1 }}
@@ -167,16 +198,17 @@
                             </div>
                             <div class="mt-1 flex items-center gap-2">
                                 <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
-                                    <div class="h-1.5 rounded-full bg-cyan-500" style="width: {{ max(6, round($item->qty_sum / $maxQty * 100)) }}%"></div>
+                                    <div class="h-1.5 rounded-full bg-cyan-500" style="width: {{ max(6, round($order === 'qty' ? $item->qty_sum / $maxRank * 100 : $item->revenue / $maxRank * 100)) }}%"></div>
                                 </div>
                                 <span class="shrink-0 text-[10px] font-medium text-slate-400 tabular-nums">@angka($item->qty_sum) terjual</span>
                             </div>
                         </div>
                     </li>
                 @empty
-                    <li class="px-4 py-8 text-center text-xs text-slate-400"><x-icon name="chart-bar" class="mx-auto mb-1.5 block h-5 w-5 text-slate-300" />Belum ada penjualan minggu ini.</li>
+                    <li class="px-4 py-8 text-center text-xs text-slate-400"><x-icon name="chart-bar" class="mx-auto mb-1.5 block h-5 w-5 text-slate-300" />Belum ada penjualan dalam periode ini.</li>
                 @endforelse
             </ul>
+            @endforeach
         </div>
     </div>
 
@@ -260,5 +292,7 @@
                 </table>
             </div>
         </div>
+    </div>
+    </div>
     </div>
 </x-app-layout>

@@ -25,13 +25,14 @@ class BranchController extends Controller
             'branches' => Branch::orderBy('id')->get(),
             'staff' => User::where('active', true)->groupBy('branch_id')->selectRaw('branch_id, COUNT(*) as total')->pluck('total', 'branch_id'),
             'editing' => Branch::find($request->integer('edit')),
+            'businessTypes' => Branch::BUSINESS_TYPES,
             'timezones' => Setting::TIMEZONES,
         ]);
     }
 
     public function store(BranchRequest $request): RedirectResponse
     {
-        $branch = Branch::create($request->safe()->except('is_active'));
+        $branch = Branch::create(array_filter($request->safe()->except('is_active'), filled(...)));
 
         ActivityLog::record('branch.create', "Tambah cabang {$branch->name}", $branch);
 
@@ -59,7 +60,11 @@ class BranchController extends Controller
             throw ValidationException::withMessages(['is_active' => 'Masih ada kiriman stok cabang ini yang belum diterima.']);
         }
 
-        $branch->update([...$request->validated(), 'is_active' => $active]);
+        $branch->update([
+            ...$request->validated(),
+            'is_active' => $active,
+            'business_type' => $request->validated('business_type') ?? $branch->business_type,
+        ]);
 
         ActivityLog::record('branch.update', "Ubah cabang {$branch->name}", $branch);
 
@@ -67,7 +72,7 @@ class BranchController extends Controller
     }
 
     /**
-     * Pindahkan admin ke cabang lain sampai ia berpindah lagi atau keluar.
+     * Pindahkan superadmin ke cabang lain sampai ia berpindah lagi atau keluar.
      */
     public function switch(Request $request, Branch $branch): RedirectResponse
     {

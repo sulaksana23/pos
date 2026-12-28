@@ -34,6 +34,7 @@ class BranchRequest extends FormRequest
             'phone' => ['nullable', 'string', 'max:30'],
             'timezone' => ['nullable', Rule::in(array_keys(Setting::TIMEZONES))],
             'printer_host' => ['nullable', 'string', 'max:255', 'regex:/^[A-Za-z0-9.\-:]+$/'],
+            'business_type' => ['nullable', Rule::in(array_keys(Branch::BUSINESS_TYPES))],
             'is_active' => ['nullable', 'boolean'],
         ];
     }

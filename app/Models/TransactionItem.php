@@ -26,7 +26,11 @@ class TransactionItem extends Model
         'discount',
         'note',
         'modifiers',
+        'promotion',
+        'unit_qty',
     ];
+
+    protected $attributes = ['unit_qty' => 1];
 
     protected function casts(): array
     {
@@ -37,6 +41,7 @@ class TransactionItem extends Model
             'qty' => 'integer',
             'subtotal' => 'integer',
             'discount' => 'integer',
+            'unit_qty' => 'integer',
         ];
     }
 

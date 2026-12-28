@@ -29,7 +29,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | Secara default halaman daftar hanya terbuka saat belum ada pengguna sama
-    | sekali (pengguna pertama otomatis menjadi admin). Setelah itu akun baru
+    | sekali (pengguna pertama otomatis menjadi superadmin). Setelah itu akun baru
     | dibuat admin lewat menu Pengguna. Isi true untuk membuka pendaftaran
     | kasir secara publik.
     |
@@ -51,4 +51,35 @@ return [
     'backup_keep' => (int) env('POS_BACKUP_KEEP', 14),
 
     'backup_path' => env('POS_BACKUP_PATH', storage_path('app/backups')),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Laporan harian
+    |--------------------------------------------------------------------------
+    |
+    | Jam kirim (HH:MM, jam toko) dan tujuannya. Isi alamat email dipisah koma,
+    | dan/atau token bot Telegram beserta id chat-nya. Butuh scheduler.
+    |
+    */
+    'report_time' => env('POS_REPORT_TIME', '21:00'),
+
+    'report_emails' => env('POS_REPORT_EMAILS'),
+
+    'telegram_bot_token' => env('POS_TELEGRAM_BOT_TOKEN'),
+
+    'telegram_chat_id' => env('POS_TELEGRAM_CHAT_ID'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | QRIS otomatis (Midtrans)
+    |--------------------------------------------------------------------------
+    |
+    | Isi server key agar kasir bisa membuat kode QRIS per transaksi. Tanpa
+    | POS_MIDTRANS_PRODUCTION, yang dipakai sandbox Midtrans. Arahkan
+    | Payment Notification URL ke https://domain-anda/api/midtrans/notification.
+    |
+    */
+    'midtrans_server_key' => env('POS_MIDTRANS_SERVER_KEY'),
+
+    'midtrans_production' => (bool) env('POS_MIDTRANS_PRODUCTION', false),
 ];

@@ -17,7 +17,7 @@ class AuthTest extends TestCase
         $this->get('/products')->assertRedirect(route('login'));
     }
 
-    public function test_first_registered_user_becomes_admin(): void
+    public function test_first_registered_user_becomes_superadmin(): void
     {
         $this->post('/register', [
             'name' => 'Pemilik',
@@ -26,7 +26,7 @@ class AuthTest extends TestCase
             'password_confirmation' => 'password123',
         ])->assertRedirect(route('dashboard'));
 
-        $this->assertSame(User::ROLE_ADMIN, User::where('email', 'owner@example.com')->value('role'));
+        $this->assertSame(User::ROLE_SUPERADMIN, User::where('email', 'owner@example.com')->value('role'));
     }
 
     public function test_registration_is_closed_once_users_exist(): void

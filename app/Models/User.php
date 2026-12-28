@@ -16,25 +16,56 @@ use Illuminate\Notifications\Notifiable;
 /**
  * @property int $branch_id
  */
-#[Fillable(['name', 'email', 'password', 'role', 'active', 'branch_id'])]
+#[Fillable(['name', 'email', 'password', 'role', 'active', 'branch_id', 'commission_bps', 'monthly_target'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    /**
+     * Pemilik toko: membuka semua cabang dan mengaturnya.
+     */
+    public const ROLE_SUPERADMIN = 'superadmin';
+
     public const ROLE_ADMIN = 'admin';
 
     public const ROLE_KASIR = 'kasir';
 
+    public const ROLES = [
+        self::ROLE_SUPERADMIN => 'Superadmin',
+        self::ROLE_ADMIN => 'Admin',
+        self::ROLE_KASIR => 'Kasir',
+    ];
+
     protected $attributes = ['branch_id' => Branch::MAIN];
 
     /**
-     * Apakah pengguna adalah admin (pemilik toko)?
+     * Apakah pengguna boleh mengelola cabangnya (admin atau superadmin)?
      */
     public function isAdmin(): bool
     {
-        return $this->role === self::ROLE_ADMIN;
+        return in_array($this->role, [self::ROLE_ADMIN, self::ROLE_SUPERADMIN], true);
+    }
+
+    public function isSuperadmin(): bool
+    {
+        return $this->role === self::ROLE_SUPERADMIN;
+    }
+
+    public function roleLabel(): string
+    {
+        return self::ROLES[$this->role] ?? ucfirst($this->role);
+    }
+
+    /**
+     * Peran yang boleh diberikan pengguna ini; superadmin hanya dibuat oleh superadmin.
+     *
+     * @return array<string, string>
+     */
+    public function assignableRoles(): array
+    {
+        return $this->isSuperadmin() ? self::ROLES : array_diff_key(self::ROLES, [self::ROLE_SUPERADMIN => true]);
     }
 
     /**
@@ -46,9 +77,6 @@ class User extends Authenticatable
     }
 
     /**
-     * Apakah akun pengguna masih aktif?
-     */
-    /**
      * @return BelongsTo<Branch, $this>
      */
     public function branch(): BelongsTo
@@ -56,6 +84,9 @@ class User extends Authenticatable
         return $this->belongsTo(Branch::class);
     }
 
+    /**
+     * Apakah akun pengguna masih aktif?
+     */
     public function isActive(): bool
     {
         return (bool) $this->active;
@@ -72,6 +103,8 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'active' => 'boolean',
+            'commission_bps' => 'integer',
+            'monthly_target' => 'integer',
         ];
     }
 }

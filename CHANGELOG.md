@@ -2,6 +2,42 @@
 
 Nomor versi mengikuti [Semantic Versioning](https://semver.org/) dan disamakan dengan versi Rust.
 
+## 0.15.0 - 2026-12-28
+
+Menyusul versi Rust: isinya sama dengan rilis Rust 0.8.0 sampai 0.15.0.
+
+### Baru
+
+- **Pembelian**: lama tempo per supplier, usulan belanja dari stok menipis, beli per pak atau dus, batas terima, penerimaan bertahap (GRN), retur ke supplier (RTV), uang kembali dari supplier, ubah PO, cetak PO/GRN/RTV, dan kirim PO lewat WhatsApp.
+- **Promo otomatis**: beli X gratis Y atau diskon persen untuk satu produk, kategori, atau semua produk, dengan batas tanggal dan jam. Potongan terbesar dipasang sendiri dan tercetak di struk.
+- **Satuan pak dan dus** dengan harga dan barcode sendiri. Stok tetap per biji, juga di open bill, retur, dan void.
+- **QRIS otomatis** lewat Midtrans: transaksi tersimpan sendiri setelah pelanggan membayar.
+- **Layar pelanggan** di jendela kedua, berisi belanja, promo, total, kode QRIS, dan kembalian.
+- **Laporan harian** lewat email dan/atau Telegram, per cabang.
+- **Peran superadmin**. Hanya superadmin yang bisa berpindah cabang, mengatur cabang, dan mengelola akun superadmin.
+- **Jenis usaha per cabang**: restoran/kafe atau toko. Toko tidak memakai meja, dapur, reservasi, open bill, dan pesan lewat QR meja.
+- **Komisi dan target penjualan bulanan** per kasir di laporan penjualan.
+- **Dashboard** 7, 14, atau 30 hari yang memperbarui datanya sendiri; kartu dan batang grafik bisa diklik.
+- Tombol tampilkan password, dan tanda `-` di impor CSV untuk mengosongkan kategori, barcode, dan harga grosir.
+- Data contoh: cabang toko, empat supplier, dua promo, dan satu satuan pak.
+
+### Diubah
+
+- Admin dan kasir hanya bekerja di cabangnya sendiri.
+- Arus kas dikurangi pembayaran ke supplier, jadi angkanya bisa lebih kecil dari sebelumnya untuk periode yang sama.
+- Halaman QR meja memakai UUID, bukan nomor urut.
+- `POST /purchases/{id}/receive` diganti `POST /purchases/{id}/receipts`.
+
+### Diperbaiki
+
+- Pesanan lewat QR meja dengan produk yang sama di beberapa baris kini dihitung bersama terhadap stok.
+- Open bill menolak produk yang tidak dijual atau melebihi stok saat disimpan, bukan baru saat dibayar.
+- Hutang dan jumlah pembelian di halaman Supplier hanya menghitung cabang yang sedang dibuka.
+
+### Saat memperbarui
+
+- Buat backup dulu, lalu jalankan `php artisan migrate` dan `npm run build`. Admin pertama (akun admin dengan ID terkecil) menjadi superadmin. Setelah itu buat backup baru; backup lama tetap bisa dipulihkan.
+
 ## 0.7.1 - 2026-12-27
 
 ### Diubah

@@ -159,7 +159,7 @@
                             @endif
                             <div class="item-detail">{{ $item->qty }} x @rupiah($item->price)</div>
                             @if ($item->discount > 0)
-                                <div class="item-detail">Diskon item - @rupiah($item->discount)</div>
+                                <div class="item-detail">{{ $item->promotion ? 'Promo '.$item->promotion : 'Diskon item' }} - @rupiah($item->discount)</div>
                             @endif
                             @if (filled($item->note))
                                 <div class="item-detail">Catatan: {{ $item->note }}</div>

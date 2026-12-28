@@ -151,6 +151,11 @@ Isi tiap seeder dijelaskan di [fitur.md → Demo Data](fitur.md#demo-data).
 | `POS_TIMEZONE` | `Asia/Makassar` | Zona waktu toko sebelum dipilih di Pengaturan |
 | `POS_BACKUP_TIME` | `23:30` | Jam backup harian otomatis (jam toko) |
 | `POS_BACKUP_KEEP` | `14` | Jumlah file backup terbaru yang disimpan |
+| `POS_REPORT_TIME` | `21:00` | Jam kirim laporan harian (jam toko cabang) |
+| `POS_REPORT_EMAILS` | – | Penerima laporan harian, dipisah koma. Butuh `MAIL_*` |
+| `POS_TELEGRAM_BOT_TOKEN` / `POS_TELEGRAM_CHAT_ID` | – | Kirim laporan harian ke Telegram |
+| `POS_MIDTRANS_SERVER_KEY` | – | Server key Midtrans; kosong berarti QRIS dicatat manual |
+| `POS_MIDTRANS_PRODUCTION` | `false` | `true` untuk pembayaran sungguhan, `false` untuk sandbox |
 | `BROADCAST_CONNECTION` | `reverb` | Driver broadcast (`log`/`null` untuk mematikan siaran) |
 | `REVERB_APP_ID` / `REVERB_APP_KEY` / `REVERB_APP_SECRET` | `pos-local…` | Kredensial aplikasi Reverb — **ganti di produksi** |
 | `REVERB_HOST` / `REVERB_PORT` / `REVERB_SCHEME` | `reverb` / `8080` / `http` | Alamat Reverb dilihat dari server Laravel (nama service Docker) |
@@ -204,6 +209,8 @@ Catatan:
 
 - Backup otomatis berjalan setiap hari pukul `POS_BACKUP_TIME` (default 23:30, jam toko) ke `storage/app/backups` (`.json.gz`), menyimpan `POS_BACKUP_KEEP` file terbaru (default 14). Jadwal ada di `routes/console.php`.
 - Di Docker, service `scheduler` menjalankan `php artisan schedule:work`. Tanpa Docker, jalankan `php artisan schedule:work` atau pasang cron: `* * * * * cd /path/pos && php artisan schedule:run >> /dev/null 2>&1`.
+- Laporan harian memakai scheduler yang sama. Coba kirim sekarang: `php artisan pos:daily-report`.
+- QRIS otomatis: isi alamat notifikasi di dasbor Midtrans dengan `https://alamat-toko/api/midtrans/notification`. Tanpa alamat publik pun jalan, karena kasir menanyakan statusnya tiap 3 detik.
 - Backup manual: `php artisan pos:backup` (atau tombol **Backup Sekarang** di menu Backup).
 - Restore: `php artisan pos:restore nama-file.json.gz` — mengganti **seluruh** data, didahului backup pengaman otomatis.
 - File backup tersimpan di server yang sama; unduh dan simpan salinan di tempat lain secara berkala.

@@ -12,8 +12,9 @@
                 </div>
                 <select name="role" class="input w-full sm:w-36" onchange="this.form.submit()">
                     <option value="">Semua peran</option>
-                    <option value="admin" @selected(request('role') === 'admin')>Admin</option>
-                    <option value="kasir" @selected(request('role') === 'kasir')>Kasir</option>
+                    @foreach (\App\Models\User::ROLES as $value => $label)
+                        <option value="{{ $value }}" @selected(request('role') === $value)>{{ $label }}</option>
+                    @endforeach
                 </select>
                 <button type="submit" class="btn btn-ghost btn-sm"><x-icon name="search" /> Cari</button>
                 @if (request()->hasAny(['q', 'role']))
@@ -72,11 +73,7 @@
                             </td>
                             <td data-label="Email" class="td text-slate-500">{{ $user->email }}</td>
                             <td data-label="Peran" class="td text-center">
-                                @if ($user->isAdmin())
-                                    <span class="badge badge-cyan">Admin</span>
-                                @else
-                                    <span class="badge badge-slate">Kasir</span>
-                                @endif
+                                <span class="badge {{ $user->isAdmin() ? 'badge-cyan' : 'badge-slate' }}">{{ $user->roleLabel() }}</span>
                                 @if (\App\Models\Branch::hasSeveral())
                                     <span class="ml-1.5 text-[11px] text-slate-500">{{ $user->branch->name }}</span>
                                 @endif
@@ -90,6 +87,7 @@
                             </td>
                             <td data-label="Transaksi" class="td text-center tabular-nums">{{ $user->transactions_count }}</td>
                             <td class="stack-actions td text-right whitespace-nowrap">
+                                @if (! $user->isSuperadmin() || auth()->user()->isSuperadmin())
                                 <a href="{{ route('users.edit', $user) }}" class="inline-flex items-center gap-1 text-xs font-medium text-cyan-600 hover:text-cyan-700"><x-icon name="pencil" class="h-3.5 w-3.5" /> Edit</a>
                                 @if ($user->id !== auth()->id())
                                     @if ($user->transactions_count > 0)
@@ -102,6 +100,7 @@
                                             <button type="submit" class="inline-flex items-center gap-1 text-xs font-medium text-rose-600 hover:text-rose-700"><x-icon name="trash" class="h-3.5 w-3.5" /> Hapus</button>
                                         </form>
                                     @endif
+                                @endif
                                 @endif
                             </td>
                         </tr>

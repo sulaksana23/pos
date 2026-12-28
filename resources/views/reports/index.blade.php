@@ -2,7 +2,6 @@
     @php
         $maxDaily = max(1, collect($chartDays)->max('total') ?? 1);
         $maxQty = max(1, (int) ($topProducts->max('qty_sum') ?? 0));
-        $maxCashier = max(1, (int) ($byCashier->max('total') ?? 0));
         $maxOrderType = max(1, (int) ($byOrderType->max('total') ?? 0));
         $maxPayment = max(1, (int) ($byPaymentMethod->max('total') ?? 0));
         $presets = [
@@ -324,7 +323,8 @@
                                 <th class="th">Kasir</th>
                                 <th class="th text-center">Transaksi</th>
                                 <th class="th text-right">Omzet</th>
-                                <th class="th w-28">Porsi</th>
+                                <th class="th text-right">Komisi</th>
+                                <th class="th w-28">Target</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 text-slate-600">
@@ -333,15 +333,21 @@
                                     <td class="td font-medium text-slate-800">{{ $row->cashier }}</td>
                                     <td class="td text-center tabular-nums">@angka($row->trx_count)</td>
                                     <td class="td text-right font-semibold text-slate-800 tabular-nums">@rupiah($row->total)</td>
+                                    <td class="td text-right tabular-nums {{ $row->commission > 0 ? 'text-emerald-700' : 'text-slate-400' }}">@rupiah($row->commission)</td>
                                     <td class="td">
-                                        <div class="h-1.5 overflow-hidden rounded-full bg-slate-100">
-                                            <div class="h-1.5 rounded-full bg-cyan-500" style="width: {{ max(4, round($row->total / $maxCashier * 100)) }}%"></div>
-                                        </div>
+                                        @if ($row->progress === null)
+                                            <span class="text-slate-400">—</span>
+                                        @else
+                                            <div class="h-1.5 overflow-hidden rounded-full bg-slate-100" title="Target @rupiah($row->target)">
+                                                <div class="h-1.5 rounded-full {{ $row->progress >= 100 ? 'bg-emerald-500' : 'bg-cyan-500' }}" style="width: {{ min(100, max(4, $row->progress)) }}%"></div>
+                                            </div>
+                                            <span class="mt-0.5 block text-[10px] text-slate-400 tabular-nums">{{ number_format($row->progress, 1, ',', '.') }}% dari @rupiah($row->target)</span>
+                                        @endif
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="4" class="px-4 py-8 text-center text-xs text-slate-400"><x-icon name="inbox" class="mx-auto mb-1.5 block h-5 w-5 text-slate-300" />Tidak ada data.</td>
+                                    <td colspan="5" class="px-4 py-8 text-center text-xs text-slate-400"><x-icon name="inbox" class="mx-auto mb-1.5 block h-5 w-5 text-slate-300" />Tidak ada data.</td>
                                 </tr>
                             @endforelse
                         </tbody>

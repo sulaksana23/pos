@@ -38,6 +38,7 @@ class SupplierRequest extends FormRequest
             'phone' => ['nullable', 'string', 'max:30'],
             'address' => ['nullable', 'string', 'max:255'],
             'note' => ['nullable', 'string', 'max:255'],
+            'payment_terms' => ['nullable', 'integer', 'min:0', 'max:365'],
             'is_active' => ['nullable', 'boolean'],
         ];
     }
@@ -45,7 +46,7 @@ class SupplierRequest extends FormRequest
     /**
      * Data supplier siap simpan. Supplier baru aktif bila checkbox tidak dikirim.
      *
-     * @return array{name: string, phone: ?string, address: ?string, note: ?string, is_active: bool}
+     * @return array{name: string, phone: ?string, address: ?string, note: ?string, payment_terms: int, is_active: bool}
      */
     public function supplierData(): array
     {
@@ -56,6 +57,7 @@ class SupplierRequest extends FormRequest
             'phone' => filled($validated['phone'] ?? null) ? trim($validated['phone']) : null,
             'address' => filled($validated['address'] ?? null) ? trim($validated['address']) : null,
             'note' => filled($validated['note'] ?? null) ? trim($validated['note']) : null,
+            'payment_terms' => (int) ($validated['payment_terms'] ?? 0),
             'is_active' => $this->boolean('is_active', $this->supplier() === null),
         ];
     }

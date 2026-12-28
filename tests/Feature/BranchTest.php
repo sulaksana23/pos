@@ -46,7 +46,7 @@ class BranchTest extends TestCase
         parent::setUp();
 
         $this->ubud = Branch::factory()->create(['name' => 'Ubud']);
-        $this->admin = User::factory()->admin()->create();
+        $this->admin = User::factory()->superadmin()->create();
         $this->ani = User::factory()->create();
         $this->budi = User::factory()->create(['branch_id' => $this->ubud->id]);
         $this->rice = Product::create(['sku' => 'BERAS', 'name' => 'Beras', 'price' => 10000, 'cost' => 6000, 'stock' => 30, 'stock_alert' => 3]);

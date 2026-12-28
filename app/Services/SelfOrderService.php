@@ -99,21 +99,25 @@ class SelfOrderService
 
             $bill->load('items');
 
-            foreach ($lines as $line) {
-                $product = $line['product'];
+            foreach (collect($lines)->groupBy('product_id') as $sameProduct) {
+                $product = $sameProduct->first()['product'];
+                $inBill = (int) $bill->items->where('product_id', $product->id)->sum(fn ($item) => $item->qty * $item->unit_qty);
 
-                $existing = $bill->items->first(fn ($item) => (int) $item->product_id === $product->id
-                    && (int) $item->discount === 0
-                    && (string) $item->note === (string) $line['note']
-                    && $item->modifierIds() === $line['modifier_ids']);
-
-                $qtyInBill = $existing ? $existing->qty : 0;
-
-                if ($qtyInBill + $line['qty'] > $product->stock) {
+                if ($inBill + (int) $sameProduct->sum('qty') > $product->stock) {
                     throw ValidationException::withMessages([
                         'items' => "Stok {$product->name} tidak cukup (tersisa {$product->stock}).",
                     ]);
                 }
+            }
+
+            foreach ($lines as $line) {
+                $product = $line['product'];
+
+                $existing = $bill->items->first(fn ($item) => (int) $item->product_id === $product->id
+                    && $item->unit_id === null
+                    && (int) $item->discount === 0
+                    && (string) $item->note === (string) $line['note']
+                    && $item->modifierIds() === $line['modifier_ids']);
 
                 if ($existing) {
                     $existing->update(['qty' => $existing->qty + $line['qty']]);

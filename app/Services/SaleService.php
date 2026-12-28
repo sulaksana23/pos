@@ -2,9 +2,13 @@
 
 namespace App\Services;
 
+use App\Models\Branch;
 use App\Models\Concerns\BranchScope;
 use App\Models\Customer;
 use App\Models\Product;
+use App\Models\ProductUnit;
+use App\Models\Promotion;
+use App\Models\QrisCharge;
 use App\Models\Setting;
 use App\Models\Transaction;
 use App\Models\Voucher;
@@ -20,8 +24,8 @@ class SaleService
      * Buat transaksi penjualan dalam transaksi database baru, dengan retry
      * bila nomor struk bentrok karena transaksi bersamaan.
      *
-     * @param  array<int, array{product_id: int, qty: int, discount: int, note?: ?string}>  $lines
-     * @param  array<int, array{method: string, amount: int}>|null  $payments
+     * @param  array<int, array{product_id: int, qty: int, discount: int, note?: ?string, unit_id?: ?int}>  $lines
+     * @param  array<int, array{method: string, amount: int, qris_charge_id?: ?int}>|null  $payments
      * @param  array{order_type?: string, table_number?: ?string, customer_name?: ?string, order_note?: ?string, customer_id?: ?int, redeem_points?: int, voucher_code?: ?string}  $order
      */
     public function createWithRetry(
@@ -51,8 +55,8 @@ class SaleService
     /**
      * Buat transaksi dan potong stok. Harus dipanggil di dalam DB::transaction.
      *
-     * @param  array<int, array{product_id: int, qty: int, discount: int, note?: ?string, modifier_ids?: ?array<int, int>, enforce_required_modifiers?: bool}>  $lines  baris item (produk sama dengan catatan berbeda tetap baris terpisah)
-     * @param  array<int, array{method: string, amount: int}>|null  $payments
+     * @param  array<int, array{product_id: int, qty: int, discount: int, note?: ?string, modifier_ids?: ?array<int, int>, enforce_required_modifiers?: bool, unit_id?: ?int}>  $lines  baris item (produk sama dengan catatan berbeda tetap baris terpisah)
+     * @param  array<int, array{method: string, amount: int, qris_charge_id?: ?int}>|null  $payments
      * @param  array{order_type?: string, table_number?: ?string, customer_name?: ?string, order_note?: ?string, customer_id?: ?int, redeem_points?: int, voucher_code?: ?string}  $order
      */
     public function create(
@@ -68,12 +72,15 @@ class SaleService
     ): Transaction {
         $lines = array_values($lines);
 
-        // Total qty per produk untuk cek stok (produk sama bisa muncul di beberapa baris).
+        $units = ProductUnit::forLines($lines);
+
+        // Total biji per produk untuk cek stok (produk sama bisa muncul di beberapa baris).
         $qtyByProduct = [];
 
         foreach ($lines as $line) {
             $productId = (int) $line['product_id'];
-            $qtyByProduct[$productId] = ($qtyByProduct[$productId] ?? 0) + (int) $line['qty'];
+            $qtyByProduct[$productId] = ($qtyByProduct[$productId] ?? 0)
+                + (int) $line['qty'] * ($units->get((int) ($line['unit_id'] ?? 0))->qty ?? 1);
         }
 
         // Kunci baris produk agar stok aman dari transaksi bersamaan.
@@ -103,27 +110,36 @@ class SaleService
         $subtotal = 0;
         $itemDiscountTotal = 0;
         $itemRows = [];
+        $promotions = Promotion::running();
 
         foreach ($lines as $line) {
             $qty = (int) $line['qty'];
             $lineDiscount = (int) $line['discount'];
             $product = $products->get((int) $line['product_id']);
+            $unit = $units->get((int) ($line['unit_id'] ?? 0));
+            // Pak tersegel tidak punya pilihan varian, jadi grup wajib tidak berlaku.
             $resolved = $this->modifiers->resolve(
                 $product,
                 $line['modifier_ids'] ?? null,
-                $line['enforce_required_modifiers'] ?? true,
+                ($line['enforce_required_modifiers'] ?? true) && $unit === null,
             );
-            $unitPrice = $product->priceFor($qtyByProduct[$product->id]) + $resolved['extra'];
+            $unitPrice = ($unit->price ?? $product->priceFor($qtyByProduct[$product->id])) + $resolved['extra'];
             $lineSubtotal = $unitPrice * $qty;
 
             if ($lineDiscount > $lineSubtotal) {
                 abort(422, "Diskon item {$product->name} melebihi subtotal baris.");
             }
 
+            $promotion = Promotion::best($promotions, $product, $unitPrice, $qty, $lineSubtotal - $lineDiscount);
+            $lineDiscount += $promotion['discount'] ?? 0;
+
             $subtotal += $lineSubtotal;
             $itemDiscountTotal += $lineDiscount;
             $itemRows[] = [
                 'product' => $product,
+                'name' => $unit?->nameOn($product->name) ?? $product->name,
+                'unit_qty' => $unit->qty ?? 1,
+                'promotion' => $promotion ? $promotion['promotion']->name : null,
                 'price' => $unitPrice,
                 'modifiers' => $resolved['modifiers'],
                 'qty' => $qty,
@@ -271,7 +287,7 @@ class SaleService
             'cash' => $cashColumn,
             'change' => $change,
             'payment_method' => $primaryMethod,
-            'order_type' => $order['order_type'] ?? 'dine_in',
+            'order_type' => $order['order_type'] ?? (Branch::servesTables() ? 'dine_in' : 'takeaway'),
             'table_number' => filled($order['table_number'] ?? null) ? trim((string) $order['table_number']) : null,
             'customer_name' => filled($order['customer_name'] ?? null) ? trim((string) $order['customer_name']) : $customer?->name,
             'order_note' => filled($order['order_note'] ?? null) ? trim((string) $order['order_note']) : null,
@@ -295,28 +311,60 @@ class SaleService
             ]);
         }
 
-        $transaction->payments()->createMany($payments);
+        foreach ($payments as $payment) {
+            if (isset($payment['qris_charge_id'])) {
+                $this->useQrisCharge($payment, $transaction);
+            }
+
+            $transaction->payments()->create(['method' => $payment['method'], 'amount' => $payment['amount']]);
+        }
 
         foreach ($itemRows as $row) {
             $product = $row['product'];
 
             $transaction->items()->create([
                 'product_id' => $product->id,
-                'product_name' => $product->name,
+                'product_name' => $row['name'],
                 'product_category' => $product->category,
                 'price' => $row['price'],
-                'cost' => $product->cost,
+                'cost' => $product->cost * $row['unit_qty'],
                 'qty' => $row['qty'],
                 'subtotal' => $row['subtotal'],
                 'discount' => $row['discount'],
                 'note' => $row['note'],
                 'modifiers' => $row['modifiers'],
+                'promotion' => $row['promotion'],
+                'unit_qty' => $row['unit_qty'],
             ]);
 
-            $this->stock->change($product->id, -$row['qty']);
+            $this->stock->change($product->id, -$row['qty'] * $row['unit_qty']);
         }
 
         return $transaction->load(['items', 'payments']);
+    }
+
+    /**
+     * Pakai kode QRIS yang sudah dibayar untuk penjualan ini, sekali saja dan dengan nominal yang sama.
+     *
+     * @param  array{method: string, amount: int, qris_charge_id: int}  $payment
+     */
+    private function useQrisCharge(array $payment, Transaction $transaction): void
+    {
+        $charge = QrisCharge::query()->lockForUpdate()->find($payment['qris_charge_id']);
+
+        $problem = match (true) {
+            $charge === null => 'Kode QRIS tidak ditemukan.',
+            $payment['method'] !== 'qris' || $charge->amount !== $payment['amount'] => 'Nominal QRIS tidak sama dengan pembayaran.',
+            $charge->status !== QrisCharge::PAID => 'QRIS belum dibayar pelanggan.',
+            $charge->transaction_id !== null => 'QRIS ini sudah dipakai untuk transaksi lain.',
+            default => null,
+        };
+
+        if ($problem !== null) {
+            abort(422, $problem);
+        }
+
+        $charge->update(['transaction_id' => $transaction->id]);
     }
 
     /**

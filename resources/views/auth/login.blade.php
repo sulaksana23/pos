@@ -39,8 +39,9 @@
                     required
                     autocomplete="current-password"
                     placeholder="••••••••"
-                    class="input pl-8"
+                    class="input pl-8 pr-9"
                 />
+                <x-password-toggle />
             </div>
             @error('password')
                 <p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>

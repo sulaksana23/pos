@@ -53,7 +53,7 @@ class KitchenTicketService
         ])->all();
 
         $identity = fn (array $rows) => collect($rows)
-            ->map(fn ($row) => $row['product_id'].'|'.$row['qty'].'|'.($row['note'] ?? '').'|'.json_encode($row['modifiers'] ?? null))
+            ->map(fn ($row) => $row['product_id'].'|'.$row['product_name'].'|'.$row['qty'].'|'.($row['note'] ?? '').'|'.json_encode($row['modifiers'] ?? null))
             ->sort()
             ->values()
             ->implode(',');

@@ -32,9 +32,11 @@ class UpdateUserRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user?->id)],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
-            'role' => ['required', Rule::in([User::ROLE_ADMIN, User::ROLE_KASIR])],
+            'role' => ['required', Rule::in(array_keys($this->user()->assignableRoles()))],
             'active' => ['nullable', 'boolean'],
             'branch_id' => ['nullable', 'integer', Rule::exists('branches', 'id')->where('is_active', true)],
+            'commission_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'monthly_target' => ['nullable', 'integer', 'min:0', 'max:1000000000000'],
         ];
     }
 

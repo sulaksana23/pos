@@ -14,3 +14,10 @@ Schedule::command('pos:backup')
     ->when(fn (): bool => StoreClock::now()->format('H:i') === config('pos.backup_time'))
     ->withoutOverlapping()
     ->onOneServer();
+
+Schedule::command('pos:daily-report')
+    ->everyMinute()
+    ->when(fn (): bool => StoreClock::now()->format('H:i') === config('pos.report_time')
+        && (filled(config('pos.report_emails')) || filled(config('pos.telegram_bot_token'))))
+    ->withoutOverlapping()
+    ->onOneServer();

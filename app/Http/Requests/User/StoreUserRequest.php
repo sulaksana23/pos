@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\User;
 
-use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -30,9 +29,11 @@ class StoreUserRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
-            'role' => ['required', Rule::in([User::ROLE_ADMIN, User::ROLE_KASIR])],
+            'role' => ['required', Rule::in(array_keys($this->user()->assignableRoles()))],
             'active' => ['nullable', 'boolean'],
             'branch_id' => ['nullable', 'integer', Rule::exists('branches', 'id')->where('is_active', true)],
+            'commission_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'monthly_target' => ['nullable', 'integer', 'min:0', 'max:1000000000000'],
         ];
     }
 

@@ -341,13 +341,15 @@ class SelfOrderTest extends TestCase
         $this->getJson('/order/token-tidak-ada/status')->assertNotFound();
     }
 
-    public function test_table_qr_page_is_admin_only_and_shows_link_and_qr(): void
+    public function test_table_qr_page_is_public_by_uuid_and_shows_link_and_qr(): void
     {
         $table = $this->makeTable('5');
         $admin = User::factory()->admin()->create();
-        $kasir = User::factory()->create();
 
-        $this->actingAs($kasir)->get(route('tables.qr', $table))->assertForbidden();
+        // Nomor urut meja tidak bisa ditebak dari alamatnya.
+        $this->assertStringContainsString($table->uuid, route('tables.qr', $table));
+        $this->get('/tables/'.$table->id.'/qr')->assertNotFound();
+        $this->get(route('tables.qr', $table))->assertOk();
 
         $this->actingAs($admin)->get(route('tables.index'))
             ->assertOk()
@@ -450,5 +452,15 @@ class SelfOrderTest extends TestCase
         $this->assertSame('kasir', OpenBill::firstOrFail()->source);
 
         $this->postJson('/order/token-tidak-ada/cancel')->assertNotFound();
+    }
+
+    public function test_repeated_lines_of_one_product_share_its_stock(): void
+    {
+        $product = $this->makeProduct('KP-001', 'Kopi', 15000, ['stock' => 3]);
+        $table = $this->makeTable('5');
+        $line = fn (string $note) => ['product_id' => $product->id, 'qty' => 2, 'note' => $note];
+
+        $this->postJson(route('self-order.store', $table->public_token), ['items' => [$line('panas'), $line('dingin')]])->assertStatus(422);
+        $this->assertSame(0, OpenBill::count());
     }
 }

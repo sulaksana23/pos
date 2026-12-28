@@ -35,7 +35,7 @@ class RegisterController extends Controller
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
-            'role' => $isFirstUser ? User::ROLE_ADMIN : User::ROLE_KASIR,
+            'role' => $isFirstUser ? User::ROLE_SUPERADMIN : User::ROLE_KASIR,
         ]);
 
         Auth::login($user);

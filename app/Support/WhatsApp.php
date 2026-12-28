@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Customer;
+use App\Models\Purchase;
 use App\Models\Setting;
 use App\Models\Transaction;
 
@@ -64,6 +65,37 @@ final class WhatsApp
         $lines[] = 'Terima kasih sudah berbelanja!';
 
         return self::url($transaction->customer?->phone, implode("\n", $lines));
+    }
+
+    public static function purchaseOrder(Purchase $purchase): string
+    {
+        $purchase->loadMissing(['items', 'supplier']);
+        $lines = [
+            "*Pesanan {$purchase->code}*",
+            'Dari: '.Setting::storeName(),
+            'Tanggal: '.$purchase->ordered_at->format('d/m/Y'),
+            '',
+        ];
+
+        foreach ($purchase->items as $item) {
+            $lines[] = "- {$item->product_name}: {$item->qtyLabel($item->qty)} = ".Money::rupiah($item->subtotal);
+        }
+
+        $lines[] = '';
+        $lines[] = '*Total: '.Money::rupiah($purchase->total).'*';
+
+        if ($purchase->not_after) {
+            $lines[] = "Mohon dikirim paling lambat {$purchase->not_after->format('d/m/Y')}.";
+        }
+
+        if (filled($purchase->note)) {
+            $lines[] = "Catatan: {$purchase->note}";
+        }
+
+        $lines[] = '';
+        $lines[] = 'Mohon konfirmasi pesanan ini. Terima kasih.';
+
+        return self::url($purchase->supplier->phone, implode("\n", $lines));
     }
 
     public static function debtReminder(Customer $customer): string

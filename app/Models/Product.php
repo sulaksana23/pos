@@ -47,6 +47,16 @@ class Product extends Model
     }
 
     /**
+     * Satuan lebih besar (pak, dus) dengan harga sendiri, dari isi paling sedikit.
+     *
+     * @return HasMany<ProductUnit, $this>
+     */
+    public function units(): HasMany
+    {
+        return $this->hasMany(ProductUnit::class)->orderBy('qty');
+    }
+
+    /**
      * @return HasMany<TransactionItem, $this>
      */
     public function transactionItems(): HasMany

@@ -272,15 +272,25 @@ class SalesReportService
             return $row;
         });
 
+        $periodDays = (int) $from->copy()->startOfDay()->diffInDays($to->copy()->startOfDay()) + 1;
         $byCashier = Transaction::query()
             ->join('users', 'users.id', '=', 'transactions.user_id')
             ->where('transactions.branch_id', Branch::currentId())
             ->where('transactions.status', Transaction::STATUS_COMPLETED)
             ->whereBetween('transactions.created_at', [$start, $end])
-            ->selectRaw('users.name as cashier, COUNT(transactions.id) as trx_count, SUM(transactions.total) as total')
-            ->groupBy('users.name')
+            ->selectRaw('users.name as cashier, users.commission_bps, users.monthly_target, COUNT(transactions.id) as trx_count, SUM(transactions.total) as total')
+            ->groupBy('users.id', 'users.name', 'users.commission_bps', 'users.monthly_target')
             ->orderByDesc('total')
-            ->get();
+            ->toBase()
+            ->get()
+            ->map(function ($row) use ($periodDays) {
+                // Target sebulan disesuaikan dengan jumlah hari laporan.
+                $row->target = intdiv((int) $row->monthly_target * $periodDays, 30);
+                $row->commission = intdiv((int) $row->total * (int) $row->commission_bps, 10_000);
+                $row->progress = $row->target > 0 ? round((int) $row->total / $row->target * 100, 1) : null;
+
+                return $row;
+            });
 
         $byPaymentMethod = TransactionPayment::query()
             ->join('transactions', 'transactions.id', '=', 'transaction_payments.transaction_id')

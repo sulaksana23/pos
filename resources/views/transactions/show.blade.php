@@ -125,7 +125,7 @@
                                         <span class="mt-0.5 block text-[10px] font-normal text-cyan-700">{{ $item->modifierSummary() }}</span>
                                     @endif
                                     @if ($item->discount > 0)
-                                        <span class="mt-0.5 block text-[10px] font-normal text-rose-500 tabular-nums">Diskon item - @rupiah($item->discount)</span>
+                                        <span class="mt-0.5 block text-[10px] font-normal text-rose-500 tabular-nums">{{ $item->promotion ? 'Promo '.$item->promotion : 'Diskon item' }} - @rupiah($item->discount)</span>
                                     @endif
                                     @if (filled($item->note))
                                         <span class="mt-0.5 block text-[10px] font-normal text-slate-500">Catatan: {{ $item->note }}</span>

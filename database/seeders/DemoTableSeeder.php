@@ -24,8 +24,9 @@ class DemoTableSeeder extends Seeder
                 'number' => (string) $number,
                 'capacity' => $capacities[$index],
                 'is_active' => true,
-                // DatabaseSeeder memakai WithoutModelEvents, jadi token QR diisi langsung.
+                // DatabaseSeeder memakai WithoutModelEvents, jadi token QR dan UUID diisi langsung.
                 'public_token' => Str::random(32),
+                'uuid' => (string) Str::uuid(),
             ]);
         }
 

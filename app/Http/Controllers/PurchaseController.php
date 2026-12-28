@@ -3,21 +3,23 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Purchase\PurchaseFilterRequest;
-use App\Http\Requests\Purchase\ReceivePurchaseRequest;
+use App\Http\Requests\Purchase\PurchaseRequest;
 use App\Http\Requests\Purchase\StorePurchasePaymentRequest;
-use App\Http\Requests\Purchase\StorePurchaseRequest;
 use App\Models\ActivityLog;
 use App\Models\Expense;
 use App\Models\Product;
-use App\Models\ProductBatch;
+use App\Models\ProductUnit;
 use App\Models\Purchase;
-use App\Models\StockAdjustment;
+use App\Models\PurchaseItem;
+use App\Models\PurchaseReturn;
 use App\Models\Supplier;
-use App\Services\ExpiryService;
+use App\Services\PurchasingService;
+use App\Services\RestockService;
 use App\Services\StockService;
 use App\Support\Money;
 use App\Support\RetryOnDuplicate;
 use App\Support\StoreClock;
+use App\Support\WhatsApp;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -25,7 +27,11 @@ use Illuminate\View\View;
 
 class PurchaseController extends Controller
 {
-    public function __construct(private readonly ExpiryService $expiry, private readonly StockService $stock) {}
+    public function __construct(
+        private readonly PurchasingService $purchasing,
+        private readonly StockService $stock,
+        private readonly RestockService $restock,
+    ) {}
 
     /**
      * Daftar pembelian dengan filter status, supplier, dan hutang.
@@ -45,8 +51,8 @@ class PurchaseController extends Controller
             ->withQueryString();
 
         $summary = [
-            'ordered' => Purchase::where('status', Purchase::STATUS_ORDERED)->count(),
-            'debt' => (int) Purchase::query()->unpaid()->selectRaw('COALESCE(SUM(total - paid_amount), 0) as debt')->value('debt'),
+            'ordered' => Purchase::whereIn('status', Purchase::AWAITING)->count(),
+            'debt' => (int) Purchase::query()->unpaid()->selectRaw('COALESCE(SUM(total - returned_total - paid_amount), 0) as debt')->value('debt'),
             'overdue' => Purchase::query()->unpaid()->whereNotNull('due_date')->whereDate('due_date', '<', StoreClock::today())->count(),
         ];
 
@@ -59,51 +65,25 @@ class PurchaseController extends Controller
 
     public function create(): View
     {
-        return view('purchases.create', [
-            'suppliers' => Supplier::where('is_active', true)->orderBy('name')->get(['id', 'name']),
-            'products' => $this->stock->localize(Product::orderBy('name')->get(['id', 'sku', 'name', 'cost', 'stock'])),
-        ]);
+        return $this->form(new Purchase(['ordered_at' => StoreClock::today()]));
     }
 
     /**
      * Buat pesanan pembelian (PO). Stok baru bertambah saat barang diterima.
      */
-    public function store(StorePurchaseRequest $request): RedirectResponse
+    public function store(PurchaseRequest $request): RedirectResponse
     {
-        $validated = $request->validated();
-
-        $products = Product::whereIn('id', collect($validated['items'])->pluck('product_id'))->get()->keyBy('id');
-        $purchase = RetryOnDuplicate::transaction(function () use ($validated, $request, $products) {
+        $purchase = RetryOnDuplicate::transaction(function () use ($request) {
             $purchase = Purchase::create([
+                ...$request->purchaseData(),
                 'code' => Purchase::nextCode(),
-                'supplier_id' => $validated['supplier_id'],
                 'user_id' => $request->user()->id,
                 'status' => Purchase::STATUS_ORDERED,
-                'ordered_at' => $validated['ordered_at'],
-                'due_date' => $validated['due_date'] ?? null,
-                'note' => filled($validated['note'] ?? null) ? trim($validated['note']) : null,
             ]);
-
-            $total = 0;
-
-            foreach ($validated['items'] as $row) {
-                $subtotal = (int) $row['qty'] * (int) $row['cost'];
-                $total += $subtotal;
-
-                $purchase->items()->create([
-                    'product_id' => (int) $row['product_id'],
-                    'product_name' => $products->get((int) $row['product_id'])->name,
-                    'qty' => (int) $row['qty'],
-                    'cost' => (int) $row['cost'],
-                    'subtotal' => $subtotal,
-                    'expires_at' => $row['expires_at'] ?? null,
-                ]);
-            }
-
-            $purchase->update(['total' => $total]);
+            $purchase->update(['total' => $this->purchasing->writeItems($purchase, $request->validated('items'))]);
 
             if ($request->boolean('receive_now')) {
-                $this->receiveLocked($purchase, (int) $request->user()->id);
+                $this->purchasing->receive($purchase, (int) $request->user()->id);
             }
 
             return $purchase;
@@ -112,62 +92,109 @@ class PurchaseController extends Controller
         return redirect()->route('purchases.show', $purchase)->with('success', "Pembelian {$purchase->code} berhasil dibuat.");
     }
 
+    public function edit(Purchase $purchase): View|RedirectResponse
+    {
+        if (! $purchase->awaitsGoods()) {
+            return redirect()->route('purchases.show', $purchase)->with('error', 'Pembelian yang sudah selesai tidak bisa diubah.');
+        }
+
+        return $this->form($purchase);
+    }
+
+    /**
+     * Ubah PO. Setelah ada barang yang datang, hanya tanggal dan catatannya yang masih bisa berubah.
+     */
+    public function update(PurchaseRequest $request, Purchase $purchase): RedirectResponse
+    {
+        $before = $purchase->total;
+
+        $purchase = DB::transaction(function () use ($request, $purchase) {
+            $locked = Purchase::query()->lockForUpdate()->findOrFail($purchase->id);
+
+            // Statusnya bisa berubah sejak formulir diperiksa, mis. barangnya baru saja diterima.
+            if (! $locked->awaitsGoods() || $locked->status !== $purchase->status) {
+                throw ValidationException::withMessages(['items' => 'Status pembelian ini sudah berubah. Muat ulang halaman lalu coba lagi.']);
+            }
+
+            $locked->fill($request->purchaseData());
+
+            if (! $request->itemsLocked()) {
+                $locked->items()->delete();
+                $locked->total = $this->purchasing->writeItems($locked, $request->validated('items'));
+            }
+
+            $locked->save();
+
+            return $locked;
+        });
+
+        ActivityLog::record('purchase.update', "Ubah pembelian {$purchase->code}", $purchase, [
+            'total_before' => $before,
+            'total' => $purchase->total,
+        ]);
+
+        return redirect()->route('purchases.show', $purchase)->with('success', "Pembelian {$purchase->code} diperbarui.");
+    }
+
     public function show(Purchase $purchase): View
     {
-        $purchase->load(['supplier', 'user', 'receivedBy', 'items.product', 'payments.user']);
+        $purchase->load(['supplier', 'user', 'receivedBy', 'items', 'payments.user', 'receipts.user', 'receipts.items.purchaseItem', 'returns.user', 'returns.items.purchaseItem']);
 
         return view('purchases.show', [
             'purchase' => $purchase,
             'paymentMethods' => Expense::PAYMENT_METHODS,
+            'returnReasons' => PurchaseReturn::REASONS,
+            'whatsappUrl' => WhatsApp::purchaseOrder($purchase),
+        ]);
+    }
+
+    public function print(Purchase $purchase): View
+    {
+        return view('purchases.print', [
+            'purchase' => $purchase->load('supplier'),
+            'title' => 'Pesanan Pembelian (PO)',
+            'code' => $purchase->code,
+            'details' => array_filter([
+                'Tanggal pesan' => $purchase->ordered_at->format('d/m/Y'),
+                'Status' => $purchase->statusLabel(),
+                'Terima paling lambat' => $purchase->not_after?->format('d/m/Y'),
+                'Jatuh tempo' => $purchase->due_date?->format('d/m/Y'),
+            ]),
+            'rows' => $purchase->items()->orderBy('id')->get()->map(fn (PurchaseItem $item) => [
+                'name' => $item->product_name,
+                'qty' => $item->qtyLabel($item->qty),
+                'price' => $item->unitCost(),
+                'subtotal' => $item->subtotal,
+            ]),
+            'total' => $purchase->total,
+            'note' => $purchase->note,
+            'signatures' => ['Pemesan', 'Supplier'],
         ]);
     }
 
     /**
-     * Terima barang: stok bertambah dan harga beli produk diperbarui (rata-rata tertimbang).
-     */
-    public function receive(ReceivePurchaseRequest $request, Purchase $purchase): RedirectResponse
-    {
-        $error = DB::transaction(function () use ($purchase, $request) {
-            $locked = Purchase::query()->lockForUpdate()->findOrFail($purchase->id);
-
-            if ($locked->status !== Purchase::STATUS_ORDERED) {
-                return 'Pembelian ini sudah diterima atau dibatalkan.';
-            }
-
-            foreach ($request->validated('expires') ?? [] as $itemId => $expiresAt) {
-                $locked->items()->whereKey($itemId)->update(['expires_at' => $expiresAt]);
-            }
-
-            $this->receiveLocked($locked, (int) $request->user()->id);
-
-            return null;
-        });
-
-        if ($error) {
-            return redirect()->route('purchases.show', $purchase)->with('error', $error);
-        }
-
-        return redirect()->route('purchases.show', $purchase)->with('success', 'Barang diterima. Stok dan harga beli produk sudah diperbarui.');
-    }
-
-    /**
-     * Batalkan pesanan yang belum diterima dan belum dibayar.
+     * Batalkan pesanan yang belum datang, atau tutup sisa pesanan yang baru datang sebagian.
      */
     public function cancel(Purchase $purchase): RedirectResponse
     {
+        if ($purchase->status === Purchase::STATUS_PARTIALLY_RECEIVED) {
+            $dropped = $this->purchasing->closeShort($purchase);
+            ActivityLog::record('purchase.close', "Tutup sisa PO {$purchase->code}", $purchase, ['dropped' => $dropped]);
+
+            return redirect()->route('purchases.show', $purchase)
+                ->with('success', "Sisa PO {$purchase->code} ditutup. Tagihan berkurang ".Money::rupiah($dropped).'.');
+        }
+
         if ($purchase->status !== Purchase::STATUS_ORDERED) {
             return redirect()->route('purchases.show', $purchase)->with('error', 'Hanya pesanan yang belum diterima yang bisa dibatalkan.');
         }
 
-        if ($purchase->paid_amount > 0) {
-            return redirect()->route('purchases.show', $purchase)->with('error', 'Pesanan yang sudah dibayar sebagian tidak bisa dibatalkan.');
-        }
-
-        $purchase->update(['status' => Purchase::STATUS_CANCELLED]);
-
+        $overpaid = $this->purchasing->cancel($purchase);
         ActivityLog::record('purchase.cancel', "Batalkan pembelian {$purchase->code}", $purchase, ['total' => $purchase->total]);
 
-        return redirect()->route('purchases.show', $purchase)->with('success', "Pembelian {$purchase->code} dibatalkan.");
+        return redirect()->route('purchases.show', $purchase)->with('success', $overpaid > 0
+            ? "Pembelian {$purchase->code} dibatalkan. Tagih kembali ".Money::rupiah($overpaid).' yang sudah dibayar ke supplier.'
+            : "Pembelian {$purchase->code} dibatalkan.");
     }
 
     /**
@@ -205,51 +232,41 @@ class PurchaseController extends Controller
     }
 
     /**
-     * Tambah stok & hitung ulang harga beli rata-rata. Harus di dalam DB::transaction.
+     * Formulir PO, kosong atau berisi pesanan yang sedang diubah.
      */
-    private function receiveLocked(Purchase $purchase, int $userId): void
+    private function form(Purchase $purchase): View
     {
-        $purchase->loadMissing('items');
+        $products = $this->stock->localize(
+            Product::query()->with('units')->orderBy('name')->get(['id', 'sku', 'name', 'cost', 'stock'])
+        );
 
-        foreach ($purchase->items as $item) {
-            $product = Product::query()->lockForUpdate()->findOrFail($item->product_id);
-            $this->expiry->settle($product);
-            $before = $this->stock->here($product);
-            // Harga beli dipakai bersama, jadi rata-ratanya dihitung dari stok semua cabang dan barang di jalan.
-            $base = max(0, (int) $product->stock + $this->stock->onTheWay($product->id));
-            $after = $before + $item->qty;
+        return view('purchases.form', [
+            'purchase' => $purchase,
+            'itemsLocked' => $purchase->status === Purchase::STATUS_PARTIALLY_RECEIVED,
+            'suppliers' => Supplier::query()
+                ->where(fn ($query) => $query->where('is_active', true)->orWhere('id', $purchase->supplier_id))
+                ->orderBy('name')
+                ->get(['id', 'name', 'payment_terms']),
+            'products' => $products->map(fn (Product $product) => [
+                'id' => $product->id,
+                'label' => "{$product->name} ({$product->sku})",
+                'cost' => $product->cost,
+                'stock' => $product->stock,
+                'units' => $product->units->map(fn (ProductUnit $unit) => $unit->only(['id', 'name', 'qty'])),
+            ]),
+            'suggestions' => $purchase->exists ? [] : $this->restock->suggestions(),
+            'rows' => $purchase->items->map(function (PurchaseItem $item): array {
+                // Satuan yang sudah dihapus kembali ditulis per biji.
+                $size = $item->unit_id === null ? 1 : $item->unit_qty;
 
-            $averageCost = $base + $item->qty > 0
-                ? (int) round(($base * (int) $product->cost + $item->qty * $item->cost) / ($base + $item->qty))
-                : $item->cost;
-
-            $product->update(['cost' => $averageCost]);
-            $this->stock->change($product->id, $item->qty);
-
-            StockAdjustment::create([
-                'product_id' => $product->id,
-                'user_id' => $userId,
-                'qty_before' => $before,
-                'qty_change' => $item->qty,
-                'qty_after' => $after,
-                'reason' => 'purchase',
-                'note' => "Pembelian {$purchase->code}",
-            ]);
-
-            if ($item->expires_at) {
-                ProductBatch::create([
-                    'product_id' => $product->id,
-                    'purchase_id' => $purchase->id,
-                    'expires_at' => $item->expires_at,
-                    'qty' => $item->qty,
-                ]);
-            }
-        }
-
-        $purchase->update([
-            'status' => Purchase::STATUS_RECEIVED,
-            'received_at' => now(),
-            'received_by' => $userId,
+                return [
+                    'product_id' => $item->product_id,
+                    'unit_id' => $item->unit_id,
+                    'qty' => intdiv($item->qty, $size),
+                    'cost' => $size > 1 ? $item->unitCost() : $item->cost,
+                    'expires_at' => $item->expires_at?->toDateString(),
+                ];
+            }),
         ]);
     }
 }

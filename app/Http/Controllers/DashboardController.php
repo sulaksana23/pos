@@ -21,11 +21,14 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
+    private const PERIODS = [7, 14, 30];
+
     /**
      * Display the POS dashboard with real data.
      */
     public function __invoke(Request $request, ExpiryService $expiry, StockService $stock): View
     {
+        $days = in_array($request->integer('days'), self::PERIODS, true) ? $request->integer('days') : self::PERIODS[0];
         $batches = $request->user()->isAdmin() ? $expiry->remaining() : collect();
         $today = StoreClock::today();
         $yesterday = $today->copy()->subDay();
@@ -55,6 +58,9 @@ class DashboardController extends Controller
             $salesTrendLabel = $salesToday > 0 ? 'mulai dari nol' : 'belum ada penjualan';
         }
 
+        $todaySales = route('transactions.index', ['from' => $today->toDateString(), 'to' => $today->toDateString()]);
+        $isAdmin = $request->user()->isAdmin();
+
         $stats = [
             [
                 'label' => 'Penjualan hari ini',
@@ -62,6 +68,7 @@ class DashboardController extends Controller
                 'change' => $salesTrendLabel,
                 'up' => $salesToday >= $salesYesterday,
                 'icon' => 'wallet',
+                'url' => $todaySales,
             ],
             [
                 'label' => 'Transaksi hari ini',
@@ -69,6 +76,7 @@ class DashboardController extends Controller
                 'change' => $trxToday > 0 ? "$trxToday struk tercetak" : 'belum ada transaksi',
                 'up' => $trxToday > 0,
                 'icon' => 'receipt',
+                'url' => $todaySales,
             ],
             [
                 'label' => 'Produk terjual',
@@ -76,6 +84,7 @@ class DashboardController extends Controller
                 'change' => $itemsSoldToday > 0 ? 'item terjual hari ini' : 'belum ada penjualan',
                 'up' => $itemsSoldToday > 0,
                 'icon' => 'box',
+                'url' => $isAdmin ? route('reports.index') : $todaySales,
             ],
             [
                 'label' => 'Stok menipis',
@@ -83,41 +92,46 @@ class DashboardController extends Controller
                 'change' => $lowStock > 0 ? 'perlu restock' : 'semua aman',
                 'up' => $lowStock === 0,
                 'icon' => 'alert',
+                'url' => $isAdmin ? route('purchases.create') : route('products.index'),
             ],
         ];
 
-        // Grafik: total penjualan 7 hari terakhir (hari tanpa penjualan = 0).
-        $weeklyTotals = Transaction::completed()->whereBetween('created_at', StoreClock::range($today->copy()->subDays(6), $today))
+        // Grafik: total penjualan per hari dalam periode pilihan (hari tanpa penjualan = 0).
+        $firstDay = $today->copy()->subDays($days - 1);
+        $weeklyTotals = Transaction::completed()->whereBetween('created_at', StoreClock::range($firstDay, $today))
             ->selectRaw(StoreClock::dateSql('created_at').' as date, SUM(total) as total')
             ->groupBy('date')
             ->pluck('total', 'date');
 
-        $weeklyReturns = TransactionReturn::whereBetween('created_at', StoreClock::range($today->copy()->subDays(6), $today))
+        $weeklyReturns = TransactionReturn::whereBetween('created_at', StoreClock::range($firstDay, $today))
             ->selectRaw(StoreClock::dateSql('created_at').' as date, SUM(refund_total) as total')
             ->groupBy('date')
             ->pluck('total', 'date');
 
-        $weekly = collect(range(6, 0))->map(function ($ago) use ($today, $weeklyTotals, $weeklyReturns) {
+        $weekly = collect(range($days - 1, 0))->map(function ($ago) use ($today, $days, $weeklyTotals, $weeklyReturns) {
             $day = $today->copy()->subDays($ago);
             $key = $day->format('Y-m-d');
 
             return [
-                'day' => $day->translatedFormat('D'),
+                'day' => $day->translatedFormat($days > 7 ? 'j/n' : 'D'),
+                'title' => $day->translatedFormat('D, d/m'),
+                'date' => $key,
                 'total' => max(0, (int) ($weeklyTotals[$key] ?? 0) - (int) ($weeklyReturns[$key] ?? 0)),
                 'is_today' => $ago === 0,
             ];
         });
 
-        // Produk terlaris 7 hari terakhir.
-        $topProducts = TransactionItem::whereHas(
+        // Produk terlaris dalam periode yang sama, menurut jumlah dan menurut omzet.
+        $sold = TransactionItem::whereHas(
             'transaction',
-            fn ($q) => $q->completed()->where('created_at', '>=', StoreClock::startOf($today->copy()->subDays(6)))
+            fn ($q) => $q->completed()->where('created_at', '>=', StoreClock::startOf($firstDay))
         )
             ->selectRaw('product_name, SUM(qty) as qty_sum, SUM(subtotal - discount) as revenue')
-            ->groupBy('product_name')
-            ->orderByDesc('qty_sum')
-            ->limit(4)
-            ->get();
+            ->groupBy('product_name');
+        $topProducts = [
+            'qty' => (clone $sold)->orderByDesc('qty_sum')->limit(8)->get(),
+            'revenue' => (clone $sold)->orderByDesc('revenue')->limit(8)->get(),
+        ];
 
         // Transaksi terakhir.
         $latestTransactions = Transaction::withCount('items')
@@ -131,6 +145,8 @@ class DashboardController extends Controller
             'incomingTransfers' => StockTransfer::query()->onTheWay()->where('to_branch_id', Branch::currentId())->count(),
             'expiredCount' => $batches->where('days_left', '<', 0)->count(),
             'expiringCount' => $batches->whereBetween('days_left', [0, ExpiryService::WARNING_DAYS])->count(),
+            'days' => $days,
+            'periods' => self::PERIODS,
             'weekly' => $weekly,
             'weeklyTotal' => $weekly->sum('total'),
             'topProducts' => $topProducts,

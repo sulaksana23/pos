@@ -2,6 +2,9 @@
     @php
         $kasirConfig = [
             'products' => $products,
+            'promotions' => $promotions,
+            'qrisEnabled' => $qrisEnabled,
+            'servesTables' => $servesTables,
             'defaultTaxRate' => $defaultTaxRate,
             'orderTypeList' => collect($orderTypes)->map(fn ($label, $value) => ['value' => $value, 'label' => $label])->values(),
             'tables' => $tables,
@@ -18,6 +21,8 @@
                 'vouchersCheck' => route('vouchers.check'),
                 'customersSearch' => route('customers.search'),
                 'customersStore' => route('customers.store'),
+                'qrisCharges' => route('qris-charges.store'),
+                'customerDisplay' => route('customer-display'),
             ],
         ];
     @endphp
@@ -31,6 +36,9 @@
                     Shift Anda belum dibuka. <span class="font-semibold underline">Buka shift</span> dulu agar bisa mencatat penjualan.
                 </a>
             @endif
+            <div class="mb-2 hidden justify-end lg:flex">
+                <button type="button" @click="openCustomerDisplay()" class="btn btn-ghost btn-sm"><x-icon name="eye" /> Buka layar pelanggan</button>
+            </div>
             <div class="relative">
                 <div class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-3.5 w-3.5">
@@ -110,6 +118,13 @@
                                               : (product.stock === 0 ? 'border border-slate-200 bg-white text-slate-300' : 'border border-slate-200 bg-white text-slate-400 group-hover:border-cyan-400 group-hover:text-cyan-600')"
                                           x-text="cartQty(product.id) > 0 ? cartQty(product.id) : '+'"></span>
                                 </div>
+                                <div x-show="product.units.length > 0" class="mt-1.5 flex flex-wrap gap-1">
+                                    <template x-for="unit in product.units" :key="unit.id">
+                                        <button type="button" @click.stop="addUnit(product, unit)" @keydown.enter.stop :disabled="product.stock - cartQty(product.id) < unit.qty"
+                                                class="rounded-md border border-slate-200 bg-white px-1.5 py-1 text-[10px] font-semibold text-slate-600 transition hover:border-cyan-400 hover:text-cyan-700 disabled:cursor-not-allowed disabled:opacity-40"
+                                                x-text="'+ ' + unit.name + ' (' + unit.qty + ') ' + priceFormat(unit.price)"></button>
+                                    </template>
+                                </div>
                             </div>
                         </template>
                     </div>
@@ -150,7 +165,7 @@
                     </div>
 
                     <div class="flex items-center gap-1">
-                        <button type="button" @click="billModalOpen = true" title="Pesanan terbuka"
+                        <button type="button" x-show="servesTables" @click="billModalOpen = true" title="Pesanan terbuka"
                                 class="flex h-7 items-center gap-1 rounded-md border border-slate-200 bg-white px-2 text-[10px] font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700">
                             <x-icon name="clipboard" class="h-3 w-3" />
                             <span>Pesanan</span>
@@ -172,7 +187,7 @@
 
                 {{-- Tipe pesanan & identitas pelanggan --}}
                 <div class="border-b border-slate-100 px-3.5 py-2.5">
-                    <div class="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1">
+                    <div x-show="servesTables" class="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1">
                         <template x-for="type in orderTypeList" :key="type.value">
                             <button type="button" @click="orderType = type.value"
                                     class="rounded-md px-1 py-1 text-[10px] font-semibold transition"
@@ -281,6 +296,7 @@
                                         <span x-text="priceFormat(unitPrice(item))"></span>
                                         <span x-show="isWholesale(item)" class="font-semibold text-emerald-700">harga grosir</span>
                                     </p>
+                                    <p x-show="promotionFor(item)" class="truncate text-[10px] font-semibold text-emerald-700" x-text="(promotionFor(item)?.name || '') + ' - ' + priceFormat(promotionFor(item)?.amount)"></p>
                                 </div>
                                 <div class="flex shrink-0 items-center gap-1">
                                     <button @click="changeQty(item, -1)" class="flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-100 hover:text-slate-700">
@@ -323,8 +339,8 @@
                             <span class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Subtotal</span>
                             <span class="text-xs font-semibold text-slate-700 tabular-nums" x-text="priceFormat(subtotalPrice())"></span>
                         </div>
-                        <div x-show="itemDiscountTotal() > 0" class="flex items-center justify-between">
-                            <span class="text-[10px] font-medium text-slate-400">Setelah diskon item</span>
+                        <div x-show="itemDiscountTotal() + promotionTotal() > 0" class="flex items-center justify-between">
+                            <span class="text-[10px] font-medium text-slate-400">Setelah diskon item & promo</span>
                             <span class="text-[11px] font-semibold text-slate-600 tabular-nums" x-text="priceFormat(netSubtotalPrice())"></span>
                         </div>
 
@@ -350,6 +366,10 @@
                         <div x-show="itemDiscountTotal() > 0" class="flex justify-between text-[11px] font-medium text-rose-600">
                             <span>Diskon item</span>
                             <span class="tabular-nums" x-text="'- ' + priceFormat(itemDiscountTotal())"></span>
+                        </div>
+                        <div x-show="promotionTotal() > 0" class="flex justify-between text-[11px] font-medium text-emerald-700">
+                            <span>Promo</span>
+                            <span class="tabular-nums" x-text="'- ' + priceFormat(promotionTotal())"></span>
                         </div>
                         <div x-show="discountAmount() > 0" class="flex justify-between text-[11px] font-medium text-rose-600">
                             <span>Diskon<span x-show="discountMode === 'percent'"> (<span x-text="discountValue || 0"></span>%)</span></span>
@@ -431,7 +451,7 @@
                                     </template>
                                 </div>
 
-                                <div x-show="payments.length === 1 && payment.method !== 'cash'" class="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-slate-500">
+                                <div x-show="payments.length === 1 && payment.method !== 'cash' && !usesQrisCode()" class="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-slate-500">
                                     <span x-text="payment.method === 'credit' ? 'Dicatat sebagai utang pelanggan.' : 'Non-tunai: uang pas.'"></span>
                                     <button type="button" @click="payment.amount = grandTotal()"
                                             class="font-semibold text-cyan-600 hover:text-cyan-700">
@@ -464,12 +484,28 @@
                         Pembayaran non-tunai melebihi total belanja.
                     </div>
 
-                    <button type="button" x-show="cart.length > 0" @click="saveBill()" :disabled="savingBill"
+                    <button type="button" x-show="cart.length > 0 && servesTables" @click="saveBill()" :disabled="savingBill"
                             class="mt-2.5 flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white text-[12px] font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700 disabled:opacity-50">
                         <x-icon name="clipboard" class="h-3.5 w-3.5" />
                         <span x-show="!savingBill">Simpan Pesanan (belum bayar)</span>
                         <span x-show="savingBill">Menyimpan...</span>
                     </button>
+
+                    <div x-show="cart.length > 0 && usesQrisCode()" x-cloak class="mt-2.5 rounded-xl border border-slate-200 p-2.5 text-center">
+                        <template x-if="qris && qris.amount === grandTotal()">
+                            <div>
+                                <div class="mx-auto w-44 [&>svg]:h-auto [&>svg]:w-full" x-html="qris.qr_svg"></div>
+                                <p class="mt-1 text-[11px] font-medium text-slate-600"
+                                   x-text="{ pending: 'Menunggu pelanggan membayar…', paid: 'Lunas. Menyimpan transaksi…', failed: 'QRIS kedaluwarsa atau dibatalkan.' }[qris.status]"></p>
+                            </div>
+                        </template>
+                        <p x-show="qris?.status === 'paid' && qris.amount !== grandTotal()" class="mb-1.5 text-[11px] font-semibold text-amber-700"
+                           x-text="'QRIS ' + priceFormat(qris?.amount) + ' sudah dibayar, tetapi total belanja berubah.'"></p>
+                        <button type="button" x-show="!qris || qris.amount !== grandTotal() || qris.status === 'failed'" @click="startQris()" :disabled="qrisBusy || grandTotal() <= 0"
+                                class="h-9 w-full rounded-lg bg-slate-900 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-40"
+                                x-text="qrisBusy ? 'Membuat QRIS...' : 'Tampilkan QRIS ' + priceFormat(grandTotal())"></button>
+                        <p x-show="qrisError" class="mt-1 text-[11px] text-rose-600" x-text="qrisError"></p>
+                    </div>
 
                     <button
                         @click="submit()"
@@ -687,7 +723,7 @@
                                         <small class="text-slate-400 tabular-nums" x-text="priceFormat(item.price) + ' x ' + item.qty"></small>
                                         <template x-if="(item.discount || 0) > 0">
                                             <div>
-                                                <small class="text-rose-500 tabular-nums" x-text="'Diskon - ' + priceFormat(item.discount)"></small>
+                                                <small class="text-rose-500 tabular-nums" x-text="(item.promotion ? 'Promo ' + item.promotion : 'Diskon') + ' - ' + priceFormat(item.discount)"></small>
                                             </div>
                                         </template>
                                         <template x-if="item.modifiers">

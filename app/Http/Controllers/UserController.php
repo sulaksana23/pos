@@ -36,7 +36,7 @@ class UserController extends Controller
 
         $summary = [
             'total' => User::count(),
-            'admin' => User::where('role', User::ROLE_ADMIN)->count(),
+            'admin' => User::whereIn('role', [User::ROLE_ADMIN, User::ROLE_SUPERADMIN])->count(),
             'kasir' => User::where('role', User::ROLE_KASIR)->count(),
             'inactive' => User::where('active', false)->count(),
         ];
@@ -66,6 +66,8 @@ class UserController extends Controller
             'role' => $validated['role'],
             'active' => $request->isActive(),
             'branch_id' => $validated['branch_id'] ?? Branch::currentId(),
+            'commission_bps' => (int) round(($validated['commission_percent'] ?? 0) * 100),
+            'monthly_target' => (int) ($validated['monthly_target'] ?? 0),
         ]);
 
         ActivityLog::record('user.create', "Tambah pengguna {$user->name} ({$user->role})", $user, [
@@ -79,8 +81,10 @@ class UserController extends Controller
     /**
      * Form edit pengguna.
      */
-    public function edit(User $user): View
+    public function edit(Request $request, User $user): View
     {
+        self::refuseSuperadmin($request, $user);
+
         return view('users.edit', ['user' => $user]);
     }
 
@@ -92,7 +96,9 @@ class UserController extends Controller
         $validated = $request->validated();
         $active = $request->isActive();
 
-        if ($user->id === $request->user()->id && ($validated['role'] !== User::ROLE_ADMIN || ! $active)) {
+        self::refuseSuperadmin($request, $user);
+
+        if ($user->id === $request->user()->id && ($validated['role'] !== $user->role || ! $active)) {
             throw ValidationException::withMessages([
                 'role' => 'Anda tidak dapat menurunkan peran atau menonaktifkan akun sendiri.',
             ]);
@@ -104,6 +110,8 @@ class UserController extends Controller
             'role' => $validated['role'],
             'active' => $active,
             'branch_id' => $validated['branch_id'] ?? $user->branch_id,
+            'commission_bps' => isset($validated['commission_percent']) ? (int) round($validated['commission_percent'] * 100) : $user->commission_bps,
+            'monthly_target' => $validated['monthly_target'] ?? $user->monthly_target,
         ]);
 
         if (! empty($validated['password'])) {
@@ -114,7 +122,7 @@ class UserController extends Controller
             ->except(['updated_at'])
             ->keys()
             ->all();
-        $original = collect($user->getOriginal())->only(['name', 'email', 'role', 'active', 'branch_id'])->all();
+        $original = collect($user->getOriginal())->only(['name', 'email', 'role', 'active', 'branch_id', 'commission_bps', 'monthly_target'])->all();
 
         $user->save();
 
@@ -122,7 +130,7 @@ class UserController extends Controller
             ActivityLog::record('user.update', "Ubah pengguna {$user->name}", $user, [
                 'changed' => $changes,
                 'before' => collect($original)->only($changes)->all(),
-                'after' => collect($user->only(['name', 'email', 'role', 'active', 'branch_id']))->only($changes)->all(),
+                'after' => collect($user->only(['name', 'email', 'role', 'active', 'branch_id', 'commission_bps', 'monthly_target']))->only($changes)->all(),
             ]);
         }
 
@@ -137,6 +145,8 @@ class UserController extends Controller
         if ($user->id === $request->user()->id) {
             return redirect()->route('users.index')->with('error', 'Anda tidak dapat menghapus akun sendiri.');
         }
+
+        self::refuseSuperadmin($request, $user);
 
         if ($user->transactions()->exists()) {
             return redirect()->route('users.index')->with(
@@ -153,5 +163,13 @@ class UserController extends Controller
         $user->delete();
 
         return redirect()->route('users.index')->with('success', 'Pengguna berhasil dihapus.');
+    }
+
+    /**
+     * Akun superadmin hanya boleh disentuh superadmin.
+     */
+    private static function refuseSuperadmin(Request $request, User $user): void
+    {
+        abort_if($user->isSuperadmin() && ! $request->user()->isSuperadmin(), 403, 'Hanya superadmin yang boleh mengubah akun superadmin.');
     }
 }

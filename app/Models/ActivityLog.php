@@ -31,7 +31,11 @@ class ActivityLog extends Model
         'branch.create' => 'Tambah cabang',
         'branch.update' => 'Ubah cabang',
         'settings.update' => 'Ubah pengaturan',
+        'purchase.update' => 'Ubah pembelian',
         'purchase.cancel' => 'Batalkan pembelian',
+        'purchase.close' => 'Tutup sisa PO',
+        'purchase.return' => 'Retur ke supplier',
+        'purchase.refund' => 'Uang kembali dari supplier',
         'backup.create' => 'Buat backup',
         'backup.download' => 'Unduh backup',
     ];

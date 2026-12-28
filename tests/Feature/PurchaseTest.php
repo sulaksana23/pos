@@ -66,7 +66,7 @@ class PurchaseTest extends TestCase
     {
         $purchase = $this->createPurchase();
 
-        $this->actingAs($this->admin)->post(route('purchases.receive', $purchase))->assertSessionHas('success');
+        $this->actingAs($this->admin)->post(route('purchases.receipts.store', $purchase))->assertSessionHas('success');
 
         $product = $this->product->fresh();
         $this->assertSame(20, $product->stock);
@@ -77,7 +77,7 @@ class PurchaseTest extends TestCase
         $this->assertSame('purchase', $adjustment->reason);
         $this->assertSame(10, $adjustment->qty_change);
 
-        $this->actingAs($this->admin)->post(route('purchases.receive', $purchase))->assertSessionHas('error');
+        $this->actingAs($this->admin)->post(route('purchases.receipts.store', $purchase))->assertSessionHasErrors('items');
         $this->assertSame(20, $this->product->fresh()->stock);
     }
 

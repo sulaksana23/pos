@@ -20,7 +20,13 @@ use App\Http\Controllers\OpenBillController;
 use App\Http\Controllers\ProductBatchController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductImportController;
+use App\Http\Controllers\ProductUnitController;
+use App\Http\Controllers\PromotionController;
 use App\Http\Controllers\PurchaseController;
+use App\Http\Controllers\PurchaseReceiptController;
+use App\Http\Controllers\PurchaseRefundController;
+use App\Http\Controllers\PurchaseReturnController;
+use App\Http\Controllers\QrisChargeController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\SelfOrderController;
@@ -45,32 +51,11 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/kasir', [KasirController::class, 'index'])->name('kasir');
     Route::post('/kasir', [KasirController::class, 'store'])->name('kasir.store');
-    Route::post('/kasir/open-bills', [OpenBillController::class, 'store'])->name('kasir.open-bills.store');
-    Route::delete('/kasir/open-bills/{openBill}', [OpenBillController::class, 'destroy'])
-        ->whereNumber('openBill')
-        ->name('kasir.open-bills.destroy');
-    Route::post('/kasir/open-bills/{openBill}/move', [OpenBillController::class, 'move'])
-        ->whereNumber('openBill')
-        ->name('kasir.open-bills.move');
-    Route::post('/kasir/open-bills/{openBill}/merge', [OpenBillController::class, 'merge'])
-        ->whereNumber('openBill')
-        ->name('kasir.open-bills.merge');
-    Route::post('/kasir/open-bills/{openBill}/split', [OpenBillController::class, 'split'])
-        ->whereNumber('openBill')
-        ->name('kasir.open-bills.split');
-
-    Route::get('/kitchen', [KitchenController::class, 'index'])->name('kitchen.index');
-    Route::get('/kitchen/feed', [KitchenController::class, 'feed'])->name('kitchen.feed');
-    Route::post('/kitchen/tickets/{kitchenTicket}/status', [KitchenController::class, 'updateStatus'])
-        ->whereNumber('kitchenTicket')
-        ->name('kitchen.status');
-    Route::get('/kitchen/tickets/{kitchenTicket}/print', [KitchenController::class, 'printTicket'])
-        ->whereNumber('kitchenTicket')
-        ->name('kitchen.print');
-    Route::post('/kitchen/tickets/{kitchenTicket}/print-thermal', [KitchenController::class, 'printThermal'])
-        ->whereNumber('kitchenTicket')
-        ->name('kitchen.print-thermal');
-
+    Route::view('/customer-display', 'customer-display')->name('customer-display');
+    Route::post('/qris-charges', [QrisChargeController::class, 'store'])->name('qris-charges.store');
+    Route::get('/qris-charges/{charge}', [QrisChargeController::class, 'show'])
+        ->whereNumber('charge')
+        ->name('qris-charges.show');
     Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
     Route::get('/transactions/{transaction}/receipt', [TransactionController::class, 'receipt'])
         ->whereNumber('transaction')
@@ -109,25 +94,60 @@ Route::middleware('auth')->group(function () {
         ->whereNumber('shift')
         ->name('shifts.close');
 
-    Route::get('/reservations', [ReservationController::class, 'index'])->name('reservations.index');
-    Route::post('/reservations', [ReservationController::class, 'store'])->name('reservations.store');
-    Route::put('/reservations/{reservation}', [ReservationController::class, 'update'])
-        ->whereNumber('reservation')
-        ->name('reservations.update');
-    Route::post('/reservations/{reservation}/seat', [ReservationController::class, 'seat'])
-        ->whereNumber('reservation')
-        ->name('reservations.seat');
-    Route::post('/reservations/{reservation}/complete', [ReservationController::class, 'complete'])
-        ->whereNumber('reservation')
-        ->name('reservations.complete');
-    Route::post('/reservations/{reservation}/cancel', [ReservationController::class, 'cancel'])
-        ->whereNumber('reservation')
-        ->name('reservations.cancel');
+    Route::middleware('serves-tables')->group(function () {
+        Route::post('/kasir/open-bills', [OpenBillController::class, 'store'])->name('kasir.open-bills.store');
+        Route::delete('/kasir/open-bills/{openBill}', [OpenBillController::class, 'destroy'])
+            ->whereNumber('openBill')
+            ->name('kasir.open-bills.destroy');
+        Route::post('/kasir/open-bills/{openBill}/move', [OpenBillController::class, 'move'])
+            ->whereNumber('openBill')
+            ->name('kasir.open-bills.move');
+        Route::post('/kasir/open-bills/{openBill}/merge', [OpenBillController::class, 'merge'])
+            ->whereNumber('openBill')
+            ->name('kasir.open-bills.merge');
+        Route::post('/kasir/open-bills/{openBill}/split', [OpenBillController::class, 'split'])
+            ->whereNumber('openBill')
+            ->name('kasir.open-bills.split');
+
+        Route::get('/kitchen', [KitchenController::class, 'index'])->name('kitchen.index');
+        Route::get('/kitchen/feed', [KitchenController::class, 'feed'])->name('kitchen.feed');
+        Route::post('/kitchen/tickets/{kitchenTicket}/status', [KitchenController::class, 'updateStatus'])
+            ->whereNumber('kitchenTicket')
+            ->name('kitchen.status');
+        Route::get('/kitchen/tickets/{kitchenTicket}/print', [KitchenController::class, 'printTicket'])
+            ->whereNumber('kitchenTicket')
+            ->name('kitchen.print');
+        Route::post('/kitchen/tickets/{kitchenTicket}/print-thermal', [KitchenController::class, 'printThermal'])
+            ->whereNumber('kitchenTicket')
+            ->name('kitchen.print-thermal');
+
+        Route::get('/reservations', [ReservationController::class, 'index'])->name('reservations.index');
+        Route::post('/reservations', [ReservationController::class, 'store'])->name('reservations.store');
+        Route::put('/reservations/{reservation}', [ReservationController::class, 'update'])
+            ->whereNumber('reservation')
+            ->name('reservations.update');
+        Route::post('/reservations/{reservation}/seat', [ReservationController::class, 'seat'])
+            ->whereNumber('reservation')
+            ->name('reservations.seat');
+        Route::post('/reservations/{reservation}/complete', [ReservationController::class, 'complete'])
+            ->whereNumber('reservation')
+            ->name('reservations.complete');
+        Route::post('/reservations/{reservation}/cancel', [ReservationController::class, 'cancel'])
+            ->whereNumber('reservation')
+            ->name('reservations.cancel');
+    });
 
     Route::middleware('admin')->group(function () {
         Route::get('/products/import', [ProductImportController::class, 'create'])->name('products.import');
         Route::post('/products/import', [ProductImportController::class, 'store'])->name('products.import.store');
         Route::get('/products/export', [ProductImportController::class, 'export'])->name('products.export');
+        Route::post('/products/{product}/units', [ProductUnitController::class, 'store'])
+            ->whereNumber('product')
+            ->name('products.units.store');
+        Route::delete('/products/{product}/units/{unit}', [ProductUnitController::class, 'destroy'])
+            ->whereNumber(['product', 'unit'])
+            ->scopeBindings()
+            ->name('products.units.destroy');
         Route::get('/products/labels', [ProductController::class, 'labels'])->name('products.labels');
 
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
@@ -162,14 +182,17 @@ Route::middleware('auth')->group(function () {
         Route::get('/stock-adjustments/export', [StockAdjustmentController::class, 'export'])->name('stock-adjustments.export');
         Route::post('/stock-adjustments/import', [StockAdjustmentController::class, 'import'])->name('stock-adjustments.import');
 
-        Route::get('/branches', [BranchController::class, 'index'])->name('branches.index');
-        Route::post('/branches', [BranchController::class, 'store'])->name('branches.store');
-        Route::put('/branches/{branch}', [BranchController::class, 'update'])
-            ->whereNumber('branch')
-            ->name('branches.update');
-        Route::post('/branches/{branch}/switch', [BranchController::class, 'switch'])
-            ->whereNumber('branch')
-            ->name('branches.switch');
+        Route::middleware('superadmin')->group(function () {
+            Route::get('/branches', [BranchController::class, 'index'])->name('branches.index');
+            Route::post('/branches', [BranchController::class, 'store'])->name('branches.store');
+            Route::put('/branches/{branch}', [BranchController::class, 'update'])
+                ->whereNumber('branch')
+                ->name('branches.update');
+            Route::post('/branches/{branch}/switch', [BranchController::class, 'switch'])
+                ->whereNumber('branch')
+                ->name('branches.switch');
+        });
+
         Route::post('/stock-transfers', [StockTransferController::class, 'store'])->name('stock-transfers.store');
         Route::post('/stock-transfers/{transfer}/cancel', [StockTransferController::class, 'cancel'])->whereNumber('transfer')->name('stock-transfers.cancel');
 
@@ -185,10 +208,6 @@ Route::middleware('auth')->group(function () {
         Route::resource('expenses', ExpenseController::class)
             ->except(['show'])
             ->whereNumber('expense');
-
-        Route::get('/tables/{table}/qr', [TableController::class, 'qr'])
-            ->whereNumber('table')
-            ->name('tables.qr');
 
         Route::get('/backups', [BackupController::class, 'index'])->name('backups.index');
         Route::post('/backups', [BackupController::class, 'store'])->name('backups.store');
@@ -211,11 +230,28 @@ Route::middleware('auth')->group(function () {
             ->whereNumber('supplier');
 
         Route::resource('purchases', PurchaseController::class)
-            ->only(['index', 'create', 'store', 'show'])
+            ->except(['destroy'])
             ->whereNumber('purchase');
-        Route::post('/purchases/{purchase}/receive', [PurchaseController::class, 'receive'])
+        Route::get('/purchases/{purchase}/print', [PurchaseController::class, 'print'])
             ->whereNumber('purchase')
-            ->name('purchases.receive');
+            ->name('purchases.print');
+        Route::post('/purchases/{purchase}/receipts', [PurchaseReceiptController::class, 'store'])
+            ->whereNumber('purchase')
+            ->name('purchases.receipts.store');
+        Route::get('/purchases/{purchase}/receipts/{receipt}/print', [PurchaseReceiptController::class, 'print'])
+            ->whereNumber(['purchase', 'receipt'])
+            ->scopeBindings()
+            ->name('purchases.receipts.print');
+        Route::post('/purchases/{purchase}/returns', [PurchaseReturnController::class, 'store'])
+            ->whereNumber('purchase')
+            ->name('purchases.returns.store');
+        Route::get('/purchases/{purchase}/returns/{return}/print', [PurchaseReturnController::class, 'print'])
+            ->whereNumber(['purchase', 'return'])
+            ->scopeBindings()
+            ->name('purchases.returns.print');
+        Route::post('/purchases/{purchase}/refunds', [PurchaseRefundController::class, 'store'])
+            ->whereNumber('purchase')
+            ->name('purchases.refunds.store');
         Route::post('/purchases/{purchase}/cancel', [PurchaseController::class, 'cancel'])
             ->whereNumber('purchase')
             ->name('purchases.cancel');
@@ -231,9 +267,16 @@ Route::middleware('auth')->group(function () {
             ->except(['show', 'create', 'edit'])
             ->whereNumber('category');
 
-        Route::resource('tables', TableController::class)
-            ->except(['show', 'create', 'edit'])
-            ->whereNumber('table');
+        Route::resource('promotions', PromotionController::class)
+            ->only(['index', 'store', 'update', 'destroy'])
+            ->whereNumber('promotion');
+
+        Route::middleware('serves-tables')->group(function () {
+            Route::resource('tables', TableController::class)
+                ->except(['show', 'create', 'edit'])
+                ->whereUuid('table');
+        });
+
     });
 
     Route::resource('products', ProductController::class)
@@ -245,6 +288,9 @@ Route::middleware('auth')->group(function () {
         ->middleware('admin')
         ->whereNumber('product');
 });
+
+// Halaman cetak QR meja dibuka tanpa login supaya cepat ditunjukkan atau dicetak.
+Route::get('/tables/{uuid}/qr', [TableController::class, 'qr'])->whereUuid('uuid')->name('tables.qr');
 
 // Pesan mandiri pelanggan lewat QR meja (tanpa login).
 Route::get('/order/{token}', [SelfOrderController::class, 'show'])->name('self-order.show');

@@ -19,12 +19,14 @@ class Supplier extends Model
         'address',
         'note',
         'is_active',
+        'payment_terms',
     ];
 
     protected function casts(): array
     {
         return [
             'is_active' => 'boolean',
+            'payment_terms' => 'integer',
         ];
     }
 

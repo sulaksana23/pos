@@ -146,6 +146,25 @@
     animation: rise-in 0.25s ease both;
 }
 
+@keyframes grow-up {
+    from {
+        transform: scaleY(0);
+    }
+}
+
+@utility animate-grow-up {
+    animation: grow-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
 /* Phones and tablets: list tables turn into cards, each value under its column name. */
 @media (max-width: 639px) {
     .stack-table,

@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Supplier\SupplierRequest;
-use App\Models\Concerns\BranchScope;
+use App\Models\Branch;
 use App\Models\Purchase;
 use App\Models\Supplier;
 use Illuminate\Http\RedirectResponse;
@@ -12,20 +12,24 @@ use Illuminate\View\View;
 class SupplierController extends Controller
 {
     /**
-     * Daftar supplier beserta jumlah pembelian dan sisa hutang.
+     * Daftar supplier beserta jumlah pembelian dan sisa hutang cabang yang dibuka.
      */
     public function index(): View
     {
+        $here = fn ($query) => $query->where('branch_id', Branch::currentId());
+        $unpaidHere = fn ($query) => $query->unpaid()->where('branch_id', Branch::currentId());
+
         $suppliers = Supplier::query()
-            ->withCount('purchases')
-            ->withSum(['purchases as outstanding_total' => fn ($query) => $query->unpaid()], 'total')
-            ->withSum(['purchases as outstanding_paid' => fn ($query) => $query->unpaid()], 'paid_amount')
+            ->withCount(['purchases' => $here])
+            ->withSum(['purchases as outstanding_total' => $unpaidHere], 'total')
+            ->withSum(['purchases as outstanding_returned' => $unpaidHere], 'returned_total')
+            ->withSum(['purchases as outstanding_paid' => $unpaidHere], 'paid_amount')
             ->orderBy('name')
             ->get();
 
         return view('suppliers.index', [
             'suppliers' => $suppliers,
-            'totalDebt' => (int) Purchase::query()->withoutGlobalScope(BranchScope::class)->unpaid()->selectRaw('COALESCE(SUM(total - paid_amount), 0) as debt')->value('debt'),
+            'totalDebt' => (int) Purchase::query()->unpaid()->selectRaw('COALESCE(SUM(total - returned_total - paid_amount), 0) as debt')->value('debt'),
         ]);
     }
 

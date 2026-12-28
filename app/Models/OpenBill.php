@@ -129,6 +129,8 @@ class OpenBill extends Model
                 'qty' => $item->qty,
                 'discount' => $item->discount,
                 'note' => $item->note,
+                'unit_id' => $item->unit_id,
+                'unit_qty' => $item->unit_qty,
                 'modifier_ids' => $item->modifierIds(),
                 'modifiers' => $item->modifierSummary(),
             ])->values(),

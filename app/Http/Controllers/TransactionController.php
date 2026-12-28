@@ -140,7 +140,7 @@ class TransactionController extends Controller
             }
 
             foreach ($locked->items as $item) {
-                $stock->change((int) $item->product_id, (int) $item->qty);
+                $stock->change((int) $item->product_id, $item->qty * $item->unit_qty);
             }
 
             // Kuota voucher yang terpakai dikembalikan.

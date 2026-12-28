@@ -2,11 +2,13 @@
 
 namespace App\Services;
 
+use App\Models\User;
 use App\Support\StoreClock;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -129,9 +131,26 @@ class DatabaseBackup
             }
         });
 
+        $this->fillNewColumns();
         $this->resetSequences($ordered);
 
         return $counts;
+    }
+
+    /**
+     * Backup dari versi lama belum memuat UUID meja dan peran superadmin.
+     */
+    private function fillNewColumns(): void
+    {
+        foreach (DB::table('dining_tables')->whereNull('uuid')->pluck('id') as $id) {
+            DB::table('dining_tables')->where('id', $id)->update(['uuid' => (string) Str::uuid()]);
+        }
+
+        if (DB::table('users')->where('role', User::ROLE_SUPERADMIN)->doesntExist()) {
+            DB::table('users')
+                ->where('id', DB::table('users')->where('role', User::ROLE_ADMIN)->min('id'))
+                ->update(['role' => User::ROLE_SUPERADMIN]);
+        }
     }
 
     /**

@@ -1,6 +1,16 @@
+import { DISPLAY_CHANNEL } from './customer-display';
+
 export default function kasir(config) {
+    const display = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(DISPLAY_CHANNEL);
+
     return {
         products: config.products,
+        promotions: config.promotions,
+        qrisEnabled: config.qrisEnabled,
+        servesTables: config.servesTables,
+        qris: null,
+        qrisError: '',
+        qrisBusy: false,
         defaultTaxRate: config.defaultTaxRate,
         keyword: '',
         scanError: '',
@@ -18,7 +28,7 @@ export default function kasir(config) {
             { value: 'card', label: 'Kartu' },
             { value: 'credit', label: 'Kasbon' },
         ],
-        orderType: 'dine_in',
+        orderType: config.servesTables ? 'dine_in' : 'takeaway',
         orderTypeList: config.orderTypeList,
         tableNumber: '',
         customerName: '',
@@ -53,6 +63,13 @@ export default function kasir(config) {
         voucherError: null,
 
         init() {
+            this.$watch('qris', () => this.waitForQris());
+            Alpine.effect(() => display?.postMessage(this.displayState()));
+            // Layar yang baru dibuka meminta isi terakhir.
+            display?.addEventListener('message', event => {
+                if (event.data?.kind === 'hello') display.postMessage(this.displayState());
+            });
+
             if (this.prefill?.table_number) {
                 this.orderType = 'dine_in';
                 this.tableNumber = this.prefill.table_number;
@@ -95,6 +112,14 @@ export default function kasir(config) {
             const code = this.keyword.trim().toLowerCase();
             if (!code) return;
 
+            const packed = this.products.find(p => p.units.some(unit => (unit.barcode || '').toLowerCase() === code));
+
+            if (packed) {
+                this.addUnit(packed, packed.units.find(unit => (unit.barcode || '').toLowerCase() === code));
+                this.keyword = '';
+                return;
+            }
+
             const matches = this.filteredProducts();
             const product = this.products.find(p => (p.barcode || '').toLowerCase() === code)
                 || this.products.find(p => p.sku.toLowerCase() === code)
@@ -116,8 +141,30 @@ export default function kasir(config) {
             return [...new Set(this.products.map(p => (p.category || '').trim()).filter(Boolean))].sort();
         },
 
+        // Dihitung per biji, karena stok dan harga grosir memakai biji walau barangnya dijual per dus.
         cartQty(productId) {
-            return this.cart.filter(i => i.id === productId).reduce((sum, i) => sum + i.qty, 0);
+            return this.cart.filter(i => i.id === productId).reduce((sum, i) => sum + i.qty * i.unitSize, 0);
+        },
+
+        addUnit(product, unit) {
+            if (this.cartQty(product.id) + unit.qty > product.stock) {
+                this.scanError = 'Stok ' + product.name + ' tidak cukup untuk satu ' + unit.name + ' (tersisa ' + product.stock + ').';
+                return;
+            }
+
+            this.scanError = '';
+
+            const item = this.cart.find(i => i.unitId === unit.id && !i.note);
+            if (item) {
+                item.qty++;
+                return;
+            }
+
+            this.cart.push({
+                lineId: ++this.lineSeq, id: product.id, name: product.name + ' (' + unit.name + ')', price: unit.price,
+                stock: product.stock, qty: 1, discountValue: null, discountMode: 'nominal', note: '',
+                modifierIds: [], modifierLabel: '', ...this.wholesaleTerms(null), unitId: unit.id, unitSize: unit.qty,
+            });
         },
 
         addToCart(product) {
@@ -137,7 +184,7 @@ export default function kasir(config) {
         pushCartLine(product, modifierIds, modifierLabel, extra) {
             const key = modifierIds.join(',');
             // Produk sama dengan pilihan sama & tanpa catatan digabung ke baris yang ada.
-            const item = this.cart.find(i => i.id === product.id && !i.note && (i.modifierIds || []).join(',') === key);
+            const item = this.cart.find(i => i.id === product.id && !i.unitId && !i.note && (i.modifierIds || []).join(',') === key);
             if (item) {
                 item.qty++;
                 return;
@@ -145,7 +192,7 @@ export default function kasir(config) {
             this.cart.push({
                 lineId: ++this.lineSeq, id: product.id, name: product.name, price: product.price + extra,
                 stock: product.stock, qty: 1, discountValue: null, discountMode: 'nominal', note: '',
-                modifierIds, modifierLabel, ...this.wholesaleTerms(product),
+                modifierIds, modifierLabel, ...this.wholesaleTerms(product), unitId: null, unitSize: 1,
             });
         },
 
@@ -170,6 +217,8 @@ export default function kasir(config) {
         // Harga sekarang sebelum grosir, karena kasir menagih harga terbaru, bukan harga saat disimpan.
         retailPrice(product, item) {
             if (!product) return item.price;
+
+            if (item.unit_id) return product.units.find(unit => unit.id === item.unit_id)?.price ?? item.price;
 
             return (product.modifier_groups || [])
                 .flatMap(group => group.options)
@@ -214,8 +263,8 @@ export default function kasir(config) {
         },
 
         changeQty(item, delta) {
-            const others = this.cart.filter(i => i.id === item.id && i !== item).reduce((sum, i) => sum + i.qty, 0);
-            const max = Math.max(0, item.stock - others);
+            const others = this.cart.filter(i => i.id === item.id && i !== item).reduce((sum, i) => sum + i.qty * i.unitSize, 0);
+            const max = Math.max(0, Math.floor((item.stock - others) / item.unitSize));
             item.qty = Math.min(max, item.qty + delta);
             if (item.qty <= 0) this.cart = this.cart.filter(i => i !== item);
         },
@@ -224,10 +273,12 @@ export default function kasir(config) {
             this.cart = [];
             this.payments = [{ method: 'cash', amount: null }];
             this.discountValue = null;
+            this.qris = null;
+            this.qrisError = '';
         },
 
         resetOrderFields() {
-            this.orderType = 'dine_in';
+            this.orderType = this.servesTables ? 'dine_in' : 'takeaway';
             this.tableNumber = '';
             this.customerName = '';
             this.orderNote = '';
@@ -270,6 +321,7 @@ export default function kasir(config) {
                             discount: this.itemDiscountAmount(i),
                             note: i.note || null,
                             modifier_ids: i.modifierIds || [],
+                            unit_id: i.unitId,
                         })),
                     }),
                 });
@@ -305,10 +357,12 @@ export default function kasir(config) {
                 return {
                     lineId: ++this.lineSeq,
                     id: item.product_id,
-                    name: product?.name || item.name,
+                    name: item.unit_id ? item.name : product?.name || item.name,
                     price: this.retailPrice(product, item),
-                    ...this.wholesaleTerms(product),
-                    stock: product?.stock ?? item.qty,
+                    ...this.wholesaleTerms(item.unit_id ? null : product),
+                    unitId: item.unit_id,
+                    unitSize: item.unit_qty,
+                    stock: product?.stock ?? item.qty * item.unit_qty,
                     qty: item.qty,
                     discountValue: item.discount || null,
                     discountMode: 'nominal',
@@ -336,7 +390,7 @@ export default function kasir(config) {
         },
 
         needsTable() {
-            return this.orderType === 'dine_in' && this.tables.length > 0 && !this.tableNumber;
+            return this.servesTables && this.orderType === 'dine_in' && this.tables.length > 0 && !this.tableNumber;
         },
 
         async moveBill(bill, tableNumber) {
@@ -530,16 +584,43 @@ export default function kasir(config) {
             return Math.min(gross, Math.max(0, amount));
         },
 
+        // Promo dengan potongan terbesar untuk baris ini, dihitung sama seperti di server.
+        promotionFor(item) {
+            const price = this.unitPrice(item);
+            const left = price * item.qty - this.itemDiscountAmount(item);
+            const category = this.products.find(p => p.id === item.id)?.category ?? null;
+            let best = null;
+
+            for (const promotion of this.promotions) {
+                const covered = promotion.product_id !== null
+                    ? promotion.product_id === item.id
+                    : promotion.category === null || promotion.category === category;
+                if (!covered) continue;
+
+                const amount = Math.min(left, promotion.kind === 'percent'
+                    ? Math.floor(price * item.qty * promotion.percent / 100)
+                    : Math.floor(item.qty / (promotion.buy_qty + promotion.free_qty)) * promotion.free_qty * price);
+
+                if (amount > (best?.amount ?? 0)) best = { name: promotion.name, amount };
+            }
+
+            return best;
+        },
+
         itemDiscountTotal() {
             return this.cart.reduce((sum, item) => sum + this.itemDiscountAmount(item), 0);
         },
 
+        promotionTotal() {
+            return this.cart.reduce((sum, item) => sum + (this.promotionFor(item)?.amount ?? 0), 0);
+        },
+
         itemNet(item) {
-            return this.unitPrice(item) * item.qty - this.itemDiscountAmount(item);
+            return this.unitPrice(item) * item.qty - this.itemDiscountAmount(item) - (this.promotionFor(item)?.amount ?? 0);
         },
 
         netSubtotalPrice() {
-            return this.subtotalPrice() - this.itemDiscountTotal();
+            return this.cart.reduce((sum, item) => sum + this.itemNet(item), 0);
         },
 
         discountAmount() {
@@ -717,6 +798,7 @@ export default function kasir(config) {
 
         canSubmit() {
             return this.cart.length > 0
+                && (!this.usesQrisCode() || this.qrisReady())
                 && this.payments.length > 0
                 && !this.needsCustomer()
                 && this.payments.every(p => Number(p.amount) > 0)
@@ -735,6 +817,114 @@ export default function kasir(config) {
         parseNumber(value) {
             const digits = String(value).replace(/\D/g, '');
             return digits ? parseInt(digits, 10) : null;
+        },
+
+        // Satu pembayaran QRIS dengan kode dari Midtrans; tanpa server key, QRIS dicatat manual seperti biasa.
+        usesQrisCode() {
+            return this.qrisEnabled && this.payments.length === 1 && this.payments[0].method === 'qris';
+        },
+
+        qrisReady() {
+            return this.qris?.status === 'paid' && this.qris.amount === this.grandTotal();
+        },
+
+        async startQris() {
+            if (this.qrisBusy) return;
+
+            // Ditanyakan sebelum kode dibuat, supaya transaksinya langsung tersimpan begitu dibayar.
+            if (this.needsTable()) {
+                alert('Pilih meja dulu untuk pesanan dine-in.');
+                return;
+            }
+
+            const amount = this.grandTotal();
+            this.qrisBusy = true;
+            this.qrisError = '';
+
+            try {
+                const response = await fetch(config.routes.qrisCharges, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json',
+                    },
+                    body: JSON.stringify({ amount }),
+                });
+                const data = await response.json();
+
+                if (!response.ok) {
+                    this.qrisError = data.message || 'QRIS gagal dibuat. Coba lagi atau pakai metode lain.';
+                    return;
+                }
+
+                this.qris = data;
+            } catch (error) {
+                this.qrisError = 'Tidak dapat terhubung ke server.';
+            } finally {
+                this.qrisBusy = false;
+            }
+        },
+
+        // Tanyakan status tiap 3 detik selama kodenya belum dibayar, lalu simpan transaksinya sendiri.
+        waitForQris() {
+            clearTimeout(this.qrisTimer);
+
+            if (this.qris?.status === 'paid') {
+                if (this.usesQrisCode() && this.qrisReady()) {
+                    this.payments[0].amount = this.qris.amount;
+                    this.submit();
+                }
+                return;
+            }
+
+            if (this.qris?.status !== 'pending') return;
+
+            this.qrisTimer = setTimeout(async () => {
+                const waiting = this.qris;
+                let latest = waiting;
+
+                try {
+                    const response = await fetch(config.routes.qrisCharges + '/' + waiting.id, { headers: { 'Accept': 'application/json' } });
+                    if (response.ok) latest = await response.json();
+                } catch (error) {
+                    // Jaringan putus sebentar: coba lagi di putaran berikutnya.
+                }
+
+                if (this.qris !== waiting) return;
+                if (latest.status === 'pending') this.waitForQris();
+                else this.qris = latest;
+            }, 3000);
+        },
+
+        openCustomerDisplay() {
+            window.open(config.routes.customerDisplay, 'customer-display', 'popup');
+        },
+
+        displayState() {
+            if (this.receipt) {
+                return { kind: 'paid', receiptNo: this.receipt.receipt_no, total: this.receipt.total, change: this.receipt.change };
+            }
+
+            const subtotal = this.subtotalPrice();
+            const tax = this.taxAmount();
+            const total = this.grandTotal();
+            const showQr = this.usesQrisCode() && this.qris?.status === 'pending' && this.qris.amount === total;
+
+            return {
+                kind: this.cart.length > 0 ? 'cart' : 'idle',
+                items: this.cart.map(item => ({
+                    name: item.name,
+                    qty: item.qty,
+                    total: this.itemNet(item),
+                    promotion: this.promotionFor(item)?.name ?? null,
+                })),
+                subtotal,
+                discount: subtotal + tax - total,
+                tax,
+                total,
+                qr: showQr ? this.qris.qr_svg : null,
+            };
         },
 
         async submit() {
@@ -762,8 +952,13 @@ export default function kasir(config) {
                             discount: this.itemDiscountAmount(i),
                             note: i.note || null,
                             modifier_ids: i.modifierIds || [],
+                            unit_id: i.unitId,
                         })),
-                        payments: this.payments.map(p => ({ method: p.method, amount: Number(p.amount) || 0 })),
+                        payments: this.payments.map(p => ({
+                            method: p.method,
+                            amount: Number(p.amount) || 0,
+                            qris_charge_id: this.usesQrisCode() && this.qrisReady() ? this.qris.id : null,
+                        })),
                         discount: this.discountAmount(),
                         tax_rate: Number(this.taxRate) || 0,
                         ...this.orderPayload(),
@@ -784,7 +979,7 @@ export default function kasir(config) {
                 // Kurangi stok lokal agar tampilan ikut berkurang.
                 this.cart.forEach(item => {
                     const product = this.products.find(p => p.id === item.id);
-                    if (product) product.stock -= item.qty;
+                    if (product) product.stock -= item.qty * item.unitSize;
                 });
 
                 if (this.activeBill) {

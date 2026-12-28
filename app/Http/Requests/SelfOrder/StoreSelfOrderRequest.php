@@ -3,6 +3,7 @@
 namespace App\Http\Requests\SelfOrder;
 
 use App\Http\Requests\Concerns\MergesCartLines;
+use App\Models\Concerns\BranchScope;
 use App\Models\DiningTable;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -27,7 +28,7 @@ class StoreSelfOrderRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        $tableIsOpen = DiningTable::query()
+        $tableIsOpen = DiningTable::withoutGlobalScope(BranchScope::class)
             ->where('public_token', (string) $this->route('token'))
             ->where('is_active', true)
             ->exists();

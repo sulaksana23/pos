@@ -150,7 +150,7 @@ class ReturnService
 
         foreach ($rows as $row) {
             $return->items()->create($row);
-            $this->stock->change((int) $row['product_id'], (int) $row['qty']);
+            $this->stock->change($row['product_id'], $row['qty'] * $items->get($row['transaction_item_id'])->unit_qty);
         }
 
         return $return;

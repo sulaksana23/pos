@@ -23,6 +23,7 @@
                             {{ $branch->name }}
                             @unless ($branch->is_active)<span class="ml-2 text-[11px] font-normal text-slate-400">Nonaktif</span>@endunless
                         </p>
+                        <p class="text-[11px] font-medium text-cyan-700">{{ $branch->businessLabel() }}</p>
                         <p class="text-[11px] text-slate-500">{{ $branch->address ?? 'Alamat ikut Pengaturan' }}</p>
                         <p class="text-[11px] text-slate-500">{{ $timezones[$branch->timezone] ?? 'Zona waktu ikut Pengaturan' }}, {{ $staff[$branch->id] ?? 0 }} pengguna aktif</p>
                     </div>
@@ -42,6 +43,16 @@
                     @error($field)<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
                 </div>
             @endforeach
+            <div>
+                <label for="branch_business_type" class="label">Jenis usaha</label>
+                <select id="branch_business_type" name="business_type" class="input">
+                    @foreach ($businessTypes as $value => $label)
+                        <option value="{{ $value }}" @selected(old('business_type', $editing?->business_type ?? \App\Models\Branch::RESTAURANT) === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                <p class="mt-1 text-[11px] text-slate-500">Toko retail tidak menampilkan meja, reservasi, dapur, dan pesanan terbuka.</p>
+                @error('business_type')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+            </div>
             <div>
                 <label for="branch_timezone" class="label">Zona waktu</label>
                 <select id="branch_timezone" name="timezone" class="input">

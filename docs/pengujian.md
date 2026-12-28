@@ -13,7 +13,7 @@
 php artisan test --compact
 ```
 
-Saat ini: **296 test lulus (2.145 assertion)**, memakai SQLite in-memory (`phpunit.xml`) sehingga tidak butuh PostgreSQL.
+Saat ini: **335 test lulus (2.452 assertion)**, memakai SQLite in-memory (`phpunit.xml`) sehingga tidak butuh PostgreSQL.
 
 Menjalankan sebagian test:
 
@@ -48,7 +48,7 @@ Pastikan perubahan lolos Pint, Larastan, dan seluruh test sebelum membuka pull r
 
 ## Cakupan Test per File
 
-- `tests/Feature/AuthTest.php` — proteksi guest, register (pengguna pertama jadi admin, tertutup setelahnya), login/logout, kredensial salah, rate limit login.
+- `tests/Feature/AuthTest.php` — proteksi guest, register (pengguna pertama jadi superadmin, tertutup setelahnya), login/logout, kredensial salah, rate limit login.
 - `tests/Feature/ProductTest.php` — akses kasir vs admin, CRUD produk, filter kategori (termasuk gabung pencarian), proteksi hapus produk bertransaksi.
 - `tests/Feature/KasirTest.php` — halaman kasir, transaksi + potong stok, snapshot kategori produk pada item, nomor struk berurutan, stok kurang, item duplikat, tunai kurang, produk nonaktif, metode pembayaran, split payment (validasi total/kembalian/non-tunai), diskon & PPN, validasi.
 - `tests/Feature/TransactionHistoryTest.php` — isolasi transaksi per kasir, akses admin, filter tanggal/struk, ringkasan filter.
@@ -75,6 +75,13 @@ Pastikan perubahan lolos Pint, Larastan, dan seluruh test sebelum membuka pull r
 - `tests/Feature/ModifierTest.php` — harga + snapshot modifier di penjualan & tiket dapur, baris terpisah per pilihan, grup wajib & pilih-satu, opsi asing/nonaktif ditolak, pesanan terbuka & QR, kelola grup.
 - `tests/Feature/CustomerTest.php` — tambah cepat & cari pelanggan, poin didapat (setelah diskon, sebelum PPN), tukar poin, batas saldo, void mengembalikan poin, akses admin.
 - `tests/Feature/PurchaseTest.php` — PO tidak mengubah stok sebelum diterima, terima barang (stok + HPP rata-rata + riwayat stok), terima langsung, pembayaran hutang & batasnya, pembayaran tunai di tutup kasir, pembatalan, proteksi supplier.
+- `tests/Feature/PurchasingFlowTest.php` — terima bertahap, batas terima, retur, uang kembali, tutup sisa, ubah PO, pak/dus, cetak, WhatsApp, dan usulan belanja.
+- `tests/Feature/ProductUnitTest.php` — pak/dus di kasir, open bill, retur, void, dan barcode.
+- `tests/Feature/PromotionTest.php` — beli X gratis Y, diskon persen, potongan terbesar, dan jam yang melewati tengah malam.
+- `tests/Feature/QrisChargeTest.php` — kode QRIS, notifikasi, dan satu kode untuk satu transaksi (Midtrans dipalsukan).
+- `tests/Feature/DailyReportTest.php` — isi dan pengiriman laporan harian (email dan Telegram dipalsukan).
+- `tests/Feature/BusinessTypeTest.php` — cabang toko menolak meja, dapur, reservasi, dan open bill.
+- `tests/Feature/DemoDataTest.php` — semua halaman utama terbuka dengan data contoh, dan seeder aman dijalankan dua kali.
 - `tests/Feature/VoucherTest.php` — voucher nominal/persen (maks potongan, sebelum PPN), aturan min. belanja/periode/kuota/nonaktif, kombinasi dengan poin, void mengembalikan kuota, endpoint cek, kelola voucher.
 - `tests/Feature/DatabaseBackupTest.php` — urutan tabel induk→anak, backup & restore bolak-balik, pembersihan backup lama, file rusak ditolak, unduh khusus admin, jadwal harian.
 - `tests/Feature/ExpenseTest.php` — CRUD beban (trim input, validasi, khusus admin), filter pencarian/kategori/metode/tanggal (termasuk tanggal terbalik) & ringkasan tunai vs non-tunai, integrasi ke Laporan Penjualan (beban, laba bersih, beban per kategori), Laporan Arus Kas (beban harian, pisahan tunai/non-tunai, arus kas setelah beban), dan Tutup Kasir (hanya beban tunai yang mengurangi kas seharusnya).

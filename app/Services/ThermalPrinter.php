@@ -150,7 +150,7 @@ class ThermalPrinter
             }
             $printer->text($this->row('  '.$item->qty.' x '.Money::rupiah($item->price), Money::rupiah($item->subtotal), $width));
             if ($item->discount > 0) {
-                $printer->text($this->row('  Diskon item', '- '.Money::rupiah($item->discount), $width));
+                $printer->text($this->row('  '.($item->promotion ?? 'Diskon item'), '- '.Money::rupiah($item->discount), $width));
             }
             if (filled($item->note)) {
                 $printer->text($this->wrap('  Catatan: '.$item->note, $width));

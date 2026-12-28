@@ -7,8 +7,8 @@ English | [Bahasa Indonesia](README.id.md)
 A self-hosted point of sale for small and medium shops, cafes and restaurants, built with **Laravel 13**. It covers fast counter sales, table orders, **QR self-ordering**, a **live kitchen board**, **thermal printing**, stock and purchasing, members and vouchers, and profit and cash flow reports. It runs on your own network with Docker. The interface is in Indonesian.
 
 [![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg?branch=php-laravel)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml?query=branch%3Aphp-laravel)
-![Tests](https://img.shields.io/badge/tests-296_passed-16a34a)
-[![Version](https://img.shields.io/badge/version-0.7.1-0891b2)](CHANGELOG.md)
+![Tests](https://img.shields.io/badge/tests-335_passed-16a34a)
+[![Version](https://img.shields.io/badge/version-0.15.0-0891b2)](CHANGELOG.md)
 ![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
 ![PHP](https://img.shields.io/badge/PHP-8.4-777BB4?logo=php&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
@@ -28,9 +28,11 @@ A self-hosted point of sale for small and medium shops, cafes and restaurants, b
 - Product search, item and order discounts, tax and automatic change
 - Product import and export as CSV from Excel, and a first-steps list for new shops
 - Barcode scanning and wholesale prices that apply by themselves
-- Several branches, each with its own stock, cash, tables, local time and, where needed, prices; stock sent to another branch enters once it is counted there
+- Packs and boxes with their own price and barcode, and a customer-facing display
+- Several branches, each a restaurant or a shop, with its own stock, cash, tables, local time and, where needed, prices; stock sent to another branch enters once it is counted there
 - Cashier shifts with a cash count and difference per person
 - Expiry dates per delivery, with warnings and write-offs
+- QRIS codes through Midtrans that close the sale once paid
 - Cash, QRIS, transfer, card, store credit (kasbon) or split payments
 - Receipts on 80 mm paper, a thermal printer or WhatsApp
 - Sales history, voids, partial returns and exchanges
@@ -46,6 +48,7 @@ A self-hosted point of sale for small and medium shops, cafes and restaurants, b
 
 - Store credit with installments, a list of who owes, and WhatsApp reminders
 - Members who earn and spend loyalty points
+- Automatic promotions: buy X get Y or a percentage, by date and time of day
 - Fixed or percentage vouchers with minimum spend, dates and usage limits
 
 **Stock and purchasing**
@@ -53,16 +56,17 @@ A self-hosted point of sale for small and medium shops, cafes and restaurants, b
 - Products, categories, and paid options and extras
 - Barcode label printing
 - Stock adjustments, stock counts, and CSV import and export
-- Suppliers and purchase orders, with weighted average cost and balances owed
+- Suppliers and purchase orders: restock suggestions, deliveries in parts, returns, refunds, printing and WhatsApp, with weighted average cost and balances owed
 
 **Money and reports**
 
-- Daily dashboard and sales reports with gross and net profit, plus CSV export
+- Live dashboard over 7 to 30 days, a daily report by email or Telegram, and commission and targets per cashier
+- Sales reports with gross and net profit, plus CSV export
 - Cash flow, operating expenses and daily cash closing
 
 **System and security**
 
-- Administrator and cashier roles, rate limits and closed public registration
+- Superadmin, administrator and cashier roles, rate limits and closed public registration
 - Audit log, automatic daily backups with restore, and home-screen install (PWA)
 
 ## Screenshots
@@ -106,6 +110,10 @@ A self-hosted point of sale for small and medium shops, cafes and restaurants, b
 | Customer and points | Vouchers |
 | --- | --- |
 | ![Customer and points](docs/screenshots/23-detail-pelanggan.png) | ![Vouchers](docs/screenshots/24-voucher.png) |
+
+| Automatic promotions | New purchase order |
+| --- | --- |
+| ![Automatic promotions](docs/screenshots/40-promo.png) | ![New purchase order](docs/screenshots/41-pembelian-baru.png) |
 
 | Purchase and balance owed | Stock adjustments |
 | --- | --- |
@@ -191,6 +199,8 @@ This starts `app` (PHP-FPM), `scheduler` (daily backup), `reverb` (WebSocket, po
 | `POS_TIMEZONE` | `Asia/Makassar` | Store time zone until one is chosen in Pengaturan |
 | `POS_BACKUP_TIME` | `23:30` | Daily backup time, in store time |
 | `POS_BACKUP_KEEP` | `14` | Number of backups to keep |
+| `POS_REPORT_TIME`, `POS_REPORT_EMAILS`, `POS_TELEGRAM_*` | `21:00`, empty | Daily report by email or Telegram |
+| `POS_MIDTRANS_SERVER_KEY`, `POS_MIDTRANS_PRODUCTION` | empty, `false` | QRIS codes through Midtrans; empty records QRIS by hand |
 | `REVERB_APP_ID`, `_KEY`, `_SECRET` | `pos-local…` | Reverb credentials; change them in production |
 | `VITE_REVERB_APP_KEY` | `${REVERB_APP_KEY}` | Leave empty to turn live updates off and use polling |
 | `VITE_REVERB_HOST`, `VITE_REVERB_PORT` | `localhost`, `8082` | WebSocket address for browsers. Use the server's LAN address for other devices, then run `npm run build` |
@@ -202,8 +212,9 @@ Store details, receipt footer, points and the thermal printer are set in the app
 | Area | Administrator | Cashier |
 | --- | --- | --- |
 | Dashboard, cashier, open bills, reservations, kitchen | Yes | Yes |
-| Branches | All, can switch | Their own |
-| New branches, sending stock, branch prices | Yes | No |
+| Branches | Their own; superadmin all | Their own |
+| Managing branches and superadmins | Superadmin only | No |
+| Sending stock, branch prices | Yes | No |
 | Receive stock sent to the branch | Yes | Yes |
 | Cashier shifts | All | Own only |
 | Expiry dates | Yes | No |
@@ -211,7 +222,7 @@ Store details, receipt footer, points and the thermal printer are set in the app
 | Sales history and receipts | All | Their own |
 | Voids, returns and exchanges | Yes | No |
 | Products, stock, suppliers and purchases | Yes | No |
-| Tables, vouchers, editing customers | Yes | No |
+| Tables, promotions, vouchers, editing customers | Yes | No |
 | Reports, cash flow, expenses and cash closing | Yes | No |
 | Users, settings, audit log and backups | Yes | No |
 
@@ -232,7 +243,7 @@ These documents are in Indonesian.
 ## Tests and quality
 
 ```bash
-php artisan test --compact                      # 296 tests, in-memory SQLite
+php artisan test --compact                      # 335 tests, in-memory SQLite
 vendor/bin/pint                                 # code format
 vendor/bin/phpstan analyse --memory-limit=1G    # Larastan level 5
 ```

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Table\TableRequest;
 use App\Models\Branch;
+use App\Models\Concerns\BranchScope;
 use App\Models\DiningTable;
 use App\Models\KitchenTicket;
 use App\Models\Setting;
@@ -47,8 +48,12 @@ class TableController extends Controller
     /**
      * Halaman cetak kode QR pesan mandiri pelanggan untuk meja ini.
      */
-    public function qr(Request $request, DiningTable $table): View
+    public function qr(Request $request, string $uuid): View
     {
+        $table = DiningTable::withoutGlobalScope(BranchScope::class)->where('uuid', $uuid)->firstOrFail();
+        Branch::enter((int) $table->branch_id);
+        abort_unless(Branch::servesTables(), 404);
+
         $orderUrl = $request->getSchemeAndHttpHost().$table->orderPath();
 
         return view('tables.qr', [

@@ -81,9 +81,9 @@ Keterangan akses: **publik** = tanpa login, **guest** = hanya belum login, **aut
 | GET | `/customers/{customer}` | `customers.show` | auth |
 | POST | `/customers/{customer}/debt-payments` | `customers.debt-payments.store` | auth |
 | GET | `/debts` | `debts.index` | auth |
-| GET/POST | `/branches` | `branches.index` / `store` | admin |
-| PUT | `/branches/{branch}` | `branches.update` | admin |
-| POST | `/branches/{branch}/switch` | `branches.switch` | admin |
+| GET/POST | `/branches` | `branches.index` / `store` | superadmin |
+| PUT | `/branches/{branch}` | `branches.update` | superadmin |
+| POST | `/branches/{branch}/switch` | `branches.switch` | superadmin |
 | GET | `/stock-transfers` | `stock-transfers.index` | auth |
 | POST | `/stock-transfers/{transfer}/receive` | `stock-transfers.receive` (`received[id barang]`), hanya cabang tujuan | auth |
 | POST | `/stock-transfers` | `stock-transfers.store` | admin |
@@ -108,7 +108,18 @@ Keterangan akses: **publik** = tanpa login, **guest** = hanya belum login, **aut
 | GET/POST/PUT/DELETE | `/suppliers[/{supplier}]` | `suppliers.*` | admin |
 | GET/POST | `/purchases[/create]` | `purchases.index` / `create` / `store` | admin |
 | GET | `/purchases/{purchase}` | `purchases.show` | admin |
-| POST | `/purchases/{purchase}/receive` | `purchases.receive` | admin |
+| POST | `/purchases/{purchase}/receipts` | `purchases.receipts.store` (`qty[id barang]`, `expires[id barang]`, `note`) | admin |
+| POST | `/purchases/{purchase}/returns` | `purchases.returns.store` (`qty[id barang]`, `reason`, `note`) | admin |
+| POST | `/purchases/{purchase}/refunds` | `purchases.refunds.store` (uang kembali dari supplier) | admin |
+| GET/PUT | `/purchases/{purchase}[/edit]` | `purchases.edit` / `update` | admin |
+| GET | `/purchases/{purchase}/print` | `purchases.print` | admin |
+| GET | `/purchases/{purchase}/receipts/{receipt}/print`, `/purchases/{purchase}/returns/{return}/print` | `purchases.receipts.print` / `purchases.returns.print` | admin |
+| GET/POST/PUT/DELETE | `/promotions[/{promotion}]` | `promotions.*` | admin |
+| POST/DELETE | `/products/{product}/units[/{unit}]` | `products.units.store` / `destroy` | admin |
+| GET | `/customer-display` | `customer-display` | auth |
+| POST | `/qris-charges` | `qris-charges.store` (`amount`) | auth (JSON) |
+| GET | `/qris-charges/{charge}` | `qris-charges.show` | auth (JSON) |
+| POST | `/api/midtrans/notification` | `midtrans.notification` | publik, diperiksa lewat tanda tangan Midtrans |
 | POST | `/purchases/{purchase}/cancel` | `purchases.cancel` | admin |
 | POST | `/purchases/{purchase}/payments` | `purchases.payments.store` | admin |
 | GET | `/activity-logs` | `activity-logs.index` | admin |
@@ -210,6 +221,7 @@ Mode **split payment** (tanpa `cash`/`payment_method`):
 - `transactions.payment_method` bernilai `mixed` (`Gabungan`) bila ada lebih dari satu metode pembayaran.
 - `discount` opsional (nominal rupiah, tidak boleh melebihi subtotal setelah diskon item); `tax_rate` opsional 0–100 (persen PPN dari subtotal setelah diskon item dan diskon transaksi).
 - `items[].modifier_ids` opsional (ID opsi varian/tambahan); harga baris = harga produk + total harga opsi. `customer_id`, `redeem_points`, dan `voucher_code` opsional untuk member, tukar poin, dan voucher.
+- `items[].unit_id` opsional (ID satuan pak/dus produk itu); `qty` menjadi jumlah pak/dus. Promo dihitung server dan tidak dikirim. `payments[].qris_charge_id` opsional untuk QRIS otomatis; kodenya harus sudah dibayar dengan nominal yang sama dan belum dipakai.
 - `items[].discount` opsional (nominal rupiah per baris item, tidak boleh melebihi `price × qty` baris tersebut). Bila produk yang sama dikirim beberapa kali, qty dan diskonnya digabung. Kolom `transactions.discount` menyimpan total diskon (diskon item + diskon transaksi).
 
 Respons sukses berisi `id`, `receipt_no`, `date`, `items` (termasuk `discount` dan `net_subtotal`), `subtotal`, `discount`, `tax_rate`, `tax`, `total`, `cash`, `change`, `payment_method`, `payment_method_label`, `payments` (daftar `method`, `method_label`, `amount`), `receipt_url`, dan `whatsapp_url`.

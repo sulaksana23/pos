@@ -23,7 +23,11 @@ class OpenBillItem extends Model
         'discount',
         'note',
         'modifiers',
+        'unit_id',
+        'unit_qty',
     ];
+
+    protected $attributes = ['unit_qty' => 1];
 
     protected function casts(): array
     {
@@ -32,6 +36,8 @@ class OpenBillItem extends Model
             'price' => 'integer',
             'qty' => 'integer',
             'discount' => 'integer',
+            'unit_id' => 'integer',
+            'unit_qty' => 'integer',
         ];
     }
 

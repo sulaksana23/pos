@@ -105,6 +105,7 @@ class SelfOrderController extends Controller
         }
 
         Branch::enter((int) $table->branch_id);
+        abort_unless(Branch::servesTables(), 404);
 
         return $table;
     }

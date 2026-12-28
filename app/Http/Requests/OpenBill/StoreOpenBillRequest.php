@@ -44,6 +44,7 @@ class StoreOpenBillRequest extends FormRequest
             'items.*.note' => ['nullable', 'string', 'max:255'],
             'items.*.modifier_ids' => ['nullable', 'array', 'max:20'],
             'items.*.modifier_ids.*' => ['integer'],
+            'items.*.unit_id' => ['nullable', 'integer'],
         ];
     }
 }

@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests\User;
 
+use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
  * Validasi filter daftar pengguna.
@@ -25,7 +27,7 @@ class UserFilterRequest extends FormRequest
     {
         return [
             'q' => ['nullable', 'string', 'max:64'],
-            'role' => ['nullable', 'in:admin,kasir'],
+            'role' => ['nullable', Rule::in(array_keys(User::ROLES))],
         ];
     }
 }

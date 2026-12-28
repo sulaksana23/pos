@@ -20,7 +20,7 @@ Dokumen ini berisi deskripsi rinci setiap fitur aplikasi POS. Ringkasannya ada d
 - [Printer Thermal (ESC/POS)](#printer-thermal-escpos)
 - [Aplikasi Terpasang (PWA)](#aplikasi-terpasang-pwa)
 - [Produk](#produk) · [Kategori](#kategori-produk-admin) · [Varian & Tambahan](#varian--tambahan-menu-admin)
-- [Pelanggan / Member & Poin Loyalti](#pelanggan--member--poin-loyalti) · [Kasbon Pelanggan](#kasbon-pelanggan) · [Voucher Promo](#voucher-promo-admin)
+- [Pelanggan / Member & Poin Loyalti](#pelanggan--member--poin-loyalti) · [Kasbon Pelanggan](#kasbon-pelanggan) · [Voucher Promo](#voucher-promo-admin) · [Promo Otomatis](#promo-otomatis-admin)
 - [Supplier & Pembelian](#supplier--pembelian-admin) · [Manajemen Stok](#manajemen-stok-admin) · [Kedaluwarsa](#kedaluwarsa-admin)
 - [Riwayat Transaksi & Struk](#riwayat-transaksi--struk) · [Laporan Penjualan](#laporan-penjualan-admin)
 - [Shift Kasir](#shift-kasir) · [Tutup Kasir](#tutup-kasir--cash-closing-admin) · [Beban Operasional](#beban-operasional-admin)
@@ -31,9 +31,10 @@ Dokumen ini berisi deskripsi rinci setiap fitur aplikasi POS. Ringkasannya ada d
 
 ## Cabang
 - Satu aplikasi bisa mengelola beberapa cabang. **Per cabang**: stok, penjualan, dapur, meja, reservasi, shift, tutup kasir, beban, pembelian, dan kedaluwarsa. **Dipakai bersama**: produk, harga (kecuali yang diisi khusus per cabang), kategori, varian, pelanggan, poin, kasbon, voucher, supplier, dan pengguna.
-- Menu **Cabang** (admin): nama, alamat, telepon, IP printer, dan zona waktu. Yang kosong mengikuti Pengaturan. Cabang pertama tidak bisa dinonaktifkan; cabang lain harus kosong dari pengguna aktif dulu.
-- Kasir bekerja di cabang yang ditetapkan di menu Pengguna. Admin berpindah lewat pilihan di atas halaman; pilihan ini baru muncul setelah ada dua cabang aktif.
+- Menu **Cabang** (superadmin): **jenis usaha** (restoran/kafe atau toko), nama, alamat, telepon, IP printer, dan zona waktu. Yang kosong mengikuti Pengaturan. Cabang pertama tidak bisa dinonaktifkan; cabang lain harus kosong dari pengguna aktif dulu.
+- Kasir bekerja di cabang yang ditetapkan di menu Pengguna. Superadmin berpindah lewat pilihan di atas halaman; pilihan ini baru muncul setelah ada dua cabang aktif.
 - Data cabang lain tidak bisa dibuka atau diubah sebelum berpindah ke cabang itu (404).
+- **Toko (retail)** tidak memakai dine-in, meja, dapur, reservasi, open bill, maupun pesan lewat QR meja; penjualannya dicatat takeaway dan halaman-halaman itu ditolak server.
 - **Kirim Stok** (admin): stok keluar dari cabang asal saat dikirim. Selama di jalan, kiriman bisa dibatalkan dan stoknya kembali.
 - **Terima kiriman** (kasir dan admin cabang tujuan): hitung barang yang sampai, lalu stok dan tanggal kedaluwarsanya masuk. Kekurangan tercatat di kiriman dan riwayat stok. Dashboard memberi tahu bila ada yang menunggu.
 - **Harga per cabang** (admin): diisi di halaman edit produk, kosong berarti ikut harga jual biasa. Harga grosir berlaku selama lebih murah dari harga cabangnya.
@@ -49,20 +50,21 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 | **Menu** | Dashboard, Kasir, Dapur, Reservasi, Transaksi, Pelanggan, Shift Kasir, Kasbon, Produk |
 | **Keuangan** | Laporan, Arus Kas, Beban, Tutup Kasir |
 | **Inventori** | Kategori, Varian & Tambahan, Stok, Kirim Stok, Kedaluwarsa, Pembelian, Supplier |
-| **Outlet & Promo** | Meja, Voucher |
+| **Outlet & Promo** | Meja, Promo, Voucher |
 | **Sistem** | Cabang, Pengguna, Backup, Audit Log, Pengaturan |
 
 ## Autentikasi & Peran
 - Login, register, logout dengan session Laravel dan proteksi CSRF.
-- Dua peran: **Admin (pemilik)** dan **Kasir**. Admin mengelola produk, pengguna, pembatalan transaksi, dan laporan.
-- **Pendaftaran publik tertutup secara default**: halaman `/register` hanya terbuka saat belum ada pengguna sama sekali, dan pengguna pertama otomatis menjadi **admin**. Setelah itu akun baru dibuat admin lewat menu **Pengguna** (pendaftaran kasir publik bisa dibuka lagi dengan `POS_ALLOW_REGISTRATION=true`).
+- Tiga peran: **Superadmin (pemilik)**, **Admin**, dan **Kasir**. Admin mengelola produk, pengguna, pembatalan transaksi, dan laporan di cabangnya; superadmin juga berpindah dan mengatur cabang serta mengelola akun superadmin.
+- **Pendaftaran publik tertutup secara default**: halaman `/register` hanya terbuka saat belum ada pengguna sama sekali, dan pengguna pertama otomatis menjadi **superadmin**. Setelah itu akun baru dibuat admin lewat menu **Pengguna** (pendaftaran kasir publik bisa dibuka lagi dengan `POS_ALLOW_REGISTRATION=true`).
 - **Rate limiting**: login & register dibatasi 5 percobaan/menit per email+IP dan 20/menit per IP; kirim/batal pesanan QR dibatasi 10/menit per meja+IP (lewat itu dibalas HTTP 429).
 - Middleware `admin` menjaga seluruh aksi manajemen di sisi server (bukan hanya menyembunyikan tombol).
 - Akun nonaktif langsung ditolak saat login dan otomatis dikeluarkan dari sesi yang sedang berjalan.
 
 ## Manajemen Pengguna (Admin)
 - Daftar pengguna dengan pencarian nama/email, filter peran, pagination, dan ringkasan jumlah admin/kasir/nonaktif.
-- Tambah, edit, dan hapus pengguna; atur peran (Admin/Kasir), status aktif, dan reset password.
+- Tambah, edit, dan hapus pengguna; atur peran, status aktif, dan reset password. Akun superadmin hanya bisa dibuat dan diubah superadmin.
+- **Komisi (%)** dan **target penjualan bulanan** per kasir, tampil di Laporan Penjualan.
 - Admin tidak bisa menurunkan peran atau menonaktifkan akunnya sendiri.
 - Pengguna yang sudah punya transaksi tidak bisa dihapus — nonaktifkan saja agar tetap bisa masuk riwayat/laporan.
 
@@ -76,14 +78,19 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 - Kartu statistik hari ini: penjualan, jumlah transaksi, item terjual, dan produk stok menipis.
 - **Langkah awal** untuk admin toko baru: data toko, produk, akun kasir, dan penjualan pertama. Hilang setelah ada penjualan.
 - Tren penjualan dibandingkan hari kemarin.
-- Grafik penjualan 7 hari terakhir.
-- Produk terlaris 7 hari dan daftar produk yang perlu restock.
+- Grafik penjualan 7, 14, atau 30 hari terakhir dengan keterangan saat disorot; klik batang untuk membuka transaksi hari itu.
+- Data diperbarui sendiri setiap 30 detik, dan kartu ringkasan bisa diklik.
+- Produk terlaris menurut jumlah terjual atau omzet, dan daftar produk yang perlu restock.
 - Tabel 5 transaksi terakhir dengan tautan ke detail.
 
 ## Kasir (Point of Sale)
 - Katalog produk aktif dengan pencarian nama/SKU/kategori (shortcut `/`).
 - **Pindai barcode**: alat pemindai USB/Bluetooth bekerja dari mana saja di layar kasir. Kode yang cocok langsung masuk keranjang; kode yang tidak dikenal diberi tahu.
 - **Harga grosir** berlaku otomatis bila jumlah produk (semua baris digabung) mencapai batasnya.
+- **Satuan pak/dus**: tombol di kartu produk atau pindai barcode satuannya; harga memakai harga satuan dan stok berkurang sesuai isinya.
+- **Promo otomatis**: potongan terbesar yang berlaku dipasang sendiri per baris (lihat [Promo Otomatis](#promo-otomatis-admin)).
+- **Layar pelanggan**: tombol **Buka layar pelanggan** membuka jendela kedua berisi belanja, promo, total, kode QRIS, dan kembalian. Buka di komputer dan browser yang sama.
+- **QRIS otomatis**: bila `POS_MIDTRANS_SERVER_KEY` diisi, pilih QRIS lalu tekan tombol buat kode. Transaksi tersimpan sendiri setelah dibayar; satu kode hanya untuk satu transaksi dengan nominal yang sama. Tanpa kunci itu, QRIS dicatat manual.
 - Keranjang dengan tambah/kurang qty, batas stok, hitung total dan kembalian otomatis.
 - Transaksi disimpan dalam satu transaksi database dengan `lockForUpdate` pada baris produk.
 - Item dengan produk sama digabung otomatis sebelum cek stok agar tidak bisa oversell.
@@ -180,6 +187,7 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 - **Barcode** (unik, opsional) dan **harga grosir** (jumlah minimal + harga per barang, harus lebih murah dari harga jual).
 - **Impor / Ekspor** (`/products/import`): unduh semua produk sebagai CSV, ubah atau tambah barisnya di Excel, lalu unggah lagi. SKU yang sudah ada diperbarui, yang baru ditambahkan, dan kategori baru dibuat otomatis. Satu baris yang salah membatalkan semuanya, dengan nomor baris yang perlu diperbaiki.
 - **Label Barcode** (`/products/labels`): cetak label Code 128 sebanyak yang diperlukan atau sesuai stok; produk tanpa barcode memakai SKU.
+- **Satuan besar** (pak, dus) di halaman edit: nama, isi, harga, dan barcode. Satuan yang masih ada di pesanan belum dibayar tidak bisa dihapus.
 - Pencarian nama/SKU/barcode, **filter kategori** (dropdown dari kategori produk yang ada, bisa digabung dengan pencarian), dan pagination server-side.
 - Penanda stok menipis dan badge aktif/nonaktif.
 - Produk yang sudah punya riwayat transaksi tidak bisa dihapus — nonaktifkan saja agar hilang dari kasir.
@@ -217,12 +225,23 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 - Potongan voucher dihitung dari belanja setelah diskon item & transaksi, sebelum tukar poin dan PPN; tersimpan di transaksi (`voucher_code`, `voucher_discount`) dan tampil di struk.
 - Void transaksi mengembalikan kuota voucher.
 
+## Promo Otomatis (Admin)
+- Menu **Promo**: **beli X gratis Y** atau **diskon persen**, untuk satu produk, satu kategori, atau semua produk.
+- Bisa dibatasi tanggal dan jam (happy hour, termasuk yang melewati tengah malam) menurut jam toko cabang.
+- Tiap baris belanja memakai satu promo, yaitu yang potongannya terbesar. Nama promo tercatat di transaksi dan tercetak di struk.
+- Berlaku di kasir. Halaman pesan lewat QR meja menampilkan harga biasa; promonya dihitung saat dibayar.
+
 ## Supplier & Pembelian (Admin)
-- Menu **Supplier**: data pemasok (nama, no. HP, alamat), jumlah pembelian, dan sisa hutang per supplier.
-- Menu **Pembelian**: buat pesanan pembelian (`PO-YYYYMMDD-0001`) berisi barang, qty, dan harga beli per unit, dengan tanggal dan jatuh tempo.
-- **Terima barang**: stok bertambah, harga beli produk dihitung ulang sebagai **rata-rata tertimbang**, dan setiap perubahan tercatat di riwayat stok beralasan "Pembelian dari supplier". Bisa langsung diterima saat dibuat.
+- Menu **Supplier**: data pemasok (nama, no. HP, alamat), **lama tempo** (hari), jumlah pembelian, dan sisa hutang per supplier di cabang yang sedang dibuka.
+- Menu **Pembelian**: buat pesanan pembelian (`PO-YYYYMMDD-0001`) berisi barang, qty per biji atau per pak/dus, harga beli, tanggal pesan, jatuh tempo (terisi dari lama tempo supplier), dan **batas terima**.
+- **Isi dari stok menipis** mengisi barang yang perlu dibeli, dengan jumlah dari kecepatan penjualannya.
+- PO bisa diubah selama barangnya belum datang. Setelah diterima sebagian, hanya jatuh tempo, batas terima, dan catatannya.
+- **Cetak** PO, bukti terima barang, dan retur, atau kirim PO ke supplier lewat WhatsApp.
+- **Terima barang (GRN)** bisa bertahap; tiap kedatangan bernomor `GRN-…`. Barang yang datang lewat batas terima ditolak, dan sisa yang tidak jadi datang bisa ditutup. Stok bertambah, harga beli produk dihitung ulang sebagai **rata-rata tertimbang**, dan setiap perubahan tercatat di riwayat stok beralasan "Pembelian dari supplier". Bisa langsung diterima saat dibuat.
 - **Hutang supplier**: catat pembayaran cicilan/lunas (Tunai/QRIS/Transfer/Kartu), sisa hutang, dan penanda lewat jatuh tempo. Pembayaran **tunai** ikut mengurangi kas seharusnya di Tutup Kasir.
-- Pesanan yang belum diterima dan belum dibayar bisa dibatalkan.
+- **Retur ke supplier (RTV)** bernomor `RTV-…` dengan alasan; stok berkurang dan hutangnya dipotong.
+- **Uang kembali**: kelebihan bayar setelah retur, tutup sisa, atau pembatalan bisa dicatat; uang tunainya masuk lagi ke hitungan laci.
+- Pesanan yang barangnya belum datang bisa dibatalkan, juga bila sudah dibayar sebagian (DP).
 
 ## Audit Log (Admin)
 - Menu **Audit Log** mencatat siapa, kapan, dan dari IP mana untuk aksi sensitif: void, retur, tukar barang, hapus pesanan terbuka, tutup kasir, perubahan harga & hapus produk, tambah/ubah/hapus pengguna, perubahan pengaturan, pembatalan pembelian, serta pembuatan/unduhan backup.
@@ -245,6 +264,8 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 - **Cetak struk ke printer thermal** (ESC/POS lewat jaringan) dari detail transaksi bila printer thermal diaktifkan (`POST /transactions/{transaction}/print-thermal`); kasir hanya bisa mencetak transaksinya sendiri.
 
 ## Laporan Penjualan (Admin)
+- **Komisi dan target** per kasir: komisi dihitung dari penjualannya di periode terpilih, target bulanan disesuaikan dengan jumlah hari periodenya.
+- **Laporan harian** dikirim per cabang lewat email dan/atau Telegram setiap malam bila `POS_REPORT_EMAILS` atau `POS_TELEGRAM_*` diisi.
 - Ringkasan omzet, laba kotor, margin, **beban operasional**, **laba bersih** (laba kotor − beban), jumlah transaksi, item terjual, modal terjual, dan rata-rata nilai transaksi.
 - Rincian penjualan kotor, total diskon, total PPN, total retur, dan modal terjual; laba kotor dihitung dari penjualan bersih setelah diskon dan retur dikurangi modal (pajak tidak dihitung sebagai laba).
 - Rincian **beban operasional per kategori** pada periode terpilih (dengan tautan ke halaman Beban).
@@ -254,7 +275,7 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 - Produk terlaris (qty, omzet, dan laba sudah dikurangi retur pada periode), penjualan per kasir, rincian metode pembayaran (dihitung dari `transaction_payments`, kas tunai dikurangi kembalian, retur mengurangi metode terkait), dan rincian harian.
 - Preset periode: Hari ini, 7 hari, 30 hari, Bulan ini, atau rentang tanggal bebas (maks. 1 tahun).
 - Ekspor rincian item terjual ke CSV (termasuk metode pembayaran, **kategori produk**, diskon item, modal, dan laba; BOM UTF-8 agar rapi di Excel). Baris yang diretur dikurangi qty, diskon, subtotal, dan labanya; barang yang diretur penuh tidak muncul.
-- **Laporan Arus Kas (menu Arus Kas)**: ringkasan kas masuk tunai (tunai diterima − kembalian), kas masuk non-tunai, refund tunai vs non-tunai, beban operasional (dengan pisahan tunai vs non-tunai), dan arus kas setelah beban; rincian per hari (31 hari terakhir bila periode lebih panjang), penerimaan per metode, dan beban per kategori untuk periode yang sama. Retur dari transaksi tunai/gabungan mengurangi kas tunai, retur non-tunai mengurangi metode asalnya; transaksi void tidak dihitung.
+- **Laporan Arus Kas (menu Arus Kas)**: ringkasan kas masuk tunai (tunai diterima − kembalian), kas masuk non-tunai, refund tunai vs non-tunai, beban operasional (dengan pisahan tunai vs non-tunai), pembayaran ke supplier, dan arus kas setelah semuanya; rincian per hari (31 hari terakhir bila periode lebih panjang), penerimaan per metode, dan beban per kategori untuk periode yang sama. Retur dari transaksi tunai/gabungan mengurangi kas tunai, retur non-tunai mengurangi metode asalnya; transaksi void tidak dihitung.
 - Transaksi yang dibatalkan tidak masuk ke perhitungan laporan; retur mengurangi omzet, penjualan kotor, diskon, PPN, modal, item terjual, penjualan harian, dan angka dashboard.
 
 ## Pengaturan Toko (Admin)
@@ -307,7 +328,8 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 - `DemoTableSeeder`: 10 meja contoh (kapasitas 2–8 kursi) agar pemilih meja di kasir langsung terisi.
 - `DemoOpenBillSeeder`: 2 contoh pesanan terbuka (Meja 5 & Meja 9) beserta tiket dapurnya (satu sudah berstatus **Dimasak**) agar layar kasir dan layar dapur langsung terisi.
 - `DemoReservationSeeder`: 3 contoh reservasi hari ini (Siti Rahma di Meja 2 sudah **Duduk**, Budi Santoso di Meja 5 dan Andi Wijaya di Meja 7 masih **Dipesan**) agar halaman Reservasi langsung terisi.
-- `DatabaseSeeder`: membuat akun admin demo lalu menjalankan seluruh seeder di atas secara berurutan.
+- `DemoStoreSeeder`: cabang toko (retail), 4 supplier dengan lama tempo berbeda, 2 promo, dan satuan Pak untuk satu produk.
+- `DatabaseSeeder`: membuat akun superadmin demo lalu menjalankan seluruh seeder di atas secara berurutan.
 
 ## Peran & Hak Akses
 
@@ -331,8 +353,9 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 | Penyesuaian stok, riwayat, impor/ekspor CSV | ✅ | ❌ (403) |
 | Beban operasional (tambah/edit/hapus/filter/metode pembayaran) | ✅ | ❌ (403) |
 | Pengaturan toko | ✅ | ❌ (403) |
-| Bekerja di cabang | semua, bisa berpindah | cabangnya sendiri |
-| Kelola cabang, kirim stok, harga per cabang | ✅ | ❌ (403) |
+| Bekerja di cabang | cabangnya sendiri (superadmin: semua, bisa berpindah) | cabangnya sendiri |
+| Kelola cabang dan akun superadmin | hanya superadmin | ❌ (403) |
+| Kirim stok, harga per cabang | ✅ | ❌ (403) |
 | Terima kiriman stok | ✅ | ✅ (cabangnya sendiri) |
 | Shift kasir: buka, catat uang laci, tutup | semua | miliknya sendiri |
 | Tanggal kedaluwarsa & buang barang | ✅ | ❌ (403) |
@@ -342,8 +365,8 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 | Cetak label barcode | ✅ | ❌ (403) |
 | Lihat & tambah pelanggan, pakai member/poin/voucher di kasir | ✅ | ✅ |
 | Ubah / hapus pelanggan | ✅ | ❌ (403) |
-| Kelola kategori, varian & tambahan, voucher | ✅ | ❌ (403) |
-| Supplier, pembelian, terima barang, bayar hutang | ✅ | ❌ (403) |
+| Kelola kategori, varian & tambahan, satuan, promo, voucher | ✅ | ❌ (403) |
+| Supplier, pembelian, terima barang, retur, bayar hutang | ✅ | ❌ (403) |
 | Audit log & backup | ✅ | ❌ (403) |
 
 Catatan: halaman pesan mandiri pelanggan `/order/{token}` bersifat **publik** (tanpa login, hanya dengan token QR meja aktif), form login publik untuk tamu, dan form register hanya terbuka saat belum ada pengguna (atau bila `POS_ALLOW_REGISTRATION=true`).

@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToBranch;
-use App\Models\Concerns\BranchScope;
+use App\Models\Concerns\HasDailyCode;
 use App\Support\StoreClock;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -12,9 +12,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Purchase extends Model
 {
-    use BelongsToBranch;
+    use BelongsToBranch, HasDailyCode;
+
+    private const CODE_PREFIX = 'PO';
 
     public const STATUS_ORDERED = 'ordered';
+
+    public const STATUS_PARTIALLY_RECEIVED = 'partially_received';
 
     public const STATUS_RECEIVED = 'received';
 
@@ -25,9 +29,15 @@ class Purchase extends Model
      */
     public const STATUSES = [
         self::STATUS_ORDERED => 'Dipesan',
+        self::STATUS_PARTIALLY_RECEIVED => 'Diterima sebagian',
         self::STATUS_RECEIVED => 'Diterima',
         self::STATUS_CANCELLED => 'Dibatalkan',
     ];
+
+    /**
+     * Status yang masih menunggu barang dari supplier.
+     */
+    public const AWAITING = [self::STATUS_ORDERED, self::STATUS_PARTIALLY_RECEIVED];
 
     protected $fillable = [
         'branch_id',
@@ -37,21 +47,27 @@ class Purchase extends Model
         'status',
         'ordered_at',
         'due_date',
+        'not_after',
         'received_at',
         'received_by',
         'total',
         'paid_amount',
+        'returned_total',
         'note',
     ];
+
+    protected $attributes = ['paid_amount' => 0, 'returned_total' => 0];
 
     protected function casts(): array
     {
         return [
             'ordered_at' => 'date',
             'due_date' => 'date',
+            'not_after' => 'date',
             'received_at' => 'datetime',
             'total' => 'integer',
             'paid_amount' => 'integer',
+            'returned_total' => 'integer',
         ];
     }
 
@@ -95,6 +111,22 @@ class Purchase extends Model
         return $this->hasMany(PurchasePayment::class)->orderBy('paid_at')->orderBy('id');
     }
 
+    /**
+     * @return HasMany<PurchaseReceipt, $this>
+     */
+    public function receipts(): HasMany
+    {
+        return $this->hasMany(PurchaseReceipt::class)->orderBy('id');
+    }
+
+    /**
+     * @return HasMany<PurchaseReturn, $this>
+     */
+    public function returns(): HasMany
+    {
+        return $this->hasMany(PurchaseReturn::class)->orderBy('id');
+    }
+
     public function statusLabel(): string
     {
         return self::STATUSES[$this->status] ?? $this->status;
@@ -105,7 +137,36 @@ class Purchase extends Model
      */
     public function outstanding(): int
     {
-        return $this->status === self::STATUS_CANCELLED ? 0 : max(0, $this->total - $this->paid_amount);
+        return max(0, $this->payable() - $this->paid_amount);
+    }
+
+    /**
+     * Yang harus dibayar ke supplier setelah dikurangi barang retur; PO batal tidak ditagih.
+     */
+    public function payable(): int
+    {
+        return $this->status === self::STATUS_CANCELLED ? 0 : max(0, $this->total - $this->returned_total);
+    }
+
+    /**
+     * Uang yang masih harus dikembalikan supplier.
+     */
+    public function overpaid(): int
+    {
+        return max(0, $this->paid_amount - $this->payable());
+    }
+
+    public function awaitsGoods(): bool
+    {
+        return in_array($this->status, self::AWAITING, true);
+    }
+
+    /**
+     * Batas terima sudah lewat padahal barangnya belum lengkap.
+     */
+    public function isPastNotAfter(): bool
+    {
+        return $this->awaitsGoods() && $this->not_after !== null && $this->not_after->lt(StoreClock::today());
     }
 
     public function isOverdue(): bool
@@ -120,18 +181,7 @@ class Purchase extends Model
      */
     public function scopeUnpaid(Builder $query): void
     {
-        $query->where('status', '!=', self::STATUS_CANCELLED)->whereColumn('paid_amount', '<', 'total');
-    }
-
-    public static function nextCode(): string
-    {
-        $prefix = 'PO-'.StoreClock::today()->format('Ymd').'-';
-
-        $last = static::withoutGlobalScope(BranchScope::class)->where('code', 'like', $prefix.'%')
-            ->pluck('code')
-            ->map(fn (string $code) => (int) substr($code, strlen($prefix)))
-            ->max() ?? 0;
-
-        return $prefix.str_pad((string) ($last + 1), 4, '0', STR_PAD_LEFT);
+        $query->where('status', '!=', self::STATUS_CANCELLED)
+            ->whereRaw('paid_amount < total - returned_total');
     }
 }

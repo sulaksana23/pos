@@ -21,9 +21,11 @@
     <div>
         <label for="role" class="label">Peran <span class="text-rose-500">*</span></label>
         <select id="role" name="role" class="input" required>
-            <option value="kasir" @selected(old('role', $user?->role ?? 'kasir') === 'kasir')>Kasir</option>
-            <option value="admin" @selected(old('role', $user?->role ?? 'kasir') === 'admin')>Admin</option>
+            @foreach (array_reverse(auth()->user()->assignableRoles()) as $value => $label)
+                <option value="{{ $value }}" @selected(old('role', $user?->role ?? 'kasir') === $value)>{{ $label }}</option>
+            @endforeach
         </select>
+        <p class="mt-1 text-[11px] text-slate-500">Admin mengelola cabangnya sendiri; superadmin mengelola semua cabang.</p>
         @error('role')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
     </div>
 
@@ -35,6 +37,19 @@
                    class="h-3.5 w-3.5 rounded border-slate-300 accent-cyan-600" />
             <span class="text-xs text-slate-700">Akun aktif <span class="text-slate-400">(bisa masuk)</span></span>
         </label>
+    </div>
+</div>
+
+<div class="grid gap-3 sm:grid-cols-2">
+    <div>
+        <label for="commission_percent" class="label">Komisi penjualan (%)</label>
+        <input id="commission_percent" type="number" name="commission_percent" value="{{ old('commission_percent', ($user?->commission_bps ?? 0) / 100) }}" min="0" max="100" step="0.01" class="input tabular-nums" />
+        @error('commission_percent')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+    </div>
+    <div>
+        <label for="monthly_target" class="label">Target omzet per bulan (Rp)</label>
+        <input id="monthly_target" type="number" name="monthly_target" value="{{ old('monthly_target', $user?->monthly_target ?? 0) }}" min="0" step="1" class="input tabular-nums" />
+        @error('monthly_target')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
     </div>
 </div>
 
@@ -68,7 +83,7 @@
                 <option value="{{ $branch->id }}" @selected((int) old('branch_id', $user?->branch_id ?? \App\Models\Branch::currentId()) === $branch->id)>{{ $branch->name }}</option>
             @endforeach
         </select>
-        <p class="mt-1 text-[11px] text-slate-500">Kasir hanya bekerja di cabang ini. Admin bisa pindah kapan saja.</p>
+        <p class="mt-1 text-[11px] text-slate-500">Kasir dan admin hanya bekerja di cabang ini. Superadmin bisa pindah kapan saja.</p>
         @error('branch_id')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
     </div>
 @endif

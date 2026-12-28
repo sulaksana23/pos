@@ -1,11 +1,19 @@
 import './echo';
 import Alpine from 'alpinejs';
+import customerDisplay from './pages/customer-display';
+import dashboard from './pages/dashboard';
 import kasir from './pages/kasir';
+import purchaseForm from './pages/purchase-form';
+import purchaseGoods from './pages/purchase-goods';
 import selfOrder from './pages/self-order';
 
 window.Alpine = Alpine;
 
+Alpine.data('customerDisplay', customerDisplay);
+Alpine.data('dashboard', dashboard);
 Alpine.data('kasir', kasir);
+Alpine.data('purchaseForm', purchaseForm);
+Alpine.data('purchaseGoods', purchaseGoods);
 Alpine.data('selfOrder', selfOrder);
 
 Alpine.start();

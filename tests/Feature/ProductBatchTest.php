@@ -86,7 +86,7 @@ class ProductBatchTest extends TestCase
 
         $purchase = Purchase::with('items')->firstOrFail();
         $this->get(route('purchases.show', $purchase))->assertSee('2027-02-01');
-        $this->post(route('purchases.receive', $purchase), ['expires' => [$purchase->items[0]->id => '2027-03-01']])->assertSessionHasNoErrors();
+        $this->post(route('purchases.receipts.store', $purchase), ['expires' => [$purchase->items[0]->id => '2027-03-01']])->assertSessionHasNoErrors();
 
         $batches = ProductBatch::orderBy('expires_at')->get();
         $this->assertSame(14, $product->refresh()->stock);

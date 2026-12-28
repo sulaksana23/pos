@@ -17,6 +17,7 @@ class DiningTable extends Model
         'capacity',
         'is_active',
         'public_token',
+        'uuid',
     ];
 
     protected function casts(): array
@@ -31,7 +32,16 @@ class DiningTable extends Model
     {
         static::creating(function (DiningTable $table): void {
             $table->public_token ??= Str::random(32);
+            $table->uuid ??= (string) Str::uuid();
         });
+    }
+
+    /**
+     * Alamat halaman meja memakai UUID, supaya nomor urutnya tidak bisa ditebak.
+     */
+    public function getRouteKeyName(): string
+    {
+        return 'uuid';
     }
 
     /**

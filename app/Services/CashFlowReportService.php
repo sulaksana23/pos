@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Branch;
 use App\Models\DebtPayment;
 use App\Models\Expense;
+use App\Models\PurchasePayment;
 use App\Models\Transaction;
 use App\Models\TransactionPayment;
 use App\Models\TransactionReturn;
@@ -14,7 +15,7 @@ use Illuminate\Support\Carbon;
 class CashFlowReportService
 {
     /**
-     * Arus kas harian: penerimaan tunai/non-tunai, refund, pengeluaran, dan arus kas bersih.
+     * Arus kas harian: penerimaan tunai/non-tunai, refund, pengeluaran, pembayaran ke supplier, dan arus kas bersih.
      *
      * @return array<string, mixed>
      */
@@ -73,6 +74,13 @@ class CashFlowReportService
 
         $dailyExpenses = $expenses->groupBy(fn (Expense $expense) => $expense->date->format('Y-m-d'));
 
+        // Uang kembali dari supplier tersimpan negatif, jadi mengurangi pembayaran hari itu.
+        $dailySupplier = PurchasePayment::query()
+            ->whereDate('paid_at', '>=', $from->toDateString())
+            ->whereDate('paid_at', '<=', $to->toDateString())
+            ->get(['paid_at', 'amount', 'payment_method'])
+            ->groupBy(fn (PurchasePayment $payment) => $payment->paid_at->format('Y-m-d'));
+
         $summary = [
             'cash_in' => 0,
             'non_cash_in' => 0,
@@ -83,6 +91,8 @@ class CashFlowReportService
             'expenses' => (int) $expenses->sum('amount'),
             'cash_expenses' => (int) $expenses->where('payment_method', 'cash')->sum('amount'),
             'non_cash_expenses' => (int) $expenses->where('payment_method', '!=', 'cash')->sum('amount'),
+            'supplier_paid' => 0,
+            'cash_supplier_paid' => 0,
             'net' => 0,
             'net_after_expenses' => 0,
             'sales_count' => 0,
@@ -105,14 +115,19 @@ class CashFlowReportService
             $dayExpenseRows = $dailyExpenses->get($key, collect());
             $dayExpenses = (int) $dayExpenseRows->sum('amount');
             $dayCashExpenses = (int) $dayExpenseRows->where('payment_method', 'cash')->sum('amount');
+            $daySupplierRows = $dailySupplier->get($key, collect());
+            $supplierPaid = (int) $daySupplierRows->sum('amount');
+            $cashSupplierPaid = (int) $daySupplierRows->where('payment_method', 'cash')->sum('amount');
             $net = ($cashIn - $cashRefund) + ($nonCashIn - $nonCashRefund);
 
             $summary['cash_in'] += $cashIn;
             $summary['non_cash_in'] += $nonCashIn;
             $summary['cash_refund'] += $cashRefund;
             $summary['non_cash_refund'] += $nonCashRefund;
+            $summary['supplier_paid'] += $supplierPaid;
+            $summary['cash_supplier_paid'] += $cashSupplierPaid;
             $summary['net'] += $net;
-            $summary['net_after_expenses'] += $net - $dayExpenses;
+            $summary['net_after_expenses'] += $net - $dayExpenses - $supplierPaid;
 
             foreach ($dayPayments as $payment) {
                 $byMethod[$payment->method] = ($byMethod[$payment->method] ?? 0) + (int) $payment->total;
@@ -127,8 +142,9 @@ class CashFlowReportService
                 'expenses' => $dayExpenses,
                 'cash_expenses' => $dayCashExpenses,
                 'non_cash_expenses' => $dayExpenses - $dayCashExpenses,
+                'supplier_paid' => $supplierPaid,
                 'net' => $net,
-                'net_after_expenses' => $net - $dayExpenses,
+                'net_after_expenses' => $net - $dayExpenses - $supplierPaid,
             ];
 
             $cursor->addDay();

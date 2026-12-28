@@ -3,15 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Kasir\StoreSaleRequest;
+use App\Models\Branch;
 use App\Models\CashierShift;
 use App\Models\DiningTable;
 use App\Models\ModifierGroup;
 use App\Models\OpenBill;
 use App\Models\Product;
+use App\Models\ProductUnit;
+use App\Models\Promotion;
 use App\Models\Setting;
 use App\Models\Transaction;
 use App\Services\ExpiryService;
 use App\Services\KitchenTicketService;
+use App\Services\QrisService;
 use App\Services\SaleService;
 use App\Services\StockService;
 use App\Support\StoreClock;
@@ -31,7 +35,7 @@ class KasirController extends Controller
         $expired = $expiry->remaining()->where('days_left', '<', 0)->pluck('product_id')->flip();
 
         $products = $stock->localize(Product::where('is_active', true)
-            ->with(['modifierGroups' => fn ($query) => $query->where('is_active', true)->with('modifiers')])
+            ->with(['units', 'modifierGroups' => fn ($query) => $query->where('is_active', true)->with('modifiers')])
             ->orderBy('name')
             ->get(['id', 'sku', 'barcode', 'name', 'category', 'price', 'wholesale_min_qty', 'wholesale_price', 'stock']))
             ->map(fn (Product $product) => [
@@ -44,6 +48,7 @@ class KasirController extends Controller
                 'wholesale_min_qty' => $product->wholesale_min_qty,
                 'wholesale_price' => $product->wholesale_price,
                 'stock' => (int) $product->stock,
+                'units' => $product->units->map(fn (ProductUnit $unit) => $unit->only(['id', 'name', 'qty', 'price', 'barcode'])),
                 'has_expired' => $expired->has($product->id),
                 'modifier_groups' => $product->modifierGroups
                     ->map(fn (ModifierGroup $group) => $group->toPayload())
@@ -78,6 +83,11 @@ class KasirController extends Controller
 
         return view('kasir', [
             'products' => $products,
+            'promotions' => Promotion::running()->map(fn (Promotion $promotion) => $promotion->only([
+                'name', 'kind', 'product_id', 'category', 'buy_qty', 'free_qty', 'percent',
+            ])),
+            'qrisEnabled' => app(QrisService::class)->enabled(),
+            'servesTables' => Branch::servesTables(),
             'defaultTaxRate' => Setting::defaultTaxRate(),
             'openBills' => $openBills,
             'orderTypes' => Transaction::ORDER_TYPES,
@@ -112,10 +122,14 @@ class KasirController extends Controller
             $payments = array_map(fn (array $payment) => [
                 'method' => $payment['method'],
                 'amount' => (int) $payment['amount'],
+                'qris_charge_id' => $payment['qris_charge_id'] ?? null,
             ], $validated['payments']);
         }
 
         $lines = $request->cartLines();
+
+        // Toko tanpa layanan meja selalu mencatat takeaway, tanpa meja, dapur, atau pesanan terbuka.
+        $servesTables = Branch::servesTables();
 
         $transaction = $sales->createWithRetry(
             $lines,
@@ -127,8 +141,8 @@ class KasirController extends Controller
             $payments,
             null,
             [
-                'order_type' => $validated['order_type'] ?? 'dine_in',
-                'table_number' => $validated['table_number'] ?? null,
+                'order_type' => $servesTables ? ($validated['order_type'] ?? 'dine_in') : 'takeaway',
+                'table_number' => $servesTables ? ($validated['table_number'] ?? null) : null,
                 'customer_name' => $validated['customer_name'] ?? null,
                 'order_note' => $validated['order_note'] ?? null,
                 'customer_id' => $validated['customer_id'] ?? null,
@@ -139,14 +153,14 @@ class KasirController extends Controller
 
         // Pesanan terbuka yang dilunasi dihapus setelah penjualan tersimpan,
         // dan tiket dapurnya ditautkan ke transaksi agar tetap terpantau.
-        if (! empty($validated['open_bill_id'])) {
+        if ($servesTables && ! empty($validated['open_bill_id'])) {
             $openBill = OpenBill::with('items')->find($validated['open_bill_id']);
 
             if ($openBill) {
                 $kitchen->linkOpenBillTicket($openBill, $transaction);
                 $openBill->delete();
             }
-        } else {
+        } elseif ($servesTables) {
             $kitchen->createForTransaction($transaction);
         }
 
@@ -167,6 +181,7 @@ class KasirController extends Controller
                 'qty' => $item->qty,
                 'subtotal' => $item->subtotal,
                 'discount' => $item->discount,
+                'promotion' => $item->promotion,
                 'note' => $item->note,
                 'modifiers' => $item->modifierSummary(),
                 'net_subtotal' => $item->netSubtotal(),

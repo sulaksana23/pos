@@ -21,7 +21,7 @@
         <div class="card-head">
             <h2 class="card-title flex items-center gap-1.5"><x-icon name="plus-circle" class="h-4 w-4 shrink-0 text-slate-400" /> Tambah Supplier</h2>
         </div>
-        <form method="POST" action="{{ route('suppliers.store') }}" class="grid gap-2.5 p-3.5 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_160px_minmax(0,1fr)_auto] lg:items-end">
+        <form method="POST" action="{{ route('suppliers.store') }}" class="grid gap-2.5 p-3.5 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_150px_minmax(0,1fr)_110px_auto] lg:items-end">
             @csrf
             <div>
                 <label for="name" class="label">Nama <span class="text-rose-500">*</span></label>
@@ -36,6 +36,11 @@
                 <label for="address" class="label">Alamat / catatan</label>
                 <input id="address" type="text" name="address" value="{{ old('address') }}" maxlength="255" class="input" />
             </div>
+            <div>
+                <label for="payment_terms" class="label">Tempo (hari)</label>
+                <input id="payment_terms" type="number" name="payment_terms" value="{{ old('payment_terms', 0) }}" min="0" max="365" title="0 = bayar tunai" class="input tabular-nums" />
+                @error('payment_terms')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+            </div>
             <button type="submit" class="btn btn-primary"><x-icon name="check" /> Tambah</button>
         </form>
     </div>
@@ -48,6 +53,7 @@
                         <th class="th">Supplier</th>
                         <th class="th">No. HP</th>
                         <th class="th">Alamat</th>
+                        <th class="th">Tempo (hari)</th>
                         <th class="th text-center">Pembelian</th>
                         <th class="th text-right">Sisa hutang</th>
                         <th class="th text-right">Aksi</th>
@@ -55,7 +61,7 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse ($suppliers as $supplier)
-                        @php $debt = (int) $supplier->outstanding_total - (int) $supplier->outstanding_paid; @endphp
+                        @php $debt = (int) $supplier->outstanding_total - (int) $supplier->outstanding_returned - (int) $supplier->outstanding_paid; @endphp
                         <tr>
                             <td class="stack-title td">
                                 <form id="supplier-update-{{ $supplier->id }}" method="POST" action="{{ route('suppliers.update', $supplier) }}" class="flex flex-col gap-1">
@@ -70,6 +76,7 @@
                             </td>
                             <td data-label="No. HP" class="td"><input type="text" name="phone" form="supplier-update-{{ $supplier->id }}" value="{{ $supplier->phone }}" maxlength="30" aria-label="No. HP" class="input h-8 w-32 tabular-nums" /></td>
                             <td data-label="Alamat" class="td"><input type="text" name="address" form="supplier-update-{{ $supplier->id }}" value="{{ $supplier->address }}" maxlength="255" aria-label="Alamat" class="input h-8 w-full min-w-40" /></td>
+                            <td data-label="Tempo (hari)" class="td"><input type="number" name="payment_terms" form="supplier-update-{{ $supplier->id }}" value="{{ $supplier->payment_terms }}" min="0" max="365" aria-label="Tempo (hari)" title="0 = bayar tunai" class="input h-8 w-16 tabular-nums" /></td>
                             <td data-label="Pembelian" class="td text-center tabular-nums">
                                 <a href="{{ route('purchases.index', ['supplier_id' => $supplier->id]) }}" class="font-medium text-cyan-600 hover:text-cyan-700">{{ $supplier->purchases_count }}</a>
                             </td>
@@ -85,7 +92,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-4 py-10 text-center text-xs text-slate-400">
+                            <td colspan="7" class="px-4 py-10 text-center text-xs text-slate-400">
                                 <x-icon name="truck" class="mx-auto mb-2 block h-6 w-6 text-slate-300" />
                                 Belum ada supplier.
                             </td>

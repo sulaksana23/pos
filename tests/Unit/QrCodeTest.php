@@ -52,6 +52,6 @@ class QrCodeTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
 
-        QrCode::matrix(str_repeat('x', 300));
+        QrCode::matrix(str_repeat('x', 587));
     }
 }

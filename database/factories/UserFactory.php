@@ -46,6 +46,16 @@ class UserFactory extends Factory
     }
 
     /**
+     * Indicate that the user owns the shop and may open every branch.
+     */
+    public function superadmin(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => User::ROLE_SUPERADMIN,
+        ]);
+    }
+
+    /**
      * Indicate that the model's email address should be unverified.
      */
     public function unverified(): static

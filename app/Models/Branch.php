@@ -20,6 +20,18 @@ class Branch extends Model
      */
     public const MAIN = 1;
 
+    /**
+     * Restoran melayani meja; toko hanya punya kasir.
+     */
+    public const RESTAURANT = 'restaurant';
+
+    public const RETAIL = 'retail';
+
+    public const BUSINESS_TYPES = [
+        self::RESTAURANT => 'Restoran / Kafe',
+        self::RETAIL => 'Toko (retail)',
+    ];
+
     protected $fillable = [
         'name',
         'address',
@@ -27,7 +39,10 @@ class Branch extends Model
         'timezone',
         'printer_host',
         'is_active',
+        'business_type',
     ];
+
+    protected $attributes = ['business_type' => self::RESTAURANT];
 
     protected function casts(): array
     {
@@ -60,6 +75,19 @@ class Branch extends Model
     public static function current(): self
     {
         return static::query()->findOrFail(static::currentId());
+    }
+
+    /**
+     * Apakah cabang yang dibuka punya layanan meja (dine-in, dapur, reservasi, pesanan terbuka)?
+     */
+    public static function servesTables(): bool
+    {
+        return static::current()->business_type === self::RESTAURANT;
+    }
+
+    public function businessLabel(): string
+    {
+        return self::BUSINESS_TYPES[$this->business_type] ?? $this->business_type;
     }
 
     public static function hasSeveral(): bool

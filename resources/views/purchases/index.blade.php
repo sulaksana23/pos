@@ -76,7 +76,10 @@
                             <td data-label="Tanggal" class="td tabular-nums text-slate-500">{{ $purchase->ordered_at->format('d/m/Y') }}</td>
                             <td data-label="Supplier" class="td text-slate-700">{{ $purchase->supplier?->name }}</td>
                             <td data-label="Status" class="td">
-                                <span class="badge {{ ['ordered' => 'badge-amber', 'received' => 'badge-emerald', 'cancelled' => 'badge-rose'][$purchase->status] ?? 'badge-slate' }}">{{ $purchase->statusLabel() }}</span>
+                                <span class="badge {{ ['ordered' => 'badge-amber', 'partially_received' => 'badge-cyan', 'received' => 'badge-emerald', 'cancelled' => 'badge-rose'][$purchase->status] ?? 'badge-slate' }}">{{ $purchase->statusLabel() }}</span>
+                                @if ($purchase->isPastNotAfter())
+                                    <span class="badge badge-rose">Lewat batas terima</span>
+                                @endif
                             </td>
                             <td data-label="Total" class="td text-right tabular-nums">@rupiah($purchase->total)</td>
                             <td data-label="Sisa hutang" class="td text-right tabular-nums {{ $purchase->outstanding() > 0 ? 'font-semibold text-rose-600' : 'text-slate-400' }}">

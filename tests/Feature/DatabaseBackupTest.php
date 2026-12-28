@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Customer;
+use App\Models\DiningTable;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\DatabaseBackup;
@@ -114,5 +115,25 @@ class DatabaseBackupTest extends TestCase
     public function test_backup_is_scheduled_daily(): void
     {
         $this->artisan('schedule:list')->expectsOutputToContain('pos:backup')->assertSuccessful();
+    }
+
+    public function test_old_backups_get_table_ids_and_a_superadmin(): void
+    {
+        $owner = User::factory()->admin()->create();
+        User::factory()->admin()->create();
+        $table = DiningTable::create(['number' => '1', 'is_active' => true]);
+
+        $backups = app(DatabaseBackup::class);
+        $this->artisan('pos:backup')->assertSuccessful();
+        $path = $this->directory.'/'.$backups->list()[0]['name'];
+        $data = json_decode((string) gzdecode((string) File::get($path)), true);
+        $data['tables']['dining_tables'] = array_map(fn (array $row) => array_diff_key($row, ['uuid' => 1]), $data['tables']['dining_tables']);
+        File::put($path, gzencode((string) json_encode($data)));
+
+        $this->artisan('pos:restore', ['file' => basename($path), '--force' => true])->assertSuccessful();
+
+        $this->assertNotNull($table->fresh()?->uuid);
+        $this->assertSame([User::ROLE_SUPERADMIN, User::ROLE_ADMIN], User::orderBy('id')->pluck('role')->all());
+        $this->assertTrue($owner->fresh()->isSuperadmin());
     }
 }

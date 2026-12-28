@@ -5,8 +5,8 @@ namespace App\Support;
 use InvalidArgumentException;
 
 /**
- * Generator kode QR minimal (mode byte, koreksi error level L, versi 1–10)
- * tanpa dependency eksternal. Cukup untuk tautan pendek seperti URL meja.
+ * Generator kode QR minimal (mode byte, koreksi error level L, versi 1–16)
+ * tanpa dependency eksternal. Cukup untuk URL meja dan kode QRIS (paling panjang 512 karakter).
  */
 class QrCode
 {
@@ -25,6 +25,12 @@ class QrCode
         8 => [24, [[2, 97]]],
         9 => [30, [[2, 116]]],
         10 => [18, [[2, 68], [2, 69]]],
+        11 => [20, [[4, 81]]],
+        12 => [24, [[2, 92], [2, 93]]],
+        13 => [26, [[4, 107]]],
+        14 => [30, [[3, 115], [1, 116]]],
+        15 => [22, [[5, 87], [1, 88]]],
+        16 => [24, [[5, 98], [1, 99]]],
     ];
 
     /**
@@ -41,6 +47,12 @@ class QrCode
         8 => [6, 24, 42],
         9 => [6, 26, 46],
         10 => [6, 28, 50],
+        11 => [6, 30, 54],
+        12 => [6, 32, 58],
+        13 => [6, 34, 62],
+        14 => [6, 26, 46, 66],
+        15 => [6, 26, 48, 70],
+        16 => [6, 26, 50, 74],
     ];
 
     /**

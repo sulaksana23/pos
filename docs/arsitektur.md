@@ -88,8 +88,11 @@ pos/
 
 | Tabel | Kolom penting | Keterangan |
 |---|---|---|
-| `users` | `name`, `email`, `password`, `role` (`admin` / `kasir`), `active` | Akun pengguna aplikasi; `active=false` tidak bisa login |
+| `users` | `name`, `email`, `password`, `role` (`superadmin` / `admin` / `kasir`), `active`, `commission_bps`, `monthly_target` | Akun pengguna aplikasi; `active=false` tidak bisa login |
 | `products` | `sku` (unik), `name`, `category`, `price`, `cost`, `stock`, `stock_alert`, `is_active` | Katalog produk; harga dalam rupiah |
+| `promotions` | `name`, `kind` (`free_items`/`percent`), `product_id`, `category`, `buy_qty`, `free_qty`, `percent`, `starts_on`, `ends_on`, `start_time`, `end_time`, `is_active` | Promo otomatis |
+| `product_units` | `product_id`, `name`, `qty`, `price`, `barcode` | Pak atau dus; `qty` isi per satuan |
+| `qris_charges` | `order_id`, `branch_id`, `user_id`, `amount`, `status`, `qr_string`, `transaction_id` | Kode QRIS Midtrans |
 | `transactions` | `receipt_no` (unik), `user_id`, `subtotal`, `discount`, `tax_rate`, `tax`, `total`, `cash`, `change`, `payment_method` (`cash`/`qris`/`transfer`/`card`/`mixed`), `order_type` (`dine_in`/`takeaway`/`delivery`), `table_number`, `customer_name`, `order_note`, `exchange_of_transaction_id` (nullable), `status` (`completed`/`voided`), `voided_at`, `void_reason`, `voided_by` | Header transaksi/struk; `discount` = total diskon (diskon item + diskon transaksi); `exchange_of_transaction_id` menautkan transaksi pengganti ke transaksi asal pada tukar barang; kolom `order_*` untuk pesanan restoran |
 | `transaction_payments` | `transaction_id`, `method`, `amount` | Rincian pembayaran per metode (satu atau beberapa baris untuk split payment) |
 | `transaction_items` | `transaction_id`, `product_id`, `product_name`, `product_category`, `price`, `cost`, `qty`, `subtotal`, `discount`, `note` | Snapshot item saat transaksi (nama, kategori, harga & modal tidak berubah walau produk diedit); `subtotal` bruto, `discount` diskon nominal baris, `note` catatan dapur/pelanggan |
@@ -106,16 +109,18 @@ pos/
 | `customers` | `name`, `phone` (unik, nullable), `email`, `note`, `points`, `debt` | Pelanggan/member, saldo poin, dan sisa kasbon |
 | `debt_payments` | `customer_id` (nullable), `user_id`, `method`, `amount`, `debt_after`, `note` | Pembayaran kasbon |
 | `vouchers` | `code` (unik), `name`, `type` (`nominal`/`percent`), `value`, `min_spend`, `max_discount`, `starts_at`, `ends_at`, `usage_limit`, `used_count`, `is_active` | Voucher promo |
-| `suppliers` | `name` (unik), `phone`, `address`, `note`, `is_active` | Pemasok barang |
-| `purchases` | `code` (unik `PO-…`), `supplier_id`, `user_id`, `status` (`ordered`/`received`/`cancelled`), `ordered_at`, `due_date`, `received_at`, `received_by`, `total`, `paid_amount`, `note` | Pesanan pembelian & hutang supplier |
-| `purchase_items` | `purchase_id`, `product_id`, `product_name`, `qty`, `cost`, `subtotal`, `expires_at` (nullable) | Barang dalam pembelian |
-| `branches` | `name` (unik), `address`, `phone`, `timezone`, `printer_host`, `is_active` | Cabang; kolom kosong mengikuti `settings` |
+| `suppliers` | `name` (unik), `phone`, `address`, `note`, `payment_terms` (hari), `is_active` | Pemasok barang |
+| `purchases` | `code` (unik `PO-…`), `supplier_id`, `user_id`, `status` (`ordered`/`partially_received`/`received`/`cancelled`), `ordered_at`, `due_date`, `not_after`, `received_at`, `received_by`, `total`, `paid_amount`, `note` | Pesanan pembelian & hutang supplier |
+| `purchase_items` | `purchase_id`, `product_id`, `product_name`, `qty`, `cost`, `subtotal`, `received_qty`, `returned_qty`, `unit_id`, `unit_name`, `unit_qty`, `expires_at` (nullable) | Barang dalam pembelian; semua jumlah per biji |
+| `purchase_receipts`, `purchase_receipt_items` | `code` (`GRN-…`), `purchase_id`, `note`; `purchase_item_id`, `qty`, `expires_at` | Penerimaan barang |
+| `purchase_returns`, `purchase_return_items` | `code` (`RTV-…`), `purchase_id`, `reason`, `total`; `purchase_item_id`, `qty`, `cost` | Retur ke supplier |
+| `branches` | `name` (unik), `business_type` (`restaurant`/`retail`), `address`, `phone`, `timezone`, `printer_host`, `is_active` | Cabang; kolom kosong mengikuti `settings` |
 | `branch_stocks` | `branch_id`, `product_id` (unik bersama), `qty` | Stok di luar cabang pertama |
 | `stock_transfers`, `stock_transfer_items` | `from_branch_id`, `to_branch_id`, `user_id`, `status` (`sent`, `received`, `cancelled`), `received_by`, `received_at`, `note`; `product_id`, `product_name`, `qty`, `qty_received` | Kiriman stok antarcabang |
 | `stock_transfer_batches` | `stock_transfer_item_id`, `purchase_id`, `expires_at`, `qty` | Tanggal kedaluwarsa barang di jalan |
 | `branch_prices` | `branch_id`, `product_id` (unik bersama), `price` | Harga jual khusus satu cabang |
 | `product_batches` | `product_id`, `purchase_id` (nullable), `expires_at`, `qty` | Stok per tanggal kedaluwarsa |
-| `purchase_payments` | `purchase_id`, `user_id`, `paid_at`, `amount`, `payment_method`, `note` | Pembayaran hutang supplier |
+| `purchase_payments` | `purchase_id`, `user_id`, `paid_at`, `amount`, `payment_method`, `note` | Pembayaran hutang supplier; nilai negatif berarti uang kembali |
 | `activity_logs` | `user_id`, `action`, `subject_type`/`subject_id`, `description`, `properties` (JSON), `ip_address`, `created_at` | Audit log aksi sensitif |
 | `transaction_returns` | `transaction_id`, `user_id`, `reason`, `gross_amount`, `discount_share`, `tax_share`, `refund_total`, `cost_total` | Header retur sebagian per transaksi |
 | `transaction_return_items` | `transaction_return_id`, `transaction_item_id`, `product_id`, `product_name`, `price`, `cost`, `qty`, `subtotal`, `discount_share` | Rincian barang yang diretur beserta porsi diskon itemnya |
@@ -126,7 +131,7 @@ pos/
 | `cashier_shift_movements` | `cashier_shift_id`, `user_id`, `direction` (`in`/`out`), `amount`, `note` | Uang masuk/keluar laci di luar penjualan |
 | `expenses` | `date` (index), `category`, `description`, `amount`, `payment_method`, `note`, `user_id` | Beban operasional toko (listrik, sewa, gaji, bahan, dll.) beserta metode pembayarannya |
 
-Kolom tambahan: `transactions.customer_id`, `points_earned`, `points_redeemed`, `points_discount`, `voucher_id`, `voucher_code`, `voucher_discount` (potongan poin & voucher sudah termasuk di `transactions.discount`); kolom JSON `modifiers` pada `transaction_items`, `open_bill_items`, dan `kitchen_ticket_items`.
+Kolom tambahan: `transactions.customer_id`, `points_earned`, `points_redeemed`, `points_discount`, `voucher_id`, `voucher_code`, `voucher_discount`, serta `promotion` dan `unit_qty` pada `transaction_items` (potongan poin & voucher sudah termasuk di `transactions.discount`); kolom JSON `modifiers` pada `transaction_items`, `open_bill_items`, dan `kitchen_ticket_items`.
 
 ## Daftar Migrasi
 
@@ -167,6 +172,13 @@ Selain migrasi pembuatan tabel dasar (`users`, `products`, `transactions`, `tran
 - `create_branches_tables` — cabang, `branch_id` di tabel milik cabang (data lama menjadi cabang pertama), stok per cabang, dan kiriman stok.
 - `add_transfer_receiving_and_branch_prices` — status dan jumlah diterima di kiriman stok (kiriman lama dianggap diterima), tanggal barang di jalan, dan harga per cabang.
 - `create_suppliers_table` & `create_purchases_table` — supplier, pembelian, item pembelian, dan pembayaran hutang.
+- `add_uuid_to_dining_tables` — UUID meja untuk halaman QR.
+- `add_commission_and_target_to_users` — komisi dan target kasir.
+- `create_promotions_table`, `create_product_units_table`, `create_qris_charges_table` — promo, satuan, dan kode QRIS.
+- `add_business_type_to_branches` — jenis usaha per cabang; admin pertama menjadi superadmin.
+- `add_payment_terms_to_suppliers` — lama tempo supplier.
+- `add_receiving_and_vendor_returns` — batas terima, penerimaan, dan retur ke supplier.
+- `add_unit_to_open_bill_items` & `add_unit_to_purchase_items` — satuan di open bill dan pembelian.
 - `create_vouchers_table` & `add_voucher_to_transactions_table` — voucher promo dan kolom voucher di transaksi.
 
 ## Catatan Teknis
@@ -224,4 +236,7 @@ Selain migrasi pembuatan tabel dasar (`users`, `products`, `transactions`, `tran
 - **Poin & voucher**: dihitung di `SaleService` dengan urutan diskon item → diskon transaksi → voucher → tukar poin → PPN. Baris pelanggan & voucher dikunci (`lockForUpdate`) agar saldo poin dan kuota aman dari transaksi bersamaan.
 - **HPP rata-rata**: saat barang pembelian diterima, `cost` produk = `(stok lama × cost lama + qty × harga beli) / (stok lama + qty)` (stok negatif dianggap 0).
 - **Backup**: `DatabaseBackup` mengurutkan tabel induk→anak dari foreign key, menulis JSON terkompresi secara streaming, dan saat restore menghapus data anak→induk lalu menyisipkan ulang dalam satu transaksi, kemudian menyetel ulang sequence PostgreSQL.
+- **Pembelian**: `PurchasingService` memegang terima, retur, tutup sisa, dan uang kembali dengan baris pembelian terkunci. Jumlah selalu disimpan per biji; pak/dus hanya cara menampilkan dan mengisi.
+- **Promo**: `Promotion::best()` di server menentukan potongan. `promotionFor()` di `kasir.js` menghitung hal yang sama untuk tampilan, jadi ubah keduanya bersamaan.
+- **QRIS otomatis**: `QrisService` membuat kode dan memeriksa statusnya ke Midtrans. `SaleService` mengunci kode itu saat transaksi disimpan supaya tidak dipakai dua kali.
 - **Demo beban**: `DemoExpenseSeeder` menambah contoh beban beberapa hari terakhir; hanya berjalan bila tabel `expenses` masih kosong.

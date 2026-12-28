@@ -19,6 +19,13 @@ class ProductImportService
 {
     public const COLUMNS = ['sku', 'nama', 'kategori', 'barcode', 'harga_jual', 'harga_beli', 'grosir_min', 'harga_grosir', 'stok', 'stok_minimum'];
 
+    /**
+     * Isi sel yang mengosongkan kolom opsional pada produk yang sudah ada.
+     */
+    private const CLEAR = '-';
+
+    private const CLEARABLE = ['kategori', 'barcode', 'grosir_min', 'harga_grosir'];
+
     private const SHOWN_PROBLEMS = 8;
 
     private const MAX_PRICE = 1_000_000_000;
@@ -123,7 +130,7 @@ class ProductImportService
     }
 
     /**
-     * Isi produk sesudah impor. Sel kosong mempertahankan isi produk yang sudah ada.
+     * Isi produk sesudah impor. Sel kosong mempertahankan isi produk yang sudah ada; tanda - mengosongkannya.
      *
      * @param  array<string, string>  $row
      * @return array{sku: string, name: string, category: ?string, barcode: ?string, price: int, cost: int, wholesale_min_qty: ?int, wholesale_price: ?int, stock: int, stock_alert: int}
@@ -131,7 +138,7 @@ class ProductImportService
     private function entry(array $row, ?Product $existing): array
     {
         $sku = $this->text($row, 'sku', 32) ?? throw new InvalidArgumentException('sku kosong.');
-        $barcode = $this->text($row, 'barcode', 64) ?? $existing?->barcode;
+        $barcode = $this->text($row, 'barcode', 64) ?? $this->kept($row, 'barcode', $existing);
 
         if ($barcode !== null && preg_match('/^\d.*E\+/', $barcode)) {
             throw new InvalidArgumentException("barcode {$barcode} diubah oleh Excel. Atur kolom barcode sebagai Teks, lalu ketik ulang angkanya.");
@@ -143,8 +150,8 @@ class ProductImportService
 
         $price = $this->number($row, 'harga_jual', self::MAX_PRICE) ?? $existing->price
             ?? throw new InvalidArgumentException('harga_jual wajib diisi untuk produk baru.');
-        $wholesaleMinQty = $this->number($row, 'grosir_min', 999) ?? $existing?->wholesale_min_qty;
-        $wholesalePrice = $this->number($row, 'harga_grosir', self::MAX_PRICE) ?? $existing?->wholesale_price;
+        $wholesaleMinQty = $this->number($row, 'grosir_min', 999) ?? $this->kept($row, 'grosir_min', $existing, 'wholesale_min_qty');
+        $wholesalePrice = $this->number($row, 'harga_grosir', self::MAX_PRICE) ?? $this->kept($row, 'harga_grosir', $existing, 'wholesale_price');
 
         if (($wholesaleMinQty === null) !== ($wholesalePrice === null)) {
             throw new InvalidArgumentException('grosir_min dan harga_grosir harus diisi keduanya.');
@@ -162,7 +169,7 @@ class ProductImportService
             'sku' => $sku,
             'name' => $this->text($row, 'nama', 255) ?? $existing->name
                 ?? throw new InvalidArgumentException('nama wajib diisi untuk produk baru.'),
-            'category' => $this->text($row, 'kategori', 64) ?? $existing?->category,
+            'category' => $this->text($row, 'kategori', 64) ?? $this->kept($row, 'kategori', $existing, 'category'),
             'barcode' => $barcode,
             'price' => $price,
             'cost' => $this->number($row, 'harga_beli', self::MAX_PRICE) ?? $existing->cost ?? 0,
@@ -171,6 +178,24 @@ class ProductImportService
             'stock' => $existing ? 0 : ($this->number($row, 'stok', self::MAX_QTY) ?? 0),
             'stock_alert' => $this->number($row, 'stok_minimum', self::MAX_QTY) ?? $existing->stock_alert ?? 5,
         ];
+    }
+
+    /**
+     * Isi lama kolom opsional, kecuali selnya meminta dikosongkan.
+     *
+     * @param  array<string, string>  $row
+     */
+    private function kept(array $row, string $column, ?Product $existing, ?string $attribute = null): mixed
+    {
+        return $this->clears($row, $column) ? null : $existing?->getAttribute($attribute ?? $column);
+    }
+
+    /**
+     * @param  array<string, string>  $row
+     */
+    private function clears(array $row, string $column): bool
+    {
+        return in_array($column, self::CLEARABLE, true) && ($row[$column] ?? '') === self::CLEAR;
     }
 
     /**
@@ -184,7 +209,7 @@ class ProductImportService
             throw new InvalidArgumentException("{$column} terlalu panjang (maksimal {$max} huruf).");
         }
 
-        return $cell === '' ? null : $cell;
+        return $cell === '' || $this->clears($row, $column) ? null : $cell;
     }
 
     /**
@@ -194,7 +219,7 @@ class ProductImportService
     {
         $cell = $row[$column] ?? '';
 
-        if ($cell === '') {
+        if ($cell === '' || $this->clears($row, $column)) {
             return null;
         }
 
