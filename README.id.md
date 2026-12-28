@@ -3,7 +3,7 @@
 [English](README.md) | Bahasa Indonesia
 
 [![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml)
-[![Versi](https://img.shields.io/badge/versi-0.8.1-0891b2)](CHANGELOG.md)
+[![Versi](https://img.shields.io/badge/versi-0.9.0-0891b2)](CHANGELOG.md)
 
 Aplikasi kasir untuk kafe dan restoran: kasir, pesan mandiri lewat QR meja, layar dapur, stok, pembelian, dan laporan. Dibuat dengan Laravel for Rust, React, dan PostgreSQL.
 
@@ -16,6 +16,10 @@ Versi PHP ada di [cabang `php-laravel` pada repositori pos](https://github.com/s
 *Semua nama, transaksi, dan angka di tangkapan layar adalah data contoh. Menu dikelompokkan menjadi Penjualan, Pelanggan & Promo, Produk & Stok, Keuangan, dan Sistem.*
 
 ## Fitur
+
+### Restoran atau toko
+
+Pilih jenis usaha di **Pengaturan → Jenis usaha**. **Restoran / Kafe** memakai dine-in, meja, layar dapur, reservasi, pesanan belum bayar, dan pesan lewat QR meja. **Toko (retail)** cukup kasir biasa: semua penjualan dicatat takeaway, tidak ada tiket dapur, dan menu serta halaman tadi disembunyikan. Toko baru dimulai sebagai restoran.
 
 ### Kasir
 
@@ -253,7 +257,7 @@ Masuk dengan `admin@pos.test` dan kata sandi `password`.
 | `cargo run -- reverb:start` | Menjalankan kabar langsung untuk layar dapur |
 | `cargo run -- schedule:work` | Menjalankan backup dan laporan harian sesuai jadwal |
 | `cargo run -- pos:daily-report` | Mengirim laporan hari ini sekarang (`--date 2026-12-24` untuk hari lain) |
-| `cargo test` | Menjalankan 226 tes; perlu PostgreSQL |
+| `cargo test` | Menjalankan 228 tes; perlu PostgreSQL |
 | `cargo clippy --all-targets` | Memeriksa kode Rust |
 | `npm run check` | Memeriksa format dan tipe tampilan |
 | `npm run build` | Membangun tampilan untuk produksi |

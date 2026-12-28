@@ -2,6 +2,14 @@
 
 Nomor versi mengikuti [Semantic Versioning](https://semver.org/).
 
+## 0.9.0 - 2026-12-27
+
+### Baru
+
+- Jenis usaha di pengaturan: restoran/kafe atau toko. Toko tidak memakai dine-in, meja, dapur, reservasi, pesanan belum bayar, maupun pesan lewat QR meja; penjualannya dicatat takeaway.
+- Animasi halus saat pindah halaman, membuka dialog, dan memuat grafik dashboard.
+- Tombol tampilkan password di halaman masuk.
+
 ## 0.8.1 - 2026-12-27
 
 ### Diubah

@@ -333,10 +333,18 @@ pub async fn store(
     }
 
     let clock = StoreClock::load().await?;
-    let table_number = open_bill_actions::ensure_table_number(input.table_number.as_deref(), false, "").await?;
-    let open_bill_id = input.open_bill_id;
+    let serves_tables = Setting::serves_tables().await?;
+    let table_number = match serves_tables {
+        true => open_bill_actions::ensure_table_number(input.table_number.as_deref(), false, "").await?,
+        false => None,
+    };
+    let open_bill_id = input.open_bill_id.filter(|_| serves_tables);
     let mut sale = input.into_sale();
     sale.table_number = table_number;
+
+    if !serves_tables {
+        sale.order_type = OrderType::Takeaway;
+    }
 
     let transaction = sales::create(&sale, &cashier).await?;
 
@@ -354,9 +362,10 @@ pub async fn store(
                 open_bill_actions::delete(&bill).await?;
             }
         }
-        None => {
+        None if serves_tables => {
             kitchen::create_for_transaction(&transaction).await?;
         }
+        None => {}
     }
 
     Ok(Json(SaleReceipt::new(&transaction, &clock)?))

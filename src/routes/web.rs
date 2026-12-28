@@ -8,22 +8,24 @@ use crate::http::handlers::{
     product_units, products, promotions, purchases, qris_charges, register, reports, reservations, self_order,
     settings, shifts, stock_adjustments, stock_transfers, suppliers, tables, transactions, users, vouchers,
 };
-use crate::http::middleware::{ensure_active, ensure_admin, same_branch, throttle_self_order};
+use crate::http::middleware::{ensure_active, ensure_admin, same_branch, serves_tables, throttle_self_order};
 
 pub fn routes(route: &mut Router) {
     route.get("/", home::show);
 
-    // Printable QR per table: opened without signing in so staff can show or print it quickly.
-    route.get("/tables/{dining_table:uuid}/qr", tables::qr_page);
+    route.middleware(serves_tables).group(|route| {
+        // Printable QR per table: opened without signing in so staff can show or print it quickly.
+        route.get("/tables/{dining_table:uuid}/qr", tables::qr_page);
 
-    route.get("/order/{token}", self_order::show);
-    route.get("/order/{token}/status", self_order::status);
-    route
-        .post("/order/{token}", self_order::store)
-        .middleware(throttle_self_order);
-    route
-        .post("/order/{token}/cancel", self_order::cancel)
-        .middleware(throttle_self_order);
+        route.get("/order/{token}", self_order::show);
+        route.get("/order/{token}/status", self_order::status);
+        route
+            .post("/order/{token}", self_order::store)
+            .middleware(throttle_self_order);
+        route
+            .post("/order/{token}/cancel", self_order::cancel)
+            .middleware(throttle_self_order);
+    });
 
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", login::create);
@@ -64,25 +66,27 @@ pub fn routes(route: &mut Router) {
             route.post("/shifts/{cashier_shift}/movements", shifts::store_movement);
             route.post("/shifts/{cashier_shift}/close", shifts::close);
 
-            route.get("/reservations", reservations::index);
-            route.post("/reservations", reservations::store);
-            route.put("/reservations/{table_reservation}", reservations::update);
-            route.post("/reservations/{table_reservation}/seat", reservations::seat);
-            route.post("/reservations/{table_reservation}/complete", reservations::complete);
-            route.post("/reservations/{table_reservation}/cancel", reservations::cancel);
+            route.middleware(serves_tables).group(|route| {
+                route.get("/reservations", reservations::index);
+                route.post("/reservations", reservations::store);
+                route.put("/reservations/{table_reservation}", reservations::update);
+                route.post("/reservations/{table_reservation}/seat", reservations::seat);
+                route.post("/reservations/{table_reservation}/complete", reservations::complete);
+                route.post("/reservations/{table_reservation}/cancel", reservations::cancel);
 
-            route.get("/kitchen", kitchen::index);
-            route.get("/kitchen/feed", kitchen::feed);
-            route.patch("/kitchen/{kitchen_ticket}/status", kitchen::update_status);
-            route.get("/kitchen/{kitchen_ticket}/print", kitchen::print_ticket);
-            route.post("/kitchen/{kitchen_ticket}/print-thermal", kitchen::print_thermal);
+                route.get("/kitchen", kitchen::index);
+                route.get("/kitchen/feed", kitchen::feed);
+                route.patch("/kitchen/{kitchen_ticket}/status", kitchen::update_status);
+                route.get("/kitchen/{kitchen_ticket}/print", kitchen::print_ticket);
+                route.post("/kitchen/{kitchen_ticket}/print-thermal", kitchen::print_thermal);
+
+                route.post("/open-bills", open_bills::store);
+                route.patch("/open-bills/{open_bill}/move", open_bills::move_bill);
+                route.post("/open-bills/{open_bill}/merge", open_bills::merge);
+                route.post("/open-bills/{open_bill}/split", open_bills::split);
+                route.delete("/open-bills/{open_bill}", open_bills::destroy);
+            });
             route.post("/transactions/{transaction}/print-thermal", transactions::print_thermal);
-
-            route.post("/open-bills", open_bills::store);
-            route.patch("/open-bills/{open_bill}/move", open_bills::move_bill);
-            route.post("/open-bills/{open_bill}/merge", open_bills::merge);
-            route.post("/open-bills/{open_bill}/split", open_bills::split);
-            route.delete("/open-bills/{open_bill}", open_bills::destroy);
 
             route.middleware(ensure_admin).group(|route| {
                 resource!(categories::{index, store, update, destroy});
@@ -97,10 +101,12 @@ pub fn routes(route: &mut Router) {
                 resource!(vouchers::{index, store, edit, update, destroy});
                 resource!(promotions::{index, store, update, destroy});
                 resource!(modifier_groups::{index, create, store, edit, update, destroy});
-                route.get("/tables", tables::index);
-                route.post("/tables", tables::store);
-                route.put("/tables/{dining_table:uuid}", tables::update);
-                route.delete("/tables/{dining_table:uuid}", tables::destroy);
+                route.middleware(serves_tables).group(|route| {
+                    route.get("/tables", tables::index);
+                    route.post("/tables", tables::store);
+                    route.put("/tables/{dining_table:uuid}", tables::update);
+                    route.delete("/tables/{dining_table:uuid}", tables::destroy);
+                });
                 route.post("/transactions/{transaction}/void", transactions::void);
                 route.post("/transactions/{transaction}/returns", transactions::store_return);
                 route.post("/transactions/{transaction}/exchange", transactions::exchange);

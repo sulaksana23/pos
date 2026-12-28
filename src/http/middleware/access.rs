@@ -4,7 +4,7 @@ use laravel::inertia;
 use laravel::prelude::*;
 
 use crate::http::handlers::login;
-use crate::models::User;
+use crate::models::{Setting, User};
 
 /// Logs out users whose account an admin has deactivated since they signed in.
 #[middleware]
@@ -14,6 +14,16 @@ pub async fn ensure_active(auth: Auth<User>, request: Request, next: Next) -> la
         inertia::flash("error", "Akun Anda sudah dinonaktifkan. Hubungi admin toko.")?;
 
         return Ok(redirect!(login::create).into_response());
+    }
+
+    Ok(next.run(request).await)
+}
+
+/// Table service (dine-in, kitchen, reservations, open bills, self-order) only exists for restaurants.
+#[middleware]
+pub async fn serves_tables(request: Request, next: Next) -> laravel::Result<Response> {
+    if !Setting::serves_tables().await? {
+        laravel::abort!(404, "Fitur ini hanya untuk restoran atau kafe.");
     }
 
     Ok(next.run(request).await)

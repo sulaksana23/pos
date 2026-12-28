@@ -1,4 +1,4 @@
-use app::models::{KitchenStatus, KitchenTicket, OpenBill, Product, Transaction, User};
+use app::models::{KitchenStatus, KitchenTicket, OpenBill, OrderType, Product, Setting, Transaction, User};
 use laravel::broadcast;
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -298,6 +298,38 @@ async fn kitchen_changes_broadcast_to_the_kitchen_channel(app: Application) -> l
         .map(|record| record.payload["action"].as_str().unwrap_or_default().to_owned())
         .collect();
     assert_eq!(actions, ["created", "status"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_retail_shop_sells_without_tables_or_kitchen(app: Application) -> laravel::Result<()> {
+    Setting::set("business_type", "retail").await?;
+    let cashier = User::factory().create().await?;
+    let coffee = product("KP-001", "Kopi Susu").await?;
+
+    app.post("/kasir")
+        .acting_as(&cashier)
+        .json(json!({
+            "items": [{ "product_id": coffee.id, "qty": 1 }],
+            "cash": 10_000,
+            "order_type": "dine_in",
+        }))
+        .await
+        .assert_ok();
+
+    let sale = Transaction::query().first_or_fail().await?;
+    assert_eq!(sale.order_type, OrderType::Takeaway);
+    assert_eq!(sale.table_number, None);
+    assert_eq!(KitchenTicket::query().count().await?, 0);
+
+    app.get("/kitchen").acting_as(&cashier).await.assert_not_found();
+    app.get("/reservations").acting_as(&cashier).await.assert_not_found();
+    app.post("/open-bills")
+        .acting_as(&cashier)
+        .json(json!({ "items": [{ "product_id": coffee.id, "qty": 1 }] }))
+        .await
+        .assert_not_found();
 
     Ok(())
 }
