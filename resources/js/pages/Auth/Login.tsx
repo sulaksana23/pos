@@ -1,4 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import { useState } from 'react';
 
 import Flash from '../../components/Flash';
 import Icon from '../../components/Icon';
@@ -10,6 +11,7 @@ export default function Login({ registrationOpen }: { registrationOpen: boolean 
         password: '',
         remember: false,
     });
+    const [showPassword, setShowPassword] = useState(false);
 
     function submit(event: React.FormEvent) {
         event.preventDefault();
@@ -57,14 +59,23 @@ export default function Login({ registrationOpen }: { registrationOpen: boolean 
                         />
                         <input
                             id="password"
-                            type="password"
+                            type={showPassword ? 'text' : 'password'}
                             required
                             autoComplete="current-password"
                             placeholder="••••••••"
                             value={data.password}
                             onChange={(event) => setData('password', event.target.value)}
-                            className="h-9 w-full rounded-lg border border-slate-200 bg-white pr-3 pl-8 text-xs text-slate-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15"
+                            className="h-9 w-full rounded-lg border border-slate-200 bg-white pr-9 pl-8 text-xs text-slate-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15"
                         />
+                        <button
+                            type="button"
+                            aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                            aria-pressed={showPassword}
+                            onClick={() => setShowPassword((shown) => !shown)}
+                            className={`absolute inset-y-0 right-0 flex w-9 items-center justify-center rounded-r-lg transition-colors hover:text-slate-700 ${showPassword ? 'text-cyan-600' : 'text-slate-400'}`}
+                        >
+                            <Icon name="eye" className="size-4" />
+                        </button>
                     </div>
                     {errors.password && <p className="field-error">{errors.password}</p>}
                 </div>
