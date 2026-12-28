@@ -2,6 +2,26 @@
 
 Nomor versi mengikuti [Semantic Versioning](https://semver.org/).
 
+## 0.14.0 - 2026-12-28
+
+### Baru
+
+- Pesanan berisi pak atau dus bisa disimpan sebagai open bill, lalu digabung, dipisah, dan dibayar dengan harga dan isi yang benar. Satuan yang masih ada di pesanan belum dibayar tidak bisa dihapus.
+- Uang kembali dari supplier: kelebihan bayar setelah retur, tutup sisa PO, atau pembatalan bisa dicatat, dan uang tunainya masuk lagi ke hitungan laci.
+- PO yang sudah dibayar sebagian (DP) bisa dibatalkan selama barangnya belum datang; uang yang sudah dibayar menjadi kelebihan bayar.
+- Arus kas menampilkan pembayaran ke supplier.
+
+### Diubah
+
+- Arus kas bersih kini dikurangi pembayaran ke supplier, jadi angkanya bisa lebih kecil dari sebelumnya untuk periode yang sama.
+
+### Diperbaiki
+
+- Pak atau dus dari produk dengan varian wajib tidak lagi ditolak saat dibayar.
+- Tiket dapur ikut berubah saat barang satuan diganti menjadi pak.
+- Jumlah di form penerimaan mengikuti sisa barang setelah penerimaan sebagian.
+- PO yang diterima sebagian ikut dihitung sebagai menunggu barang di halaman Pembelian.
+
 ## 0.13.0 - 2026-12-28
 
 ### Baru

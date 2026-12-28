@@ -14,6 +14,8 @@ export type OpenBillItem = {
     note: string | null;
     modifier_ids: number[];
     modifiers: string | null;
+    unit_id: number | null;
+    unit_qty: number;
 };
 export type OpenBill = {
     id: number;

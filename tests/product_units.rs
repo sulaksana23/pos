@@ -1,4 +1,7 @@
-use app::models::{Product, ProductUnit, Transaction, TransactionItem, User};
+use app::models::{
+    KitchenTicketItem, Modifier, ModifierGroup, OpenBill, OpenBillItem, Product, ProductUnit, Transaction,
+    TransactionItem, User,
+};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use serde_json::json;
@@ -126,6 +129,155 @@ async fn a_unit_of_another_product_is_refused(app: Application) -> laravel::Resu
         .json(json!({ "items": [{ "product_id": noodles.id, "qty": 1, "unit_id": sack.id }], "cash": 900_000 }))
         .await
         .assert_invalid(&["items"]);
+
+    Ok(())
+}
+
+async fn a_box_of(product: &Product) -> laravel::Result<ProductUnit> {
+    create!(ProductUnit {
+        product_id: product.id,
+        name: "Dus",
+        qty: 40,
+        price: 130_000,
+    })
+    .await
+}
+
+#[laravel::test]
+async fn a_box_waits_on_an_open_bill_until_it_is_paid(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let noodles = noodles().await?;
+    let unit = a_box_of(&noodles).await?;
+    let bill = |bill_id: Option<u64>, items: serde_json::Value| json!({ "open_bill_id": bill_id, "order_type": "takeaway", "items": items });
+
+    // Three boxes are 120 of the 100 in stock.
+    app.post("/open-bills")
+        .acting_as(&admin)
+        .json(bill(
+            None,
+            json!([{ "product_id": noodles.id, "qty": 3, "unit_id": unit.id }]),
+        ))
+        .await
+        .assert_invalid(&["items"]);
+
+    app.post("/open-bills")
+        .acting_as(&admin)
+        .json(bill(None, json!([{ "product_id": noodles.id, "qty": 2 }])))
+        .await
+        .assert_ok();
+    let first = OpenBill::query().first_or_fail().await?;
+
+    // Swapping two singles for two boxes has to reach the kitchen.
+    app.post("/open-bills")
+        .acting_as(&admin)
+        .json(bill(
+            Some(first.id),
+            json!([{ "product_id": noodles.id, "qty": 2, "unit_id": unit.id }]),
+        ))
+        .await
+        .assert_ok()
+        .assert_json_path("open_bill.total", 260_000)
+        .assert_json_path("open_bill.items.0.name", "Mi Instan (Dus)")
+        .assert_json_path("open_bill.items.0.unit_id", unit.id)
+        .assert_json_path("open_bill.items.0.unit_qty", 40);
+    assert_eq!(
+        KitchenTicketItem::query().first_or_fail().await?.product_name,
+        "Mi Instan (Dus)"
+    );
+
+    app.delete(format!("/products/{}/units/{}", noodles.id, unit.id))
+        .acting_as(&admin)
+        .await
+        .assert_redirect();
+    assert!(ProductUnit::query().exists().await?);
+
+    // A split box is still a box.
+    let line = OpenBillItem::query().first_or_fail().await?;
+    app.post(format!("/open-bills/{}/split", first.id))
+        .acting_as(&admin)
+        .json(json!({ "items": [{ "open_bill_item_id": line.id, "qty": 1 }] }))
+        .await
+        .assert_ok()
+        .assert_json_path("split_bill.items.0.unit_id", unit.id)
+        .assert_json_path("split_bill.items.0.unit_qty", 40);
+
+    app.post("/kasir")
+        .acting_as(&admin)
+        .json(json!({
+            "open_bill_id": first.id,
+            "items": [{ "product_id": noodles.id, "qty": 1, "unit_id": unit.id }],
+            "cash": 130_000,
+        }))
+        .await
+        .assert_ok();
+    assert_eq!(Product::query().first_or_fail().await?.stock, 60);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn merging_bills_keeps_boxes_apart_from_singles(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let noodles = noodles().await?;
+    // Priced like a single, so only the unit tells the lines apart.
+    let unit = create!(ProductUnit {
+        product_id: noodles.id,
+        name: "Pak",
+        qty: 5,
+        price: 3_500,
+    })
+    .await?;
+
+    for unit_id in [None, Some(unit.id)] {
+        app.post("/open-bills")
+            .acting_as(&admin)
+            .json(json!({
+                "order_type": "takeaway",
+                "items": [{ "product_id": noodles.id, "qty": 1, "unit_id": unit_id }],
+            }))
+            .await
+            .assert_ok();
+    }
+
+    let bills = OpenBill::query().order_by(OpenBill::id).get().await?;
+    app.post(format!("/open-bills/{}/merge", bills[0].id))
+        .acting_as(&admin)
+        .json(json!({ "source_bill_id": bills[1].id }))
+        .await
+        .assert_ok();
+    assert_eq!(OpenBillItem::query().count().await?, 2);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_box_sells_without_the_options_a_single_requires(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let noodles = noodles().await?;
+    let unit = a_box_of(&noodles).await?;
+    let group = create!(ModifierGroup {
+        name: "Rasa",
+        is_required: true,
+    })
+    .await?;
+    create!(Modifier {
+        modifier_group_id: group.id,
+        name: "Soto",
+    })
+    .await?;
+    noodles.modifier_groups().attach(group.id).await?;
+
+    let sell = |unit_id: Option<u64>| json!({ "items": [{ "product_id": noodles.id, "qty": 1, "unit_id": unit_id }], "cash": 200_000 });
+    app.post("/kasir")
+        .acting_as(&admin)
+        .json(sell(None))
+        .await
+        .assert_invalid(&["items"]);
+    app.post("/kasir")
+        .acting_as(&admin)
+        .json(sell(Some(unit.id)))
+        .await
+        .assert_ok();
 
     Ok(())
 }

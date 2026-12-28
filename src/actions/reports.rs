@@ -5,7 +5,8 @@ use laravel::time::civil::Date;
 use serde_json::{Value, json};
 
 use crate::models::{
-    Branch, DebtPayment, Expense, PaymentMethod, Product, Transaction, TransactionReturn, TransactionStatus,
+    Branch, DebtPayment, Expense, PaymentMethod, Product, PurchasePayment, Transaction, TransactionReturn,
+    TransactionStatus,
 };
 use crate::support::clock::StoreClock;
 
@@ -697,6 +698,15 @@ pub const EXPORT_HEADERS: [&str; 12] = [
 pub async fn cash_flow(from: Date, to: Date) -> laravel::Result<Value> {
     let clock = StoreClock::load().await?;
     let data = load(from, to).await?;
+    // Money the supplier paid back is stored negative, so it lowers the day's total.
+    let supplier_payments: Vec<PurchasePayment> = PurchasePayment::query()
+        .filter(
+            PurchasePayment::branch_id.eq(Branch::current_id())
+                & PurchasePayment::paid_at.ge(from)
+                & PurchasePayment::paid_at.le(to),
+        )
+        .get()
+        .await?;
 
     let expenses_total: i64 = data.expenses.iter().map(|expense| expense.amount).sum();
     let cash_expenses_total: i64 = data
@@ -716,6 +726,8 @@ pub async fn cash_flow(from: Date, to: Date) -> laravel::Result<Value> {
         "expenses": expenses_total,
         "cash_expenses": cash_expenses_total,
         "non_cash_expenses": expenses_total - cash_expenses_total,
+        "supplier_paid": 0,
+        "cash_supplier_paid": 0,
         "net": 0,
         "net_after_expenses": 0,
         "sales_count": data.transactions.len() as i64,
@@ -793,6 +805,12 @@ pub async fn cash_flow(from: Date, to: Date) -> laravel::Result<Value> {
             .filter(|expense| expense.is_cash())
             .map(|expense| expense.amount)
             .sum();
+        let day_payments = || supplier_payments.iter().filter(|payment| payment.paid_at == cursor);
+        let supplier_paid: i64 = day_payments().map(|payment| payment.amount).sum();
+        let cash_supplier_paid: i64 = day_payments()
+            .filter(|payment| payment.payment_method == PaymentMethod::Cash)
+            .map(|payment| payment.amount)
+            .sum();
         let net = (cash_in - cash_refund) + (non_cash_in - non_cash_refund);
 
         for (key, value) in [
@@ -802,8 +820,10 @@ pub async fn cash_flow(from: Date, to: Date) -> laravel::Result<Value> {
             ("debt_paid", debt_paid),
             ("cash_refund", cash_refund),
             ("non_cash_refund", non_cash_refund),
+            ("supplier_paid", supplier_paid),
+            ("cash_supplier_paid", cash_supplier_paid),
             ("net", net),
-            ("net_after_expenses", net - day_expenses),
+            ("net_after_expenses", net - day_expenses - supplier_paid),
         ] {
             let current = summary[key].as_i64().unwrap_or(0);
             summary[key] = json!(current + value);
@@ -819,8 +839,9 @@ pub async fn cash_flow(from: Date, to: Date) -> laravel::Result<Value> {
             "expenses": day_expenses,
             "cash_expenses": day_cash_expenses,
             "non_cash_expenses": day_expenses - day_cash_expenses,
+            "supplier_paid": supplier_paid,
             "net": net,
-            "net_after_expenses": net - day_expenses,
+            "net_after_expenses": net - day_expenses - supplier_paid,
         }));
 
         cursor = cursor.tomorrow()?;

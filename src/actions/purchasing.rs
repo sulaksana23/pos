@@ -179,6 +179,25 @@ pub async fn receive(
     Ok(receipt)
 }
 
+/// Cancels an order nothing arrived for, and returns what was already paid for it.
+pub async fn cancel(purchase_id: u64) -> laravel::Result<i64> {
+    db::transaction(async |_| {
+        let (purchase, _) = lock(purchase_id).await?;
+
+        if purchase.status != PurchaseStatus::Ordered {
+            invalid!(items => "Hanya pesanan yang belum diterima yang bisa dibatalkan.");
+        }
+
+        update!(Purchase::query().filter(Purchase::id.eq(purchase.id)) {
+            status: PurchaseStatus::Cancelled,
+        })
+        .await?;
+
+        Ok(purchase.paid_amount)
+    })
+    .await
+}
+
 /// Stops waiting for the rest of a short delivery: the order is billed for what arrived.
 pub async fn close_short(purchase_id: u64) -> laravel::Result<i64> {
     db::transaction(async |_| {

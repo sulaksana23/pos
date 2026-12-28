@@ -19,8 +19,9 @@ struct TicketRow {
 impl TicketRow {
     fn identity(&self) -> String {
         format!(
-            "{}|{}|{}|{}",
+            "{}|{}|{}|{}|{}",
             self.product_id.unwrap_or_default(),
+            self.product_name,
             self.qty,
             self.note.clone().unwrap_or_default(),
             serde_json::to_string(&self.modifiers).unwrap_or_default(),

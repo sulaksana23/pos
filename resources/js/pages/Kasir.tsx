@@ -735,10 +735,6 @@ export default function Kasir({
 
     async function saveBill() {
         if (cart.length === 0 || savingBill) return;
-        if (cart.some((item) => item.unitId !== null)) {
-            setErrors(['Pesanan dengan satuan pak/dus langsung dibayar saja, tidak bisa disimpan sebagai open bill.']);
-            return;
-        }
         setSavingBill(true);
         setErrors([]);
         const body = {
@@ -753,6 +749,7 @@ export default function Kasir({
                 discount: lineDiscount(item),
                 note: item.note.trim() === '' ? null : item.note.trim(),
                 modifier_ids: item.modifierIds,
+                unit_id: item.unitId,
             })),
         };
         try {
@@ -779,6 +776,9 @@ export default function Kasir({
     function retailPrice(item: OpenBill['items'][number]): number {
         const product = products.find((candidate) => candidate.id === item.product_id);
         if (!product) return item.price;
+        if (item.unit_id !== null) {
+            return product.units.find((unit) => unit.id === item.unit_id)?.price ?? item.price;
+        }
         const options = product.modifier_groups.flatMap((group) => group.options);
         return (
             product.price +
@@ -795,16 +795,18 @@ export default function Kasir({
                 productId: item.product_id,
                 name: item.name,
                 price: retailPrice(item),
-                ...wholesaleTerms(products.find((product) => product.id === item.product_id)),
-                stock: products.find((product) => product.id === item.product_id)?.stock ?? item.qty,
+                ...wholesaleTerms(
+                    item.unit_id === null ? products.find((product) => product.id === item.product_id) : undefined,
+                ),
+                stock: products.find((product) => product.id === item.product_id)?.stock ?? item.qty * item.unit_qty,
                 qty: item.qty,
                 discountValue: item.discount,
                 discountMode: 'nominal' as const,
                 modifierIds: item.modifier_ids,
                 modifierLabel: item.modifiers,
                 note: item.note ?? '',
-                unitId: null,
-                unitSize: 1,
+                unitId: item.unit_id,
+                unitSize: item.unit_qty,
             })),
         );
         setOrderType(bill.order_type);

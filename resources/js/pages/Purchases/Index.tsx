@@ -80,7 +80,7 @@ export default function Index({
 
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-slate-500">
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2 py-1 text-amber-700">
-                        {summary.ordered} dipesan
+                        {summary.ordered} menunggu barang
                     </span>
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2 py-1 text-rose-700">
                         Hutang {rupiah(summary.debt)}

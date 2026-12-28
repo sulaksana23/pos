@@ -5,9 +5,9 @@ use laravel::routing::resource;
 use crate::http::handlers::{
     activity_logs, backups, branches, cash_closings, categories, customer_display, customers, dashboard, debts,
     expenses, home, kasir, kitchen, login, logout, modifier_groups, open_bills, product_batches, product_imports,
-    product_units, products, promotions, purchase_receipts, purchase_returns, purchases, qris_charges, register,
-    reports, reservations, self_order, settings, shifts, stock_adjustments, stock_transfers, suppliers, tables,
-    transactions, users, vouchers,
+    product_units, products, promotions, purchase_receipts, purchase_refunds, purchase_returns, purchases,
+    qris_charges, register, reports, reservations, self_order, settings, shifts, stock_adjustments, stock_transfers,
+    suppliers, tables, transactions, users, vouchers,
 };
 use crate::http::middleware::{
     ensure_active, ensure_admin, ensure_superadmin, same_branch, serves_tables, throttle_self_order,
@@ -148,6 +148,7 @@ pub fn routes(route: &mut Router) {
                 resource!(purchases::{index, create, store, show});
                 route.post("/purchases/{purchase}/receipts", purchase_receipts::store);
                 route.post("/purchases/{purchase}/returns", purchase_returns::store);
+                route.post("/purchases/{purchase}/refunds", purchase_refunds::store);
                 route.post("/purchases/{purchase}/cancel", purchases::cancel);
                 route.post("/purchases/{purchase}/payments", purchases::store_payment);
             });

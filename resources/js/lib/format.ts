@@ -1,7 +1,7 @@
 const numberFormat = new Intl.NumberFormat('id-ID');
 
 export function number(value: number): string {
-    return numberFormat.format(Math.round(value));
+    return numberFormat.format(Math.round(value) || 0);
 }
 
 export function rupiah(value: number): string {

@@ -14,3 +14,10 @@ pub struct ProductUnit {
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
+
+impl ProductUnit {
+    /// How the pack reads on receipts and kitchen tickets, like `Mi Instan (Dus)`.
+    pub fn name_on(&self, product_name: &str) -> String {
+        format!("{product_name} ({})", self.name)
+    }
+}

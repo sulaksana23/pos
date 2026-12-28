@@ -17,7 +17,9 @@ type Summary = {
     expenses: number;
     cash_expenses: number;
     non_cash_expenses: number;
+    supplier_paid: number;
     net: number;
+    cash_supplier_paid: number;
     net_after_expenses: number;
     sales_count: number;
 };
@@ -32,6 +34,7 @@ type DailyRow = {
     expenses: number;
     cash_expenses: number;
     non_cash_expenses: number;
+    supplier_paid: number;
     net: number;
     net_after_expenses: number;
 };
@@ -41,6 +44,13 @@ type CategoryRow = { category: string; total: number };
 
 function longDate(value: string): string {
     return value.split('-').reverse().join('/');
+}
+
+/** Money out reads as minus; a day when the supplier paid back more than was paid reads as plus. */
+function signedOut(amount: number): string {
+    const sign = amount > 0 ? '- ' : amount < 0 ? '+ ' : '';
+
+    return `${sign}${rupiah(Math.abs(amount))}`;
 }
 
 export default function CashFlow({
@@ -166,7 +176,7 @@ export default function CashFlow({
                 </p>
             )}
 
-            <div className="mt-2.5 grid grid-cols-2 gap-2.5 xl:grid-cols-5">
+            <div className="mt-2.5 grid grid-cols-2 gap-2.5 lg:grid-cols-3 xl:grid-cols-6">
                 <div className="card p-3.5">
                     <p className="text-[11px] font-medium text-slate-500">Kas masuk tunai</p>
                     <p className="mt-1 text-lg font-semibold tracking-tight text-slate-900 tabular-nums">
@@ -210,7 +220,21 @@ export default function CashFlow({
                     </p>
                 </div>
                 <div className="card p-3.5">
-                    <p className="text-[11px] font-medium text-slate-500">Arus kas setelah beban</p>
+                    <p className="text-[11px] font-medium text-slate-500">Bayar supplier</p>
+                    <p
+                        className={`mt-1 text-lg font-semibold tracking-tight tabular-nums ${
+                            summary.supplier_paid > 0 ? 'text-rose-600' : 'text-slate-400'
+                        }`}
+                    >
+                        {signedOut(summary.supplier_paid)}
+                    </p>
+                    <p className="mt-1 text-[11px] font-medium text-slate-400">
+                        Tunai {rupiah(summary.cash_supplier_paid)} · non-tunai{' '}
+                        {rupiah(summary.supplier_paid - summary.cash_supplier_paid)}
+                    </p>
+                </div>
+                <div className="card p-3.5">
+                    <p className="text-[11px] font-medium text-slate-500">Arus kas bersih</p>
                     <p
                         className={`mt-1 text-lg font-semibold tracking-tight tabular-nums ${
                             summary.net_after_expenses >= 0 ? 'text-emerald-700' : 'text-rose-700'
@@ -218,7 +242,9 @@ export default function CashFlow({
                     >
                         {rupiah(summary.net_after_expenses)}
                     </p>
-                    <p className="mt-1 text-[11px] font-medium text-slate-400">Penerimaan − refund − beban</p>
+                    <p className="mt-1 text-[11px] font-medium text-slate-400">
+                        Penerimaan − refund − beban − supplier
+                    </p>
                 </div>
             </div>
 
@@ -243,6 +269,7 @@ export default function CashFlow({
                                     <th className={`${th} text-right`}>Non-tunai masuk</th>
                                     <th className={`${th} text-right`}>Refund</th>
                                     <th className={`${th} text-right`}>Beban</th>
+                                    <th className={`${th} text-right`}>Supplier</th>
                                     <th className={`${th} text-right`}>Bersih</th>
                                 </tr>
                             </thead>
@@ -254,7 +281,8 @@ export default function CashFlow({
                                         day.cash_in === 0 &&
                                         day.non_cash_in === 0 &&
                                         dayRefund === 0 &&
-                                        day.expenses === 0;
+                                        day.expenses === 0 &&
+                                        day.supplier_paid === 0;
 
                                     return (
                                         <tr key={day.date} className={empty ? 'text-slate-400' : ''}>
@@ -280,6 +308,13 @@ export default function CashFlow({
                                             >
                                                 {day.expenses > 0 ? '- ' : ''}
                                                 {rupiah(day.expenses)}
+                                            </td>
+                                            <td
+                                                className={`${td} text-right tabular-nums ${
+                                                    day.supplier_paid > 0 ? 'text-rose-600' : ''
+                                                }`}
+                                            >
+                                                {signedOut(day.supplier_paid)}
                                             </td>
                                             <td
                                                 className={`${td} text-right font-semibold tabular-nums ${

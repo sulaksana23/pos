@@ -108,6 +108,10 @@ pub struct OpenBillItem {
     pub discount: i64,
     pub note: Option<String>,
     pub modifiers: Option<Json<Vec<ModifierSnapshot>>>,
+    /// A pack size instead of single units, and how many base units it holds.
+    pub unit_id: Option<u64>,
+    #[default]
+    pub unit_qty: i64,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }

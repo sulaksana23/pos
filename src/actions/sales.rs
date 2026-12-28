@@ -158,7 +158,7 @@ struct ItemRow {
 
 /// Records the sale; callers run it inside a database transaction.
 async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
-    let units = units_of(&sale.lines).await?;
+    let units = units_of(sale.lines.iter().map(|line| (line.product_id, line.unit_id))).await?;
     let products = lock_products(&sale.lines, &units).await?;
     let requested = requested_quantities(&sale.lines, &units);
 
@@ -169,7 +169,9 @@ async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
 
     for line in &sale.lines {
         let product = &products[&line.product_id];
-        let resolved = modifiers::resolve(product, &line.modifier_ids, line.enforce_required_modifiers).await?;
+        // A sealed pack has no options to choose, so required groups don't apply to it.
+        let enforce_required = line.enforce_required_modifiers && line.unit_id.is_none();
+        let resolved = modifiers::resolve(product, &line.modifier_ids, enforce_required).await?;
         let unit = line.unit_id.map(|id| &units[&id]);
         let unit_price = match unit {
             Some(unit) => unit.price,
@@ -197,7 +199,7 @@ async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
             note: line.note.clone().filter(|note| !note.trim().is_empty()),
             promotion: promotion.map(|(promotion, _)| promotion.name.clone()),
             name: match unit {
-                Some(unit) => format!("{} ({})", product.name, unit.name),
+                Some(unit) => unit.name_on(&product.name),
                 None => product.name.clone(),
             },
             cost: product.cost * unit_qty,
@@ -406,9 +408,15 @@ fn requested_quantities(lines: &[SaleLine], units: &HashMap<u64, ProductUnit>) -
     requested
 }
 
-/// The pack sizes the sale names, each checked to belong to its line's product.
-async fn units_of(lines: &[SaleLine]) -> laravel::Result<HashMap<u64, ProductUnit>> {
-    let ids: Vec<u64> = lines.iter().filter_map(|line| line.unit_id).collect();
+/// The pack sizes named by `(product, unit)` lines, each checked to belong to its line's product.
+pub async fn units_of(
+    lines: impl IntoIterator<Item = (u64, Option<u64>)>,
+) -> laravel::Result<HashMap<u64, ProductUnit>> {
+    let picked: Vec<(u64, u64)> = lines
+        .into_iter()
+        .filter_map(|(product_id, unit_id)| unit_id.map(|id| (product_id, id)))
+        .collect();
+    let ids: Vec<u64> = picked.iter().map(|(_, id)| *id).collect();
 
     if ids.is_empty() {
         return Ok(HashMap::new());
@@ -422,10 +430,8 @@ async fn units_of(lines: &[SaleLine]) -> laravel::Result<HashMap<u64, ProductUni
         .map(|unit| (unit.id, unit))
         .collect();
 
-    for line in lines {
-        if let Some(id) = line.unit_id
-            && units.get(&id).is_none_or(|unit| unit.product_id != line.product_id)
-        {
+    for (product_id, id) in &picked {
+        if units.get(id).is_none_or(|unit| unit.product_id != *product_id) {
             invalid!(items => "Satuan produk tidak ditemukan. Muat ulang halaman lalu coba lagi.");
         }
     }

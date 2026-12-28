@@ -28,6 +28,8 @@ fn payload(bill: &OpenBill, clock: &StoreClock) -> Value {
             "note": item.note,
             "modifier_ids": item.modifier_ids(),
             "modifiers": item.modifier_summary(),
+            "unit_id": item.unit_id,
+            "unit_qty": item.unit_qty,
         })).collect::<Vec<_>>(),
     })
 }
@@ -59,6 +61,7 @@ pub struct OpenBillItemForm {
     pub note: Option<String>,
     #[validate(max_items(20))]
     pub modifier_ids: Option<Vec<u64>>,
+    pub unit_id: Option<u64>,
 }
 
 #[laravel::input]
@@ -111,6 +114,7 @@ pub async fn store(
                 discount: item.discount.unwrap_or(0),
                 note: item.note,
                 modifier_ids: item.modifier_ids.unwrap_or_default(),
+                unit_id: item.unit_id,
             })
             .collect(),
     };

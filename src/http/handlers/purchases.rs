@@ -140,7 +140,7 @@ pub async fn index(Query(filters): Query<PurchaseFilters>) -> laravel::Result<Pa
         .get()
         .await?;
     let summary = json!({
-        "ordered": Purchase::query().filter(Purchase::branch_id.eq(Branch::current_id()) & Purchase::status.eq(PurchaseStatus::Ordered)).count().await?,
+        "ordered": Purchase::query().filter(Purchase::branch_id.eq(Branch::current_id()) & Purchase::status.is_in([PurchaseStatus::Ordered, PurchaseStatus::PartiallyReceived])).count().await?,
         "debt": unpaid_purchases.iter().map(Purchase::outstanding).sum::<i64>(),
         "overdue": unpaid_purchases.iter().filter(|purchase| purchase.is_overdue(clock.today())).count(),
     });
@@ -337,7 +337,7 @@ pub async fn show(purchase: Purchase) -> laravel::Result<Page> {
         "payable": purchase.payable(),
         "paid_amount": purchase.paid_amount,
         "outstanding": purchase.outstanding(),
-        "overpaid": (purchase.paid_amount - purchase.payable()).max(0),
+        "overpaid": purchase.overpaid(),
         "is_overdue": purchase.is_overdue(clock.today()),
         "supplier": { "id": purchase.supplier.id, "name": purchase.supplier.name },
         "created_by": purchase.user.name,
@@ -407,6 +407,15 @@ pub async fn cancel(
 ) -> laravel::Result<Redirect> {
     if purchase.status == PurchaseStatus::PartiallyReceived {
         let dropped = purchasing::close_short(purchase.id).await?;
+        ActivityLog::record(
+            Some(user.id),
+            Some(&request.ip().to_string()),
+            "purchase.close",
+            format!("Tutup sisa PO {}", purchase.code),
+            Some(("purchases", purchase.id)),
+            Some(json!({ "dropped": dropped })),
+        )
+        .await?;
         inertia::flash(
             "success",
             format!(
@@ -425,16 +434,7 @@ pub async fn cancel(
         return Ok(Redirect::to(format!("/purchases/{}", purchase.id)));
     }
 
-    if purchase.paid_amount > 0 {
-        inertia::flash("error", "Pesanan yang sudah dibayar sebagian tidak bisa dibatalkan.")?;
-
-        return Ok(Redirect::to(format!("/purchases/{}", purchase.id)));
-    }
-
-    update!(Purchase::query().filter(Purchase::id.eq(purchase.id)) {
-        status: PurchaseStatus::Cancelled,
-    })
-    .await?;
+    let overpaid = purchasing::cancel(purchase.id).await?;
 
     let ip = request.ip().to_string();
     ActivityLog::record(
@@ -447,7 +447,16 @@ pub async fn cancel(
     )
     .await?;
 
-    inertia::flash("success", format!("Pembelian {} dibatalkan.", purchase.code))?;
+    let message = if overpaid > 0 {
+        format!(
+            "Pembelian {} dibatalkan. Tagih kembali {} yang sudah dibayar ke supplier.",
+            purchase.code,
+            money::rupiah(overpaid)
+        )
+    } else {
+        format!("Pembelian {} dibatalkan.", purchase.code)
+    };
+    inertia::flash("success", message)?;
 
     Ok(Redirect::to(format!("/purchases/{}", purchase.id)))
 }

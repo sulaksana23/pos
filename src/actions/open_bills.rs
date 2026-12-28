@@ -4,7 +4,7 @@ use laravel::db;
 use laravel::model::{create, update};
 use laravel::validation::invalid;
 
-use crate::actions::{kitchen, modifiers, stock};
+use crate::actions::{kitchen, modifiers, sales, stock};
 use crate::events::KitchenTicketsChanged;
 use crate::models::{
     Branch, KitchenStatus, KitchenTicket, ModifierSnapshot, OpenBill, OpenBillItem, OpenBillSource, OrderType, Product,
@@ -18,6 +18,7 @@ pub struct OpenBillLine {
     pub discount: i64,
     pub note: Option<String>,
     pub modifier_ids: Vec<u64>,
+    pub unit_id: Option<u64>,
 }
 
 #[derive(Clone, Debug)]
@@ -94,6 +95,9 @@ pub async fn save(draft: &OpenBillDraft, user: &User) -> laravel::Result<OpenBil
         .map(|product| (product.id, levels.apply(product)))
         .collect();
 
+    let units = sales::units_of(draft.items.iter().map(|line| (line.product_id, line.unit_id))).await?;
+    let size_of = |line: &OpenBillLine| line.unit_id.map_or(1, |id| units[&id].qty);
+
     let mut prepared: Vec<PreparedLine> = Vec::with_capacity(draft.items.len());
 
     for line in &draft.items {
@@ -101,7 +105,7 @@ pub async fn save(draft: &OpenBillDraft, user: &User) -> laravel::Result<OpenBil
             .items
             .iter()
             .filter(|other| other.product_id == line.product_id)
-            .map(|other| other.qty)
+            .map(|other| other.qty * size_of(other))
             .sum();
 
         let Some(product) = products.get(&line.product_id) else {
@@ -116,8 +120,9 @@ pub async fn save(draft: &OpenBillDraft, user: &User) -> laravel::Result<OpenBil
             invalid!(items => format!("Stok {} tidak cukup (tersisa {}).", product.name, product.stock));
         }
 
-        let resolved = modifiers::resolve(product, &line.modifier_ids, true).await?;
-        let unit_price = product.price_for(ordered_qty) + resolved.extra;
+        let resolved = modifiers::resolve(product, &line.modifier_ids, line.unit_id.is_none()).await?;
+        let unit = line.unit_id.map(|id| &units[&id]);
+        let unit_price = unit.map_or_else(|| product.price_for(ordered_qty), |unit| unit.price) + resolved.extra;
         let note = line
             .note
             .clone()
@@ -130,13 +135,15 @@ pub async fn save(draft: &OpenBillDraft, user: &User) -> laravel::Result<OpenBil
 
         prepared.push(PreparedLine {
             product_id: product.id,
-            product_name: product.name.clone(),
+            product_name: unit.map_or_else(|| product.name.clone(), |unit| unit.name_on(&product.name)),
             product_category: product.category.clone(),
             price: unit_price,
             qty: line.qty,
             discount: line.discount,
             note,
             modifiers: resolved.snapshot,
+            unit_id: line.unit_id,
+            unit_qty: size_of(line),
         });
     }
 
@@ -218,6 +225,8 @@ pub async fn save(draft: &OpenBillDraft, user: &User) -> laravel::Result<OpenBil
                 discount: line.discount,
                 note: line.note.clone(),
                 modifiers: line.modifiers.clone(),
+                unit_id: line.unit_id,
+                unit_qty: line.unit_qty,
             })
             .await?;
         }
@@ -314,6 +323,7 @@ pub async fn merge(bill: &OpenBill, source_bill_id: u64) -> laravel::Result<Open
                 .iter()
                 .find(|target| {
                     target.product_id == item.product_id
+                        && target.unit_id == item.unit_id
                         && target.price == item.price
                         && target.note == item.note
                         && target.modifier_ids() == item.modifier_ids()
@@ -453,6 +463,8 @@ pub async fn split(bill: &OpenBill, moves: &[(u64, i64)]) -> laravel::Result<(Op
                     discount: discount_moved,
                     note: item.note.clone(),
                     modifiers: item.modifiers.clone(),
+                    unit_id: item.unit_id,
+                    unit_qty: item.unit_qty,
                 })
                 .await?;
 
@@ -512,6 +524,8 @@ struct PreparedLine {
     discount: i64,
     note: Option<String>,
     modifiers: Option<Vec<ModifierSnapshot>>,
+    unit_id: Option<u64>,
+    unit_qty: i64,
 }
 
 /// Active kitchen tickets keyed by open bill id (used for the kasir screen).

@@ -3,7 +3,7 @@
 [English](README.md) | Bahasa Indonesia
 
 [![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml)
-[![Versi](https://img.shields.io/badge/versi-0.13.0-0891b2)](CHANGELOG.md)
+[![Versi](https://img.shields.io/badge/versi-0.14.0-0891b2)](CHANGELOG.md)
 
 Aplikasi kasir untuk kafe dan restoran: kasir, pesan mandiri lewat QR meja, layar dapur, stok, pembelian, dan laporan. Dibuat dengan Laravel for Rust, React, dan PostgreSQL.
 
@@ -61,7 +61,7 @@ Beli X gratis Y, atau diskon persen, untuk satu produk, satu kategori, atau semu
 
 ### Satuan pak dan dus
 
-Jual produk per biji sekaligus per pak atau dus, masing-masing dengan harga dan barcode sendiri (misalnya mi instan sedus isi 40). Stok tetap dihitung per biji, jadi menjual satu dus mengurangi 40, dan retur atau void mengembalikan 40.
+Jual produk per biji sekaligus per pak atau dus, masing-masing dengan harga dan barcode sendiri (misalnya mi instan sedus isi 40). Stok tetap dihitung per biji, jadi menjual satu dus mengurangi 40, dan retur atau void mengembalikan 40. Pesanan berisi pak juga bisa disimpan dulu dan dibayar belakangan.
 
 ### QRIS dengan kode otomatis
 
@@ -131,7 +131,7 @@ Stok, voucher, dan poin disesuaikan otomatis.
 
 ### Pembelian dan tutup kasir
 
-PO punya **batas terima** (not after): barang yang datang lewat tanggal itu ditolak. Kedatangan barang dicatat sebagai penerimaan (`GRN-…`) dan boleh bertahap; PO yang kurang kirim bisa ditutup sehingga tagihan mengikuti barang yang datang. Barang bisa dikembalikan ke supplier (`RTV-…`): stok berkurang dan hutang terpotong. Setiap supplier punya tempo sendiri yang mengisi tanggal jatuh tempo.
+PO punya **batas terima** (not after): barang yang datang lewat tanggal itu ditolak. Kedatangan barang dicatat sebagai penerimaan (`GRN-…`) dan boleh bertahap; PO yang kurang kirim bisa ditutup sehingga tagihan mengikuti barang yang datang. Barang bisa dikembalikan ke supplier (`RTV-…`): stok berkurang dan hutang terpotong. Bila terlanjur lebih bayar, termasuk DP dari PO yang dibatalkan, uang yang dikembalikan supplier dicatat di PO itu dan masuk ke arus kas. Setiap supplier punya tempo sendiri yang mengisi tanggal jatuh tempo.
 
 Catat pembelian ke supplier dan hutangnya, lalu cocokkan uang di laci setiap hari. Tombol **Isi dari stok menipis** mengisi pembelian baru dengan semua produk yang stoknya di batas minimum atau kurang, cukup untuk dua minggu penjualan bulan lalu atau dua kali batas minimum, mana yang lebih banyak.
 
@@ -263,7 +263,7 @@ Masuk dengan `admin@pos.test` dan kata sandi `password`.
 | `cargo run -- reverb:start` | Menjalankan kabar langsung untuk layar dapur |
 | `cargo run -- schedule:work` | Menjalankan backup dan laporan harian sesuai jadwal |
 | `cargo run -- pos:daily-report` | Mengirim laporan hari ini sekarang (`--date 2026-12-24` untuk hari lain) |
-| `cargo test` | Menjalankan 235 tes; perlu PostgreSQL |
+| `cargo test` | Menjalankan 239 tes; perlu PostgreSQL |
 | `cargo clippy --all-targets` | Memeriksa kode Rust |
 | `npm run check` | Memeriksa format dan tipe tampilan |
 | `npm run build` | Membangun tampilan untuk produksi |
@@ -309,7 +309,6 @@ Untuk QRIS, isi URL notifikasi pembayaran di Midtrans dengan `https://domain-and
 - **WhatsApp** terbuka dengan pesan yang sudah terisi; petugas menekan kirim sendiri.
 - **Transfer dan kartu** dicatat manual oleh kasir. QRIS diperiksa otomatis hanya bila Midtrans sudah diatur.
 - **Layar pelanggan** berjalan di komputer dan browser yang sama dengan layar kasir.
-- **Satuan pak dan dus** langsung dibayar; pesanan berisi pak tidak bisa disimpan sebagai open bill.
 
 ## Lisensi
 

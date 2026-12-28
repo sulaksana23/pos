@@ -142,7 +142,7 @@ pub async fn place(
             let in_bill: i64 = items
                 .iter()
                 .filter(|item| item.product_id == line.product_id)
-                .map(|item| item.qty)
+                .map(|item| item.qty * item.unit_qty)
                 .sum();
             let ordered: i64 = prepared
                 .iter()
@@ -156,6 +156,7 @@ pub async fn place(
 
             let existing_item = items.iter().find(|item| {
                 item.product_id == line.product_id
+                    && item.unit_id.is_none()
                     && item.discount == 0
                     && item.note.clone().unwrap_or_default() == line.note.clone().unwrap_or_default()
                     && item.modifier_ids() == line.modifier_ids

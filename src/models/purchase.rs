@@ -85,16 +85,21 @@ impl Purchase {
 
     /// Remaining debt to the supplier; cancelled purchases owe nothing.
     pub fn outstanding(&self) -> i64 {
-        if self.status == PurchaseStatus::Cancelled {
-            0
-        } else {
-            (self.payable() - self.paid_amount).max(0)
-        }
+        (self.payable() - self.paid_amount).max(0)
     }
 
     /// What the supplier is owed after goods sent back.
     pub fn payable(&self) -> i64 {
-        (self.total - self.returned_total).max(0)
+        if self.status == PurchaseStatus::Cancelled {
+            0
+        } else {
+            (self.total - self.returned_total).max(0)
+        }
+    }
+
+    /// Money the supplier still has to pay back.
+    pub fn overpaid(&self) -> i64 {
+        (self.paid_amount - self.payable()).max(0)
     }
 
     /// Still waiting for goods from the supplier.

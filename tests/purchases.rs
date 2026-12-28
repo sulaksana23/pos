@@ -310,7 +310,7 @@ async fn receive_now_adds_stock_immediately(app: Application) -> laravel::Result
 }
 
 #[laravel::test]
-async fn purchase_can_be_cancelled_only_when_unpaid_and_not_received(app: Application) -> laravel::Result<()> {
+async fn cancelling_a_purchase_with_a_down_payment_leaves_money_to_get_back(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
     let supplier = Supplier::factory().create().await?;
     let coffee = product("Kopi", 5, 10_000).await?;
@@ -338,14 +338,16 @@ async fn purchase_can_be_cancelled_only_when_unpaid_and_not_received(app: Applic
         .await
         .assert_redirect_to(format!("/purchases/{}", purchase.id))
         .assert_session_has(
-            "inertia.flash_data.error",
-            "Pesanan yang sudah dibayar sebagian tidak bisa dibatalkan.",
+            "inertia.flash_data.success",
+            format!(
+                "Pembelian {} dibatalkan. Tagih kembali Rp 5.000 yang sudah dibayar ke supplier.",
+                purchase.code
+            ),
         );
 
-    assert_eq!(
-        Purchase::find_or_fail(purchase.id).await?.status,
-        PurchaseStatus::Ordered
-    );
+    let refundable = Purchase::find_or_fail(purchase.id).await?;
+    assert_eq!(refundable.status, PurchaseStatus::Cancelled);
+    assert_eq!((refundable.outstanding(), refundable.overpaid()), (0, 5_000));
 
     // PO lain yang belum dibayar bisa dibatalkan dan tercatat di audit log.
     app.post("/purchases")
@@ -372,7 +374,7 @@ async fn purchase_can_be_cancelled_only_when_unpaid_and_not_received(app: Applic
     assert_eq!(cancelled.status, PurchaseStatus::Cancelled);
     assert_eq!(cancelled.outstanding(), 0);
 
-    let log = ActivityLog::query().first_or_fail().await?;
+    let log = ActivityLog::query().latest(ActivityLog::id).first_or_fail().await?;
     assert_eq!(log.action, "purchase.cancel");
     assert_eq!(log.action_label(), "Batalkan pembelian");
     assert_eq!(log.description, format!("Batalkan pembelian {}", second.code));
@@ -709,6 +711,66 @@ async fn goods_go_back_to_the_supplier_and_lower_the_debt(app: Application) -> l
         (adjustment.qty_change, adjustment.reason_label()),
         (-3, "Retur ke supplier")
     );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_supplier_pays_back_what_was_overpaid(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let coffee = product("Kopi", 0, 10_000).await?;
+    let purchase = ordered(&app, &admin, &coffee, 10, json!({ "receive_now": true })).await?;
+    let item = PurchaseItem::query().first_or_fail().await?;
+    let day = today();
+    let refund = |amount: i64| json!({ "amount": amount, "paid_at": day, "payment_method": "cash" });
+
+    app.post(format!("/purchases/{}/payments", purchase.id))
+        .acting_as(&admin)
+        .json(refund(100_000))
+        .await
+        .assert_redirect_to(format!("/purchases/{}", purchase.id));
+
+    // Nothing to pay back until goods are returned.
+    app.post(format!("/purchases/{}/refunds", purchase.id))
+        .acting_as(&admin)
+        .json(refund(1))
+        .await
+        .assert_invalid(&["amount"]);
+
+    app.post(format!("/purchases/{}/returns", purchase.id))
+        .acting_as(&admin)
+        .json(json!({ "qty": { item.id.to_string(): 3 }, "reason": "damaged" }))
+        .await;
+    assert_eq!(Purchase::find_or_fail(purchase.id).await?.overpaid(), 30_000);
+
+    app.post(format!("/purchases/{}/refunds", purchase.id))
+        .acting_as(&admin)
+        .json(refund(30_001))
+        .await
+        .assert_invalid(&["amount"]);
+    app.post(format!("/purchases/{}/refunds", purchase.id))
+        .acting_as(&admin)
+        .json(refund(30_000))
+        .await
+        .assert_redirect_to(format!("/purchases/{}", purchase.id));
+
+    let settled = Purchase::find_or_fail(purchase.id).await?;
+    assert_eq!(
+        (settled.paid_amount, settled.outstanding(), settled.overpaid()),
+        (70_000, 0, 0)
+    );
+
+    // Cash flow counts what was paid less what came back.
+    app.get(format!("/reports/cash-flow?from={day}&to={day}"))
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .satisfies("summary", |summary: Value| {
+            summary["supplier_paid"] == 70_000
+                && summary["cash_supplier_paid"] == 70_000
+                && summary["net"] == 0
+                && summary["net_after_expenses"] == -70_000
+        });
 
     Ok(())
 }

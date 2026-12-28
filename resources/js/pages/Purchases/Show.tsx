@@ -77,8 +77,10 @@ export default function Show({
     returnReasons: { value: string; label: string }[];
 }) {
     const { today } = usePage<SharedProps>().props;
-    const [amount, setAmount] = useState(purchase.outstanding);
-    useEffect(() => setAmount(purchase.outstanding), [purchase.outstanding]);
+    const refunding = purchase.overpaid > 0;
+    const due = refunding ? purchase.overpaid : purchase.outstanding;
+    const [amount, setAmount] = useState(due);
+    useEffect(() => setAmount(due), [due]);
     const [paidAt, setPaidAt] = useState(today);
     const [method, setMethod] = useState('cash');
     const [note, setNote] = useState('');
@@ -92,6 +94,10 @@ export default function Show({
     const [panel, setPanel] = useState<'receive' | 'return' | null>(null);
     const [arriving, setArriving] = useState<Record<number, number>>(() =>
         Object.fromEntries(purchase.items.map((item) => [item.id, item.outstanding_qty])),
+    );
+    useEffect(
+        () => setArriving(Object.fromEntries(purchase.items.map((item) => [item.id, item.outstanding_qty]))),
+        [purchase.items],
     );
     const [receiptNote, setReceiptNote] = useState('');
     const [sendingBack, setSendingBack] = useState<Record<number, number>>({});
@@ -141,7 +147,9 @@ export default function Show({
         const question =
             purchase.status === 'partially_received'
                 ? `Tutup sisa PO ${purchase.code}? Barang yang belum datang tidak ditunggu lagi dan tagihan disesuaikan.`
-                : `Batalkan pembelian ${purchase.code}?`;
+                : purchase.paid_amount > 0
+                  ? `Batalkan pembelian ${purchase.code}? ${rupiah(purchase.paid_amount)} yang sudah dibayar perlu ditagih kembali ke supplier.`
+                  : `Batalkan pembelian ${purchase.code}?`;
 
         if (window.confirm(question)) {
             router.post(`/purchases/${purchase.id}/cancel`, {}, { preserveScroll: true });
@@ -152,7 +160,7 @@ export default function Show({
         event.preventDefault();
         setProcessing(true);
         router.post(
-            `/purchases/${purchase.id}/payments`,
+            `/purchases/${purchase.id}/${refunding ? 'refunds' : 'payments'}`,
             { amount, paid_at: paidAt, payment_method: method, note: note || null },
             {
                 preserveScroll: true,
@@ -227,7 +235,7 @@ export default function Show({
                             Tutup sisa PO
                         </button>
                     )}
-                    {purchase.status === 'ordered' && purchase.paid_amount === 0 && (
+                    {purchase.status === 'ordered' && (
                         <button
                             type="button"
                             onClick={cancel}
@@ -528,8 +536,14 @@ export default function Show({
                                             <td className="px-3 py-2 tabular-nums text-slate-600">{payment.paid_at}</td>
                                             <td className="px-3 py-2 text-slate-600">{payment.method_label}</td>
                                             <td className="px-3 py-2 text-slate-500">{payment.cashier}</td>
-                                            <td className="px-3 py-2 text-slate-400">{payment.note ?? ''}</td>
-                                            <td className="px-3 py-2 text-right tabular-nums font-medium text-emerald-700">
+                                            <td className="px-3 py-2 text-slate-400">
+                                                {[payment.amount < 0 ? 'Uang kembali' : null, payment.note]
+                                                    .filter(Boolean)
+                                                    .join(' · ')}
+                                            </td>
+                                            <td
+                                                className={`px-3 py-2 text-right tabular-nums font-medium ${payment.amount < 0 ? 'text-amber-700' : 'text-emerald-700'}`}
+                                            >
                                                 {rupiah(payment.amount)}
                                             </td>
                                         </tr>
@@ -585,9 +599,16 @@ export default function Show({
                         )}
                     </div>
 
-                    {purchase.status !== 'cancelled' && purchase.outstanding > 0 && (
+                    {due > 0 && (
                         <form onSubmit={pay} className="card p-3">
-                            <h3 className="text-[13px] font-semibold text-slate-800">Catat Pembayaran</h3>
+                            <h3 className="text-[13px] font-semibold text-slate-800">
+                                {refunding ? 'Catat Uang Kembali' : 'Catat Pembayaran'}
+                            </h3>
+                            {refunding && (
+                                <p className="text-[11px] text-slate-500">
+                                    Supplier mengembalikan kelebihan bayar. Uang tunai masuk lagi ke laci kasir.
+                                </p>
+                            )}
                             <div className="mt-2 space-y-2">
                                 <div>
                                     <label htmlFor="amount" className="field-label">
@@ -653,7 +674,8 @@ export default function Show({
                                 disabled={processing}
                                 className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-cyan-600 px-3 text-xs font-semibold text-white transition hover:bg-cyan-700 disabled:opacity-60"
                             >
-                                <Icon name="wallet" className="size-3.5" /> Simpan Pembayaran
+                                <Icon name="wallet" className="size-3.5" />{' '}
+                                {refunding ? 'Simpan Uang Kembali' : 'Simpan Pembayaran'}
                             </button>
                         </form>
                     )}

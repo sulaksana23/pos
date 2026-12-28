@@ -3,7 +3,7 @@ use laravel::model::create;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::models::{Product, ProductUnit};
+use crate::models::{OpenBillItem, Product, ProductUnit};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -59,6 +59,19 @@ pub async fn store(product: Product, Valid(form): Valid<ProductUnitForm>) -> lar
 pub async fn destroy(product: Product, unit: ProductUnit) -> laravel::Result<Redirect> {
     if unit.product_id != product.id {
         laravel::abort!(404);
+    }
+
+    if OpenBillItem::query()
+        .filter(OpenBillItem::unit_id.eq(unit.id))
+        .exists()
+        .await?
+    {
+        inertia::flash(
+            "error",
+            format!("Satuan {} masih ada di pesanan yang belum dibayar.", unit.name),
+        )?;
+
+        return Ok(Redirect::to(format!("/products/{}/edit", product.id)));
     }
 
     ProductUnit::query()
