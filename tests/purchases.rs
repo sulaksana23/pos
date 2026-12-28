@@ -1,6 +1,6 @@
 use app::models::{
-    ActivityLog, Product, Purchase, PurchaseItem, PurchaseReceipt, PurchaseReturn, PurchaseStatus, StockAdjustment,
-    Supplier, User,
+    ActivityLog, Branch, Product, ProductUnit, Purchase, PurchaseItem, PurchaseReceipt, PurchaseReturn, PurchaseStatus,
+    StockAdjustment, Supplier, User,
 };
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
@@ -771,6 +771,195 @@ async fn the_supplier_pays_back_what_was_overpaid(app: Application) -> laravel::
                 && summary["net"] == 0
                 && summary["net_after_expenses"] == -70_000
         });
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_order_changes_until_goods_arrive_then_only_its_dates(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let coffee = product("Kopi", 0, 10_000).await?;
+    let sugar = product("Gula", 0, 5_000).await?;
+    let purchase = ordered(&app, &admin, &coffee, 10, json!({})).await?;
+    let url = format!("/purchases/{}", purchase.id);
+    let body = |product_id: u64, qty: i64, not_after: &str| {
+        json!({
+            "supplier_id": purchase.supplier_id,
+            "ordered_at": purchase.ordered_at.to_string(),
+            "not_after": not_after,
+            "items": [{ "product_id": product_id, "qty": qty, "cost": 5_000 }],
+        })
+    };
+
+    // An order keeps its supplier after that supplier is made inactive.
+    update!(Supplier::query().filter(Supplier::id.eq(purchase.supplier_id)) { is_active: false }).await?;
+
+    app.put(&url)
+        .acting_as(&admin)
+        .json(body(sugar.id, 4, "2099-01-01"))
+        .await
+        .assert_redirect_to(&url);
+    let item = PurchaseItem::query().first_or_fail().await?;
+    assert_eq!(
+        (item.product_id, item.qty, latest().await?.total),
+        (sugar.id, 4, 20_000)
+    );
+    assert_eq!(PurchaseItem::query().count().await?, 1);
+
+    app.post(format!("{url}/receipts"))
+        .acting_as(&admin)
+        .json(json!({ "qty": { item.id.to_string(): 1 } }))
+        .await;
+    app.get(format!("{url}/edit"))
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .component("Purchases/Create")
+        .equals("purchase.items_locked", true);
+    app.put(&url)
+        .acting_as(&admin)
+        .json(body(coffee.id, 99, "2099-02-02"))
+        .await
+        .assert_redirect_to(&url);
+    let after = latest().await?;
+    assert_eq!(
+        (after.total, PurchaseItem::query().first_or_fail().await?.qty),
+        (20_000, 4)
+    );
+    assert_eq!(
+        after.not_after.map(|date| date.to_string()).as_deref(),
+        Some("2099-02-02")
+    );
+
+    app.post(format!("{url}/receipts")).acting_as(&admin).await;
+    app.put(&url)
+        .acting_as(&admin)
+        .json(body(sugar.id, 1, "2099-03-03"))
+        .await
+        .assert_invalid(&["items"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn boxes_bought_enter_stock_as_pieces_and_bill_exactly(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let noodles = product("Mi", 0, 1_000).await?;
+    let other = product("Gula", 0, 1_000).await?;
+    let unit = create!(ProductUnit {
+        product_id: noodles.id,
+        name: "Dus",
+        qty: 24,
+        price: 130_000,
+    })
+    .await?;
+    let boxes = |product_id: u64| json!({ "items": [{ "product_id": product_id, "unit_id": unit.id, "qty": 2, "cost": 100_000 }] });
+
+    let purchase = ordered(&app, &admin, &noodles, 1, boxes(noodles.id)).await?;
+    let item = PurchaseItem::query().first_or_fail().await?;
+    // 100.000 over 24 pieces is not a whole price, yet the bill stays 200.000.
+    assert_eq!((purchase.total, item.qty, item.cost), (200_000, 48, 4_167));
+    assert_eq!(item.qty_label(48), "2 Dus (48)");
+    assert_eq!(item.qty_label(30), "30");
+
+    app.get(format!("/purchases/{}/edit", purchase.id))
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("purchase.items.0.qty", 2)
+        .equals("purchase.items.0.cost", 100_000);
+
+    app.post(format!("/purchases/{}/receipts", purchase.id))
+        .acting_as(&admin)
+        .await;
+    let stocked = Product::find_or_fail(noodles.id).await?;
+    assert_eq!((stocked.stock, stocked.cost), (48, 4_167));
+
+    // Loose pieces can go back, and returning everything clears the bill to the rupiah.
+    for qty in [5, 43] {
+        app.post(format!("/purchases/{}/returns", purchase.id))
+            .acting_as(&admin)
+            .json(json!({ "qty": { item.id.to_string(): qty }, "reason": "damaged" }))
+            .await
+            .assert_redirect_to(format!("/purchases/{}", purchase.id));
+    }
+    let cleared = Purchase::find_or_fail(purchase.id).await?;
+    assert_eq!((cleared.returned_total, cleared.outstanding()), (200_000, 0));
+
+    let mut wrong = boxes(other.id);
+    wrong["supplier_id"] = json!(purchase.supplier_id);
+    wrong["ordered_at"] = json!(today());
+    app.post("/purchases")
+        .acting_as(&admin)
+        .json(wrong)
+        .await
+        .assert_invalid(&["items"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn orders_deliveries_and_returns_can_be_printed(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let cashier = User::factory().create().await?;
+    let coffee = product("Kopi", 0, 10_000).await?;
+    let purchase = ordered(&app, &admin, &coffee, 10, json!({ "receive_now": true })).await?;
+    let item = PurchaseItem::query().first_or_fail().await?;
+    app.post(format!("/purchases/{}/returns", purchase.id))
+        .acting_as(&admin)
+        .json(json!({ "qty": { item.id.to_string(): 3 }, "reason": "damaged" }))
+        .await;
+    let receipt = PurchaseReceipt::query().first_or_fail().await?;
+    let sent_back = PurchaseReturn::query().first_or_fail().await?;
+    let url = format!("/purchases/{}", purchase.id);
+
+    for (path, code, qty) in [
+        (format!("{url}/print"), &purchase.code, "10"),
+        (format!("{url}/receipts/{}/print", receipt.id), &receipt.code, "10"),
+        (format!("{url}/returns/{}/print", sent_back.id), &sent_back.code, "3"),
+    ] {
+        app.get(&path)
+            .acting_as(&admin)
+            .await
+            .assert_inertia()
+            .component("Purchases/Print")
+            .equals("document.code", code.as_str())
+            .equals("document.rows.0.qty", qty);
+        app.get(&path).acting_as(&cashier).await.assert_forbidden();
+    }
+
+    // A note is only reachable through its own order.
+    let other = ordered(&app, &admin, &coffee, 1, json!({})).await?;
+    app.get(format!("/purchases/{}/receipts/{}/print", other.id, receipt.id))
+        .acting_as(&admin)
+        .await
+        .assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn supplier_debt_counts_only_the_open_branch(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let coffee = product("Kopi", 0, 10_000).await?;
+    let purchase = ordered(&app, &admin, &coffee, 2, json!({})).await?;
+    let branch = create!(Branch { name: "Cabang Dua" }).await?;
+    create!(Purchase {
+        branch_id: branch.id,
+        code: "PO-LAIN",
+        supplier_id: purchase.supplier_id,
+        user_id: admin.id,
+        ordered_at: purchase.ordered_at,
+        total: 500_000,
+    })
+    .await?;
+
+    app.get("/suppliers")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("totalDebt", 20_000)
+        .equals("suppliers.0.purchases_count", 1);
 
     Ok(())
 }

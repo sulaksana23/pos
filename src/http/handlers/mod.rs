@@ -20,6 +20,7 @@ pub mod product_imports;
 pub mod product_units;
 pub mod products;
 pub mod promotions;
+pub mod purchase_documents;
 pub mod purchase_receipts;
 pub mod purchase_refunds;
 pub mod purchase_returns;

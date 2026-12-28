@@ -49,3 +49,31 @@ export function receiptMessage(receipt: ReceiptText): string {
 export function debtReminder(storeName: string, customer: string, debt: number): string {
     return `Halo ${customer}, ini dari ${storeName}. Kami ingin mengingatkan sisa kasbon sebesar ${rupiah(debt)}. Terima kasih.`;
 }
+
+type OrderText = {
+    storeName: string;
+    code: string;
+    orderedAt: string;
+    notAfter: string | null;
+    items: { name: string; qty: string; subtotal: number }[];
+    total: number;
+    note: string | null;
+};
+
+export function purchaseOrderMessage(order: OrderText): string {
+    const lines = [
+        `*Pesanan ${order.code}*`,
+        `Dari: ${order.storeName}`,
+        `Tanggal: ${order.orderedAt}`,
+        '',
+        ...order.items.map((item) => `- ${item.name}: ${item.qty} = ${rupiah(item.subtotal)}`),
+        '',
+        `*Total: ${rupiah(order.total)}*`,
+    ];
+
+    if (order.notAfter) lines.push(`Mohon dikirim paling lambat ${order.notAfter}.`);
+    if (order.note) lines.push(`Catatan: ${order.note}`);
+    lines.push('', 'Mohon konfirmasi pesanan ini. Terima kasih.');
+
+    return lines.join('\n');
+}

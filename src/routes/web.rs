@@ -5,9 +5,9 @@ use laravel::routing::resource;
 use crate::http::handlers::{
     activity_logs, backups, branches, cash_closings, categories, customer_display, customers, dashboard, debts,
     expenses, home, kasir, kitchen, login, logout, modifier_groups, open_bills, product_batches, product_imports,
-    product_units, products, promotions, purchase_receipts, purchase_refunds, purchase_returns, purchases,
-    qris_charges, register, reports, reservations, self_order, settings, shifts, stock_adjustments, stock_transfers,
-    suppliers, tables, transactions, users, vouchers,
+    product_units, products, promotions, purchase_documents, purchase_receipts, purchase_refunds, purchase_returns,
+    purchases, qris_charges, register, reports, reservations, self_order, settings, shifts, stock_adjustments,
+    stock_transfers, suppliers, tables, transactions, users, vouchers,
 };
 use crate::http::middleware::{
     ensure_active, ensure_admin, ensure_superadmin, same_branch, serves_tables, throttle_self_order,
@@ -145,7 +145,16 @@ pub fn routes(route: &mut Router) {
                 route.post("/backups", backups::store);
                 route.get("/backups/{name}", backups::download);
                 route.get("/activity-logs", activity_logs::index);
-                resource!(purchases::{index, create, store, show});
+                resource!(purchases::{index, create, store, show, edit, update});
+                route.get("/purchases/{purchase}/print", purchase_documents::order);
+                route.get(
+                    "/purchases/{purchase}/receipts/{purchase_receipt}/print",
+                    purchase_documents::receipt,
+                );
+                route.get(
+                    "/purchases/{purchase}/returns/{purchase_return}/print",
+                    purchase_documents::vendor_return,
+                );
                 route.post("/purchases/{purchase}/receipts", purchase_receipts::store);
                 route.post("/purchases/{purchase}/returns", purchase_returns::store);
                 route.post("/purchases/{purchase}/refunds", purchase_refunds::store);

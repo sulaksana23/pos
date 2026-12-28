@@ -146,6 +146,11 @@ pub struct PurchaseItem {
     pub received_qty: i64,
     #[default]
     pub returned_qty: i64,
+    /// The pack the order was written in; `qty` and `cost` are always per single piece.
+    pub unit_id: Option<u64>,
+    pub unit_name: Option<String>,
+    #[default]
+    pub unit_qty: i64,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
@@ -156,6 +161,35 @@ pub struct PurchaseItem {
 }
 
 impl PurchaseItem {
+    /// What `qty` pieces of this line are worth. Read from the subtotal, because a pack's price
+    /// rarely divides evenly into pieces.
+    pub fn value_of(&self, qty: i64) -> i64 {
+        if self.qty == 0 {
+            return 0;
+        }
+
+        let (subtotal, qty, ordered) = (i128::from(self.subtotal), i128::from(qty), i128::from(self.qty));
+
+        ((subtotal * qty + ordered / 2) / ordered) as i64
+    }
+
+    /// The price of one pack, or of one piece when bought by the piece.
+    pub fn unit_cost(&self) -> i64 {
+        if self.qty == 0 {
+            self.cost * self.unit_qty
+        } else {
+            self.value_of(self.unit_qty)
+        }
+    }
+
+    /// A quantity as people read it, like `2 Dus (80)`.
+    pub fn qty_label(&self, qty: i64) -> String {
+        match &self.unit_name {
+            Some(name) if qty > 0 && qty % self.unit_qty == 0 => format!("{} {name} ({qty})", qty / self.unit_qty),
+            _ => qty.to_string(),
+        }
+    }
+
     /// Ordered but not delivered yet.
     pub fn outstanding_qty(&self) -> i64 {
         (self.qty - self.received_qty).max(0)

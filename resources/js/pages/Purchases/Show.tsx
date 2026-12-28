@@ -2,8 +2,10 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
 import Icon from '../../components/Icon';
+import PackQtyInput from '../../components/PackQtyInput';
 import AppLayout from '../../layouts/AppLayout';
 import { parseNumber, rupiah } from '../../lib/format';
+import { purchaseOrderMessage, whatsappUrl } from '../../lib/whatsapp';
 import type { SharedProps } from '../../types';
 
 type PurchaseDetail = {
@@ -23,7 +25,7 @@ type PurchaseDetail = {
     outstanding: number;
     overpaid: number;
     is_overdue: boolean;
-    supplier: { id: number; name: string };
+    supplier: { id: number; name: string; phone: string | null };
     created_by: string;
     received_by: string | null;
     received_at: string | null;
@@ -35,6 +37,10 @@ type PurchaseDetail = {
         returned_qty: number;
         outstanding_qty: number;
         returnable_qty: number;
+        unit_name: string | null;
+        unit_qty: number;
+        qty_label: string;
+        unit_cost: number;
         cost: number;
         subtotal: number;
         expires_at: string | null;
@@ -60,6 +66,13 @@ type PurchaseDetail = {
     payments: { paid_at: string; method_label: string; amount: number; cashier: string; note: string | null }[];
 };
 
+/** What returning this many more pieces takes off the bill, rounded the way the server does. */
+function valueOf(item: PurchaseDetail['items'][number], qty: number): number {
+    if (item.qty === 0) return 0;
+    const worth = (pieces: number) => Math.floor((item.subtotal * pieces) / item.qty + 0.5);
+    return worth(item.returned_qty + qty) - worth(item.returned_qty);
+}
+
 const statusClass: Record<PurchaseDetail['status'], string> = {
     ordered: 'border-amber-200 bg-amber-50 text-amber-700',
     partially_received: 'border-sky-200 bg-sky-50 text-sky-700',
@@ -76,7 +89,7 @@ export default function Show({
     paymentMethods: { value: string; label: string }[];
     returnReasons: { value: string; label: string }[];
 }) {
-    const { today } = usePage<SharedProps>().props;
+    const { today, storeName } = usePage<SharedProps>().props;
     const refunding = purchase.overpaid > 0;
     const due = refunding ? purchase.overpaid : purchase.outstanding;
     const [amount, setAmount] = useState(due);
@@ -105,7 +118,7 @@ export default function Show({
     const [returnNote, setReturnNote] = useState('');
     const [panelErrors, setPanelErrors] = useState<Record<string, string>>({});
     const returnable = purchase.items.some((item) => item.returnable_qty > 0);
-    const returnValue = purchase.items.reduce((sum, item) => sum + (sendingBack[item.id] ?? 0) * item.cost, 0);
+    const returnValue = purchase.items.reduce((sum, item) => sum + valueOf(item, sendingBack[item.id] ?? 0), 0);
 
     function receive(event: React.FormEvent) {
         event.preventDefault();
@@ -208,6 +221,44 @@ export default function Show({
                 </div>
 
                 <div className="flex flex-wrap gap-2">
+                    <a
+                        href={`/purchases/${purchase.id}/print`}
+                        target="_blank"
+                        rel="noopener"
+                        className="btn-secondary"
+                    >
+                        <Icon name="printer" className="size-3.5" /> Cetak PO
+                    </a>
+                    {awaitsGoods && (
+                        <>
+                            <a
+                                href={whatsappUrl(
+                                    purchase.supplier.phone,
+                                    purchaseOrderMessage({
+                                        storeName,
+                                        code: purchase.code,
+                                        orderedAt: purchase.ordered_at,
+                                        notAfter: purchase.not_after,
+                                        items: purchase.items.map((item) => ({
+                                            name: item.product_name,
+                                            qty: item.qty_label,
+                                            subtotal: item.subtotal,
+                                        })),
+                                        total: purchase.total,
+                                        note: purchase.note,
+                                    }),
+                                )}
+                                target="_blank"
+                                rel="noopener"
+                                className="btn-secondary"
+                            >
+                                Kirim WhatsApp
+                            </a>
+                            <Link href={`/purchases/${purchase.id}/edit`} className="btn-secondary">
+                                Ubah
+                            </Link>
+                        </>
+                    )}
                     {awaitsGoods && !purchase.is_past_not_after && (
                         <button
                             type="button"
@@ -275,18 +326,13 @@ export default function Show({
                                                 {item.outstanding_qty}
                                             </td>
                                             <td className="px-3 py-1.5">
-                                                <input
-                                                    type="number"
-                                                    min={0}
-                                                    max={item.outstanding_qty}
+                                                <PackQtyInput
+                                                    label={`Datang ${item.product_name}`}
                                                     value={arriving[item.id] ?? 0}
-                                                    onChange={(event) =>
-                                                        setArriving({
-                                                            ...arriving,
-                                                            [item.id]: Number(event.target.value) || 0,
-                                                        })
-                                                    }
-                                                    className="field w-24 tabular-nums"
+                                                    max={item.outstanding_qty}
+                                                    unitName={item.unit_name}
+                                                    unitQty={item.unit_qty}
+                                                    onChange={(qty) => setArriving({ ...arriving, [item.id]: qty })}
                                                 />
                                             </td>
                                             <td className="px-3 py-1.5">
@@ -348,22 +394,19 @@ export default function Show({
                                                 {item.returnable_qty}
                                             </td>
                                             <td className="px-3 py-1.5">
-                                                <input
-                                                    type="number"
-                                                    min={0}
-                                                    max={item.returnable_qty}
+                                                <PackQtyInput
+                                                    label={`Retur ${item.product_name}`}
                                                     value={sendingBack[item.id] ?? 0}
-                                                    onChange={(event) =>
-                                                        setSendingBack({
-                                                            ...sendingBack,
-                                                            [item.id]: Number(event.target.value) || 0,
-                                                        })
+                                                    max={item.returnable_qty}
+                                                    unitName={item.unit_name}
+                                                    unitQty={item.unit_qty}
+                                                    onChange={(qty) =>
+                                                        setSendingBack({ ...sendingBack, [item.id]: qty })
                                                     }
-                                                    className="field w-24 tabular-nums"
                                                 />
                                             </td>
                                             <td className="px-3 py-1.5 text-right tabular-nums text-slate-600">
-                                                {rupiah((sendingBack[item.id] ?? 0) * item.cost)}
+                                                {rupiah(valueOf(item, sendingBack[item.id] ?? 0))}
                                             </td>
                                         </tr>
                                     ))}
@@ -422,7 +465,9 @@ export default function Show({
                                                 </span>
                                             )}
                                         </td>
-                                        <td className="px-3 py-2 text-right tabular-nums text-slate-600">{item.qty}</td>
+                                        <td className="px-3 py-2 text-right tabular-nums text-slate-600">
+                                            {item.qty_label}
+                                        </td>
                                         <td
                                             className={`px-3 py-2 text-right tabular-nums ${item.received_qty >= item.qty ? 'text-emerald-700' : 'text-amber-700'}`}
                                         >
@@ -432,7 +477,10 @@ export default function Show({
                                             {item.returned_qty || '-'}
                                         </td>
                                         <td className="px-3 py-2 text-right tabular-nums text-slate-600">
-                                            {rupiah(item.cost)}
+                                            {rupiah(item.unit_cost)}
+                                            {item.unit_name && (
+                                                <span className="text-slate-400"> /{item.unit_name}</span>
+                                            )}
                                         </td>
                                         <td className="px-3 py-2 text-right tabular-nums font-medium text-slate-800">
                                             {rupiah(item.subtotal)}
@@ -475,7 +523,15 @@ export default function Show({
                                                 {receipt.code}
                                             </span>
                                             <span className="text-[11px] text-slate-500">
-                                                {receipt.received_at} · {receipt.user}
+                                                {receipt.received_at} · {receipt.user} ·{' '}
+                                                <a
+                                                    href={`/purchases/${purchase.id}/receipts/${receipt.id}/print`}
+                                                    target="_blank"
+                                                    rel="noopener"
+                                                    className="font-semibold text-cyan-600"
+                                                >
+                                                    Cetak
+                                                </a>
                                             </span>
                                         </div>
                                         <p className="mt-0.5 text-slate-600">
@@ -514,7 +570,15 @@ export default function Show({
                                         </p>
                                         <p className="text-[11px] text-slate-400">
                                             {sent.reason_label} · {sent.returned_at} · {sent.user}
-                                            {sent.note ? ` · ${sent.note}` : ''}
+                                            {sent.note ? ` · ${sent.note}` : ''} ·{' '}
+                                            <a
+                                                href={`/purchases/${purchase.id}/returns/${sent.id}/print`}
+                                                target="_blank"
+                                                rel="noopener"
+                                                className="font-semibold text-cyan-600"
+                                            >
+                                                Cetak
+                                            </a>
                                         </p>
                                     </li>
                                 ))}

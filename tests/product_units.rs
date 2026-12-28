@@ -281,3 +281,34 @@ async fn a_box_sells_without_the_options_a_single_requires(app: Application) -> 
 
     Ok(())
 }
+
+#[laravel::test]
+async fn restocking_counts_the_pieces_in_boxes_sold(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let noodles = noodles().await?;
+    let unit = a_box_of(&noodles).await?;
+    Product::query()
+        .update_values(laravel::db::values! { stock_alert: 5 })
+        .await?;
+
+    app.post("/kasir")
+        .acting_as(&admin)
+        .json(json!({
+            "items": [
+                { "product_id": noodles.id, "qty": 2, "unit_id": unit.id },
+                { "product_id": noodles.id, "qty": 15 },
+            ],
+            "cash": 400_000,
+        }))
+        .await
+        .assert_ok();
+
+    // 95 pieces a month is 45 for two weeks, and 5 are left.
+    app.get("/purchases/create")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("suggestions.0.qty", 40);
+
+    Ok(())
+}

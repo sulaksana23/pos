@@ -112,8 +112,8 @@ pub async fn receive(
         // The cost is shared, so it is averaged over every branch and goods on the way.
         let base = (product.stock + stock::on_the_way(product.id).await?).max(0);
         let cost = if base + line.qty > 0 {
-            ((base as f64 * product.cost as f64 + line.qty as f64 * item.cost as f64) / (base + line.qty) as f64)
-                .round() as i64
+            ((base as f64 * product.cost as f64 + item.value_of(line.qty) as f64) / (base + line.qty) as f64).round()
+                as i64
         } else {
             item.cost
         };
@@ -207,12 +207,12 @@ pub async fn close_short(purchase_id: u64) -> laravel::Result<i64> {
             invalid!(items => "Hanya PO yang diterima sebagian yang bisa ditutup.");
         }
 
-        let total: i64 = items.iter().map(|item| item.received_qty * item.cost).sum();
+        let total: i64 = items.iter().map(|item| item.value_of(item.received_qty)).sum();
 
         for item in &items {
             update!(PurchaseItem::query().filter(PurchaseItem::id.eq(item.id)) {
                 qty: item.received_qty,
-                subtotal: item.received_qty * item.cost,
+                subtotal: item.value_of(item.received_qty),
             })
             .await?;
         }
@@ -290,7 +290,8 @@ pub async fn return_to_vendor(
     let mut total = 0;
 
     for (item, product, before, qty) in checked {
-        let subtotal = qty * item.cost;
+        // Counted from the running total, so returning everything adds up to the exact bill.
+        let subtotal = item.value_of(item.returned_qty + qty) - item.value_of(item.returned_qty);
         total += subtotal;
 
         expiry::take(&product, qty).await?;

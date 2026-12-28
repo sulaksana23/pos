@@ -7,26 +7,42 @@ import { rupiah, parseNumber } from '../../lib/format';
 import type { SharedProps } from '../../types';
 
 type SupplierOption = { id: number; name: string; payment_terms: number };
-type ProductOption = { id: number; label: string; cost: number; stock: number };
-type ItemRow = { product_id: string; qty: number; cost: number; expires_at: string };
+type UnitOption = { id: number; name: string; qty: number };
+type ProductOption = { id: number; label: string; cost: number; stock: number; units: UnitOption[] };
+type EditedPurchase = {
+    id: number;
+    code: string;
+    items_locked: boolean;
+    supplier_id: number;
+    ordered_at: string;
+    due_date: string | null;
+    not_after: string | null;
+    note: string | null;
+    items: { product_id: number; unit_id: number | null; qty: number; cost: number; expires_at: string | null }[];
+};
+type ItemRow = { product_id: string; unit_id: string; qty: number; cost: number; expires_at: string };
 type Suggestion = { product_id: number; qty: number; cost: number };
 
-const emptyItem: ItemRow = { product_id: '', qty: 1, cost: 0, expires_at: '' };
+const emptyItem: ItemRow = { product_id: '', unit_id: '', qty: 1, cost: 0, expires_at: '' };
 
 export default function Create({
     suppliers,
     products,
     suggestions,
+    purchase,
 }: {
     suppliers: SupplierOption[];
     products: ProductOption[];
     suggestions: Suggestion[];
+    purchase: EditedPurchase | null;
 }) {
+    const locked = purchase?.items_locked ?? false;
+    const title = purchase ? `Ubah ${purchase.code}` : 'Buat Pembelian';
     const { today } = usePage<SharedProps>().props;
-    const [supplierId, setSupplierId] = useState('');
-    const [orderedAt, setOrderedAt] = useState(today);
-    const [dueDate, setDueDate] = useState('');
-    const [notAfter, setNotAfter] = useState('');
+    const [supplierId, setSupplierId] = useState(purchase ? String(purchase.supplier_id) : '');
+    const [orderedAt, setOrderedAt] = useState(purchase?.ordered_at ?? today);
+    const [dueDate, setDueDate] = useState(purchase?.due_date ?? '');
+    const [notAfter, setNotAfter] = useState(purchase?.not_after ?? '');
     const termsOf = (id: string) => suppliers.find((supplier) => String(supplier.id) === id)?.payment_terms ?? 0;
 
     /** The supplier's credit terms counted from the order date, or empty for cash suppliers. */
@@ -37,9 +53,19 @@ export default function Create({
         date.setUTCDate(date.getUTCDate() + terms);
         return date.toISOString().slice(0, 10);
     }
-    const [note, setNote] = useState('');
+    const [note, setNote] = useState(purchase?.note ?? '');
     const [receiveNow, setReceiveNow] = useState(false);
-    const [items, setItems] = useState<ItemRow[]>([emptyItem]);
+    const [items, setItems] = useState<ItemRow[]>(
+        purchase
+            ? purchase.items.map((item) => ({
+                  product_id: String(item.product_id),
+                  unit_id: item.unit_id === null ? '' : String(item.unit_id),
+                  qty: item.qty,
+                  cost: item.cost,
+                  expires_at: item.expires_at ?? '',
+              }))
+            : [emptyItem],
+    );
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
     const total = items.reduce((sum, item) => sum + item.qty * item.cost, 0);
@@ -50,14 +76,29 @@ export default function Create({
 
     function pickProduct(index: number, value: string) {
         const product = products.find((option) => String(option.id) === value);
-        updateItem(index, { product_id: value, cost: product ? product.cost : 0 });
+        updateItem(index, { product_id: value, unit_id: '', cost: product ? product.cost : 0 });
+    }
+
+    function unitsOf(item: ItemRow): UnitOption[] {
+        return products.find((option) => String(option.id) === item.product_id)?.units ?? [];
+    }
+
+    function sizeOf(item: ItemRow, unitId: string): number {
+        return unitsOf(item).find((unit) => String(unit.id) === unitId)?.qty ?? 1;
+    }
+
+    /** Keeps the price per piece, so switching to a box multiplies it. */
+    function pickUnit(index: number, unitId: string) {
+        const item = items[index];
+        const perPiece = item.cost / sizeOf(item, item.unit_id);
+        updateItem(index, { unit_id: unitId, cost: Math.round(perPiece * sizeOf(item, unitId)) });
     }
 
     function submit(event: React.FormEvent) {
         event.preventDefault();
         setProcessing(true);
-        router.post(
-            '/purchases',
+        router[purchase ? 'put' : 'post'](
+            purchase ? `/purchases/${purchase.id}` : '/purchases',
             {
                 supplier_id: Number(supplierId),
                 ordered_at: orderedAt,
@@ -67,6 +108,7 @@ export default function Create({
                 receive_now: receiveNow,
                 items: items.map((item) => ({
                     product_id: Number(item.product_id),
+                    unit_id: item.unit_id ? Number(item.unit_id) : null,
                     qty: item.qty,
                     cost: item.cost,
                     expires_at: item.expires_at || null,
@@ -80,18 +122,23 @@ export default function Create({
     }
 
     return (
-        <AppLayout title="Buat Pembelian">
-            <Head title="Buat Pembelian" />
+        <AppLayout title={title}>
+            <Head title={title} />
 
             <div className="flex items-center gap-2">
                 <Link
-                    href="/purchases"
+                    href={purchase ? `/purchases/${purchase.id}` : '/purchases'}
                     className="flex size-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:text-cyan-600"
                 >
                     <Icon name="arrow-left" className="size-4" />
                 </Link>
-                <h2 className="text-[15px] font-semibold tracking-tight text-slate-900">Buat Pembelian</h2>
+                <h2 className="text-[15px] font-semibold tracking-tight text-slate-900">{title}</h2>
             </div>
+            {locked && (
+                <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                    Sebagian barang sudah datang, jadi hanya jatuh tempo, batas terima, dan catatan yang bisa diubah.
+                </p>
+            )}
 
             <form onSubmit={submit} className="mt-3 grid gap-3 lg:grid-cols-[1fr_320px]">
                 <div className="space-y-3">
@@ -109,6 +156,7 @@ export default function Create({
                                         setDueDate(dueFrom(event.target.value, orderedAt));
                                     }}
                                     className="field"
+                                    disabled={locked}
                                     required
                                 >
                                     <option value="">Pilih supplier</option>
@@ -137,6 +185,7 @@ export default function Create({
                                             setDueDate(dueFrom(supplierId, event.target.value));
                                     }}
                                     className={`field tabular-nums`}
+                                    disabled={locked}
                                     required
                                 />
                                 {errors.ordered_at && <p className="field-error">{errors.ordered_at}</p>}
@@ -191,7 +240,7 @@ export default function Create({
                         </div>
                     </div>
 
-                    <div className="card p-3">
+                    <fieldset disabled={locked} className="card p-3 disabled:opacity-60">
                         <div className="flex items-center justify-between">
                             <h3 className="text-[13px] font-semibold text-slate-800">Barang</h3>
                             <div className="flex flex-wrap gap-2">
@@ -202,6 +251,7 @@ export default function Create({
                                             setItems(
                                                 suggestions.map((suggestion) => ({
                                                     product_id: String(suggestion.product_id),
+                                                    unit_id: '',
                                                     qty: suggestion.qty,
                                                     cost: suggestion.cost,
                                                     expires_at: '',
@@ -260,9 +310,29 @@ export default function Create({
                                             required
                                         />
                                     </div>
+                                    {unitsOf(item).length > 0 && (
+                                        <div className="w-28">
+                                            <label htmlFor={`unit-${index}`} className="field-label">
+                                                Satuan
+                                            </label>
+                                            <select
+                                                id={`unit-${index}`}
+                                                value={item.unit_id}
+                                                onChange={(event) => pickUnit(index, event.target.value)}
+                                                className="field"
+                                            >
+                                                <option value="">Biji</option>
+                                                {unitsOf(item).map((unit) => (
+                                                    <option key={unit.id} value={unit.id}>
+                                                        {unit.name} ({unit.qty})
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                    )}
                                     <div className="w-32">
                                         <label htmlFor={`cost-${index}`} className="field-label">
-                                            Harga beli
+                                            {item.unit_id ? 'Harga per satuan' : 'Harga beli'}
                                         </label>
                                         <input
                                             id={`cost-${index}`}
@@ -303,7 +373,7 @@ export default function Create({
                                 </div>
                             ))}
                         </div>
-                    </div>
+                    </fieldset>
                 </div>
 
                 <div className="h-fit card p-3">
@@ -312,24 +382,28 @@ export default function Create({
                         <span>Total</span>
                         <span className="text-sm font-semibold tabular-nums text-slate-900">{rupiah(total)}</span>
                     </div>
-                    <label className="mt-3 flex items-center gap-2 text-xs text-slate-700">
-                        <input
-                            type="checkbox"
-                            checked={receiveNow}
-                            onChange={(event) => setReceiveNow(event.target.checked)}
-                            className="size-4 rounded border-slate-300 text-cyan-600"
-                        />
-                        Barang langsung diterima
-                    </label>
-                    <p className="mt-1 text-[11px] text-slate-500">
-                        Jika dicentang, stok bertambah dan harga beli produk diperbarui sekarang.
-                    </p>
+                    {!purchase && (
+                        <>
+                            <label className="mt-3 flex items-center gap-2 text-xs text-slate-700">
+                                <input
+                                    type="checkbox"
+                                    checked={receiveNow}
+                                    onChange={(event) => setReceiveNow(event.target.checked)}
+                                    className="size-4 rounded border-slate-300 text-cyan-600"
+                                />
+                                Barang langsung diterima
+                            </label>
+                            <p className="mt-1 text-[11px] text-slate-500">
+                                Jika dicentang, stok bertambah dan harga beli produk diperbarui sekarang.
+                            </p>
+                        </>
+                    )}
                     <button
                         type="submit"
                         disabled={processing}
                         className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-cyan-600 px-3 text-xs font-semibold text-white transition hover:bg-cyan-700 disabled:opacity-60"
                     >
-                        <Icon name="check" className="size-3.5" /> Simpan Pembelian
+                        <Icon name="check" className="size-3.5" /> {purchase ? 'Simpan Perubahan' : 'Simpan Pembelian'}
                     </button>
                 </div>
             </form>

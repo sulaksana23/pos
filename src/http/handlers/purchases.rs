@@ -9,9 +9,9 @@ use laravel::validation::{Rule, Rules, invalid};
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::actions::{purchasing, restock, stock};
+use crate::actions::{purchasing, restock, sales, stock};
 use crate::models::{
-    ActivityLog, Branch, PaymentMethod, Product, Purchase, PurchaseItem, PurchasePayment, PurchaseReceipt,
+    ActivityLog, Branch, PaymentMethod, Product, ProductUnit, Purchase, PurchaseItem, PurchasePayment, PurchaseReceipt,
     PurchaseReturn, PurchaseStatus, Supplier, User, VendorReturnReason,
 };
 use crate::support::clock::StoreClock;
@@ -44,7 +44,22 @@ pub struct PurchaseForm {
 }
 
 impl PurchaseForm {
-    async fn rules(&self, _request: &Request, rules: Rules) -> laravel::Result<Rules> {
+    async fn rules(&self, request: &Request, rules: Rules) -> laravel::Result<Rules> {
+        // An order keeps its supplier even after that supplier was made inactive.
+        let kept = match request.route("purchase").and_then(|id| id.parse::<u64>().ok()) {
+            Some(id) => {
+                Purchase::query()
+                    .filter(Purchase::id.eq(id) & Purchase::supplier_id.eq(self.supplier_id))
+                    .exists()
+                    .await?
+            }
+            None => false,
+        };
+
+        if kept {
+            return Ok(rules);
+        }
+
         let supplier = Rule::exists(Supplier::id).filter(Supplier::is_active.eq(true));
 
         Ok(rules.field("supplier_id", [supplier]))
@@ -60,6 +75,8 @@ pub struct PurchaseItemForm {
     #[validate(required, min_value(0), max_value(100_000_000))]
     pub cost: i64,
     pub expires_at: Option<Date>,
+    /// The pack `qty` and `cost` are given in; single pieces when left out.
+    pub unit_id: Option<u64>,
 }
 
 #[laravel::input]
@@ -168,9 +185,11 @@ pub async fn index(Query(filters): Query<PurchaseFilters>) -> laravel::Result<Pa
     ))
 }
 
-pub async fn create() -> laravel::Result<Page> {
+/// The purchase form, blank or filled with the order being changed.
+async fn form_page(purchase: Option<Purchase>) -> laravel::Result<Page> {
+    let kept_supplier = purchase.as_ref().map_or(0, |purchase| purchase.supplier_id);
     let suppliers: Vec<Value> = Supplier::query()
-        .filter(Supplier::is_active.eq(true))
+        .filter(Supplier::is_active.eq(true) | Supplier::id.eq(kept_supplier))
         .order_by(Supplier::name)
         .get()
         .await?
@@ -178,6 +197,7 @@ pub async fn create() -> laravel::Result<Page> {
         .map(|supplier| json!({ "id": supplier.id, "name": supplier.name, "payment_terms": supplier.payment_terms }))
         .collect();
 
+    let units: Vec<ProductUnit> = ProductUnit::query().order_by(ProductUnit::qty).get().await?;
     let levels = stock::levels().await?;
     let products: Vec<Value> = Product::query()
         .order_by(Product::name)
@@ -190,6 +210,11 @@ pub async fn create() -> laravel::Result<Page> {
                 "label": format!("{} ({})", product.name, product.sku),
                 "cost": product.cost,
                 "stock": levels.of(product),
+                "units": units
+                    .iter()
+                    .filter(|unit| unit.product_id == product.id)
+                    .map(|unit| json!({ "id": unit.id, "name": unit.name, "qty": unit.qty }))
+                    .collect::<Vec<_>>(),
             })
         })
         .collect();
@@ -206,38 +231,121 @@ pub async fn create() -> laravel::Result<Page> {
         })
         .collect();
 
+    let editing = match &purchase {
+        Some(purchase) => {
+            let items = purchase.items().order_by(PurchaseItem::id).get().await?;
+
+            Some(json!({
+                "id": purchase.id,
+                "code": purchase.code,
+                "items_locked": purchase.status != PurchaseStatus::Ordered,
+                "supplier_id": purchase.supplier_id,
+                "ordered_at": purchase.ordered_at.to_string(),
+                "due_date": purchase.due_date.map(|date| date.to_string()),
+                "not_after": purchase.not_after.map(|date| date.to_string()),
+                "note": purchase.note,
+                "items": items.iter().map(|item| {
+                    // A pack deleted since then falls back to pieces.
+                    let size = if item.unit_id.is_some() { item.unit_qty } else { 1 };
+
+                    json!({
+                        "product_id": item.product_id,
+                        "unit_id": item.unit_id,
+                        "qty": item.qty / size,
+                        "cost": if size > 1 { item.unit_cost() } else { item.cost },
+                        "expires_at": item.expires_at.map(|date| date.to_string()),
+                    })
+                }).collect::<Vec<_>>(),
+            }))
+        }
+        None => None,
+    };
+
     Ok(inertia::render(
         "Purchases/Create",
         props! {
             suppliers,
             products,
             suggestions,
+            purchase => editing,
         },
     ))
+}
+
+pub async fn create() -> laravel::Result<Page> {
+    form_page(None).await
+}
+
+pub async fn edit(purchase: Purchase) -> laravel::Result<Response> {
+    if !purchase.awaits_goods() {
+        inertia::flash("error", "Pembelian yang sudah selesai tidak bisa diubah.")?;
+
+        return Ok(Redirect::to(format!("/purchases/{}", purchase.id)).into_response());
+    }
+
+    Ok(form_page(Some(purchase)).await?.into_response())
+}
+
+/// Writes the order's lines, turning packs into pieces, and returns their total.
+/// Must run inside a transaction.
+async fn write_items(purchase_id: u64, rows: &[PurchaseItemForm]) -> laravel::Result<i64> {
+    let mut seen: HashSet<u64> = HashSet::new();
+
+    for row in rows {
+        if !seen.insert(row.product_id) {
+            invalid!(items => "Produk yang sama tidak boleh dimasukkan dua kali.");
+        }
+    }
+
+    let units = sales::units_of(rows.iter().map(|row| (row.product_id, row.unit_id))).await?;
+    let product_ids: Vec<u64> = seen.into_iter().collect();
+    let products: Vec<Product> = Product::query().filter(Product::id.is_in(&product_ids)).get().await?;
+    let mut total = 0i64;
+
+    for row in rows {
+        let product = products
+            .iter()
+            .find(|product| product.id == row.product_id)
+            .ok_or_else(|| laravel::Error::msg("Produk tidak ditemukan."))?;
+        let unit = row.unit_id.map(|id| &units[&id]);
+        let size = unit.map_or(1, |unit| unit.qty);
+        let subtotal = row.qty * row.cost;
+        total += subtotal;
+
+        create!(PurchaseItem {
+            purchase_id,
+            product_id: row.product_id,
+            product_name: product.name.clone(),
+            qty: row.qty * size,
+            cost: (row.cost + size / 2) / size,
+            subtotal,
+            expires_at: row.expires_at,
+            unit_id: row.unit_id,
+            unit_name: unit.map(|unit| unit.name.clone()),
+            unit_qty: size,
+        })
+        .await?;
+    }
+
+    Ok(total)
+}
+
+/// The date picked, or the order date plus the supplier's credit terms.
+async fn due_date_of(form: &PurchaseForm) -> laravel::Result<Option<Date>> {
+    let terms = Supplier::find_or_fail(form.supplier_id).await?.payment_terms;
+
+    Ok(match form.due_date {
+        Some(date) => Some(date),
+        None if terms > 0 => Some(form.ordered_at.checked_add(terms.days())?),
+        None => None,
+    })
 }
 
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     Valid(form): Valid<PurchaseForm>,
 ) -> laravel::Result<Redirect> {
-    let mut seen: HashSet<u64> = HashSet::new();
-
-    for item in &form.items {
-        if !seen.insert(item.product_id) {
-            invalid!(items => "Produk yang sama tidak boleh dimasukkan dua kali.");
-        }
-    }
-
-    let product_ids: Vec<u64> = form.items.iter().map(|item| item.product_id).collect();
-    let products: Vec<Product> = Product::query().filter(Product::id.is_in(&product_ids)).get().await?;
-
-    // Without a date picked, the supplier's credit terms decide when the bill falls due.
-    let terms = Supplier::find_or_fail(form.supplier_id).await?.payment_terms;
-    let due_date = match form.due_date {
-        Some(date) => Some(date),
-        None if terms > 0 => Some(form.ordered_at.checked_add(terms.days())?),
-        None => None,
-    };
+    let due_date = due_date_of(&form).await?;
 
     let purchase = db::transaction(async |_| {
         let purchase = create!(Purchase {
@@ -251,28 +359,7 @@ pub async fn store(
             note: cleaned(&form.note).as_deref(),
         })
         .await?;
-
-        let mut total = 0i64;
-
-        for row in &form.items {
-            let product = products
-                .iter()
-                .find(|product| product.id == row.product_id)
-                .ok_or_else(|| laravel::Error::msg("Produk tidak ditemukan."))?;
-            let subtotal = row.qty * row.cost;
-            total += subtotal;
-
-            create!(PurchaseItem {
-                purchase_id: purchase.id,
-                product_id: row.product_id,
-                product_name: product.name.clone(),
-                qty: row.qty,
-                cost: row.cost,
-                subtotal,
-                expires_at: row.expires_at,
-            })
-            .await?;
-        }
+        let total = write_items(purchase.id, &form.items).await?;
 
         update!(Purchase::query().filter(Purchase::id.eq(purchase.id)) { total }).await?;
 
@@ -285,6 +372,81 @@ pub async fn store(
     .await?;
 
     inertia::flash("success", format!("Pembelian {} berhasil dibuat.", purchase.code))?;
+
+    Ok(Redirect::to(format!("/purchases/{}", purchase.id)))
+}
+
+/// Changes an order. Once goods arrived only its dates and note can still move.
+pub async fn update(
+    Authenticated(user): Authenticated<User>,
+    purchase: Purchase,
+    Valid(form): Valid<PurchaseForm>,
+) -> laravel::Result<Redirect> {
+    let due_date = due_date_of(&form).await?;
+    let note = cleaned(&form.note);
+
+    let total = db::transaction(async |_| {
+        let locked = Purchase::query()
+            .filter(Purchase::id.eq(purchase.id))
+            .lock_for_update()
+            .first_or_fail()
+            .await?;
+
+        if !locked.awaits_goods() {
+            invalid!(items => "Pembelian yang sudah selesai tidak bisa diubah.");
+        }
+
+        if locked.status == PurchaseStatus::PartiallyReceived {
+            // The form checked these against the order date it sent, which is locked here.
+            if form.due_date.is_some_and(|date| date < locked.ordered_at) {
+                invalid!(due_date => "Jatuh tempo tidak boleh sebelum tanggal pesan.");
+            }
+
+            if form.not_after.is_some_and(|date| date < locked.ordered_at) {
+                invalid!(not_after => "Batas terima tidak boleh sebelum tanggal pesan.");
+            }
+
+            update!(Purchase::query().filter(Purchase::id.eq(locked.id)) {
+                due_date: form.due_date,
+                not_after: form.not_after,
+                note: note.clone(),
+            })
+            .await?;
+
+            return Ok(locked.total);
+        }
+
+        PurchaseItem::query()
+            .filter(PurchaseItem::purchase_id.eq(locked.id))
+            .delete()
+            .await?;
+        let total = write_items(locked.id, &form.items).await?;
+
+        update!(Purchase::query().filter(Purchase::id.eq(locked.id)) {
+            supplier_id: form.supplier_id,
+            ordered_at: form.ordered_at,
+            due_date,
+            not_after: form.not_after,
+            note: note.clone(),
+            total,
+        })
+        .await?;
+
+        Ok(total)
+    })
+    .await?;
+
+    ActivityLog::record(
+        Some(user.id),
+        None,
+        "purchase.update",
+        format!("Ubah pembelian {}", purchase.code),
+        Some(("purchases", purchase.id)),
+        Some(json!({ "total_before": purchase.total, "total": total })),
+    )
+    .await?;
+
+    inertia::flash("success", format!("Pembelian {} diperbarui.", purchase.code))?;
 
     Ok(Redirect::to(format!("/purchases/{}", purchase.id)))
 }
@@ -339,7 +501,7 @@ pub async fn show(purchase: Purchase) -> laravel::Result<Page> {
         "outstanding": purchase.outstanding(),
         "overpaid": purchase.overpaid(),
         "is_overdue": purchase.is_overdue(clock.today()),
-        "supplier": { "id": purchase.supplier.id, "name": purchase.supplier.name },
+        "supplier": { "id": purchase.supplier.id, "name": purchase.supplier.name, "phone": purchase.supplier.phone },
         "created_by": purchase.user.name,
         "received_by": purchase.received_by_user.as_ref().map(|user| user.name.clone()),
         "received_at": purchase.received_at.map(|at| clock.stamp(at)),
@@ -351,6 +513,10 @@ pub async fn show(purchase: Purchase) -> laravel::Result<Page> {
             "returned_qty": item.returned_qty,
             "outstanding_qty": item.outstanding_qty(),
             "returnable_qty": item.returnable_qty(),
+            "unit_name": item.unit_name,
+            "unit_qty": item.unit_qty,
+            "qty_label": item.qty_label(item.qty),
+            "unit_cost": item.unit_cost(),
             "cost": item.cost,
             "subtotal": item.subtotal,
             "expires_at": item.expires_at.map(|date| date.to_string()),

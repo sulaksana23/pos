@@ -2,6 +2,19 @@
 
 Nomor versi mengikuti [Semantic Versioning](https://semver.org/).
 
+## 0.15.0 - 2026-12-28
+
+### Baru
+
+- PO bisa diubah selama barangnya belum datang. Setelah diterima sebagian, jatuh tempo, batas terima, dan catatannya masih bisa diubah, jadi batas terima bisa diperpanjang.
+- Pembelian per pak atau dus dengan harga per satuan itu; stok tetap masuk per biji. Penerimaan dan retur bisa diisi per dus atau per biji.
+- Cetak PO, bukti terima barang (GRN), dan retur (RTV), serta kirim PO ke supplier lewat WhatsApp.
+
+### Diperbaiki
+
+- Hutang dan jumlah pembelian di halaman Supplier hanya menghitung cabang yang sedang dibuka.
+- Usulan belanja menghitung isi pak dan dus yang terjual, bukan satu biji per dus.
+
 ## 0.14.0 - 2026-12-28
 
 ### Baru

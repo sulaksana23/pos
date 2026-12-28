@@ -37,7 +37,7 @@ pub async fn suggestions() -> laravel::Result<Vec<Suggestion>> {
         .get()
         .await?
     {
-        *sold.entry(item.product_id).or_default() += item.qty;
+        *sold.entry(item.product_id).or_default() += item.qty * item.unit_qty;
     }
 
     let levels = stock::levels().await?;

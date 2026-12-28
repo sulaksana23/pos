@@ -4,7 +4,7 @@ use laravel::prelude::*;
 use laravel::validation::{Rule, Rules};
 use serde_json::{Value, json};
 
-use crate::models::{Purchase, Supplier};
+use crate::models::{Branch, Purchase, Supplier};
 
 #[laravel::input]
 #[validate(authenticated, rules = Self::rules)]
@@ -46,14 +46,17 @@ impl SupplierForm {
     }
 }
 
-/// Suppliers with their purchase count and remaining debt.
+/// Suppliers with their purchase count and remaining debt in this branch.
 pub async fn index() -> laravel::Result<Page> {
     let suppliers: Vec<Supplier> = Supplier::query()
         .order_by(Supplier::name)
         .order_by(Supplier::id)
         .get()
         .await?;
-    let purchases: Vec<Purchase> = Purchase::query().get().await?;
+    let purchases: Vec<Purchase> = Purchase::query()
+        .filter(Purchase::branch_id.eq(Branch::current_id()))
+        .get()
+        .await?;
 
     let rows: Vec<Value> = suppliers
         .iter()

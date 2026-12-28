@@ -3,7 +3,7 @@
 English | [Bahasa Indonesia](README.id.md)
 
 [![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-0.14.0-0891b2)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.15.0-0891b2)](CHANGELOG.md)
 
 A point of sale for cafes and restaurants: cashier, table QR ordering, kitchen board, stock, purchasing and reports. Built with Laravel for Rust, React and PostgreSQL. The interface is in Indonesian.
 
@@ -132,6 +132,8 @@ Stock, vouchers and points adjust automatically.
 ### Purchasing and cash closing
 
 Purchase orders carry a **not after** date: goods arriving later are refused. Deliveries are recorded as goods received notes (`GRN-…`) and may come in parts; a short order can be closed so the bill follows what arrived. Goods can go back to the supplier as a return to vendor (`RTV-…`), which takes the stock out and lowers the debt. If you already paid too much, including a down payment on a cancelled order, the money the supplier pays back is recorded on that order and counts in cash flow. Each supplier has its own credit terms that fill in the due date.
+
+Goods can be bought by the box and enter stock as pieces. An order can be changed until its goods arrive, printed along with its delivery and return notes, or sent to the supplier over WhatsApp.
 
 Record supplier purchases and what you owe, then match the cash drawer each day. **Isi dari stok menipis** fills a new purchase with every product at or under its minimum, enough for two weeks of last month's sales or twice the minimum, whichever is more.
 
@@ -263,7 +265,7 @@ Sign in with `admin@pos.test` and the password `password`.
 | `cargo run -- reverb:start` | Run live updates for the kitchen board |
 | `cargo run -- schedule:work` | Run the daily backup and daily report on schedule |
 | `cargo run -- pos:daily-report` | Send today's report now (`--date 2026-12-24` for another day) |
-| `cargo test` | Run the 239 tests; needs PostgreSQL |
+| `cargo test` | Run the 244 tests; needs PostgreSQL |
 | `cargo clippy --all-targets` | Check the Rust code |
 | `npm run check` | Check frontend formatting and types |
 | `npm run build` | Build the frontend for production |
