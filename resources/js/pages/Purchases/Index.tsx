@@ -12,19 +12,22 @@ type PurchaseRow = {
     code: string;
     ordered_at: string;
     supplier_name: string;
-    status: 'ordered' | 'received' | 'cancelled';
+    status: 'ordered' | 'partially_received' | 'received' | 'cancelled';
     status_label: string;
     total: number;
     paid_amount: number;
     outstanding: number;
     due_date: string | null;
     is_overdue: boolean;
+    not_after: string | null;
+    is_past_not_after: boolean;
 };
 
 type Summary = { ordered: number; debt: number; overdue: number };
 
 const statusClass: Record<PurchaseRow['status'], string> = {
     ordered: 'border-amber-200 bg-amber-50 text-amber-700',
+    partially_received: 'border-sky-200 bg-sky-50 text-sky-700',
     received: 'border-emerald-200 bg-emerald-50 text-emerald-700',
     cancelled: 'border-slate-200 bg-slate-100 text-slate-500',
 };
@@ -103,10 +106,11 @@ export default function Index({
                         id="status"
                         value={status}
                         onChange={(event) => setStatus(event.target.value)}
-                        className={`field w-32`}
+                        className={`field w-40`}
                     >
                         <option value="">Semua</option>
                         <option value="ordered">Dipesan</option>
+                        <option value="partially_received">Diterima sebagian</option>
                         <option value="received">Diterima</option>
                         <option value="cancelled">Dibatalkan</option>
                     </select>
@@ -194,6 +198,11 @@ export default function Index({
                                     >
                                         {purchase.status_label}
                                     </span>
+                                    {purchase.is_past_not_after && (
+                                        <span className="mt-0.5 block text-[10px] font-semibold text-rose-600">
+                                            Lewat batas {purchase.not_after}
+                                        </span>
+                                    )}
                                 </td>
                                 <td data-label="Total" className="px-3 py-2 text-right tabular-nums text-slate-700">
                                     {rupiah(purchase.total)}

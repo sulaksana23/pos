@@ -17,11 +17,12 @@ pub enum StockAdjustmentReason {
     Return,
     Import,
     Transfer,
+    SupplierReturn,
     Other,
 }
 
 impl StockAdjustmentReason {
-    pub const CHOICES: [StockAdjustmentReason; 10] = [
+    pub const CHOICES: [StockAdjustmentReason; 11] = [
         StockAdjustmentReason::StockOpname,
         StockAdjustmentReason::Restock,
         StockAdjustmentReason::Purchase,
@@ -31,6 +32,7 @@ impl StockAdjustmentReason {
         StockAdjustmentReason::Return,
         StockAdjustmentReason::Import,
         StockAdjustmentReason::Transfer,
+        StockAdjustmentReason::SupplierReturn,
         StockAdjustmentReason::Other,
     ];
 
@@ -45,6 +47,7 @@ impl StockAdjustmentReason {
             StockAdjustmentReason::Return => "Retur pelanggan",
             StockAdjustmentReason::Import => "Impor massal",
             StockAdjustmentReason::Transfer => "Kirim antarcabang",
+            StockAdjustmentReason::SupplierReturn => "Retur ke supplier",
             StockAdjustmentReason::Other => "Lainnya",
         }
     }

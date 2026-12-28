@@ -1,4 +1,7 @@
-use app::models::{ActivityLog, Product, Purchase, PurchaseStatus, StockAdjustment, Supplier, User};
+use app::models::{
+    ActivityLog, Product, Purchase, PurchaseItem, PurchaseReceipt, PurchaseReturn, PurchaseStatus, StockAdjustment,
+    Supplier, User,
+};
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
@@ -63,7 +66,7 @@ async fn kasir_cannot_manage_purchases(app: Application) -> laravel::Result<()> 
         .acting_as(&kasir)
         .await
         .assert_forbidden();
-    app.post(format!("/purchases/{}/receive", purchase.id))
+    app.post(format!("/purchases/{}/receipts", purchase.id))
         .acting_as(&kasir)
         .await
         .assert_forbidden();
@@ -241,14 +244,10 @@ async fn receiving_a_purchase_updates_stock_and_weighted_cost(app: Application) 
 
     let purchase = latest().await?;
 
-    app.post(format!("/purchases/{}/receive", purchase.id))
+    app.post(format!("/purchases/{}/receipts", purchase.id))
         .acting_as(&admin)
         .await
-        .assert_redirect_to(format!("/purchases/{}", purchase.id))
-        .assert_session_has(
-            "inertia.flash_data.success",
-            "Barang diterima. Stok dan harga beli produk sudah diperbarui.",
-        );
+        .assert_redirect_to(format!("/purchases/{}", purchase.id));
 
     let received = Purchase::find_or_fail(purchase.id).await?;
     assert_eq!(received.status, PurchaseStatus::Received);
@@ -267,19 +266,15 @@ async fn receiving_a_purchase_updates_stock_and_weighted_cost(app: Application) 
     assert_eq!(adjustment.reason_label(), "Pembelian dari supplier");
     assert_eq!(
         adjustment.note.as_deref(),
-        Some(format!("Pembelian {}", purchase.code).as_str())
+        Some(format!("Pembelian {} (GRN-{}-0001)", purchase.code, stamp()).as_str())
     );
     assert_eq!(adjustment.user_id, admin.id);
 
     // Menerima dua kali ditolak dan stok tidak berubah.
-    app.post(format!("/purchases/{}/receive", purchase.id))
+    app.post(format!("/purchases/{}/receipts", purchase.id))
         .acting_as(&admin)
         .await
-        .assert_redirect_to(format!("/purchases/{}", purchase.id))
-        .assert_session_has(
-            "inertia.flash_data.error",
-            "Pembelian ini sudah diterima atau dibatalkan.",
-        );
+        .assert_invalid(&["items"]);
 
     assert_eq!(Product::find_or_fail(coffee.id).await?.stock, 20);
     assert_eq!(StockAdjustment::query().count().await?, 1);
@@ -463,7 +458,7 @@ async fn index_filters_by_status_supplier_and_unpaid(app: Application) -> larave
         .acting_as(&admin)
         .json(json!({ "amount": 18_000, "paid_at": day, "payment_method": "cash" }))
         .await;
-    app.post(format!("/purchases/{}/receive", purchases[1].id))
+    app.post(format!("/purchases/{}/receipts", purchases[1].id))
         .acting_as(&admin)
         .await;
     app.post(format!("/purchases/{}/cancel", purchases[2].id))
@@ -589,6 +584,131 @@ async fn the_due_date_follows_the_suppliers_credit_terms(app: Application) -> la
         .await
         .assert_redirect_to("/suppliers");
     assert_eq!(Supplier::find_or_fail(cash_supplier.id).await?.payment_terms, 14);
+
+    Ok(())
+}
+
+async fn ordered(
+    app: &Application,
+    admin: &User,
+    product: &Product,
+    qty: i64,
+    extra: Value,
+) -> laravel::Result<Purchase> {
+    let supplier = Supplier::factory().create().await?;
+    let mut body = json!({
+        "supplier_id": supplier.id,
+        "ordered_at": today(),
+        "items": [{ "product_id": product.id, "qty": qty, "cost": 10_000 }],
+    });
+    body.as_object_mut()
+        .expect("object")
+        .extend(extra.as_object().expect("object").clone());
+    app.post("/purchases").acting_as(admin).json(body).await;
+
+    latest().await
+}
+
+#[laravel::test]
+async fn goods_can_arrive_in_several_deliveries(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let coffee = product("Kopi", 0, 10_000).await?;
+    let purchase = ordered(&app, &admin, &coffee, 10, json!({})).await?;
+    let item = PurchaseItem::query().first_or_fail().await?;
+
+    app.post(format!("/purchases/{}/receipts", purchase.id))
+        .acting_as(&admin)
+        .json(json!({ "qty": { item.id.to_string(): 11 } }))
+        .await
+        .assert_invalid(&["items"]);
+
+    app.post(format!("/purchases/{}/receipts", purchase.id))
+        .acting_as(&admin)
+        .json(json!({ "qty": { item.id.to_string(): 6 }, "note": "Kiriman pertama" }))
+        .await
+        .assert_redirect_to(format!("/purchases/{}", purchase.id));
+    assert_eq!(
+        Purchase::find_or_fail(purchase.id).await?.status,
+        PurchaseStatus::PartiallyReceived
+    );
+    assert_eq!(Product::find_or_fail(coffee.id).await?.stock, 6);
+
+    // The supplier cannot send the rest, so the order closes and is billed for what came.
+    app.post(format!("/purchases/{}/cancel", purchase.id))
+        .acting_as(&admin)
+        .await
+        .assert_redirect_to(format!("/purchases/{}", purchase.id));
+    let closed = Purchase::find_or_fail(purchase.id).await?;
+    assert_eq!((closed.status, closed.total), (PurchaseStatus::Received, 60_000));
+    assert_eq!(PurchaseReceipt::query().count().await?, 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn late_goods_are_refused_after_the_not_after_date(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let coffee = product("Kopi", 0, 10_000).await?;
+    let purchase = ordered(&app, &admin, &coffee, 5, json!({})).await?;
+    update!(Purchase::query().filter(Purchase::id.eq(purchase.id)) {
+        not_after: Some("2020-01-01".parse::<laravel::time::civil::Date>()?),
+    })
+    .await?;
+
+    app.post(format!("/purchases/{}/receipts", purchase.id))
+        .acting_as(&admin)
+        .await
+        .assert_invalid(&["items"]);
+    assert_eq!(Product::find_or_fail(coffee.id).await?.stock, 0);
+
+    app.post("/purchases")
+        .acting_as(&admin)
+        .json(json!({
+            "supplier_id": purchase.supplier_id,
+            "ordered_at": today(),
+            "not_after": "2020-01-01",
+            "items": [{ "product_id": coffee.id, "qty": 1, "cost": 10_000 }],
+        }))
+        .await
+        .assert_invalid(&["not_after"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn goods_go_back_to_the_supplier_and_lower_the_debt(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let coffee = product("Kopi", 0, 10_000).await?;
+    let purchase = ordered(&app, &admin, &coffee, 10, json!({ "receive_now": true })).await?;
+    let item = PurchaseItem::query().first_or_fail().await?;
+
+    app.post(format!("/purchases/{}/returns", purchase.id))
+        .acting_as(&admin)
+        .json(json!({ "qty": { item.id.to_string(): 11 }, "reason": "damaged" }))
+        .await
+        .assert_invalid(&["items"]);
+
+    app.post(format!("/purchases/{}/returns", purchase.id))
+        .acting_as(&admin)
+        .json(json!({ "qty": { item.id.to_string(): 3 }, "reason": "damaged", "note": "Kemasan bocor" }))
+        .await
+        .assert_redirect_to(format!("/purchases/{}", purchase.id));
+
+    let after = Purchase::find_or_fail(purchase.id).await?;
+    assert_eq!((after.returned_total, after.outstanding()), (30_000, 70_000));
+    assert_eq!(Product::find_or_fail(coffee.id).await?.stock, 7);
+    assert_eq!(PurchaseItem::find_or_fail(item.id).await?.returnable_qty(), 7);
+    let sent_back = PurchaseReturn::query().first_or_fail().await?;
+    assert!(sent_back.code.starts_with("RTV-"));
+    assert_eq!(sent_back.total, 30_000);
+    let adjustment = StockAdjustment::query()
+        .latest(StockAdjustment::id)
+        .first_or_fail()
+        .await?;
+    assert_eq!(
+        (adjustment.qty_change, adjustment.reason_label()),
+        (-3, "Retur ke supplier")
+    );
 
     Ok(())
 }

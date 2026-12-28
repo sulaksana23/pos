@@ -2,6 +2,18 @@
 
 Nomor versi mengikuti [Semantic Versioning](https://semver.org/).
 
+## 0.13.0 - 2026-12-28
+
+### Baru
+
+- Batas terima PO (not after date). Barang yang datang setelah tanggal itu ditolak, dan PO-nya ditandai lewat batas.
+- Penerimaan barang (GRN) bisa bertahap. Setiap kedatangan punya nomor `GRN-…`, jumlah per barang, tanggal kedaluwarsa, dan catatan. PO berstatus "Diterima sebagian" sampai semua datang, atau sisanya ditutup sehingga tagihan mengikuti barang yang diterima.
+- Retur ke supplier (RTV) dengan nomor `RTV-…` dan alasan (rusak, kedaluwarsa, salah kirim, kelebihan kirim). Stok berkurang, hutang ke supplier dipotong, dan kelebihan bayar ditampilkan untuk ditagih balik.
+
+### Diubah
+
+- `POST /purchases/{id}/receive` diganti `POST /purchases/{id}/receipts`; retur memakai `POST /purchases/{id}/returns`.
+
 ## 0.12.0 - 2026-12-28
 
 ### Baru

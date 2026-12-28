@@ -7,6 +7,7 @@ pub mod modifiers;
 pub mod open_bills;
 pub mod product_import;
 pub mod promotions;
+pub mod purchasing;
 pub mod qris;
 pub mod reports;
 pub mod restock;

@@ -134,7 +134,7 @@ async fn receiving_goods_records_their_expiry(app: Application) -> laravel::Resu
         .await;
     let purchase = Purchase::query().first_or_fail().await?;
     let item = PurchaseItem::query().first_or_fail().await?;
-    app.post(format!("/purchases/{}/receive", purchase.id))
+    app.post(format!("/purchases/{}/receipts", purchase.id))
         .acting_as(&admin)
         .json(json!({ "expires": { item.id.to_string(): "2027-03-01" } }))
         .await

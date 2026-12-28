@@ -26,6 +26,7 @@ export default function Create({
     const [supplierId, setSupplierId] = useState('');
     const [orderedAt, setOrderedAt] = useState(today);
     const [dueDate, setDueDate] = useState('');
+    const [notAfter, setNotAfter] = useState('');
     const termsOf = (id: string) => suppliers.find((supplier) => String(supplier.id) === id)?.payment_terms ?? 0;
 
     /** The supplier's credit terms counted from the order date, or empty for cash suppliers. */
@@ -61,6 +62,7 @@ export default function Create({
                 supplier_id: Number(supplierId),
                 ordered_at: orderedAt,
                 due_date: dueDate || null,
+                not_after: notAfter || null,
                 note: note || null,
                 receive_now: receiveNow,
                 items: items.map((item) => ({
@@ -94,7 +96,7 @@ export default function Create({
             <form onSubmit={submit} className="mt-3 grid gap-3 lg:grid-cols-[1fr_320px]">
                 <div className="space-y-3">
                     <div className="card p-3">
-                        <div className="grid gap-2 sm:grid-cols-3">
+                        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
                             <div>
                                 <label htmlFor="supplier_id" className="field-label">
                                     Supplier
@@ -156,6 +158,23 @@ export default function Create({
                                     </p>
                                 )}
                                 {errors.due_date && <p className="field-error">{errors.due_date}</p>}
+                            </div>
+                            <div>
+                                <label htmlFor="not_after" className="field-label">
+                                    Batas terima (not after)
+                                </label>
+                                <input
+                                    id="not_after"
+                                    type="date"
+                                    min={orderedAt}
+                                    value={notAfter}
+                                    onChange={(event) => setNotAfter(event.target.value)}
+                                    className="field tabular-nums"
+                                />
+                                <p className="mt-1 text-[11px] text-slate-400">
+                                    Barang yang datang setelah tanggal ini ditolak.
+                                </p>
+                                {errors.not_after && <p className="field-error">{errors.not_after}</p>}
                             </div>
                         </div>
                         <div className="mt-2">

@@ -48,7 +48,10 @@ pub use product::{Product, ProductFactory};
 pub use product_batch::ProductBatch;
 pub use product_unit::ProductUnit;
 pub use promotion::{Promotion, PromotionKind};
-pub use purchase::{Purchase, PurchaseFactory, PurchaseItem, PurchasePayment, PurchaseStatus};
+pub use purchase::{
+    Purchase, PurchaseFactory, PurchaseItem, PurchasePayment, PurchaseReceipt, PurchaseReceiptItem, PurchaseReturn,
+    PurchaseReturnItem, PurchaseStatus, VendorReturnReason,
+};
 pub use qris_charge::{QrisCharge, QrisStatus};
 pub use setting::Setting;
 pub use stock_adjustment::{StockAdjustment, StockAdjustmentReason};

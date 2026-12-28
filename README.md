@@ -3,7 +3,7 @@
 English | [Bahasa Indonesia](README.id.md)
 
 [![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-0.12.0-0891b2)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.13.0-0891b2)](CHANGELOG.md)
 
 A point of sale for cafes and restaurants: cashier, table QR ordering, kitchen board, stock, purchasing and reports. Built with Laravel for Rust, React and PostgreSQL. The interface is in Indonesian.
 
@@ -130,6 +130,8 @@ Stock, vouchers and points adjust automatically.
 ![Sale detail with return, exchange and void](docs/images/detail.png)
 
 ### Purchasing and cash closing
+
+Purchase orders carry a **not after** date: goods arriving later are refused. Deliveries are recorded as goods received notes (`GRN-…`) and may come in parts; a short order can be closed so the bill follows what arrived. Goods can go back to the supplier as a return to vendor (`RTV-…`), which takes the stock out and lowers the debt. Each supplier has its own credit terms that fill in the due date.
 
 Record supplier purchases and what you owe, then match the cash drawer each day. **Isi dari stok menipis** fills a new purchase with every product at or under its minimum, enough for two weeks of last month's sales or twice the minimum, whichever is more.
 
@@ -261,7 +263,7 @@ Sign in with `admin@pos.test` and the password `password`.
 | `cargo run -- reverb:start` | Run live updates for the kitchen board |
 | `cargo run -- schedule:work` | Run the daily backup and daily report on schedule |
 | `cargo run -- pos:daily-report` | Send today's report now (`--date 2026-12-24` for another day) |
-| `cargo test` | Run the 232 tests; needs PostgreSQL |
+| `cargo test` | Run the 235 tests; needs PostgreSQL |
 | `cargo clippy --all-targets` | Check the Rust code |
 | `npm run check` | Check frontend formatting and types |
 | `npm run build` | Build the frontend for production |

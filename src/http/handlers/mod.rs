@@ -20,6 +20,8 @@ pub mod product_imports;
 pub mod product_units;
 pub mod products;
 pub mod promotions;
+pub mod purchase_receipts;
+pub mod purchase_returns;
 pub mod purchases;
 pub mod qris_charges;
 pub mod register;

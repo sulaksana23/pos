@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 use laravel::db;
 use laravel::inertia::{self, Page, props};
@@ -9,10 +9,10 @@ use laravel::validation::{Rule, Rules, invalid};
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::actions::{expiry, restock, stock};
+use crate::actions::{purchasing, restock, stock};
 use crate::models::{
-    ActivityLog, Branch, PaymentMethod, Product, ProductBatch, Purchase, PurchaseItem, PurchasePayment, PurchaseStatus,
-    StockAdjustment, StockAdjustmentReason, Supplier, User,
+    ActivityLog, Branch, PaymentMethod, Product, Purchase, PurchaseItem, PurchasePayment, PurchaseReceipt,
+    PurchaseReturn, PurchaseStatus, Supplier, User, VendorReturnReason,
 };
 use crate::support::clock::StoreClock;
 use crate::support::money;
@@ -34,6 +34,8 @@ pub struct PurchaseForm {
     pub ordered_at: Date,
     #[validate(after_or_equal(ordered_at))]
     pub due_date: Option<Date>,
+    #[validate(after_or_equal(ordered_at))]
+    pub not_after: Option<Date>,
     #[validate(max_length(255))]
     pub note: Option<String>,
     #[validate(required, min_items(1), max_items(100))]
@@ -58,13 +60,6 @@ pub struct PurchaseItemForm {
     #[validate(required, min_value(0), max_value(100_000_000))]
     pub cost: i64,
     pub expires_at: Option<Date>,
-}
-
-/// Expiry dates read off the goods when they arrive, by purchase item.
-#[laravel::input]
-#[validate(authenticated)]
-pub struct ReceiveForm {
-    pub expires: Option<HashMap<u64, Option<Date>>>,
 }
 
 #[laravel::input]
@@ -135,6 +130,8 @@ pub async fn index(Query(filters): Query<PurchaseFilters>) -> laravel::Result<Pa
                 "outstanding": purchase.outstanding(),
                 "due_date": purchase.due_date.map(|date| date.to_string()),
                 "is_overdue": purchase.is_overdue(clock.today()),
+                "not_after": purchase.not_after.map(|date| date.to_string()),
+                "is_past_not_after": purchase.is_past_not_after(clock.today()),
             })
         });
 
@@ -250,6 +247,7 @@ pub async fn store(
             user_id: user.id,
             ordered_at: form.ordered_at,
             due_date,
+            not_after: form.not_after,
             note: cleaned(&form.note).as_deref(),
         })
         .await?;
@@ -279,7 +277,7 @@ pub async fn store(
         update!(Purchase::query().filter(Purchase::id.eq(purchase.id)) { total }).await?;
 
         if form.receive_now.unwrap_or(false) {
-            receive_locked(purchase.id, user.id).await?;
+            purchasing::receive(purchase.id, user.id, None, None).await?;
         }
 
         Ok(purchase)
@@ -301,13 +299,27 @@ pub async fn show(purchase: Purchase) -> laravel::Result<Page> {
             Purchase::received_by_user,
             Purchase::items,
             Purchase::payments.with(PurchasePayment::user),
+            Purchase::receipts.with((PurchaseReceipt::user, PurchaseReceipt::items)),
+            Purchase::returns.with((PurchaseReturn::user, PurchaseReturn::items)),
         ))
         .first_or_fail()
         .await?;
+    let name_of = |item_id: u64| {
+        purchase
+            .items
+            .iter()
+            .find(|item| item.id == item_id)
+            .map(|item| item.product_name.clone())
+            .unwrap_or_default()
+    };
 
     let payment_methods: Vec<Value> = PaymentMethod::CHOICES
         .into_iter()
         .map(|method| json!({ "value": method, "label": method.label() }))
+        .collect();
+    let return_reasons: Vec<Value> = VendorReturnReason::CHOICES
+        .into_iter()
+        .map(|reason| json!({ "value": reason, "label": reason.label() }))
         .collect();
 
     let payload = json!({
@@ -317,22 +329,57 @@ pub async fn show(purchase: Purchase) -> laravel::Result<Page> {
         "status_label": purchase.status_label(),
         "ordered_at": purchase.ordered_at.to_string(),
         "due_date": purchase.due_date.map(|date| date.to_string()),
+        "not_after": purchase.not_after.map(|date| date.to_string()),
+        "is_past_not_after": purchase.is_past_not_after(clock.today()),
         "note": purchase.note,
         "total": purchase.total,
+        "returned_total": purchase.returned_total,
+        "payable": purchase.payable(),
         "paid_amount": purchase.paid_amount,
         "outstanding": purchase.outstanding(),
+        "overpaid": (purchase.paid_amount - purchase.payable()).max(0),
         "is_overdue": purchase.is_overdue(clock.today()),
         "supplier": { "id": purchase.supplier.id, "name": purchase.supplier.name },
         "created_by": purchase.user.name,
         "received_by": purchase.received_by_user.as_ref().map(|user| user.name.clone()),
         "received_at": purchase.received_at.map(|at| clock.stamp(at)),
         "items": purchase.items.iter().map(|item| json!({
+            "id": item.id,
             "product_name": item.product_name,
             "qty": item.qty,
+            "received_qty": item.received_qty,
+            "returned_qty": item.returned_qty,
+            "outstanding_qty": item.outstanding_qty(),
+            "returnable_qty": item.returnable_qty(),
             "cost": item.cost,
             "subtotal": item.subtotal,
-            "id": item.id,
             "expires_at": item.expires_at.map(|date| date.to_string()),
+        })).collect::<Vec<_>>(),
+        "receipts": purchase.receipts.iter().map(|receipt| json!({
+            "id": receipt.id,
+            "code": receipt.code,
+            "received_at": clock.stamp(receipt.created_at),
+            "user": receipt.user.name,
+            "note": receipt.note,
+            "items": receipt.items.iter().map(|line| json!({
+                "product_name": name_of(line.purchase_item_id),
+                "qty": line.qty,
+                "expires_at": line.expires_at.map(|date| date.to_string()),
+            })).collect::<Vec<_>>(),
+        })).collect::<Vec<_>>(),
+        "returns": purchase.returns.iter().map(|sent_back| json!({
+            "id": sent_back.id,
+            "code": sent_back.code,
+            "returned_at": clock.stamp(sent_back.created_at),
+            "user": sent_back.user.name,
+            "reason_label": sent_back.reason.label(),
+            "note": sent_back.note,
+            "total": sent_back.total,
+            "items": sent_back.items.iter().map(|line| json!({
+                "product_name": line.product_name,
+                "qty": line.qty,
+                "subtotal": line.subtotal,
+            })).collect::<Vec<_>>(),
         })).collect::<Vec<_>>(),
         "payments": purchase.payments.iter().map(|payment| json!({
             "paid_at": payment.paid_at.to_string(),
@@ -348,56 +395,9 @@ pub async fn show(purchase: Purchase) -> laravel::Result<Page> {
         props! {
             purchase => payload,
             paymentMethods => payment_methods,
+            returnReasons => return_reasons,
         },
     ))
-}
-
-/// Receives the goods: stock goes up and the product cost becomes a weighted average.
-pub async fn receive(
-    Authenticated(user): Authenticated<User>,
-    purchase: Purchase,
-    Valid(form): Valid<ReceiveForm>,
-) -> laravel::Result<Redirect> {
-    let expires = form.expires.unwrap_or_default();
-
-    let received = db::transaction(async |_| {
-        let Some(locked) = Purchase::query()
-            .filter(Purchase::id.eq(purchase.id))
-            .lock_for_update()
-            .first()
-            .await?
-        else {
-            return Ok(false);
-        };
-
-        if locked.status != PurchaseStatus::Ordered {
-            return Ok(false);
-        }
-
-        for (item_id, expires_at) in &expires {
-            update!(PurchaseItem::query()
-                .filter(PurchaseItem::id.eq(*item_id) & PurchaseItem::purchase_id.eq(locked.id)) {
-                expires_at: *expires_at,
-            })
-            .await?;
-        }
-
-        receive_locked(locked.id, user.id).await?;
-
-        Ok(true)
-    })
-    .await?;
-
-    if received {
-        inertia::flash(
-            "success",
-            "Barang diterima. Stok dan harga beli produk sudah diperbarui.",
-        )?;
-    } else {
-        inertia::flash("error", "Pembelian ini sudah diterima atau dibatalkan.")?;
-    }
-
-    Ok(Redirect::to(format!("/purchases/{}", purchase.id)))
 }
 
 pub async fn cancel(
@@ -405,6 +405,20 @@ pub async fn cancel(
     purchase: Purchase,
     request: Request,
 ) -> laravel::Result<Redirect> {
+    if purchase.status == PurchaseStatus::PartiallyReceived {
+        let dropped = purchasing::close_short(purchase.id).await?;
+        inertia::flash(
+            "success",
+            format!(
+                "Sisa PO {} ditutup. Tagihan berkurang {}.",
+                purchase.code,
+                money::rupiah(dropped)
+            ),
+        )?;
+
+        return Ok(Redirect::to(format!("/purchases/{}", purchase.id)));
+    }
+
     if purchase.status != PurchaseStatus::Ordered {
         inertia::flash("error", "Hanya pesanan yang belum diterima yang bisa dibatalkan.")?;
 
@@ -486,72 +500,4 @@ pub async fn store_payment(
     inertia::flash("success", "Pembayaran ke supplier tercatat.")?;
 
     Ok(Redirect::to(format!("/purchases/{}", purchase.id)))
-}
-
-/// Adds stock and recalculates the weighted average cost. Must run inside a transaction.
-async fn receive_locked(purchase_id: u64, user_id: u64) -> laravel::Result<()> {
-    let purchase = Purchase::query()
-        .filter(Purchase::id.eq(purchase_id))
-        .first_or_fail()
-        .await?;
-    let items: Vec<PurchaseItem> = PurchaseItem::query()
-        .filter(PurchaseItem::purchase_id.eq(purchase.id))
-        .get()
-        .await?;
-
-    for item in &items {
-        let product = Product::query()
-            .filter(Product::id.eq(item.product_id))
-            .lock_for_update()
-            .first_or_fail()
-            .await?;
-        expiry::settle(&product).await?;
-        let before = stock::here(&product).await?;
-        // The cost is shared, so it is averaged over every branch and goods on the way.
-        let base = (product.stock + stock::on_the_way(product.id).await?).max(0);
-        let average_cost = if base + item.qty > 0 {
-            ((base as f64 * product.cost as f64 + item.qty as f64 * item.cost as f64) / (base + item.qty) as f64)
-                .round() as i64
-        } else {
-            item.cost
-        };
-
-        update!(Product::query().filter(Product::id.eq(product.id)) {
-            cost: average_cost,
-        })
-        .await?;
-        stock::change(product.id, item.qty).await?;
-
-        create!(StockAdjustment {
-            branch_id: Branch::current_id(),
-            product_id: product.id,
-            user_id,
-            qty_before: before,
-            qty_change: item.qty,
-            qty_after: before + item.qty,
-            reason: StockAdjustmentReason::Purchase,
-            note: format!("Pembelian {}", purchase.code),
-        })
-        .await?;
-
-        if let Some(expires_at) = item.expires_at {
-            create!(ProductBatch {
-                branch_id: Branch::current_id(),
-                product_id: product.id,
-                purchase_id: Some(purchase.id),
-                expires_at,
-                qty: item.qty,
-            })
-            .await?;
-        }
-    }
-
-    update!(Purchase::query().filter(Purchase::id.eq(purchase.id)) {
-        status: PurchaseStatus::Received,
-        received_at: Some(laravel::now().timestamp()),
-        received_by: Some(user_id),
-    })
-    .await?;
-
-    Ok(())
 }
