@@ -3,7 +3,7 @@
 English | [Bahasa Indonesia](README.id.md)
 
 [![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-0.15.0-0891b2)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.15.1-0891b2)](CHANGELOG.md)
 
 A point of sale for cafes and restaurants: cashier, table QR ordering, kitchen board, stock, purchasing and reports. Built with Laravel for Rust, React and PostgreSQL. The interface is in Indonesian.
 

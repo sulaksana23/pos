@@ -2,6 +2,13 @@
 
 Nomor versi mengikuti [Semantic Versioning](https://semver.org/).
 
+## 0.15.1 - 2026-12-28
+
+### Diperbaiki
+
+- Akun pertama yang mendaftar di toko baru kini menjadi superadmin, jadi bisa mengatur cabang.
+- Promo untuk satu produk atau satu kategori tidak bisa disimpan sebelum produk atau kategorinya dipilih. Sebelumnya promo itu berlaku untuk semua produk.
+
 ## 0.15.0 - 2026-12-28
 
 ### Baru

@@ -59,7 +59,7 @@ pub async fn store(auth: Auth<User>, input: ValidRequest<Registration>) -> larav
     let role = if User::query().exists().await? {
         Role::Kasir
     } else {
-        Role::Admin
+        Role::Superadmin
     };
 
     let user = create!(User {

@@ -34,7 +34,7 @@ async fn the_home_page_sends_signed_in_users_to_the_kasir(app: Application) -> l
 }
 
 #[laravel::test]
-async fn the_first_registered_user_becomes_the_admin(app: Application) -> laravel::Result<()> {
+async fn the_first_registered_user_becomes_the_superadmin(app: Application) -> laravel::Result<()> {
     let response = app
         .post("/register")
         .form(register_form("Pemilik", "owner@example.com"))
@@ -45,7 +45,7 @@ async fn the_first_registered_user_becomes_the_admin(app: Application) -> larave
         .first_or_fail()
         .await?;
 
-    assert_eq!(user.role, Role::Admin);
+    assert_eq!(user.role, Role::Superadmin);
     assert!(user.active);
 
     response.assert_redirect_to("/kasir").assert_authenticated_as(&user);

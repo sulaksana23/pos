@@ -245,6 +245,7 @@ export default function Index({
                             </label>
                             <select
                                 id="product_id"
+                                required
                                 value={form.product_id}
                                 onChange={(event) => setForm({ ...form, product_id: event.target.value })}
                                 className="field"
@@ -266,6 +267,7 @@ export default function Index({
                             </label>
                             <select
                                 id="category"
+                                required
                                 value={form.category}
                                 onChange={(event) => setForm({ ...form, category: event.target.value })}
                                 className="field"
