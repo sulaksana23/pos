@@ -24,7 +24,7 @@
                 </div>
             </div>
 
-            <form method="POST" action="{{ route('products.update', $product) }}" class="space-y-3 p-4">
+            <form method="POST" action="{{ route('products.update', $product) }}" enctype="multipart/form-data" class="space-y-3 p-4">
                 @csrf
                 @method('PUT')
                 @include('products._fields', ['product' => $product])

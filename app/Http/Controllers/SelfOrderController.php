@@ -8,6 +8,8 @@ use App\Models\Concerns\BranchScope;
 use App\Models\DiningTable;
 use App\Models\ModifierGroup;
 use App\Models\Product;
+use App\Services\QrisService;
+use App\Services\SelfOrderPaymentService;
 use App\Services\SelfOrderService;
 use App\Services\StockService;
 use Illuminate\Http\JsonResponse;
@@ -28,7 +30,7 @@ class SelfOrderController extends Controller
             ->where('is_active', true)
             ->with(['modifierGroups' => fn ($query) => $query->where('is_active', true)->with('modifiers')])
             ->orderBy('name')
-            ->get(['id', 'sku', 'name', 'category', 'price', 'stock']));
+            ->get(['id', 'sku', 'name', 'category', 'image', 'price', 'stock']));
 
         $existingBill = $this->selfOrders->latestQrBill($table);
 
@@ -37,10 +39,12 @@ class SelfOrderController extends Controller
             'storeUrl' => route('self-order.store', $table->public_token),
             'statusUrl' => route('self-order.status', $table->public_token),
             'cancelUrl' => route('self-order.cancel', $table->public_token),
+            'payUrl' => app(QrisService::class)->enabled() ? route('self-order.pay', $table->public_token) : null,
             'products' => $products->map(fn (Product $product) => [
                 'id' => $product->id,
                 'name' => $product->name,
                 'category' => $product->category,
+                'image' => $product->image,
                 'price' => $product->price,
                 'stock' => $product->stock,
                 'modifier_groups' => $product->modifierGroups
@@ -91,6 +95,22 @@ class SelfOrderController extends Controller
             'open_bill' => null,
             'message' => 'Pesanan berhasil dibatalkan.',
         ]);
+    }
+
+    /**
+     * Pelanggan meminta kode QRIS untuk melunasi pesanan mejanya.
+     */
+    public function pay(string $token, SelfOrderPaymentService $payments): JsonResponse
+    {
+        $bill = $this->selfOrders->latestQrBill($this->resolveTable($token));
+
+        if (! $bill) {
+            return response()->json(['message' => 'Tidak ada pesanan yang perlu dibayar.'], 422);
+        }
+
+        $payments->charge($bill);
+
+        return response()->json(['open_bill' => $this->selfOrders->selfOrderPayload($bill)]);
     }
 
     /**

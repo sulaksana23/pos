@@ -7,8 +7,8 @@
 Aplikasi **Point of Sale (POS)** open-source berbasis **Laravel 13** untuk toko, kedai, dan restoran kecil–menengah. Satu aplikasi untuk kasir cepat, pesanan dine-in/takeaway/delivery per meja, **pesan mandiri lewat QR meja**, **layar dapur real-time**, **cetak langsung ke printer thermal**, stok & pembelian dari supplier, member & voucher, hingga laporan laba bersih dan arus kas untuk pemilik — berjalan di jaringan toko Anda sendiri lewat Docker.
 
 [![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg?branch=php-laravel)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml?query=branch%3Aphp-laravel)
-![Tests](https://img.shields.io/badge/tests-335_passed-16a34a)
-[![Versi](https://img.shields.io/badge/versi-0.15.0-0891b2)](CHANGELOG.md)
+![Tests](https://img.shields.io/badge/tests-355_passed-16a34a)
+[![Versi](https://img.shields.io/badge/versi-0.16.0-0891b2)](CHANGELOG.md)
 ![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
 ![PHP](https://img.shields.io/badge/PHP-8.4-777BB4?logo=php&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
@@ -42,7 +42,7 @@ Aplikasi **Point of Sale (POS)** open-source berbasis **Laravel 13** untuk toko,
 - **Aman untuk dipakai sehari-hari** — peran admin/kasir dijaga di server, rate limiting, audit log aksi sensitif, dan backup harian otomatis.
 - **Tanpa langganan & self-hosted** — data tetap di server Anda; satu `docker compose up` sudah cukup.
 - **Bisa dipasang seperti aplikasi** — PWA untuk tablet kasir/dapur dan HP.
-- **Teruji** — 335 test otomatis, Larastan level 5, dan CI GitHub Actions di setiap perubahan.
+- **Teruji** — 355 test otomatis, Larastan level 5, dan CI GitHub Actions di setiap perubahan.
 
 ## Fitur
 
@@ -50,6 +50,8 @@ Rincian lengkap setiap fitur ada di **[docs/fitur.md](docs/fitur.md)**.
 
 ### Penjualan & Kasir
 - Kasir cepat dengan pencarian (shortcut `/`), diskon per item & per transaksi, PPN, dan kembalian otomatis.
+- **Foto produk** di kasir dan halaman QR meja, diperkecil otomatis sebelum diunggah.
+- **Penjualan offline**: kasir tetap bisa berjualan saat server tidak terjangkau, lalu mengirimnya sendiri tanpa tercatat dua kali.
 - **Barcode**: pindai langsung ke keranjang; **harga grosir** berlaku otomatis mulai jumlah tertentu.
 - **Satuan pak/dus**, **QRIS otomatis** lewat Midtrans, dan **layar pelanggan** di jendela kedua.
 - Pembayaran Tunai/QRIS/Transfer/Kartu/**Kasbon**, termasuk **split payment**; struk 80 mm, printer thermal, atau **WhatsApp**.
@@ -58,11 +60,12 @@ Rincian lengkap setiap fitur ada di **[docs/fitur.md](docs/fitur.md)**.
 ### Restoran & Dapur
 - Pesanan dine-in/takeaway/delivery, catatan per item, **pesanan terbuka** per meja, pindah/gabung/pisah pesanan.
 - Master & **denah meja**, **reservasi** dengan slot 90 menit, dan **pesan mandiri lewat QR meja** dengan pelacakan status.
+- **Bayar sendiri dari meja** dengan QRIS di halaman QR (perlu kunci Midtrans).
 - **Layar dapur (KDS)** Antri → Dimasak → Siap, real-time, dengan cetak tiket dapur.
 
 ### Pelanggan & Promo
 - **Kasbon**: utang per pelanggan, cicilan, dan pengingat lewat WhatsApp.
-- **Member** dengan poin loyalti (dapat & tukar poin di kasir).
+- **Member** dengan poin loyalti (dapat & tukar poin di kasir), ikut tersimpan di pesanan terbuka dan disesuaikan saat retur.
 - **Promo otomatis**: beli X gratis Y atau diskon persen, dengan batas tanggal dan jam.
 - **Voucher** nominal/persen dengan minimal belanja, periode, dan kuota.
 
@@ -79,7 +82,7 @@ Rincian lengkap setiap fitur ada di **[docs/fitur.md](docs/fitur.md)**.
 - **Shift per kasir** dengan uang awal, uang laci, dan selisihnya.
 - **Laporan harian** lewat email/Telegram, serta **komisi dan target** per kasir.
 - Dashboard 7–30 hari yang memperbarui sendiri, **laporan penjualan** (laba kotor & bersih, per kategori, per kasir, tipe pesanan) dan ekspor CSV.
-- **Arus kas**, **beban operasional**, dan **tutup kasir** (pencocokan uang laci).
+- **Neraca**, **arus kas**, **beban operasional**, dan **tutup kasir** (pencocokan uang laci).
 
 ### Sistem & Keamanan
 - Peran Superadmin/Admin/Kasir, pengelolaan pengguna, pendaftaran publik tertutup, dan rate limiting.
@@ -247,7 +250,7 @@ Identitas toko, footer struk, poin member, dan **printer thermal** diatur dari m
 | Void, retur, tukar barang | ✅ | ❌ |
 | Produk, kategori, varian, stok, supplier, pembelian | ✅ | ❌ |
 | Meja, promo, voucher, ubah/hapus pelanggan | ✅ | ❌ |
-| Laporan, arus kas, beban, tutup kasir | ✅ | ❌ |
+| Laporan, neraca, arus kas, beban, tutup kasir | ✅ | ❌ |
 | Pengguna, pengaturan, audit log, backup | ✅ | ❌ |
 
 Halaman pesan mandiri `/order/{token}` bersifat publik (hanya dengan token QR meja aktif). Matriks lengkap per aksi ada di [docs/fitur.md](docs/fitur.md#peran--hak-akses).
@@ -266,7 +269,7 @@ Halaman pesan mandiri `/order/{token}` bersifat publik (hanya dengan token QR me
 ## Pengujian & Kualitas
 
 ```bash
-php artisan test --compact                          # 335 test, SQLite in-memory
+php artisan test --compact                          # 355 test, SQLite in-memory
 vendor/bin/pint                                     # format kode
 vendor/bin/phpstan analyse --memory-limit=1G        # Larastan level 5
 ```
@@ -277,9 +280,8 @@ Setiap push ke `main` atau `php-laravel` dan pull request dijalankan oleh [GitHu
 
 - Satu instalasi memakai satu zona waktu (WIB, WITA, atau WIT), dipilih di menu Pengaturan. Database menyimpan UTC.
 - WhatsApp terbuka dengan pesan yang sudah terisi; petugas menekan kirim sendiri.
-- Belum ada transaksi offline atau pembayaran online di halaman QR (pelanggan membayar di kasir).
-- Laporan berbasis laba & arus kas; belum ada neraca (aset/liabilitas).
-- Retur sebagian belum menyesuaikan poin member; pesanan terbuka belum menyimpan member; tukar barang belum mendukung varian.
+- Penjualan offline hanya untuk tunai, transfer, kartu, dan QRIS statis. Kasbon, voucher, poin, pesanan terbuka, dan QRIS Midtrans butuh server. Membuka ulang kasir saat offline butuh HTTPS (atau `localhost`); tanpa itu, biarkan halamannya terbuka.
+- Neraca menampilkan keadaan hari ini. Saldo awal, peralatan, dan pinjaman diisi manual, dan modal dihitung dari selisihnya.
 - Printer thermal hanya jenis jaringan (ESC/POS TCP); printer USB/Bluetooth lewat dialog cetak browser.
 - Belum ada uji browser end-to-end otomatis, reservasi berulang, atau editor denah meja bebas.
 - Backup tersimpan di server yang sama — simpan salinan di tempat lain secara berkala.

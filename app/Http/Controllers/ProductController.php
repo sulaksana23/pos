@@ -8,6 +8,7 @@ use App\Models\Branch;
 use App\Models\BranchPrice;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductPhoto;
 use App\Models\StockAdjustment;
 use App\Services\StockService;
 use App\Support\Barcode;
@@ -90,6 +91,7 @@ class ProductController extends Controller
     {
         $product = Product::create($request->productData());
         $this->stock->shift(Branch::currentId(), $product->id, (int) $product->stock);
+        $this->savePhoto($product, $request);
 
         return redirect()->route('products.index')->with('success', 'Produk berhasil ditambahkan.');
     }
@@ -127,6 +129,7 @@ class ProductController extends Controller
             $this->stock->shift(Branch::currentId(), $locked->id, $change);
 
             $this->saveBranchPrices($locked, $request->branchPrices());
+            $this->savePhoto($locked, $request);
 
             $priceAfter = ['price' => (int) $locked->price, 'cost' => (int) $locked->cost];
 
@@ -175,6 +178,23 @@ class ProductController extends Controller
         $product->delete();
 
         return redirect()->route('products.index')->with('success', 'Produk berhasil dihapus.');
+    }
+
+    private function savePhoto(Product $product, ProductRequest $request): void
+    {
+        $file = $request->file('photo');
+
+        if ($file !== null) {
+            $bytes = (string) $file->get();
+            ProductPhoto::updateOrCreate(
+                ['product_id' => $product->id],
+                ['mime' => (string) $file->getMimeType(), 'data' => base64_encode($bytes)],
+            );
+            $product->update(['image' => route('products.photo', [$product->id, 'v' => substr(md5($bytes), 0, 8)], false)]);
+        } elseif ($request->boolean('remove_photo')) {
+            ProductPhoto::query()->where('product_id', $product->id)->delete();
+            $product->update(['image' => null]);
+        }
     }
 
     /**

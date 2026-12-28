@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Customer\CustomerRequest;
 use App\Models\Branch;
+use App\Models\Concerns\BranchScope;
 use App\Models\Customer;
 use App\Models\Transaction;
+use App\Models\TransactionReturn;
 use App\Support\Money;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -77,12 +79,14 @@ class CustomerController extends Controller
     {
         $completed = $customer->transactions()->where('status', Transaction::STATUS_COMPLETED);
 
+        $returns = TransactionReturn::withoutGlobalScope(BranchScope::class)->whereIn('transaction_id', (clone $completed)->select('id'));
+
         $stats = [
             'count' => (clone $completed)->count(),
             'total' => (int) (clone $completed)->sum('total'),
             'last_at' => (clone $completed)->max('created_at'),
-            'points_earned' => (int) (clone $completed)->sum('points_earned'),
-            'points_redeemed' => (int) (clone $completed)->sum('points_redeemed'),
+            'points_earned' => (int) (clone $completed)->sum('points_earned') - (int) (clone $returns)->sum('points_deducted'),
+            'points_redeemed' => (int) (clone $completed)->sum('points_redeemed') - (int) (clone $returns)->sum('points_restored'),
         ];
 
         $transactions = $customer->transactions()

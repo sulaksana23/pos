@@ -73,6 +73,7 @@ class Transaction extends Model
         'points_discount',
         'voucher_id',
         'voucher_code',
+        'client_id',
         'voucher_discount',
         'status',
         'voided_at',

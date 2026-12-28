@@ -9,6 +9,7 @@ use App\Models\OpenBill;
 use App\Models\Product;
 use App\Support\RetryOnDuplicate;
 use App\Support\StoreClock;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -19,6 +20,7 @@ class SelfOrderService
         private KitchenTicketService $kitchen,
         private ModifierResolver $modifierResolver,
         private StockService $stock,
+        private SelfOrderPaymentService $payments,
     ) {}
 
     /**
@@ -61,6 +63,11 @@ class SelfOrderService
             $lines[$index]['product'] = $product;
             $lines[$index]['price'] = (int) $product->price + $resolved['extra'];
             $lines[$index]['modifiers'] = $resolved['modifiers'];
+        }
+
+        // Kode lama tidak lagi sesuai dengan totalnya.
+        if ($current = $this->latestQrBill($table)) {
+            $this->payments->close($current);
         }
 
         $bill = RetryOnDuplicate::transaction(function () use ($table, $validated, $lines) {
@@ -156,6 +163,8 @@ class SelfOrderService
             return 'Tidak ada pesanan aktif untuk dibatalkan.';
         }
 
+        $this->payments->closeOrFail($bill);
+
         return DB::transaction(function () use ($bill) {
             $locked = OpenBill::query()->lockForUpdate()->find($bill->id);
 
@@ -189,6 +198,11 @@ class SelfOrderService
     public function statusPayload(DiningTable $table): array
     {
         $bill = $this->latestQrBill($table);
+
+        if ($bill) {
+            $this->payments->sync($bill);
+            $bill = $this->latestQrBill($table);
+        }
 
         $paid = false;
 
@@ -255,8 +269,9 @@ class SelfOrderService
                 ->count();
         }
 
-        return array_merge($bill->toPayload(), $this->statusFor($ticket), [
+        return array_merge(Arr::except($bill->toPayload(), ['customer', 'qris_paid']), $this->statusFor($ticket), [
             'queue_ahead' => $queueAhead,
+            'payment' => $this->payments->payload($bill),
             'timeline' => [
                 [
                     'key' => 'accepted',

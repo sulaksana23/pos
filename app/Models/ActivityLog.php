@@ -36,6 +36,9 @@ class ActivityLog extends Model
         'purchase.close' => 'Tutup sisa PO',
         'purchase.return' => 'Retur ke supplier',
         'purchase.refund' => 'Uang kembali dari supplier',
+        'balance.create' => 'Tambah isian neraca',
+        'balance.delete' => 'Hapus isian neraca',
+        'qris.unmatched' => 'QRIS tanpa pesanan',
         'backup.create' => 'Buat backup',
         'backup.download' => 'Unduh backup',
     ];

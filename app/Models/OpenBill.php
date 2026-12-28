@@ -8,6 +8,7 @@ use App\Support\StoreClock;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class OpenBill extends Model
 {
@@ -23,6 +24,7 @@ class OpenBill extends Model
         'order_type',
         'table_number',
         'customer_name',
+        'customer_id',
         'note',
         'source',
         'user_id',
@@ -57,6 +59,24 @@ class OpenBill extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OpenBillItem::class);
+    }
+
+    /**
+     * @return BelongsTo<Customer, $this>
+     */
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
+    }
+
+    /**
+     * Pembayaran QRIS dari halaman meja yang sudah masuk tetapi belum menjadi penjualan.
+     *
+     * @return HasOne<QrisCharge, $this>
+     */
+    public function paidCharge(): HasOne
+    {
+        return $this->hasOne(QrisCharge::class)->where('status', QrisCharge::PAID)->whereNull('transaction_id');
     }
 
     /**
@@ -107,7 +127,7 @@ class OpenBill extends Model
      */
     public function toPayload(): array
     {
-        $this->loadMissing('items');
+        $this->loadMissing(['items', 'customer', 'paidCharge']);
 
         return [
             'id' => $this->id,
@@ -115,9 +135,11 @@ class OpenBill extends Model
             'order_type' => $this->order_type,
             'table_number' => $this->table_number,
             'customer_name' => $this->customer_name,
+            'customer' => $this->customer?->toPayload(),
             'note' => $this->note,
             'label' => $this->label(),
             'source' => $this->source ?? self::SOURCE_KASIR,
+            'qris_paid' => $this->paidCharge?->only(['id', 'amount']),
             'total' => $this->total(),
             'items_count' => $this->itemsCount(),
             'updated_at' => StoreClock::format($this->updated_at, 'd/m H:i'),

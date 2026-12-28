@@ -26,6 +26,7 @@ class QrisCharge extends Model
         'status',
         'qr_string',
         'transaction_id',
+        'open_bill_id',
     ];
 
     protected $attributes = ['status' => self::PENDING];

@@ -49,6 +49,8 @@ class ProductRequest extends FormRequest
             'stock' => ['required', 'integer', 'min:0'],
             'stock_alert' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['nullable', 'boolean'],
+            'photo' => ['nullable', 'mimetypes:image/jpeg,image/png,image/webp', 'max:1024'],
+            'remove_photo' => ['nullable', 'boolean'],
             'branch_prices' => ['nullable', 'array'],
             'branch_prices.*' => ['nullable', 'integer', 'min:0'],
         ];
@@ -60,6 +62,8 @@ class ProductRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'photo.mimetypes' => 'Foto harus berupa JPG, PNG, atau WebP.',
+            'photo.max' => 'Ukuran foto paling besar 1 MB.',
             'category.exists' => 'Pilih kategori dari daftar master kategori yang aktif.',
             'branch_prices.*.min' => 'Harga cabang tidak boleh kurang dari 0.',
             'barcode.unique' => 'Barcode ini sudah dipakai produk lain.',
@@ -77,7 +81,7 @@ class ProductRequest extends FormRequest
      */
     public function productData(): array
     {
-        $validated = Arr::except($this->validated(), 'branch_prices');
+        $validated = Arr::except($this->validated(), ['branch_prices', 'photo', 'remove_photo']);
 
         return [
             ...$validated,

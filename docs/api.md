@@ -43,6 +43,7 @@ Keterangan akses: **publik** = tanpa login, **guest** = hanya belum login, **aut
 | GET | `/order/{token}/status` | `self-order.status` | publik (token QR) |
 | POST | `/order/{token}` | `self-order.store` | publik (token QR) |
 | POST | `/order/{token}/cancel` | `self-order.cancel` | publik (token QR) |
+| POST | `/order/{token}/pay` | `self-order.pay` | publik (token QR); membuat kode QRIS |
 | GET | `/reservations` | `reservations.index` | auth |
 | POST | `/reservations` | `reservations.store` | auth |
 | PUT/PATCH | `/reservations/{reservation}` | `reservations.update` | auth |
@@ -75,6 +76,10 @@ Keterangan akses: **publik** = tanpa login, **guest** = hanya belum login, **aut
 | GET | `/reports` | `reports.index` | admin |
 | GET | `/reports/export` | `reports.export` | admin |
 | GET | `/reports/cash-flow` | `reports.cash-flow` | admin |
+| GET | `/reports/balance-sheet` | `reports.balance-sheet` | admin |
+| POST | `/reports/balance-sheet` | `reports.balance-sheet.store` (`kind`, `name`, `amount`, `date`) | admin |
+| DELETE | `/reports/balance-sheet/{entry}` | `reports.balance-sheet.destroy` | admin |
+| GET | `/product-photos/{product}` | `products.photo` | publik |
 | GET | `/customers` | `customers.index` | auth |
 | GET | `/customers/search` | `customers.search` | auth (JSON) |
 | POST | `/customers` | `customers.store` | auth (form / JSON) |
@@ -222,6 +227,7 @@ Mode **split payment** (tanpa `cash`/`payment_method`):
 - `discount` opsional (nominal rupiah, tidak boleh melebihi subtotal setelah diskon item); `tax_rate` opsional 0–100 (persen PPN dari subtotal setelah diskon item dan diskon transaksi).
 - `items[].modifier_ids` opsional (ID opsi varian/tambahan); harga baris = harga produk + total harga opsi. `customer_id`, `redeem_points`, dan `voucher_code` opsional untuk member, tukar poin, dan voucher.
 - `items[].unit_id` opsional (ID satuan pak/dus produk itu); `qty` menjadi jumlah pak/dus. Promo dihitung server dan tidak dikirim. `payments[].qris_charge_id` opsional untuk QRIS otomatis; kodenya harus sudah dibayar dengan nominal yang sama dan belum dipakai.
+- `client_id` opsional: penjualan dengan `client_id` yang sama hanya disimpan sekali, dan kiriman ulang mendapat jawaban transaksi yang sudah ada. `sold_at` (ISO 8601) dan `expected_total` dipakai penjualan offline: waktunya dibatasi 7 hari ke belakang, dan total yang berbeda ditolak (422). `session_key` (`{user}-{cabang}`) menolak penjualan dari halaman milik pengguna atau cabang lain.
 - `items[].discount` opsional (nominal rupiah per baris item, tidak boleh melebihi `price × qty` baris tersebut). Bila produk yang sama dikirim beberapa kali, qty dan diskonnya digabung. Kolom `transactions.discount` menyimpan total diskon (diskon item + diskon transaksi).
 
 Respons sukses berisi `id`, `receipt_no`, `date`, `items` (termasuk `discount` dan `net_subtotal`), `subtotal`, `discount`, `tax_rate`, `tax`, `total`, `cash`, `change`, `payment_method`, `payment_method_label`, `payments` (daftar `method`, `method_label`, `amount`), `receipt_url`, dan `whatsapp_url`.

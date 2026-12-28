@@ -7,8 +7,8 @@ English | [Bahasa Indonesia](README.id.md)
 A self-hosted point of sale for small and medium shops, cafes and restaurants, built with **Laravel 13**. It covers fast counter sales, table orders, **QR self-ordering**, a **live kitchen board**, **thermal printing**, stock and purchasing, members and vouchers, and profit and cash flow reports. It runs on your own network with Docker. The interface is in Indonesian.
 
 [![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg?branch=php-laravel)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml?query=branch%3Aphp-laravel)
-![Tests](https://img.shields.io/badge/tests-335_passed-16a34a)
-[![Version](https://img.shields.io/badge/version-0.15.0-0891b2)](CHANGELOG.md)
+![Tests](https://img.shields.io/badge/tests-355_passed-16a34a)
+[![Version](https://img.shields.io/badge/version-0.16.0-0891b2)](CHANGELOG.md)
 ![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
 ![PHP](https://img.shields.io/badge/PHP-8.4-777BB4?logo=php&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
@@ -26,6 +26,8 @@ A self-hosted point of sale for small and medium shops, cafes and restaurants, b
 **Sales**
 
 - Product search, item and order discounts, tax and automatic change
+- Product photos, shrunk on the device before upload
+- Offline sales: the cashier page keeps working when the server is unreachable and sends the sales once, later
 - Product import and export as CSV from Excel, and a first-steps list for new shops
 - Barcode scanning and wholesale prices that apply by themselves
 - Packs and boxes with their own price and barcode, and a customer-facing display
@@ -42,12 +44,13 @@ A self-hosted point of sale for small and medium shops, cafes and restaurants, b
 - Dine-in, takeaway and delivery orders with item notes
 - Open bills per table that can be moved, merged or split
 - Table map, 90-minute reservation slots and QR self-ordering with order tracking
+- Customers can pay a table order themselves with QRIS from the QR page (needs a Midtrans key)
 - Live kitchen board, from queued to cooking to ready, with kitchen ticket printing
 
 **Customers and promotions**
 
 - Store credit with installments, a list of who owes, and WhatsApp reminders
-- Members who earn and spend loyalty points
+- Members who earn and spend loyalty points, also on open bills; returns adjust the points
 - Automatic promotions: buy X get Y or a percentage, by date and time of day
 - Fixed or percentage vouchers with minimum spend, dates and usage limits
 
@@ -62,7 +65,7 @@ A self-hosted point of sale for small and medium shops, cafes and restaurants, b
 
 - Live dashboard over 7 to 30 days, a daily report by email or Telegram, and commission and targets per cashier
 - Sales reports with gross and net profit, plus CSV export
-- Cash flow, operating expenses and daily cash closing
+- Balance sheet, cash flow, operating expenses and daily cash closing
 
 **System and security**
 
@@ -223,7 +226,7 @@ Store details, receipt footer, points and the thermal printer are set in the app
 | Voids, returns and exchanges | Yes | No |
 | Products, stock, suppliers and purchases | Yes | No |
 | Tables, promotions, vouchers, editing customers | Yes | No |
-| Reports, cash flow, expenses and cash closing | Yes | No |
+| Reports, balance sheet, cash flow, expenses and cash closing | Yes | No |
 | Users, settings, audit log and backups | Yes | No |
 
 The self-ordering page is public, but only opens with an active table's QR token.
@@ -243,7 +246,7 @@ These documents are in Indonesian.
 ## Tests and quality
 
 ```bash
-php artisan test --compact                      # 335 tests, in-memory SQLite
+php artisan test --compact                      # 355 tests, in-memory SQLite
 vendor/bin/pint                                 # code format
 vendor/bin/phpstan analyse --memory-limit=1G    # Larastan level 5
 ```
@@ -254,8 +257,8 @@ vendor/bin/phpstan analyse --memory-limit=1G    # Larastan level 5
 
 - Each installation uses one time zone (WIB, WITA or WIT), chosen under Pengaturan (Settings). The database stores UTC.
 - WhatsApp opens with the message filled in; staff press send themselves.
-- No offline sales or online payment on the QR page. Customers pay at the counter.
-- Partial returns don't adjust member points, open bills don't store the member, and exchanges don't support options.
+- Offline sales take cash, transfer, card or static QRIS. Store credit, vouchers, points, open bills and Midtrans codes need the server. Reopening the cashier page while offline needs HTTPS (or `localhost`); without it, keep the page open.
+- The balance sheet shows today's position. Opening balances, equipment and loans are typed in, and equity is what remains.
 - Direct thermal printing works with network ESC/POS printers. USB and Bluetooth printers use the browser's print dialog.
 - Backups stay on the same server, so keep copies elsewhere.
 

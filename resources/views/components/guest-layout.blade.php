@@ -15,7 +15,9 @@
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
         <meta name="apple-mobile-web-app-title" content="POS">
-        <script>if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js')); }</script>
+        <script>if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js')); }
+        // Salinan kasir milik pengguna sebelumnya tidak boleh terbuka lagi setelah keluar.
+        window.caches?.delete('pos-kasir');</script>
 
         @fonts
         @vite(['resources/css/app.css', 'resources/js/app.js'])

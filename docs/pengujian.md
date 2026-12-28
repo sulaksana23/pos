@@ -13,7 +13,7 @@
 php artisan test --compact
 ```
 
-Saat ini: **335 test lulus (2.452 assertion)**, memakai SQLite in-memory (`phpunit.xml`) sehingga tidak butuh PostgreSQL.
+Saat ini: **355 test lulus (2.591 assertion)**, memakai SQLite in-memory (`phpunit.xml`) sehingga tidak butuh PostgreSQL.
 
 Menjalankan sebagian test:
 
@@ -79,6 +79,11 @@ Pastikan perubahan lolos Pint, Larastan, dan seluruh test sebelum membuka pull r
 - `tests/Feature/ProductUnitTest.php` — pak/dus di kasir, open bill, retur, void, dan barcode.
 - `tests/Feature/PromotionTest.php` — beli X gratis Y, diskon persen, potongan terbesar, dan jam yang melewati tengah malam.
 - `tests/Feature/QrisChargeTest.php` — kode QRIS, notifikasi, dan satu kode untuk satu transaksi (Midtrans dipalsukan).
+- `tests/Feature/SelfOrderPaymentTest.php` — bayar QRIS dari halaman meja, notifikasi, total yang berubah, dan bentrok dengan pembayaran di kasir.
+- `tests/Feature/OfflineSaleTest.php` — kiriman ulang tidak dobel, waktu jual, promo pada waktu jual, dan penolakan bila total berbeda.
+- `tests/Feature/BalanceSheetTest.php` — tiap jenis transaksi di neraca, isian manual, dan akses.
+- `tests/Feature/LoyaltyReturnTest.php` — poin saat retur, member di pesanan terbuka, dan varian saat tukar barang.
+- `tests/Feature/ProductPhotoTest.php` — unggah, ganti, hapus, dan tampilkan foto produk.
 - `tests/Feature/DailyReportTest.php` — isi dan pengiriman laporan harian (email dan Telegram dipalsukan).
 - `tests/Feature/BusinessTypeTest.php` — cabang toko menolak meja, dapur, reservasi, dan open bill.
 - `tests/Feature/DemoDataTest.php` — semua halaman utama terbuka dengan data contoh, dan seeder aman dijalankan dua kali.

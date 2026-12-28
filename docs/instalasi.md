@@ -203,7 +203,7 @@ Catatan:
 
 - Buka aplikasi di Chrome/Edge (desktop atau Android) lalu pilih **Install app** / **Tambahkan ke layar utama**; di iOS Safari gunakan **Share → Add to Home Screen**.
 - Instalasi PWA umumnya mensyaratkan **HTTPS** (kecuali `localhost`). Untuk perangkat di LAN, pasang HTTPS bila ingin fitur install.
-- PWA hanya menyediakan ikon, pembukaan cepat, dan **layar offline** saat koneksi putus — **tidak ada transaksi offline**; kasir tetap membutuhkan koneksi ke server.
+- Kasir tetap bisa berjualan saat koneksi putus dan mengirim penjualannya kemudian. Untuk membuka ulang halaman kasir tanpa jaringan dibutuhkan HTTPS (atau `localhost`).
 
 ## Scheduler & Backup
 

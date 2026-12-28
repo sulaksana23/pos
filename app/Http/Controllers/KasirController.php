@@ -17,6 +17,7 @@ use App\Services\ExpiryService;
 use App\Services\KitchenTicketService;
 use App\Services\QrisService;
 use App\Services\SaleService;
+use App\Services\SelfOrderPaymentService;
 use App\Services\StockService;
 use App\Support\StoreClock;
 use App\Support\WhatsApp;
@@ -37,13 +38,14 @@ class KasirController extends Controller
         $products = $stock->localize(Product::where('is_active', true)
             ->with(['units', 'modifierGroups' => fn ($query) => $query->where('is_active', true)->with('modifiers')])
             ->orderBy('name')
-            ->get(['id', 'sku', 'barcode', 'name', 'category', 'price', 'wholesale_min_qty', 'wholesale_price', 'stock']))
+            ->get(['id', 'sku', 'barcode', 'name', 'category', 'image', 'price', 'wholesale_min_qty', 'wholesale_price', 'stock']))
             ->map(fn (Product $product) => [
                 'id' => $product->id,
                 'sku' => $product->sku,
                 'barcode' => $product->barcode,
                 'name' => $product->name,
                 'category' => $product->category,
+                'image' => $product->image,
                 'price' => (int) $product->price,
                 'wholesale_min_qty' => $product->wholesale_min_qty,
                 'wholesale_price' => $product->wholesale_price,
@@ -56,7 +58,7 @@ class KasirController extends Controller
                     ->values(),
             ]);
 
-        $openBills = OpenBill::with('items')
+        $openBills = OpenBill::with(['items', 'customer', 'paidCharge'])
             ->orderByDesc('updated_at')
             ->get()
             ->map(fn ($bill) => $bill->toPayload())
@@ -94,6 +96,7 @@ class KasirController extends Controller
             'tables' => $tables,
             'prefill' => $prefill,
             'needsShift' => $this->needsShift($request),
+            'sessionKey' => StoreSaleRequest::sessionKey((int) $request->user()->id),
             'loyalty' => [
                 'earn_per' => Setting::loyaltyEarnPer(),
                 'point_value' => Setting::loyaltyPointValue(),
@@ -104,8 +107,18 @@ class KasirController extends Controller
     /**
      * Store a new transaction.
      */
-    public function store(StoreSaleRequest $request, SaleService $sales, KitchenTicketService $kitchen): JsonResponse
+    public function store(StoreSaleRequest $request, SaleService $sales, KitchenTicketService $kitchen, SelfOrderPaymentService $selfOrders): JsonResponse
     {
+        if ($saved = $request->savedSale()) {
+            $expected = $request->validated('expected_total');
+
+            if ($expected !== null && (int) $expected !== $saved->total) {
+                throw ValidationException::withMessages(['client_id' => "Penjualan sebelumnya ternyata sudah tersimpan sebagai {$saved->receipt_no}. Periksa di riwayat, lalu mulai transaksi baru."]);
+            }
+
+            return $this->receiptPayload($saved);
+        }
+
         if ($this->needsShift($request)) {
             throw ValidationException::withMessages(['shift' => 'Buka shift dulu sebelum mencatat penjualan.']);
         }
@@ -131,6 +144,11 @@ class KasirController extends Controller
         // Toko tanpa layanan meja selalu mencatat takeaway, tanpa meja, dapur, atau pesanan terbuka.
         $servesTables = Branch::servesTables();
 
+        // Pelanggan bisa saja sedang membayar pesanan yang sama dari mejanya.
+        if (! empty($validated['open_bill_id'])) {
+            $selfOrders->closeOrFail(OpenBill::query()->findOrFail($validated['open_bill_id']), array_column($payments ?? [], 'qris_charge_id'));
+        }
+
         $transaction = $sales->createWithRetry(
             $lines,
             (int) ($validated['cash'] ?? 0),
@@ -148,6 +166,9 @@ class KasirController extends Controller
                 'customer_id' => $validated['customer_id'] ?? null,
                 'redeem_points' => (int) ($validated['redeem_points'] ?? 0),
                 'voucher_code' => $validated['voucher_code'] ?? null,
+                'client_id' => $validated['client_id'] ?? null,
+                'sold_at' => $soldAt = $request->soldAt(),
+                'expected_total' => $soldAt !== null && isset($validated['expected_total']) ? (int) $validated['expected_total'] : null,
             ],
         );
 
@@ -160,10 +181,16 @@ class KasirController extends Controller
                 $kitchen->linkOpenBillTicket($openBill, $transaction);
                 $openBill->delete();
             }
-        } elseif ($servesTables) {
+        } elseif ($servesTables && ($soldAt === null || $soldAt->gt(now()->subMinutes(15)))) {
+            // Pesanan offline yang terkirim lama kemudian sudah disajikan, jadi dapur tidak perlu diberi tahu.
             $kitchen->createForTransaction($transaction);
         }
 
+        return $this->receiptPayload($transaction);
+    }
+
+    private function receiptPayload(Transaction $transaction): JsonResponse
+    {
         return response()->json([
             'id' => $transaction->id,
             'receipt_no' => $transaction->receipt_no,

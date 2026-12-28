@@ -4,6 +4,7 @@ use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\BackupController;
+use App\Http\Controllers\BalanceSheetController;
 use App\Http\Controllers\BranchController;
 use App\Http\Controllers\CashClosingController;
 use App\Http\Controllers\CashierShiftController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\OpenBillController;
 use App\Http\Controllers\ProductBatchController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductImportController;
+use App\Http\Controllers\ProductPhotoController;
 use App\Http\Controllers\ProductUnitController;
 use App\Http\Controllers\PromotionController;
 use App\Http\Controllers\PurchaseController;
@@ -152,6 +154,9 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
+        Route::get('/reports/balance-sheet', [BalanceSheetController::class, 'index'])->name('reports.balance-sheet');
+        Route::post('/reports/balance-sheet', [BalanceSheetController::class, 'store'])->name('reports.balance-sheet.store');
+        Route::delete('/reports/balance-sheet/{entry}', [BalanceSheetController::class, 'destroy'])->name('reports.balance-sheet.destroy');
         Route::get('/reports/cash-flow', [ReportController::class, 'cashFlow'])->name('reports.cash-flow');
 
         Route::post('/transactions/{transaction}/void', [TransactionController::class, 'void'])
@@ -290,6 +295,7 @@ Route::middleware('auth')->group(function () {
 });
 
 // Halaman cetak QR meja dibuka tanpa login supaya cepat ditunjukkan atau dicetak.
+Route::get('/product-photos/{product}', ProductPhotoController::class)->whereNumber('product')->name('products.photo');
 Route::get('/tables/{uuid}/qr', [TableController::class, 'qr'])->whereUuid('uuid')->name('tables.qr');
 
 // Pesan mandiri pelanggan lewat QR meja (tanpa login).
@@ -297,6 +303,7 @@ Route::get('/order/{token}', [SelfOrderController::class, 'show'])->name('self-o
 Route::get('/order/{token}/status', [SelfOrderController::class, 'status'])->name('self-order.status');
 Route::post('/order/{token}', [SelfOrderController::class, 'store'])->middleware('throttle:self-order')->name('self-order.store');
 Route::post('/order/{token}/cancel', [SelfOrderController::class, 'cancel'])->middleware('throttle:self-order')->name('self-order.cancel');
+Route::post('/order/{token}/pay', [SelfOrderController::class, 'pay'])->middleware('throttle:self-order')->name('self-order.pay');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');

@@ -10,6 +10,7 @@ use App\Http\Requests\Transaction\VoidTransactionRequest;
 use App\Models\ActivityLog;
 use App\Models\Customer;
 use App\Models\KitchenTicket;
+use App\Models\ModifierGroup;
 use App\Models\Product;
 use App\Models\Transaction;
 use App\Models\Voucher;
@@ -91,7 +92,19 @@ class TransactionController extends Controller
         $isFullyReturned = $originalQtyTotal > 0 && $returnedQtyTotal >= $originalQtyTotal;
 
         $exchangeProducts = auth()->user()->isAdmin()
-            ? app(StockService::class)->localize(Product::where('is_active', true)->orderBy('name')->get(['id', 'sku', 'name', 'price', 'stock']))->where('stock', '>', 0)->values()
+            ? app(StockService::class)->localize(Product::where('is_active', true)
+                ->with(['modifierGroups' => fn ($query) => $query->where('is_active', true)->with('modifiers')])
+                ->orderBy('name')
+                ->get(['id', 'sku', 'name', 'price', 'stock']))
+                ->where('stock', '>', 0)
+                ->map(fn (Product $product) => [
+                    ...$product->only(['id', 'name', 'price', 'stock']),
+                    'modifier_groups' => $product->modifierGroups
+                        ->map(fn (ModifierGroup $group) => $group->toPayload())
+                        ->filter(fn (array $group) => $group['options'] !== [])
+                        ->values(),
+                ])
+                ->values()
             : collect();
 
         return view('transactions.show', compact(

@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use App\Models\Customer;
 use App\Models\Transaction;
 use App\Models\TransactionReturn;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 class ReturnService
@@ -137,6 +139,8 @@ class ReturnService
 
         $debtReduction = $this->debts->reduceForReturn($locked, $refundTotal);
 
+        $points = $this->settlePoints($locked, $existingReturns, $isFullReturn, $returnedGross + $grossReturn);
+
         $return = $locked->returns()->create([
             'user_id' => $userId,
             'reason' => $reason,
@@ -146,6 +150,8 @@ class ReturnService
             'refund_total' => $refundTotal,
             'debt_reduction' => $debtReduction,
             'cost_total' => $costReturn,
+            'points_deducted' => $points['deducted'],
+            'points_restored' => $points['restored'],
         ]);
 
         foreach ($rows as $row) {
@@ -154,5 +160,35 @@ class ReturnService
         }
 
         return $return;
+    }
+
+    /**
+     * Tarik poin yang didapat dan kembalikan poin yang ditukar, sebanding dengan nilai barang yang sudah diretur.
+     * Poin yang terlanjur dipakai pelanggan tidak ditagih; saldonya berhenti di 0.
+     *
+     * @param  Collection<int, TransactionReturn>  $earlier
+     * @return array{deducted: int, restored: int}
+     */
+    private function settlePoints(Transaction $sale, Collection $earlier, bool $isFullReturn, int $returnedGross): array
+    {
+        $customer = $sale->customer_id && ($sale->points_earned > 0 || $sale->points_redeemed > 0)
+            ? Customer::query()->lockForUpdate()->find($sale->customer_id)
+            : null;
+
+        if ($customer === null) {
+            return ['deducted' => 0, 'restored' => 0];
+        }
+
+        $share = fn (int $points): int => $isFullReturn || $sale->subtotal <= 0
+            ? $points
+            : intdiv($points * $returnedGross, $sale->subtotal);
+
+        $restored = max(0, $share($sale->points_redeemed) - (int) $earlier->sum('points_restored'));
+        $due = max(0, $share($sale->points_earned) - (int) $earlier->sum('points_deducted'));
+        $deducted = min($due, $customer->points + $restored);
+
+        $customer->update(['points' => $customer->points + $restored - $deducted]);
+
+        return ['deducted' => $deducted, 'restored' => $restored];
     }
 }

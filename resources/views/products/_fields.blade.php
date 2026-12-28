@@ -2,6 +2,21 @@
     $product = $product ?? null;
 @endphp
 
+<div x-data="productPhoto(@js($product?->image))" class="flex items-center gap-3">
+    <span class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 text-slate-300">
+        <img x-show="preview" x-cloak :src="preview" alt="Foto produk" class="h-full w-full object-cover" />
+        <span x-show="!preview"><x-icon name="archive-box" class="h-6 w-6" /></span>
+    </span>
+    <div class="min-w-0 flex-1">
+        <label for="photo" class="label">Foto produk</label>
+        <input id="photo" x-ref="photo" type="file" name="photo" accept="image/*" @change="pick($el)" class="w-full text-[11px] text-slate-500" />
+        <input type="hidden" name="remove_photo" :value="removed ? 1 : 0" />
+        <button type="button" x-show="preview" x-cloak @click="remove($refs.photo)" class="mt-1 text-[11px] font-medium text-rose-600">Hapus foto</button>
+        <p x-show="error" x-cloak x-text="error" class="mt-1 text-[11px] text-rose-600"></p>
+        @error('photo')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+    </div>
+</div>
+
 <div>
     <label for="name" class="label">Nama produk <span class="text-rose-500">*</span></label>
     <input id="name" type="text" name="name" value="{{ old('name', $product?->name) }}" required placeholder="mis. Kopi Susu Gula Aren"

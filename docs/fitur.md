@@ -102,6 +102,7 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 - Modal sukses menampilkan ringkasan struk (subtotal, diskon, PPN, total, rincian pembayaran, kembalian), tombol **Kirim struk lewat WhatsApp**, **Cetak Struk**, dan **Transaksi Baru**.
 - **Varian & tambahan**: produk yang punya grup varian/tambahan membuka jendela pilihan saat diklik (mis. Ukuran Regular/Large, topping berbayar). Harga baris = harga dasar + harga tambahan; produk sama dengan pilihan berbeda menjadi baris terpisah, dan tombol tambah baru aktif bila grup wajib sudah dipilih.
 - **Member & poin**: kolom **Cari member** (nama/no. HP) dengan tombol tambah pelanggan baru langsung dari kasir; saldo poin tampil dan bisa **ditukar jadi potongan** (dibatasi saldo & sisa belanja).
+- **Penjualan offline**: bila server tidak menjawab, penjualan disimpan di perangkat dengan nomor sementara `OFF-…` dan struknya bisa dicetak. Penjualan terkirim sendiri setelah tersambung, memakai jam jualnya (paling lama 7 hari ke belakang), dan tidak tercatat dua kali. Bila ditolak, misalnya karena harga berubah atau stok habis, penjualan tetap ada di daftar tunggu beserta alasannya dengan tombol **Perbaiki** dan **Hapus**. Hanya tunai, transfer, kartu, dan QRIS statis; kasbon, voucher, poin, pesanan terbuka, dan QRIS Midtrans butuh server.
 - **Voucher promo**: masukkan kode voucher untuk potongan nominal/persen; syarat minimal belanja, periode, dan kuota dicek di server.
 - Tampilan kasir responsif (desktop dan mobile).
 
@@ -146,6 +147,8 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 - Status diperbarui **real-time** lewat WebSocket (Laravel Reverb, kanal publik `self-order.{token}`) bila dikonfigurasi; polling `GET /order/{token}/status` tetap berjalan sebagai cadangan **tiap 5 detik** (tiap 30 detik saat WebSocket tersambung, berhenti saat tab tidak aktif) , dan ada bar status ringkas sticky di bawah header. Setelah kasir melunasi pesanan, halaman menampilkan pemberitahuan **“Pesanan sudah dibayar — terima kasih!”**; bila pesanan dihapus kasir, muncul pemberitahuan pesanan tidak aktif.
 - **Batalkan pesanan sendiri**: selama pesanan masih **Menunggu diproses** (tiket dapur masih Antri), pelanggan bisa menekan **Batalkan Pesanan** di kartu pesanan. Pesanan terbuka & tiket dapurnya dihapus (stok tidak berubah) dan pelanggan bisa memesan ulang. Setelah dapur mulai memasak, tombol tidak muncul dan `POST /order/{token}/cancel` menolak dengan pesan untuk menghubungi kasir; pesanan terbuka buatan kasir di meja yang sama tidak ikut terhapus.
 - Kasir melunasi pesanan QR seperti pesanan terbuka biasa (bisa digabung/dipisah juga); stok berkurang saat pelunasan.
+- **Bayar dari meja**: bila `POS_MIDTRANS_SERVER_KEY` diisi, pelanggan bisa menekan **Bayar dengan QRIS**. Nominalnya sudah termasuk PPN default dan promo. Setelah dibayar, pesanan menjadi transaksi atas nama pengguna **Pesanan QR** (akun nonaktif). Kode lama dimatikan bila pesanan ditambah, diubah, atau dibayar di kasir.
+- Bila uang sudah masuk tetapi totalnya berubah atau stoknya habis, pesanan ditandai **Dibayar** di daftar Pesanan. Kasir membukanya dan pembayaran itu langsung dihitung; sisanya ditagih. Menghapus pesanan seperti ini mencatat uang yang harus dikembalikan di audit log.
 
 ## Layar Dapur / Kitchen Display (KDS)
 - Menu **Dapur** (sidebar, bisa diakses admin & kasir): papan tiga kolom **Antri → Dimasak → Siap** berisi tiket pesanan aktif dengan nomor tiket (`KT-YYYYMMDD-0001`), label pesanan (tipe · meja · pelanggan), waktu masuk, status bayar (**Lunas** / **Belum bayar**), daftar item beserta catatan item, dan catatan pesanan.
@@ -179,11 +182,12 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 
 - Aplikasi bisa **dipasang** ke layar utama HP/tablet atau desktop (Chrome/Edge: menu *Install app* / *Tambahkan ke layar utama*) lewat `public/manifest.webmanifest` beserta ikon di `public/icons/`.
 - Service worker (`public/sw.js`) menyimpan aset build dan ikon agar aplikasi cepat dibuka, serta menampilkan **halaman offline** (`public/offline.html`) saat jaringan terputus.
-- **Tidak ada transaksi offline**: kasir, pesanan, dan semua data tetap membutuhkan koneksi ke server; request non-GET dan data tidak pernah disimpan di cache.
+- Halaman kasir yang pernah dibuka tetap bisa dibuka tanpa jaringan (lihat *Penjualan offline* di bagian Kasir). Service worker hanya berjalan di **HTTPS** atau `localhost`; lewat alamat IP biasa, penjualan offline tetap jalan selama halaman kasir tidak ditutup. Salinan kasir dihapus saat halaman login dibuka.
 
 
 ## Produk
 - CRUD lengkap khusus admin: nama, SKU unik, kategori (dipilih dari **master kategori**), harga jual, harga beli (modal), stok, batas stok menipis, status aktif.
+- **Foto** JPG, PNG, atau WebP (maks. 1 MB), diperkecil di browser menjadi paling lebar 480 piksel. Foto disimpan di database, jadi ikut ter-backup, dan tampil di daftar produk, kasir, serta halaman QR meja.
 - **Barcode** (unik, opsional) dan **harga grosir** (jumlah minimal + harga per barang, harus lebih murah dari harga jual).
 - **Impor / Ekspor** (`/products/import`): unduh semua produk sebagai CSV, ubah atau tambah barisnya di Excel, lalu unggah lagi. SKU yang sudah ada diperbarui, yang baru ditambahkan, dan kategori baru dibuat otomatis. Satu baris yang salah membatalkan semuanya, dengan nomor baris yang perlu diperbaiki.
 - **Label Barcode** (`/products/labels`): cetak label Code 128 sebanyak yang diperlukan atau sesuai stok; produk tanpa barcode memakai SKU.
@@ -210,6 +214,8 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 - Detail pelanggan: saldo poin, total belanja, jumlah transaksi, terakhir belanja, dan riwayat transaksi.
 - **Poin** (diatur di **Pengaturan**): *belanja per 1 poin* (mis. Rp 10.000) dan *nilai tukar 1 poin* (mis. Rp 100); isi 0 untuk menonaktifkan. Poin dihitung dari belanja setelah semua diskon dan sebelum PPN.
 - Void transaksi mengembalikan poin yang ditukar dan menarik poin yang didapat. Menghapus pelanggan tidak menghapus transaksinya.
+- Retur sebagian menarik poin yang didapat dan mengembalikan poin yang ditukar sesuai porsi barangnya. Saldo berhenti di 0 bila poinnya sudah terpakai.
+- Member yang dipilih ikut tersimpan di pesanan terbuka, juga saat digabung atau dipisah.
 
 ## Kasbon Pelanggan
 - Penjualan dengan metode **Kasbon** (boleh digabung dengan metode lain) menambah utang pelanggan.
@@ -276,6 +282,7 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 - Preset periode: Hari ini, 7 hari, 30 hari, Bulan ini, atau rentang tanggal bebas (maks. 1 tahun).
 - Ekspor rincian item terjual ke CSV (termasuk metode pembayaran, **kategori produk**, diskon item, modal, dan laba; BOM UTF-8 agar rapi di Excel). Baris yang diretur dikurangi qty, diskon, subtotal, dan labanya; barang yang diretur penuh tidak muncul.
 - **Laporan Arus Kas (menu Arus Kas)**: ringkasan kas masuk tunai (tunai diterima − kembalian), kas masuk non-tunai, refund tunai vs non-tunai, beban operasional (dengan pisahan tunai vs non-tunai), pembayaran ke supplier, dan arus kas setelah semuanya; rincian per hari (31 hari terakhir bila periode lebih panjang), penerimaan per metode, dan beban per kategori untuk periode yang sama. Retur dari transaksi tunai/gabungan mengurangi kas tunai, retur non-tunai mengurangi metode asalnya; transaksi void tidak dihitung.
+- **Neraca (menu Neraca)**: aset, kewajiban, dan modal cabang yang dibuka per saat ini, dihitung dari semua transaksi. Hutang supplier hanya untuk barang yang sudah diterima. Saldo awal kas & bank, aset tetap, utang lain, dan setoran PPN diisi manual (angka negatif mengurangi). **Modal & penyesuaian** adalah selisihnya, bukan catatan tersendiri.
 - Transaksi yang dibatalkan tidak masuk ke perhitungan laporan; retur mengurangi omzet, penjualan kotor, diskon, PPN, modal, item terjual, penjualan harian, dan angka dashboard.
 
 ## Pengaturan Toko (Admin)
@@ -360,7 +367,7 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 | Shift kasir: buka, catat uang laci, tutup | semua | miliknya sendiri |
 | Tanggal kedaluwarsa & buang barang | ✅ | ❌ (403) |
 | Tutup kasir (cash closing) | ✅ | ❌ (403) |
-| Laporan penjualan, arus kas & ekspor CSV | ✅ | ❌ (403) |
+| Laporan penjualan, arus kas, neraca & ekspor CSV | ✅ | ❌ (403) |
 | Lihat daftar kasbon & catat pembayarannya | ✅ | ✅ |
 | Cetak label barcode | ✅ | ❌ (403) |
 | Lihat & tambah pelanggan, pakai member/poin/voucher di kasir | ✅ | ✅ |
@@ -374,14 +381,13 @@ Catatan: halaman pesan mandiri pelanggan `/order/{token}` bersifat **publik** (t
 ## Batasan & Rencana Lanjutan
 
 - Barang yang kurang saat kiriman diterima tidak dicatat sebagai beban. Rincian laporan dan arus kas dibuka per cabang.
-- Laporan laba memakai snapshot modal; belum ada pencatatan aset/liabilitas untuk neraca sehingga laporan tetap berbasis laba & arus kas.
+- Laporan laba memakai snapshot modal. Neraca hanya untuk keadaan sekarang, belum bisa untuk tanggal lampau, dan penyusutan aset diisi manual.
 - Belum ada uji browser end-to-end otomatis (saat ini feature test HTTP + verifikasi manual).
-- Retur sebagian belum menyesuaikan poin pelanggan (yang otomatis baru void); pesanan terbuka belum menyimpan pelanggan/member.
-- Tukar barang mencatat barang pengganti tanpa pilihan varian (harga dasar); HPP tidak ikut naik untuk tambahan berbayar.
+- HPP tidak ikut naik untuk tambahan berbayar.
 - Real-time membutuhkan service Reverb yang terjangkau browser; tanpa itu layar dapur & status QR kembali ke polling. Cetak thermal baru mendukung printer jaringan ESC/POS (TCP, umumnya port 9100) — printer USB/Bluetooth tetap lewat dialog cetak browser.
-- PWA hanya menyediakan pemasangan & layar offline; belum ada transaksi offline.
+- Penjualan offline memakai harga dan promo saat halaman terakhir dimuat, dan antreannya tersimpan di browser perangkat itu; jangan hapus data browser sebelum terkirim. Tiket dapur tidak dibuat untuk penjualan yang terkirim lebih dari 15 menit kemudian.
 - File backup tersimpan di server yang sama; unduh dan simpan salinan di tempat lain secara berkala.
 - Belum ada reservasi meja berulang atau editor denah tata letak bebas; denah meja saat ini berupa grid otomatis yang diurutkan menurut nomor meja.
-- Halaman pesan mandiri QR belum punya pembayaran online (pelanggan tetap membayar di kasir); pelanggan baru bisa membatalkan pesanan selama tiket dapur masih Antri, belum bisa mengubah item setelah dikirim.
+- Pelanggan baru bisa membatalkan pesanan QR selama tiket dapur masih Antri, dan belum bisa mengubah item setelah dikirim. Pembayaran dari meja yang ditolak karena pesanannya sudah ditutup dikembalikan manual (tercatat di audit log).
 - Tautan QR mengikuti host yang dipakai saat membuka halaman cetak; bila server diakses lewat `localhost`, QR harus dicetak ulang lewat alamat IP LAN agar bisa dibuka HP pelanggan.
 - Satu meja masih bisa punya lebih dari satu pesanan terbuka (mis. tamu tambah pesanan); pemilih meja di kasir menandai meja terisi, dan pindah meja menolak meja yang sudah terpakai.

@@ -15,7 +15,7 @@
                 </div>
             </div>
 
-            <form method="POST" action="{{ route('products.store') }}" class="space-y-3 p-4">
+            <form method="POST" action="{{ route('products.store') }}" enctype="multipart/form-data" class="space-y-3 p-4">
                 @csrf
                 @include('products._fields')
 

@@ -377,8 +377,9 @@
                     </div>
                     <div class="mt-1.5 space-y-1.5">
                         <template x-for="(row, index) in rows" :key="index">
+                            <div>
                             <div class="flex items-center gap-1.5">
-                                <select x-model="row.product_id" :name="`replacement[${index}][product_id]`" required
+                                <select x-model="row.product_id" @change="row.options = {}" :name="`replacement[${index}][product_id]`" required
                                         class="input h-8 min-w-0 flex-1 text-xs">
                                     <option value="">— Pilih produk pengganti —</option>
                                     <template x-for="product in products" :key="product.id">
@@ -389,6 +390,24 @@
                                        class="input h-8 w-16 text-center tabular-nums" />
                                 <button type="button" @click="removeRow(index)" x-show="rows.length > 1"
                                         class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"><x-icon name="x-mark" class="h-4 w-4" /></button>
+                            </div>
+                            <template x-for="group in groups(row)" :key="row.product_id + '-' + group.id">
+                                <fieldset class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 pl-2 text-[11px] text-slate-600">
+                                    <legend class="float-left mr-1 font-semibold" x-text="group.name + (group.is_required ? ' *' : '')"></legend>
+                                    <template x-for="option in group.options" :key="option.id">
+                                        <label class="flex items-center gap-1">
+                                            <input :type="group.is_multiple ? 'checkbox' : 'radio'" :name="`pilihan-${index}-${group.id}`" :value="option.id"
+                                                   :required="group.is_required && (row.options[group.id] || []).length === 0"
+                                                   :checked="(row.options[group.id] || []).includes(option.id)"
+                                                   @change="pick(row, group, option, $event.target.checked)" />
+                                            <span x-text="option.name + (option.price > 0 ? ` (+Rp ${numberFormat(option.price)})` : '')"></span>
+                                        </label>
+                                    </template>
+                                </fieldset>
+                            </template>
+                            <template x-for="id in Object.values(row.options).flat()" :key="id">
+                                <input type="hidden" :name="`replacement[${index}][modifier_ids][]`" :value="id" />
+                            </template>
                             </div>
                         </template>
                     </div>
@@ -440,12 +459,21 @@
             function exchangeForm() {
                 return {
                     products: @json($exchangeProducts),
-                    rows: [{ product_id: '', qty: 1 }],
+                    rows: [{ product_id: '', qty: 1, options: {} }],
                     paymentMethod: 'cash',
                     cashInput: {{ (int) old('cash', 0) }},
 
                     addRow() {
-                        this.rows.push({ product_id: '', qty: 1 });
+                        this.rows.push({ product_id: '', qty: 1, options: {} });
+                    },
+
+                    groups(row) {
+                        return this.products.find(p => p.id === Number(row.product_id))?.modifier_groups || [];
+                    },
+
+                    pick(row, group, option, checked) {
+                        const others = group.is_multiple ? (row.options[group.id] || []).filter(id => id !== option.id) : [];
+                        row.options = { ...row.options, [group.id]: checked ? [...others, option.id] : others };
                     },
 
                     removeRow(index) {
@@ -455,7 +483,10 @@
                     total() {
                         return this.rows.reduce((sum, row) => {
                             const product = this.products.find(p => p.id === Number(row.product_id));
-                            return sum + (product ? product.price * (Number(row.qty) || 0) : 0);
+                            const extra = this.groups(row).flatMap(group => group.options)
+                                .filter(option => Object.values(row.options).flat().includes(option.id))
+                                .reduce((total, option) => total + option.price, 0);
+                            return sum + (product ? (product.price + extra) * (Number(row.qty) || 0) : 0);
                         }, 0);
                     },
 
@@ -496,7 +527,11 @@
                                     @endforeach
                                 </td>
                                 <td class="td text-slate-500">{{ $return->reason }}</td>
-                                <td class="td text-right font-semibold text-amber-700 tabular-nums">@rupiah($return->refund_total)</td>
+                                <td class="td text-right font-semibold text-amber-700 tabular-nums">
+                                    @rupiah($return->refund_total)
+                                    @if ($return->points_deducted > 0)<span class="block text-[10px] font-normal text-slate-500">Poin ditarik {{ $return->points_deducted }}</span>@endif
+                                    @if ($return->points_restored > 0)<span class="block text-[10px] font-normal text-slate-500">Poin kembali {{ $return->points_restored }}</span>@endif
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>

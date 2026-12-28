@@ -4,6 +4,7 @@
             'products' => $products,
             'promotions' => $promotions,
             'qrisEnabled' => $qrisEnabled,
+            'sessionKey' => $sessionKey,
             'servesTables' => $servesTables,
             'defaultTaxRate' => $defaultTaxRate,
             'orderTypeList' => collect($orderTypes)->map(fn ($label, $value) => ['value' => $value, 'label' => $label])->values(),
@@ -36,6 +37,29 @@
                     Shift Anda belum dibuka. <span class="font-semibold underline">Buka shift</span> dulu agar bisa mencatat penjualan.
                 </a>
             @endif
+            <div x-show="!online || queued.length > 0" x-cloak class="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="status">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <p class="font-medium" x-text="(online ? '' : 'Tidak ada jaringan. ') + (queued.length > 0 ? queued.length + ' penjualan menunggu dikirim.' : 'Penjualan akan disimpan di perangkat ini dulu.')"></p>
+                    <div class="flex gap-1.5" x-show="queued.length > 0">
+                        <button type="button" @click="queueOpen = !queueOpen" class="btn btn-sm btn-ghost" x-text="queueOpen ? 'Tutup' : 'Lihat'"></button>
+                        <button type="button" @click="syncQueue(true)" :disabled="syncing" class="btn btn-sm btn-primary" x-text="syncing ? 'Mengirim...' : 'Kirim sekarang'"></button>
+                    </div>
+                </div>
+                <ul x-show="queueOpen && queued.length > 0" class="mt-2 max-h-48 divide-y divide-amber-200/70 overflow-y-auto border-t border-amber-200/70">
+                    <template x-for="entry in queued" :key="entry.sale.client_id">
+                        <li class="flex flex-wrap items-center justify-between gap-2 py-2">
+                            <div class="min-w-0">
+                                <p><span class="font-mono" x-text="entry.receiptNo"></span> · <span x-text="entry.date"></span> · <span class="font-semibold tabular-nums" x-text="priceFormat(entry.sale.expected_total)"></span></p>
+                                <p x-show="entry.error" class="text-[11px] text-rose-700" x-text="entry.error"></p>
+                            </div>
+                            <div class="flex gap-1.5">
+                                <button type="button" @click="reopenQueued(entry)" class="btn btn-sm btn-ghost">Perbaiki</button>
+                                <button type="button" @click="deleteQueued(entry)" class="btn btn-sm btn-danger">Hapus</button>
+                            </div>
+                        </li>
+                    </template>
+                </ul>
+            </div>
             <div class="mb-2 hidden justify-end lg:flex">
                 <button type="button" @click="openCustomerDisplay()" class="btn btn-ghost btn-sm"><x-icon name="eye" /> Buka layar pelanggan</button>
             </div>
@@ -103,7 +127,10 @@
                                       :class="product.stock <= 0 ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200' : (product.stock <= 5 ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200' : 'bg-slate-100 text-slate-500')"
                                       x-text="product.stock > 0 ? 'Stok ' + product.stock : 'Habis'"></span>
 
-                                <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-50 to-cyan-100 text-sm font-semibold text-cyan-700"
+                                <template x-if="product.image">
+                                    <img :src="product.image" alt="" loading="lazy" class="aspect-[4/3] w-full rounded-xl object-cover" />
+                                </template>
+                                <div x-show="!product.image" class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-50 to-cyan-100 text-sm font-semibold text-cyan-700"
                                      x-text="product.name.charAt(0).toUpperCase()"></div>
 
                                 <p class="mt-2.5 truncate text-[13px] font-medium text-slate-800" x-text="product.name" :title="product.name"></p>
@@ -421,7 +448,7 @@
                         <template x-for="(payment, index) in payments" :key="index">
                             <div class="rounded-lg border border-slate-200 bg-slate-50/70 p-2">
                                 <div class="flex items-center gap-1.5">
-                                    <select x-model="payment.method"
+                                    <select x-model="payment.method" :disabled="Boolean(payment.chargeId)"
                                             class="h-7 min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-1.5 text-[11px] font-medium text-slate-700 outline-none focus:border-cyan-500">
                                         <template x-for="method in paymentMethods" :key="method.value">
                                             <option :value="method.value" x-text="method.label"></option>
@@ -430,15 +457,16 @@
                                     <div class="flex items-center gap-1">
                                         <span class="text-[10px] font-medium text-slate-400">Rp</span>
                                         <input type="text" inputmode="numeric" placeholder="0"
-                                               :value="payment.amount || ''"
+                                               :value="payment.amount || ''" :readonly="Boolean(payment.chargeId)"
                                                @input="payment.amount = parseNumber($event.target.value); $event.target.value = payment.amount || ''"
                                                class="h-7 w-24 rounded-md border border-slate-200 bg-white px-2 text-right text-[12px] font-semibold text-slate-900 outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15 tabular-nums" />
                                     </div>
-                                    <button type="button" x-show="payments.length > 1" @click="removePayment(index)"
+                                    <button type="button" x-show="payments.length > 1 && !payment.chargeId" @click="removePayment(index)"
                                             title="Hapus metode pembayaran"
                                             class="flex h-7 w-6 shrink-0 items-center justify-center rounded-md text-slate-400 transition hover:bg-white hover:text-rose-600">&times;</button>
                                 </div>
 
+                                <p x-show="payment.chargeId" class="mt-1.5 text-[10px] font-medium text-emerald-700">Sudah dibayar pelanggan dari meja.</p>
                                 <div x-show="payments.length === 1 && payment.method === 'cash'" class="mt-1.5 grid grid-cols-5 gap-1">
                                     <button type="button" @click="payment.amount = grandTotal()" :disabled="cart.length === 0"
                                             class="h-7 rounded-md border border-cyan-600 bg-cyan-600 px-0.5 text-[10px] font-semibold text-white transition hover:bg-cyan-700 disabled:cursor-not-allowed disabled:opacity-40">
@@ -563,6 +591,7 @@
                                             <span x-text="bill.label"></span>
                                             <span x-show="bill.source === 'qr'" class="ml-1 rounded bg-cyan-50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-cyan-700"
                                                   title="Dipesan sendiri oleh pelanggan lewat QR meja">QR</span>
+                                            <span x-show="bill.qris_paid" class="ml-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-emerald-700" title="Uang QRIS sudah masuk; selesaikan pesanannya">Dibayar</span>
                                         </p>
                                         <p class="mt-0.5 text-[11px] text-slate-500"
                                            x-text="bill.items_count + ' item · ' + priceFormat(bill.total) + (bill.updated_at ? ' · ' + bill.updated_at : '')"></p>
@@ -695,7 +724,7 @@
         {{-- Modal struk --}}
         <div x-show="receipt" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
             <div class="w-full max-w-[320px] overflow-hidden rounded-xl bg-white shadow-xl">
-                <div class="p-4">
+                <div class="p-4" x-ref="receiptBody">
                     <div class="text-center">
                         <span class="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-4.5 w-4.5">
@@ -703,6 +732,7 @@
                             </svg>
                         </span>
                         <h2 class="mt-2 text-[13px] font-semibold tracking-tight text-slate-900">Transaksi Berhasil</h2>
+                        <p x-show="receipt?.offline" class="mt-1 rounded-md bg-amber-50 px-2 py-1 text-[10px] text-amber-800">Tersimpan di perangkat ini. Nomor resminya keluar setelah terkirim ke server.</p>
                         <p class="mt-0.5 text-[11px] text-slate-400">Struk pembayaran</p>
                     </div>
 
@@ -766,12 +796,13 @@
                     </div>
                 </div>
 
-                <a :href="receipt?.whatsapp_url || '#'" target="_blank" rel="noopener"
+                <a x-show="!receipt?.offline" :href="receipt?.whatsapp_url || '#'" target="_blank" rel="noopener"
                    class="mx-4 mb-2 flex h-9 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100">
                     Kirim struk lewat WhatsApp
                 </a>
                 <div class="flex gap-2 p-4 pt-0">
-                    <a :href="receipt?.receipt_url || '#'" target="_blank" rel="noopener" class="btn btn-ghost h-9 flex-1">
+                    <button type="button" x-show="receipt?.offline" @click="printOfflineReceipt()" class="btn btn-ghost h-9 flex-1">Cetak Struk</button>
+                    <a x-show="!receipt?.offline" :href="receipt?.receipt_url || '#'" target="_blank" rel="noopener" class="btn btn-ghost h-9 flex-1">
                         Cetak Struk
                     </a>
                     <button @click="newSale(); mobileCartOpen = false" class="btn btn-primary h-9 flex-1">

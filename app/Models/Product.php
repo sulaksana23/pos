@@ -14,6 +14,7 @@ class Product extends Model
         'barcode',
         'name',
         'category',
+        'image',
         'price',
         'wholesale_min_qty',
         'wholesale_price',

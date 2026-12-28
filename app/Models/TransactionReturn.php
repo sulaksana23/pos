@@ -22,6 +22,8 @@ class TransactionReturn extends Model
         'refund_total',
         'debt_reduction',
         'cost_total',
+        'points_deducted',
+        'points_restored',
     ];
 
     protected function casts(): array
@@ -33,6 +35,8 @@ class TransactionReturn extends Model
             'refund_total' => 'integer',
             'debt_reduction' => 'integer',
             'cost_total' => 'integer',
+            'points_deducted' => 'integer',
+            'points_restored' => 'integer',
         ];
     }
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\QrisCharge;
 use App\Services\QrisService;
+use App\Services\SelfOrderPaymentService;
 use App\Support\QrCode;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -37,9 +38,10 @@ class QrisChargeController extends Controller
     /**
      * Dipanggil Midtrans saat status pembayaran berubah; tanda tangannya yang membuktikan, bukan session.
      */
-    public function notify(Request $request): JsonResponse
+    public function notify(Request $request, SelfOrderPaymentService $selfOrders): JsonResponse
     {
         abort_unless($this->qris->notify($request->all()), 403);
+        $selfOrders->settleOrder((string) $request->input('order_id'));
 
         return response()->json(['ok' => true]);
     }

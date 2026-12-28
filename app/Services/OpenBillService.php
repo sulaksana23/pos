@@ -10,6 +10,7 @@ use App\Models\OpenBillItem;
 use App\Models\Product;
 use App\Models\ProductUnit;
 use App\Models\User;
+use App\Support\Money;
 use App\Support\RetryOnDuplicate;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -20,13 +21,14 @@ class OpenBillService
         private KitchenTicketService $kitchen,
         private ModifierResolver $modifierResolver,
         private StockService $stock,
+        private SelfOrderPaymentService $payments,
     ) {}
 
     /**
      * Simpan pesanan berjalan (belum dibayar) untuk meja/pelanggan.
      * Bila open_bill_id dikirim, isi pesanan yang ada diganti.
      *
-     * @param  array{open_bill_id?: ?int, order_type: string, table_number?: ?string, customer_name?: ?string, note?: ?string, items: array<int, array{product_id: int|string, qty: int|string, discount?: int|string|null, note?: ?string, modifier_ids?: ?array<int, int>, unit_id?: int|string|null}>}  $validated
+     * @param  array{open_bill_id?: ?int, order_type: string, table_number?: ?string, customer_name?: ?string, customer_id?: ?int, note?: ?string, items: array<int, array{product_id: int|string, qty: int|string, discount?: int|string|null, note?: ?string, modifier_ids?: ?array<int, int>, unit_id?: int|string|null}>}  $validated
      */
     public function save(array $validated, User $user): OpenBill
     {
@@ -82,6 +84,11 @@ class OpenBillService
             ];
         }
 
+        // Kode QRIS yang ditampilkan di meja tidak lagi sesuai dengan totalnya.
+        if ($current = OpenBill::query()->find($validated['open_bill_id'] ?? null)) {
+            $this->payments->close($current);
+        }
+
         $bill = RetryOnDuplicate::transaction(function () use ($user, $validated, $prepared) {
             $bill = ! empty($validated['open_bill_id'])
                 ? OpenBill::query()->lockForUpdate()->findOrFail($validated['open_bill_id'])
@@ -91,6 +98,7 @@ class OpenBillService
                 'order_type' => $validated['order_type'],
                 'table_number' => filled($validated['table_number'] ?? null) ? trim($validated['table_number']) : null,
                 'customer_name' => filled($validated['customer_name'] ?? null) ? trim($validated['customer_name']) : null,
+                'customer_id' => $validated['customer_id'] ?? null,
                 'note' => filled($validated['note'] ?? null) ? trim($validated['note']) : null,
                 'user_id' => $bill->user_id ?? $user->id,
             ])->save();
@@ -155,6 +163,10 @@ class OpenBillService
             ]);
         }
 
+        foreach (OpenBill::query()->whereKey([$openBill->id, $sourceId])->get() as $bill) {
+            $this->payments->closeOrFail($bill);
+        }
+
         $merged = DB::transaction(function () use ($openBill, $sourceId) {
             [$target, $source] = $this->lockPair($openBill->id, $sourceId);
 
@@ -189,6 +201,7 @@ class OpenBillService
             // Pesanan sumber selesai: tiket dapurnya dihapus agar tidak dobel
             // di layar dapur, pesanan tujuan memakai tiketnya sendiri.
             KitchenTicket::where('open_bill_id', $source->id)->delete();
+            $target->update(['customer_id' => $target->customer_id ?? $source->customer_id]);
             $source->delete();
 
             KitchenTicketsChanged::notify('deleted', [], $source->table_number);
@@ -210,6 +223,8 @@ class OpenBillService
      */
     public function split(OpenBill $openBill, array $items): array
     {
+        $this->payments->closeOrFail($openBill);
+
         return RetryOnDuplicate::transaction(function () use ($openBill, $items) {
             $bill = OpenBill::query()->lockForUpdate()->findOrFail($openBill->id);
             $bill->load('items');
@@ -249,6 +264,7 @@ class OpenBillService
                 'order_type' => $bill->order_type,
                 'table_number' => $bill->table_number,
                 'customer_name' => $bill->customer_name,
+                'customer_id' => $bill->customer_id,
                 'note' => $bill->note,
                 'user_id' => $bill->user_id,
                 'skip_kitchen_ticket' => true,
@@ -294,7 +310,10 @@ class OpenBillService
      */
     public function delete(OpenBill $openBill): void
     {
-        ActivityLog::record('open_bill.delete', "Hapus pesanan terbuka {$openBill->code}", null, [
+        $paid = $this->payments->close($openBill);
+        $refund = $paid ? '. QRIS '.Money::rupiah($paid->amount).' yang sudah dibayar harus dikembalikan ke pelanggan' : '';
+
+        ActivityLog::record('open_bill.delete', "Hapus pesanan terbuka {$openBill->code}{$refund}", null, [
             'code' => $openBill->code,
             'table_number' => $openBill->table_number,
             'items' => $openBill->items()->get(['product_name', 'qty', 'price'])->toArray(),

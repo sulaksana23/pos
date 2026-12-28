@@ -70,6 +70,24 @@ class QrisService
     }
 
     /**
+     * Matikan kode yang belum dibayar. Bila ternyata sudah dibayar, statusnya menjadi lunas.
+     */
+    public function expire(QrisCharge $charge): QrisCharge
+    {
+        try {
+            $this->client()->post("/v2/{$charge->order_id}/expire");
+        } catch (ConnectionException) {
+            // Kodenya kedaluwarsa sendiri; pembayaran yang telanjur masuk tetap tercatat lewat pemberitahuan.
+        }
+
+        if ($this->refresh($charge)->status === QrisCharge::PENDING) {
+            $charge->update(['status' => QrisCharge::FAILED]);
+        }
+
+        return $charge;
+    }
+
+    /**
      * Terapkan pemberitahuan Midtrans; hanya dipercaya bila tanda tangannya cocok.
      *
      * @param  array<string, mixed>  $payload
@@ -103,7 +121,8 @@ class QrisService
 
         QrisCharge::withoutGlobalScope(BranchScope::class)
             ->where('order_id', $orderId)
-            ->where('status', QrisCharge::PENDING)
+            // Kode yang sudah kami tutup bisa saja tetap terbayar.
+            ->whereIn('status', $status === QrisCharge::PAID ? [QrisCharge::PENDING, QrisCharge::FAILED] : [QrisCharge::PENDING])
             ->update(['status' => $status]);
     }
 

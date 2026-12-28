@@ -81,9 +81,13 @@
                             <td data-label="SKU" class="td font-mono text-[11px] text-slate-500">{{ $product->sku }}</td>
                             <td class="stack-title td">
                                 <div class="flex items-center gap-2.5">
-                                    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-50 to-cyan-100 text-[11px] font-semibold text-cyan-700">
-                                        {{ strtoupper(substr($product->name, 0, 1)) }}
-                                    </span>
+                                    @if ($product->image)
+                                        <img src="{{ $product->image }}" alt="" loading="lazy" class="h-7 w-7 shrink-0 rounded-lg object-cover" />
+                                    @else
+                                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-50 to-cyan-100 text-[11px] font-semibold text-cyan-700">
+                                            {{ strtoupper(substr($product->name, 0, 1)) }}
+                                        </span>
+                                    @endif
                                     <span class="font-medium text-slate-800">{{ $product->name }}</span>
                                 </div>
                             </td>

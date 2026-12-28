@@ -6,6 +6,7 @@ use App\Support\StoreClock;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 class Promotion extends Model
@@ -62,14 +63,15 @@ class Promotion extends Model
     }
 
     /**
-     * Promo yang berlaku saat ini menurut jam toko.
+     * Promo yang berlaku pada $at (bawaannya sekarang) menurut jam toko.
      *
      * @return Collection<int, self>
      */
-    public static function running(): Collection
+    public static function running(?CarbonInterface $at = null): Collection
     {
-        $today = StoreClock::today();
-        $time = StoreClock::now()->format('H:i');
+        $local = $at?->copy()->setTimezone(StoreClock::timezone()) ?? StoreClock::now();
+        $today = Carbon::parse($local->toDateString());
+        $time = $local->format('H:i');
 
         return self::query()
             ->where('is_active', true)

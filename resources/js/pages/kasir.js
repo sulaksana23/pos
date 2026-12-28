@@ -1,3 +1,4 @@
+import { csrfHeader, keepKasirPage, newClientId, readQueue, writeQueue } from '../offline-sales';
 import { DISPLAY_CHANNEL } from './customer-display';
 
 export default function kasir(config) {
@@ -57,6 +58,11 @@ export default function kasir(config) {
         customerSearching: false,
         customerSaving: false,
         redeemPoints: null,
+        queued: readQueue(config.sessionKey),
+        queueOpen: false,
+        syncing: false,
+        online: navigator.onLine,
+        clientId: null,
         voucher: null,
         voucherCode: '',
         voucherChecking: false,
@@ -69,6 +75,19 @@ export default function kasir(config) {
             display?.addEventListener('message', event => {
                 if (event.data?.kind === 'hello') display.postMessage(this.displayState());
             });
+
+            // Stok dari server belum tahu tentang penjualan yang masih mengantre di sini.
+            this.queued.forEach(entry => this.takeStock(entry.cart));
+            this.syncQueue();
+            setInterval(() => this.syncQueue(), 30000);
+            window.addEventListener('online', () => {
+                this.online = true;
+                this.syncQueue();
+                // Jaringan sering baru benar-benar siap beberapa saat setelah browser mengabarkannya.
+                setTimeout(() => this.syncQueue(), 3000);
+            });
+            window.addEventListener('offline', () => { this.online = false; });
+            window.addEventListener('load', keepKasirPage);
 
             if (this.prefill?.table_number) {
                 this.orderType = 'dine_in';
@@ -273,6 +292,7 @@ export default function kasir(config) {
             this.cart = [];
             this.payments = [{ method: 'cash', amount: null }];
             this.discountValue = null;
+            this.clientId = null;
             this.qris = null;
             this.qrisError = '';
         },
@@ -308,12 +328,13 @@ export default function kasir(config) {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        ...csrfHeader(),
                         'Accept': 'application/json',
                     },
                     body: JSON.stringify({
                         open_bill_id: this.activeBill?.id || null,
                         ...this.orderPayload(),
+                        customer_id: this.customer?.id || null,
                         note: this.orderNote || null,
                         items: this.cart.map(i => ({
                             product_id: i.id,
@@ -341,6 +362,7 @@ export default function kasir(config) {
                 this.activeBill = null;
                 this.resetOrderFields();
                 this.clearCart();
+                this.clearCustomer();
                 this.flash = 'Pesanan ' + bill.code + ' disimpan (belum dibayar).';
                 setTimeout(() => { this.flash = null; }, 4000);
             } catch (error) {
@@ -375,9 +397,14 @@ export default function kasir(config) {
             this.tableNumber = bill.table_number || '';
             this.customerName = bill.customer_name || '';
             this.orderNote = bill.note || '';
+            this.customer = bill.customer;
+            this.redeemPoints = null;
             this.activeBill = { id: bill.id, code: bill.code };
             this.billModalOpen = false;
-            this.payments = [{ method: 'cash', amount: null }];
+            // Uang yang sudah dibayar pelanggan dari mejanya ikut dihitung; sisanya ditagih di sini.
+            this.payments = bill.qris_paid
+                ? [{ method: 'qris', amount: bill.qris_paid.amount, chargeId: bill.qris_paid.id }]
+                : [{ method: 'cash', amount: null }];
             this.discountValue = null;
         },
 
@@ -399,7 +426,7 @@ export default function kasir(config) {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        ...csrfHeader(),
                         'Accept': 'application/json',
                     },
                     body: JSON.stringify({ table_number: tableNumber }),
@@ -468,7 +495,7 @@ export default function kasir(config) {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        ...csrfHeader(),
                         'Accept': 'application/json',
                     },
                     body: JSON.stringify({ source_bill_id: source.id }),
@@ -510,7 +537,7 @@ export default function kasir(config) {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        ...csrfHeader(),
                         'Accept': 'application/json',
                     },
                     body: JSON.stringify({ items }),
@@ -542,19 +569,22 @@ export default function kasir(config) {
         },
 
         async deleteBill(bill) {
-            if (!confirm('Hapus pesanan ' + bill.code + '?')) return;
+            const warning = bill.qris_paid
+                ? ' Pelanggan sudah membayar ' + this.priceFormat(bill.qris_paid.amount) + ' lewat QRIS; uangnya harus kamu kembalikan.'
+                : '';
+            if (!confirm('Hapus pesanan ' + bill.code + '?' + warning)) return;
 
             try {
                 const response = await fetch(config.routes.openBillsDestroy.replace('ID', bill.id), {
                     method: 'DELETE',
                     headers: {
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        ...csrfHeader(),
                         'Accept': 'application/json',
                     },
                 });
 
                 if (!response.ok) {
-                    alert('Gagal menghapus pesanan.');
+                    alert((await response.json()).message || 'Gagal menghapus pesanan.');
                     return;
                 }
 
@@ -739,7 +769,7 @@ export default function kasir(config) {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        ...csrfHeader(),
                         'Accept': 'application/json',
                     },
                     body: JSON.stringify({ name, phone: isPhone ? query : null }),
@@ -789,7 +819,7 @@ export default function kasir(config) {
 
         addPayment() {
             const remaining = Math.max(0, this.grandTotal() - this.paidTotal());
-            this.payments.push({ method: 'qris', amount: remaining > 0 ? remaining : null });
+            this.payments.push({ method: this.payments.some(p => p.chargeId) ? 'cash' : 'qris', amount: remaining > 0 ? remaining : null });
         },
 
         removePayment(index) {
@@ -821,7 +851,7 @@ export default function kasir(config) {
 
         // Satu pembayaran QRIS dengan kode dari Midtrans; tanpa server key, QRIS dicatat manual seperti biasa.
         usesQrisCode() {
-            return this.qrisEnabled && this.payments.length === 1 && this.payments[0].method === 'qris';
+            return this.qrisEnabled && this.payments.length === 1 && this.payments[0].method === 'qris' && !this.payments[0].chargeId;
         },
 
         qrisReady() {
@@ -846,7 +876,7 @@ export default function kasir(config) {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        ...csrfHeader(),
                         'Accept': 'application/json',
                     },
                     body: JSON.stringify({ amount }),
@@ -936,39 +966,22 @@ export default function kasir(config) {
             }
 
             this.submitting = true;
+            // Nomor yang sama dipakai saat mencoba lagi, supaya penjualannya tidak tercatat dua kali.
+            this.clientId ||= newClientId();
+
+            const sale = this.salePayload();
+            let response;
 
             try {
-                const response = await fetch(config.routes.store, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                        'Accept': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        items: this.cart.map(i => ({
-                            product_id: i.id,
-                            qty: i.qty,
-                            discount: this.itemDiscountAmount(i),
-                            note: i.note || null,
-                            modifier_ids: i.modifierIds || [],
-                            unit_id: i.unitId,
-                        })),
-                        payments: this.payments.map(p => ({
-                            method: p.method,
-                            amount: Number(p.amount) || 0,
-                            qris_charge_id: this.usesQrisCode() && this.qrisReady() ? this.qris.id : null,
-                        })),
-                        discount: this.discountAmount(),
-                        tax_rate: Number(this.taxRate) || 0,
-                        ...this.orderPayload(),
-                        open_bill_id: this.activeBill?.id || null,
-                        customer_id: this.customer?.id || null,
-                        voucher_code: this.voucher && this.voucherDiscount() > 0 ? this.voucher.code : null,
-                        redeem_points: this.pointsDiscount() > 0 ? Math.min(Number(this.redeemPoints) || 0, this.maxRedeemablePoints()) : 0,
-                    }),
-                });
+                response = await this.postSale(sale);
+            } catch (error) {
+                this.submitting = false;
+                if (this.canQueue()) this.queueSale(sale);
+                else alert('Tidak dapat terhubung ke server. Selama offline, penjualan hanya bisa dibayar tunai, transfer, kartu, atau QRIS statis, tanpa pesanan terbuka, voucher, dan poin.');
+                return;
+            }
 
+            try {
                 const data = await response.json();
 
                 if (!response.ok) {
@@ -976,23 +989,229 @@ export default function kasir(config) {
                     return;
                 }
 
-                // Kurangi stok lokal agar tampilan ikut berkurang.
-                this.cart.forEach(item => {
-                    const product = this.products.find(p => p.id === item.id);
-                    if (product) product.stock -= item.qty * item.unitSize;
-                });
-
-                if (this.activeBill) {
-                    this.openBills = this.openBills.filter(b => b.id !== this.activeBill.id);
-                    this.activeBill = null;
-                }
-
-                this.receipt = data;
+                this.finishSale(data);
             } catch (error) {
-                alert('Tidak dapat terhubung ke server.');
+                alert('Server sedang bermasalah. Coba lagi; penjualan ini tidak akan tercatat dua kali.');
             } finally {
                 this.submitting = false;
             }
+        },
+
+        salePayload() {
+            return {
+                client_id: this.clientId,
+                session_key: config.sessionKey,
+                expected_total: this.grandTotal(),
+                items: this.cart.map(i => ({
+                    product_id: i.id,
+                    qty: i.qty,
+                    discount: this.itemDiscountAmount(i),
+                    note: i.note || null,
+                    modifier_ids: i.modifierIds || [],
+                    unit_id: i.unitId,
+                })),
+                payments: this.payments.map(p => ({
+                    method: p.method,
+                    amount: Number(p.amount) || 0,
+                    qris_charge_id: p.chargeId ?? (this.usesQrisCode() && this.qrisReady() ? this.qris.id : null),
+                })),
+                discount: this.discountAmount(),
+                tax_rate: Number(this.taxRate) || 0,
+                ...this.orderPayload(),
+                open_bill_id: this.activeBill?.id || null,
+                customer_id: this.customer?.id || null,
+                voucher_code: this.voucher && this.voucherDiscount() > 0 ? this.voucher.code : null,
+                redeem_points: this.pointsDiscount() > 0 ? Math.min(Number(this.redeemPoints) || 0, this.maxRedeemablePoints()) : 0,
+            };
+        },
+
+        // Gagal (melempar) hanya bila server tidak menjawab.
+        postSale(sale) {
+            return fetch(config.routes.store, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', ...csrfHeader(), 'Accept': 'application/json' },
+                body: JSON.stringify(sale),
+                signal: AbortSignal.timeout?.(20000),
+            });
+        },
+
+        finishSale(receipt) {
+            this.takeStock(this.cart);
+
+            if (this.activeBill) {
+                this.openBills = this.openBills.filter(b => b.id !== this.activeBill.id);
+                this.activeBill = null;
+            }
+
+            this.clientId = null;
+            this.receipt = receipt;
+        },
+
+        // Kurangi stok lokal agar tampilan ikut berkurang; -1 mengembalikannya.
+        takeStock(items, direction = 1) {
+            items.forEach(item => {
+                const product = this.products.find(p => p.id === item.id);
+                if (product) product.stock -= direction * item.qty * item.unitSize;
+            });
+        },
+
+        // Yang bergantung pada data terbaru di server tidak bisa dipastikan saat offline.
+        canQueue() {
+            return !this.activeBill && !this.voucher && this.pointsDiscount() === 0
+                && this.payments.every(p => p.method !== 'credit' && !p.chargeId && !(this.qrisEnabled && p.method === 'qris'));
+        },
+
+        queueSale(sale) {
+            const now = new Date();
+            const receipt = this.offlineReceipt(now);
+
+            try {
+                writeQueue(config.sessionKey, [...readQueue(config.sessionKey), {
+                    sale: { ...sale, sold_at: now.toISOString() },
+                    cart: this.cart,
+                    receiptNo: receipt.receipt_no,
+                    date: receipt.date,
+                    error: null,
+                }]);
+            } catch (error) {
+                alert('Penjualan tidak bisa disimpan di perangkat ini. Jangan tutup halaman; coba lagi setelah tersambung.');
+                return;
+            }
+
+            this.queued = readQueue(config.sessionKey);
+            this.finishSale(receipt);
+        },
+
+        offlineReceipt(now) {
+            const methods = this.payments.map(p => ({ method: p.method, method_label: this.paymentMethods.find(m => m.value === p.method).label, amount: Number(p.amount) }));
+            const subtotal = this.subtotalPrice();
+            const tax = this.taxAmount();
+            const total = this.grandTotal();
+            const type = this.orderTypeList.find(option => option.value === this.orderType)?.label || '';
+
+            return {
+                offline: true,
+                receipt_no: 'OFF-' + this.clientId.slice(0, 8).toUpperCase(),
+                date: now.toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }),
+                order_label: this.servesTables ? [type, this.tableNumber ? 'Meja ' + this.tableNumber : ''].filter(Boolean).join(' · ') : '',
+                order_note: this.orderNote,
+                items: this.cart.map(item => {
+                    const promotion = this.promotionFor(item);
+                    return {
+                        name: item.name,
+                        price: this.unitPrice(item),
+                        qty: item.qty,
+                        subtotal: this.unitPrice(item) * item.qty,
+                        discount: this.itemDiscountAmount(item) + (promotion?.amount ?? 0),
+                        promotion: promotion?.name ?? null,
+                        note: item.note,
+                        modifiers: item.modifierLabel,
+                        net_subtotal: this.itemNet(item),
+                    };
+                }),
+                subtotal,
+                discount: subtotal + tax - total,
+                tax_rate: Number(this.taxRate) || 0,
+                tax,
+                total,
+                cash: this.paidTotal(),
+                change: this.change(),
+                payment_method_label: methods[0].method_label,
+                payments: methods,
+            };
+        },
+
+        printOfflineReceipt() {
+            const page = window.open('', '_blank', 'width=360,height=640');
+            if (!page) return;
+            page.document.title = this.receipt.receipt_no;
+            page.document.body.innerHTML = '<style>body{font:12px monospace;max-width:72mm;margin:0 auto}svg{display:none}.flex{display:flex;justify-content:space-between}table{width:100%}td:last-child{text-align:right}[style*="display: none"]{display:none}</style>';
+            page.document.body.append(page.document.importNode(this.$refs.receiptBody, true));
+            page.print();
+        },
+
+        // Kirim antrean satu per satu. Yang ditolak server tetap disimpan beserta alasannya.
+        async syncQueue(retryRejected = false) {
+            if (this.syncing || this.queued.length === 0) return;
+
+            this.syncing = true;
+            let sent = 0;
+
+            for (const entry of readQueue(config.sessionKey)) {
+                if (entry.error && !retryRejected) continue;
+
+                let response;
+                let message = null;
+
+                try {
+                    response = await this.postSale(entry.sale);
+                } catch (error) {
+                    break;
+                }
+
+                if (!response.ok) {
+                    if (response.status >= 500 || response.status === 429) break;
+                    message = [401, 419].includes(response.status)
+                        ? 'Sesi sudah habis. Masuk lagi lalu buka kasir untuk mengirimnya.'
+                        : (await response.json().catch(() => ({}))).message || 'Ditolak server.';
+                } else {
+                    sent++;
+                }
+
+                writeQueue(config.sessionKey, readQueue(config.sessionKey).flatMap(row => {
+                    if (row.sale.client_id !== entry.sale.client_id) return [row];
+                    return message ? [{ ...row, error: message }] : [];
+                }));
+
+                if (message && [401, 419].includes(response.status)) break;
+            }
+
+            this.queued = readQueue(config.sessionKey);
+            this.syncing = false;
+
+            if (sent > 0) {
+                this.flash = sent + ' penjualan offline sudah terkirim.';
+                setTimeout(() => { this.flash = null; }, 4000);
+            }
+        },
+
+        dropQueued(entry) {
+            writeQueue(config.sessionKey, readQueue(config.sessionKey).filter(row => row.sale.client_id !== entry.sale.client_id));
+            this.queued = readQueue(config.sessionKey);
+            this.takeStock(entry.cart, -1);
+        },
+
+        deleteQueued(entry) {
+            if (confirm('Hapus penjualan ' + entry.receiptNo + ' senilai ' + this.priceFormat(entry.sale.expected_total) + '? Penjualan ini tidak akan pernah tercatat.')) this.dropQueued(entry);
+        },
+
+        // Kembalikan ke keranjang supaya bisa diperbaiki dan disimpan ulang.
+        reopenQueued(entry) {
+            if (this.cart.length > 0) {
+                alert('Selesaikan atau kosongkan keranjang dulu.');
+                return;
+            }
+
+            this.dropQueued(entry);
+            // Harganya mengikuti yang berlaku sekarang, sama seperti yang akan dihitung server.
+            this.cart = entry.cart.map(item => {
+                const product = this.products.find(p => p.id === item.id);
+                return {
+                    ...item,
+                    lineId: ++this.lineSeq,
+                    price: this.retailPrice(product, { price: item.price, unit_id: item.unitId, modifier_ids: item.modifierIds }),
+                    ...this.wholesaleTerms(item.unitId ? null : product),
+                };
+            });
+            this.payments = entry.sale.payments.map(({ method, amount }) => ({ method, amount }));
+            this.discountMode = 'nominal';
+            this.discountValue = entry.sale.discount || null;
+            this.taxRate = entry.sale.tax_rate;
+            this.orderType = entry.sale.order_type;
+            this.tableNumber = entry.sale.table_number || '';
+            this.customerName = entry.sale.customer_name || '';
+            this.orderNote = entry.sale.order_note || '';
+            this.queueOpen = false;
         },
 
         newSale() {

@@ -4,6 +4,9 @@ export default function selfOrder(config) {
         existingBill: config.existingBill,
         statusUrl: config.statusUrl,
         cancelUrl: config.cancelUrl,
+        payUrl: config.payUrl,
+        paying: false,
+        payError: null,
         keyword: '',
         activeCategory: 'all',
         cart: [],
@@ -33,7 +36,8 @@ export default function selfOrder(config) {
             this.poller = window.setInterval(() => {
                 if (document.hidden) return;
 
-                const interval = window.echoConnected?.() ? 30000 : 5000;
+                // Pembayaran tidak diumumkan lewat WebSocket, jadi selama kode tampil tetap ditanya cepat.
+                const interval = window.echoConnected?.() && this.existingBill?.payment?.status !== 'pending' ? 30000 : 5000;
 
                 if (Date.now() - this.lastPolledAt >= interval - 500) {
                     this.pollStatus();
@@ -319,6 +323,35 @@ export default function selfOrder(config) {
                 this.error = 'Tidak dapat terhubung ke server.';
             } finally {
                 this.submitting = false;
+            }
+        },
+
+        async payOrder() {
+            if (! this.existingBill || this.paying) return;
+
+            this.paying = true;
+            this.payError = null;
+
+            try {
+                const response = await fetch(this.payUrl, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json',
+                    },
+                });
+                const data = await response.json();
+
+                if (! response.ok) {
+                    this.payError = data.message || 'Kode QRIS gagal dibuat. Coba lagi atau bayar di kasir.';
+                    return;
+                }
+
+                this.existingBill = data.open_bill;
+            } catch (error) {
+                this.payError = 'Tidak dapat terhubung ke server.';
+            } finally {
+                this.paying = false;
             }
         },
 

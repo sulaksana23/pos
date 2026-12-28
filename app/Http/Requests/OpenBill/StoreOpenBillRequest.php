@@ -36,6 +36,7 @@ class StoreOpenBillRequest extends FormRequest
                 ? ['nullable', 'required_if:order_type,dine_in', Rule::exists('dining_tables', 'number')->where('branch_id', Branch::currentId())->where('is_active', true)]
                 : ['nullable', 'string', 'max:20'],
             'customer_name' => ['nullable', 'string', 'max:100'],
+            'customer_id' => ['nullable', 'integer', 'exists:customers,id'],
             'note' => ['nullable', 'string', 'max:255'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => ['required', 'integer', 'exists:products,id'],

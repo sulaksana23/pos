@@ -8,6 +8,7 @@ use App\Models\DiningTable;
 use App\Models\Transaction;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 
 /**
@@ -30,11 +31,25 @@ class StoreSaleRequest extends FormRequest
      */
     public function rules(): array
     {
+        $sending = [
+            'client_id' => ['nullable', 'string', 'alpha_dash', 'max:64'],
+            'expected_total' => ['nullable', 'integer', 'min:0'],
+            // Pengguna dan cabang saat kasir dibuka; penjualan tidak boleh masuk ke cabang lain.
+            'session_key' => ['nullable', Rule::in([self::sessionKey((int) $this->user()->id)])],
+        ];
+
+        // Sudah tersimpan: pesanan dan stoknya boleh jadi sudah berubah karena penjualan ini sendiri.
+        if ($this->savedSale() !== null) {
+            return $sending;
+        }
+
         $choices = array_keys(Transaction::SALE_CHOICES);
 
         $tablesConfigured = DiningTable::query()->exists();
 
         return [
+            ...$sending,
+            'sold_at' => ['nullable', 'date'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => ['required', 'integer', 'exists:products,id'],
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:999'],
@@ -62,5 +77,43 @@ class StoreSaleRequest extends FormRequest
             'redeem_points' => ['nullable', 'integer', 'min:0', 'max:100000000'],
             'voucher_code' => ['nullable', 'string', 'max:32'],
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'open_bill_id.exists' => 'Pesanan ini sudah dibayar atau dihapus. Muat ulang halaman kasir.',
+            'session_key.in' => 'Pengguna atau cabang yang dibuka sudah berganti. Muat ulang halaman kasir.',
+        ];
+    }
+
+    /**
+     * Penjualan yang sudah tersimpan dari pengiriman sebelumnya.
+     */
+    public function savedSale(): ?Transaction
+    {
+        $clientId = $this->input('client_id');
+
+        return is_string($clientId) && $clientId !== ''
+            ? Transaction::query()->where('client_id', $clientId)->with(['items', 'payments'])->first()
+            : null;
+    }
+
+    /**
+     * Waktu jual dari perangkat yang sedang offline, dibatasi tujuh hari ke belakang.
+     */
+    public function soldAt(): ?Carbon
+    {
+        $soldAt = $this->validated('sold_at');
+
+        return $soldAt === null ? null : Carbon::parse($soldAt)->utc()->min(now())->max(now()->subDays(7));
+    }
+
+    public static function sessionKey(int $userId): string
+    {
+        return $userId.'-'.Branch::currentId();
     }
 }

@@ -12,8 +12,10 @@ use App\Models\QrisCharge;
 use App\Models\Setting;
 use App\Models\Transaction;
 use App\Models\Voucher;
+use App\Support\Money;
 use App\Support\RetryOnDuplicate;
 use App\Support\StoreClock;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class SaleService
@@ -26,7 +28,7 @@ class SaleService
      *
      * @param  array<int, array{product_id: int, qty: int, discount: int, note?: ?string, unit_id?: ?int}>  $lines
      * @param  array<int, array{method: string, amount: int, qris_charge_id?: ?int}>|null  $payments
-     * @param  array{order_type?: string, table_number?: ?string, customer_name?: ?string, order_note?: ?string, customer_id?: ?int, redeem_points?: int, voucher_code?: ?string}  $order
+     * @param  array{order_type?: string, table_number?: ?string, customer_name?: ?string, order_note?: ?string, customer_id?: ?int, redeem_points?: int, voucher_code?: ?string, client_id?: ?string, sold_at?: ?Carbon, expected_total?: ?int}  $order
      */
     public function createWithRetry(
         array $lines,
@@ -57,7 +59,7 @@ class SaleService
      *
      * @param  array<int, array{product_id: int, qty: int, discount: int, note?: ?string, modifier_ids?: ?array<int, int>, enforce_required_modifiers?: bool, unit_id?: ?int}>  $lines  baris item (produk sama dengan catatan berbeda tetap baris terpisah)
      * @param  array<int, array{method: string, amount: int, qris_charge_id?: ?int}>|null  $payments
-     * @param  array{order_type?: string, table_number?: ?string, customer_name?: ?string, order_note?: ?string, customer_id?: ?int, redeem_points?: int, voucher_code?: ?string}  $order
+     * @param  array{order_type?: string, table_number?: ?string, customer_name?: ?string, order_note?: ?string, customer_id?: ?int, redeem_points?: int, voucher_code?: ?string, client_id?: ?string, sold_at?: ?Carbon, expected_total?: ?int}  $order
      */
     public function create(
         array $lines,
@@ -70,6 +72,12 @@ class SaleService
         ?int $exchangeOfTransactionId = null,
         array $order = [],
     ): Transaction {
+        // Penjualan yang sama dikirim ulang karena jawaban sebelumnya tidak sampai ke kasir.
+        if (! empty($order['client_id']) && $saved = Transaction::query()->where('client_id', $order['client_id'])->first()) {
+            return $saved->load(['items', 'payments']);
+        }
+
+        $soldAt = $order['sold_at'] ?? null;
         $lines = array_values($lines);
 
         $units = ProductUnit::forLines($lines);
@@ -110,7 +118,7 @@ class SaleService
         $subtotal = 0;
         $itemDiscountTotal = 0;
         $itemRows = [];
-        $promotions = Promotion::running();
+        $promotions = Promotion::running($soldAt);
 
         foreach ($lines as $line) {
             $qty = (int) $line['qty'];
@@ -219,6 +227,10 @@ class SaleService
         $tax = (int) round(($subtotal - $totalDiscount) * $taxRate / 100);
         $total = $subtotal - $totalDiscount + $tax;
 
+        if (isset($order['expected_total']) && $order['expected_total'] !== $total) {
+            abort(422, 'Harga atau promo sudah berubah: totalnya sekarang '.Money::rupiah($total).', di struk '.Money::rupiah($order['expected_total']).'. Muat ulang kasir, lalu tekan Perbaiki.');
+        }
+
         if ($payments !== null) {
             $nonCash = 0;
             $paid = 0;
@@ -276,7 +288,7 @@ class SaleService
             ->map(fn (string $receiptNo) => (int) substr($receiptNo, strlen($prefix)))
             ->max() ?? 0;
 
-        $transaction = Transaction::create([
+        $transaction = new Transaction([
             'receipt_no' => $prefix.str_pad((string) ($lastSequence + 1), 4, '0', STR_PAD_LEFT),
             'user_id' => $userId,
             'subtotal' => $subtotal,
@@ -300,7 +312,14 @@ class SaleService
             'voucher_id' => $voucher?->id,
             'voucher_code' => $voucher?->code,
             'voucher_discount' => $voucherDiscount,
+            'client_id' => $order['client_id'] ?? null,
         ]);
+
+        if ($soldAt !== null) {
+            $transaction->created_at = $soldAt;
+        }
+
+        $transaction->save();
 
         $voucher?->increment('used_count');
 

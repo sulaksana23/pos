@@ -130,8 +130,12 @@ pos/
 | `cashier_shifts` | `user_id`, `opened_at`, `closed_at`, `closed_by`, `opening_cash`, ringkasan kas, `expected_cash`, `counted_cash`, `difference`, `note` | Shift per kasir; ringkasan diisi saat ditutup |
 | `cashier_shift_movements` | `cashier_shift_id`, `user_id`, `direction` (`in`/`out`), `amount`, `note` | Uang masuk/keluar laci di luar penjualan |
 | `expenses` | `date` (index), `category`, `description`, `amount`, `payment_method`, `note`, `user_id` | Beban operasional toko (listrik, sewa, gaji, bahan, dll.) beserta metode pembayarannya |
+| `balance_entries` | `branch_id`, `user_id`, `kind` (`cash`/`asset`/`liability`/`tax_paid`), `name`, `amount`, `date` | Isian manual neraca |
+| `product_photos` | `product_id` (unik), `mime`, `data` | Foto produk (base64); `products.image` berisi alamatnya |
 
 Kolom tambahan: `transactions.customer_id`, `points_earned`, `points_redeemed`, `points_discount`, `voucher_id`, `voucher_code`, `voucher_discount`, serta `promotion` dan `unit_qty` pada `transaction_items` (potongan poin & voucher sudah termasuk di `transactions.discount`); kolom JSON `modifiers` pada `transaction_items`, `open_bill_items`, dan `kitchen_ticket_items`.
+
+Kolom lain: `transactions.client_id`, `transaction_returns.points_deducted` dan `points_restored`, `open_bills.customer_id`, serta `qris_charges.open_bill_id`.
 
 ## Daftar Migrasi
 
@@ -180,6 +184,7 @@ Selain migrasi pembuatan tabel dasar (`users`, `products`, `transactions`, `tran
 - `add_receiving_and_vendor_returns` — batas terima, penerimaan, dan retur ke supplier.
 - `add_unit_to_open_bill_items` & `add_unit_to_purchase_items` — satuan di open bill dan pembelian.
 - `create_vouchers_table` & `add_voucher_to_transactions_table` — voucher promo dan kolom voucher di transaksi.
+- `add_return_points_and_open_bill_customer`, `create_product_photos_table`, `add_open_bill_to_qris_charges`, `create_balance_entries_table`, `add_client_id_to_transactions` — poin saat retur, member di pesanan terbuka, foto produk, QRIS dari meja, neraca, dan penjualan offline.
 
 ## Catatan Teknis
 
@@ -189,7 +194,9 @@ Selain migrasi pembuatan tabel dasar (`users`, `products`, `transactions`, `tran
 - **Echo opsional**: `resources/js/echo.js` hanya membuat `window.Echo` bila `VITE_REVERB_APP_KEY` terisi; tanpa itu `window.Echo = null` dan halaman tetap polling. `window.echoConnected()` dipakai untuk memperlambat polling (30 detik) saat WebSocket tersambung.
 - **ThermalPrinter**: `App\Services\ThermalPrinter` (`printReceipt`, `printKitchenTicket`) membaca pengaturan dari `Setting` (`printer_enabled`, `printer_host`, `printer_port` default 9100, `printer_paper_width` 58/80 → 32/48 karakter per baris), membuka `NetworkPrintConnector`, menulis isi, memotong kertas, lalu menutup koneksi. Semua kegagalan dibungkus `ThermalPrinterException` (dibalas 422 / pesan error). Konektor bisa diganti lewat konstruktor (closure) untuk pengujian.
 - **Cetak otomatis tiket dapur**: `KitchenTicketObserver::created()` menjadwalkan pencetakan dengan `dispatch(...)->afterResponse()` (agar item tiket sudah tersimpan dan respons kasir tidak tertunda); error printer hanya dicatat, tidak menggagalkan penjualan.
-- **Service worker**: precache `offline.html` + ikon; **cache-first** untuk `/build/assets/*` (nama ber-hash) dan `/icons/*`; **network-first** untuk navigasi halaman tanpa menyimpan HTML, dengan fallback `offline.html`. Request non-GET dan data lain tidak disentuh — tidak ada transaksi yang disimpan offline. Cache lama dibersihkan saat versi `sw.js` berubah.
+- **Service worker**: precache `offline.html` + ikon; **cache-first** untuk `/build/assets/*` (nama ber-hash) dan `/icons/*`; **network-first** untuk navigasi halaman dengan fallback `offline.html`. Hanya `/kasir` yang disimpan (oleh `resources/js/offline-sales.js`) dan dihapus di halaman login. Cache lama dibersihkan saat versi `sw.js` berubah.
+- **Penjualan offline**: `kasir.js` memberi tiap penjualan `client_id`. Bila server tidak menjawab, penjualan masuk antrean `localStorage` per pengguna dan cabang, lalu dikirim ulang ke `POST /kasir`. Kolom unik `transactions.client_id` membuat kiriman ulang mengembalikan transaksi yang sama; `sold_at` menjadi `created_at` dan menentukan promo; `expected_total` menolak penjualan yang totalnya sudah berbeda.
+- **QRIS dari meja**: `SelfOrderPaymentService` menghitung nominal dengan mencoba penjualannya lalu membatalkannya, dan mengubah pesanan menjadi transaksi begitu kodenya lunas (lewat polling halaman atau notifikasi Midtrans).
 
 ### Transaksi, stok & laporan
 

@@ -21,7 +21,7 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="bg-slate-50 font-sans text-[13px] text-slate-900 antialiased">
-        <div x-data="selfOrder(@js(['products' => $products, 'existingBill' => $existingBill, 'statusUrl' => $statusUrl, 'cancelUrl' => $cancelUrl, 'storeUrl' => $storeUrl]))" x-cloak class="mx-auto min-h-screen max-w-3xl pb-28">
+        <div x-data="selfOrder(@js(['products' => $products, 'existingBill' => $existingBill, 'statusUrl' => $statusUrl, 'cancelUrl' => $cancelUrl, 'storeUrl' => $storeUrl, 'payUrl' => $payUrl]))" x-cloak class="mx-auto min-h-screen max-w-3xl pb-28">
             {{-- Header + bar status ringkas (sticky) --}}
             <div class="sticky top-0 z-20">
                 <header class="border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur">
@@ -61,7 +61,7 @@
                 <p class="rounded-xl border border-cyan-100 bg-cyan-50/60 px-3 py-2 text-[11px] leading-relaxed text-cyan-800">
                     Pilih menu lalu kirim pesanan. Pesanan langsung masuk ke dapur; pantau statusnya di halaman ini
                     (<span class="font-semibold">sedang disiapkan</span> / <span class="font-semibold">sudah disajikan</span>).
-                    Pembayaran dilakukan di kasir.
+                    {{ $payUrl ? 'Bayar dengan QRIS di halaman ini atau di kasir.' : 'Pembayaran dilakukan di kasir.' }}
                 </p>
 
                 {{-- Pelacakan pesanan meja ini --}}
@@ -148,9 +148,26 @@
                             <span class="text-slate-900 tabular-nums" x-text="format(existingBill?.total || 0)"></span>
                         </div>
                         <p class="mt-1 text-[10px] leading-relaxed text-slate-400">
-                            Pembayaran dilakukan di kasir. Status di atas mengikuti layar dapur secara otomatis.
+                            {{ $payUrl ? 'Bayar di sini dengan QRIS, atau di kasir. Pajak dan promo dihitung saat membayar.' : 'Pembayaran dilakukan di kasir.' }} Status di atas mengikuti layar dapur secara otomatis.
                         </p>
-                        <div x-show="existingBill?.status_key === 'pending'" class="mt-2.5 border-t border-slate-100 pt-2.5">
+                        @if ($payUrl)
+                            <div class="mt-2.5 border-t border-slate-100 pt-2.5">
+                                <template x-if="existingBill?.payment?.status === 'pending'">
+                                    <div class="rounded-xl bg-slate-50 p-3 text-center ring-1 ring-slate-100">
+                                        <p class="text-[11px] text-slate-500">Pindai dengan aplikasi bank atau e-wallet</p>
+                                        <div class="mx-auto mt-2 w-52 [&>svg]:h-auto [&>svg]:w-full" role="img" aria-label="Kode QRIS" x-html="existingBill.payment.qr_svg"></div>
+                                        <p class="mt-2 text-[17px] font-bold text-slate-900 tabular-nums" x-text="format(existingBill.payment.amount)"></p>
+                                        <p class="mt-0.5 text-[11px] text-slate-500">Menunggu pembayaran. Halaman ini berubah sendiri setelah lunas.</p>
+                                    </div>
+                                </template>
+                                <p x-show="existingBill?.payment?.status === 'paid'" x-cloak class="rounded-xl bg-emerald-50 px-3 py-2 text-[11px] leading-relaxed text-emerald-700"
+                                   x-text="'Pembayaran QRIS ' + format(existingBill?.payment?.amount) + ' sudah kami terima. Total pesanan sempat berubah, jadi kasir akan menyelesaikannya.'"></p>
+                                <p x-show="payError" x-cloak x-text="payError" class="mb-2 rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] text-rose-700"></p>
+                                <button type="button" x-show="!existingBill?.payment" @click="payOrder()" :disabled="paying" class="btn btn-primary h-10 w-full"
+                                        x-text="paying ? 'Membuat kode...' : 'Bayar dengan QRIS'"></button>
+                            </div>
+                        @endif
+                        <div x-show="existingBill?.status_key === 'pending' && existingBill?.payment?.status !== 'paid'" class="mt-2.5 border-t border-slate-100 pt-2.5">
                             <p x-show="cancelError" x-cloak x-text="cancelError" class="mb-2 rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] text-rose-700"></p>
                             <button type="button" @click="cancelOrder()" :disabled="cancelling"
                                     class="flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 text-[11px] font-semibold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50">
@@ -189,6 +206,9 @@
                              :class="cartQty(product.id) > 0 ? 'border-cyan-500 ring-2 ring-cyan-100' : 'border-slate-200'"
                              class="flex cursor-pointer flex-col justify-between rounded-xl border bg-white p-2.5 shadow-sm transition hover:border-cyan-400 active:scale-[0.98]">
                             <div>
+                                <template x-if="product.image">
+                                    <img :src="product.image" alt="" loading="lazy" class="mb-2 aspect-[4/3] w-full rounded-lg object-cover" />
+                                </template>
                                 <p class="text-xs font-semibold leading-snug text-slate-800" x-text="product.name"></p>
                                 <p class="mt-0.5 text-[10px] text-slate-400" x-text="product.category || 'Lainnya'"></p>
                             </div>
