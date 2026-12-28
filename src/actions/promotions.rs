@@ -1,11 +1,12 @@
+use laravel::time::Timestamp;
+
 use crate::models::{Product, Promotion};
 use crate::support::clock::StoreClock;
 
-/// Promotions running right now, by the shop's clock.
-pub async fn running() -> laravel::Result<Vec<Promotion>> {
+/// Promotions running at that moment, by the shop's clock.
+pub async fn running(at: Timestamp) -> laravel::Result<Vec<Promotion>> {
     let clock = StoreClock::load().await?;
-    let now = laravel::now().timestamp();
-    let (today, time) = (clock.date_of(now), clock.time(now));
+    let (today, time) = (clock.date_of(at), clock.time(at));
 
     Ok(Promotion::query()
         .filter(Promotion::is_active.eq(true))

@@ -24,6 +24,11 @@ pub struct TransactionReturn {
     pub debt_reduction: i64,
     #[default]
     pub cost_total: i64,
+    /// Points taken back from, and given back to, the customer.
+    #[default]
+    pub points_deducted: i64,
+    #[default]
+    pub points_restored: i64,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 

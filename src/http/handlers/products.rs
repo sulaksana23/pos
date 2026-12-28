@@ -8,7 +8,7 @@ use laravel::validation::{Rule, Rules, ValidRequest, invalid};
 use serde::Serialize;
 use serde_json::json;
 
-use crate::actions::stock;
+use crate::actions::{product_photos, stock};
 use crate::models::{
     ActivityLog, Branch, BranchPrice, Category, Product, ProductUnit, StockAdjustment, StockAdjustmentReason, User,
 };
@@ -54,6 +54,9 @@ pub struct ProductForm {
     /// Prices that differ from the shared one, by branch. Empty returns to the shared price.
     #[fill(skip)]
     pub branch_prices: Option<HashMap<u64, Option<i64>>>,
+    /// A new photo as a `data:` URL, already shrunk by the browser.
+    #[fill(skip)]
+    pub photo: Option<String>,
 }
 
 impl ProductForm {
@@ -193,14 +196,23 @@ pub async fn create() -> laravel::Result<Page> {
 }
 
 pub async fn store(Valid(input): Valid<ProductForm>) -> laravel::Result<Redirect> {
-    let product = create!(Product {
-        cost: input.cost.unwrap_or(0),
-        stock_alert: input.stock_alert.unwrap_or(5),
-        is_active: input.is_active.unwrap_or(true),
-        ..&input
+    db::transaction(async |_| {
+        let product = create!(Product {
+            cost: input.cost.unwrap_or(0),
+            stock_alert: input.stock_alert.unwrap_or(5),
+            is_active: input.is_active.unwrap_or(true),
+            ..&input
+        })
+        .await?;
+        stock::shift(Branch::current_id(), product.id, input.stock).await?;
+
+        if let Some(photo) = &input.photo {
+            product_photos::save(product.id, photo).await?;
+        }
+
+        Ok(())
     })
     .await?;
-    stock::shift(Branch::current_id(), product.id, input.stock).await?;
 
     inertia::flash("success", "Produk berhasil ditambahkan.")?;
 
@@ -279,6 +291,11 @@ pub async fn update(
         })
         .await?;
         stock::shift(Branch::current_id(), locked.id, new_stock - stock_before).await?;
+
+        match &form.photo {
+            Some(photo) => product_photos::save(locked.id, photo).await?,
+            None => product_photos::remove_unused(locked.id, form.image.as_deref()).await?,
+        }
 
         for (branch_id, price) in &branch_prices {
             set_branch_price(&locked, *branch_id, *price, user.id, &ip).await?;

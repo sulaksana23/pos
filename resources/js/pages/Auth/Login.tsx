@@ -1,9 +1,10 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import Flash from '../../components/Flash';
 import Icon from '../../components/Icon';
 import GuestLayout from '../../layouts/GuestLayout';
+import { forgetKasirPage } from '../../lib/offlineSales';
 
 export default function Login({ registrationOpen }: { registrationOpen: boolean }) {
     const { data, setData, post, processing, errors } = useForm({
@@ -12,6 +13,8 @@ export default function Login({ registrationOpen }: { registrationOpen: boolean 
         remember: false,
     });
     const [showPassword, setShowPassword] = useState(false);
+
+    useEffect(forgetKasirPage, []);
 
     function submit(event: React.FormEvent) {
         event.preventDefault();

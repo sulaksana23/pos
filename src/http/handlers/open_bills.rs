@@ -2,8 +2,11 @@ use laravel::prelude::*;
 use serde_json::{Value, json};
 
 use crate::actions::open_bills::{self, OpenBillDraft, OpenBillLine};
-use crate::models::{ActivityLog, OpenBill, OpenBillItem, OrderType, User};
+use crate::actions::table_payments;
+use crate::http::handlers::customers::CustomerPayload;
+use crate::models::{ActivityLog, Customer, OpenBill, OpenBillItem, OrderType, User};
 use crate::support::clock::StoreClock;
+use crate::support::money;
 
 fn payload(bill: &OpenBill, clock: &StoreClock) -> Value {
     json!({
@@ -12,6 +15,8 @@ fn payload(bill: &OpenBill, clock: &StoreClock) -> Value {
         "order_type": bill.order_type,
         "table_number": bill.table_number,
         "customer_name": bill.customer_name,
+        "customer": bill.customer.as_ref().map(CustomerPayload::new),
+        "qris_paid": bill.paid_charge().map(|charge| json!({ "id": charge.id, "amount": charge.amount })),
         "note": bill.note,
         "label": bill.label(),
         "source": bill.source,
@@ -43,6 +48,8 @@ pub struct OpenBillForm {
     pub table_number: Option<String>,
     #[validate(max_length(100))]
     pub customer_name: Option<String>,
+    #[validate(exists(Customer::id))]
+    pub customer_id: Option<u64>,
     #[validate(max_length(255))]
     pub note: Option<String>,
     #[validate(required, min_items(1))]
@@ -104,6 +111,7 @@ pub async fn store(
         order_type,
         table_number: form.table_number,
         customer_name: form.customer_name,
+        customer_id: form.customer_id,
         note: form.note,
         items: form
             .items
@@ -172,12 +180,19 @@ pub async fn destroy(
         .get()
         .await?;
 
+    let refund = match table_payments::close(&open_bill).await? {
+        Some(paid) => format!(
+            ". QRIS {} yang sudah dibayar harus dikembalikan ke pelanggan",
+            money::rupiah(paid.amount)
+        ),
+        None => String::new(),
+    };
     let ip = request.ip().to_string();
     ActivityLog::record(
         Some(user.id),
         Some(&ip),
         "open_bill.delete",
-        format!("Hapus pesanan terbuka {}", open_bill.code),
+        format!("Hapus pesanan terbuka {}{refund}", open_bill.code),
         None,
         Some(json!({
             "code": open_bill.code,

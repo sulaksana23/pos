@@ -23,6 +23,9 @@ export type OpenBill = {
     order_type: string;
     table_number: string | null;
     customer_name: string | null;
+    customer: { id: number; name: string; phone: string | null; points: number; debt: number } | null;
+    /** QRIS money the customer paid from the table, still waiting for the sale to be finished. */
+    qris_paid: { id: number; amount: number } | null;
     note: string | null;
     label: string;
     source: string;
@@ -67,7 +70,10 @@ export default function OpenBillsPanel({
     }
 
     async function deleteBill(bill: OpenBill) {
-        if (!window.confirm(`Hapus pesanan terbuka ${bill.code}?`)) return;
+        const warning = bill.qris_paid
+            ? ` Pelanggan sudah membayar ${rupiah(bill.qris_paid.amount)} lewat QRIS; uangnya harus kamu kembalikan.`
+            : '';
+        if (!window.confirm(`Hapus pesanan terbuka ${bill.code}?${warning}`)) return;
         await run(() => deleteJson(`/open-bills/${bill.id}`));
     }
 
@@ -149,6 +155,14 @@ export default function OpenBillsPanel({
                                             {bill.source === 'qr' && (
                                                 <span className="ml-1 rounded-full bg-indigo-50 px-1.5 py-0.5 text-[9px] font-semibold text-indigo-700">
                                                     QR
+                                                </span>
+                                            )}
+                                            {bill.qris_paid && (
+                                                <span
+                                                    title="Uang QRIS sudah masuk; selesaikan pesanannya"
+                                                    className="ml-1 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-700"
+                                                >
+                                                    Dibayar
                                                 </span>
                                             )}
                                         </p>

@@ -3,11 +3,11 @@ use laravel::prelude::*;
 use laravel::routing::resource;
 
 use crate::http::handlers::{
-    activity_logs, backups, branches, cash_closings, categories, customer_display, customers, dashboard, debts,
-    expenses, home, kasir, kitchen, login, logout, modifier_groups, open_bills, product_batches, product_imports,
-    product_units, products, promotions, purchase_documents, purchase_receipts, purchase_refunds, purchase_returns,
-    purchases, qris_charges, register, reports, reservations, self_order, settings, shifts, stock_adjustments,
-    stock_transfers, suppliers, tables, transactions, users, vouchers,
+    activity_logs, backups, balance_sheets, branches, cash_closings, categories, customer_display, customers,
+    dashboard, debts, expenses, home, kasir, kitchen, login, logout, modifier_groups, open_bills, product_batches,
+    product_imports, product_photos, product_units, products, promotions, purchase_documents, purchase_receipts,
+    purchase_refunds, purchase_returns, purchases, qris_charges, register, reports, reservations, self_order, settings,
+    shifts, stock_adjustments, stock_transfers, suppliers, tables, transactions, users, vouchers,
 };
 use crate::http::middleware::{
     ensure_active, ensure_admin, ensure_superadmin, same_branch, serves_tables, throttle_self_order,
@@ -26,9 +26,14 @@ pub fn routes(route: &mut Router) {
             .post("/order/{token}", self_order::store)
             .middleware(throttle_self_order);
         route
+            .post("/order/{token}/pay", self_order::pay)
+            .middleware(throttle_self_order);
+        route
             .post("/order/{token}/cancel", self_order::cancel)
             .middleware(throttle_self_order);
     });
+
+    route.get("/product-photos/{product}", product_photos::show);
 
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", login::create);
@@ -116,6 +121,9 @@ pub fn routes(route: &mut Router) {
                 route.get("/reports", reports::index);
                 route.get("/reports/export", reports::export);
                 route.get("/reports/cash-flow", reports::cash_flow);
+                route.get("/reports/balance-sheet", balance_sheets::index);
+                route.post("/reports/balance-sheet", balance_sheets::store);
+                route.delete("/reports/balance-sheet/{balance_entry}", balance_sheets::destroy);
                 route.get("/cash-closings", cash_closings::index);
                 route.post("/cash-closings", cash_closings::store);
                 resource!(expenses::{index, create, store, edit, update, destroy});

@@ -1,5 +1,7 @@
 import { Link, useForm } from '@inertiajs/react';
+import { useState } from 'react';
 
+import { shrinkPhoto } from '../lib/photo';
 import Icon from './Icon';
 
 export type ProductValues = {
@@ -34,6 +36,7 @@ export default function ProductForm({ product, categoryOptions, branchPrices = [
         name: product?.name ?? '',
         category: product?.category ?? '',
         image: product?.image ?? '',
+        photo: null as string | null,
         barcode: product?.barcode ?? '',
         price: product?.price ?? 0,
         wholesale_min_qty: product?.wholesale_min_qty?.toString() ?? '',
@@ -58,6 +61,27 @@ export default function ProductForm({ product, categoryOptions, branchPrices = [
             Object.entries(values.branch_prices).map(([id, price]) => [id, price === '' ? null : Number(price)]),
         ),
     }));
+
+    const [photoError, setPhotoError] = useState('');
+    const picture = data.photo ?? data.image.trim();
+
+    async function pickPhoto(input: HTMLInputElement) {
+        const file = input.files?.[0];
+        input.value = '';
+        if (!file) return;
+
+        try {
+            setData('photo', await shrinkPhoto(file));
+            setPhotoError('');
+        } catch {
+            setPhotoError('File ini bukan gambar yang bisa dibaca.');
+        }
+    }
+
+    function removePhoto() {
+        setData((values) => ({ ...values, photo: null, image: '' }));
+        setPhotoError('');
+    }
 
     function submit(event: React.FormEvent) {
         event.preventDefault();
@@ -145,27 +169,54 @@ export default function ProductForm({ product, categoryOptions, branchPrices = [
                 </div>
 
                 <div className="sm:col-span-2">
-                    <label htmlFor="image" className="field-label">
-                        Gambar produk (URL atau path, opsional)
+                    <label htmlFor="photo" className="field-label">
+                        Foto produk
                     </label>
-                    <div className="flex items-center gap-2">
-                        <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 text-[10px] text-slate-400">
-                            {data.image.trim() !== '' ? (
-                                <img src={data.image.trim()} alt="" className="size-full object-cover" />
+                    <div className="flex items-center gap-3">
+                        <span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 text-slate-400">
+                            {picture !== '' ? (
+                                <img src={picture} alt="Foto produk" className="size-full object-cover" />
                             ) : (
-                                <Icon name="box" className="size-4" />
+                                <Icon name="box" className="size-5" />
                             )}
                         </span>
-                        <input
-                            id="image"
-                            type="text"
-                            maxLength={255}
-                            value={data.image}
-                            placeholder="/images/products/kopi-susu.svg atau https://..."
-                            onChange={(event) => setData('image', event.target.value)}
-                            className="field"
-                        />
+                        <div className="min-w-0 flex-1 text-xs">
+                            <input
+                                id="photo"
+                                type="file"
+                                accept="image/*"
+                                onChange={(event) => void pickPhoto(event.target)}
+                                className="block w-full text-slate-600 file:mr-2 file:h-8 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:font-semibold file:text-slate-700 hover:file:bg-slate-200"
+                            />
+                            <p className="mt-1 text-[11px] text-slate-500">
+                                Dipotong persegi dan dikecilkan otomatis. Tampil di kasir dan menu QR.
+                            </p>
+                            {picture !== '' && (
+                                <button
+                                    type="button"
+                                    onClick={removePhoto}
+                                    className="mt-1 text-[11px] font-semibold text-rose-600 hover:underline"
+                                >
+                                    Hapus foto
+                                </button>
+                            )}
+                        </div>
                     </div>
+                    {(photoError || errors.photo) && <p className="field-error">{photoError || errors.photo}</p>}
+                    <label htmlFor="image" className="mt-2 field-label">
+                        Atau alamat gambar
+                    </label>
+                    <input
+                        id="image"
+                        type="text"
+                        maxLength={255}
+                        value={data.image}
+                        placeholder="/images/products/kopi-susu.svg atau https://..."
+                        onChange={(event) =>
+                            setData((values) => ({ ...values, photo: null, image: event.target.value }))
+                        }
+                        className="field"
+                    />
                     {errors.image && <p className="field-error">{errors.image}</p>}
                 </div>
 

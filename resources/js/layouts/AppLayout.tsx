@@ -60,6 +60,7 @@ const navigation: NavGroup[] = [
         items: [
             { href: '/reports', label: 'Laporan', icon: 'chart-bar', admin: true, exact: true },
             { href: '/reports/cash-flow', label: 'Arus Kas', icon: 'arrows-right-left', admin: true },
+            { href: '/reports/balance-sheet', label: 'Neraca', icon: 'calculator', admin: true },
             { href: '/expenses', label: 'Beban', icon: 'banknotes', admin: true },
             { href: '/cash-closings', label: 'Tutup Kasir', icon: 'lock', admin: true },
         ],

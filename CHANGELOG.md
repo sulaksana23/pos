@@ -2,6 +2,27 @@
 
 Nomor versi mengikuti [Semantic Versioning](https://semver.org/).
 
+## 0.16.0 - 2026-12-28
+
+### Baru
+
+- **Penjualan offline**: saat server tidak terjangkau, kasir tetap bisa berjualan dan mencetak struk sementara. Penjualannya terkirim sendiri setelah tersambung dan tidak tercatat dua kali.
+- **Bayar QRIS dari halaman QR meja** lewat Midtrans, tanpa ke kasir.
+- **Neraca** per cabang di menu Keuangan: aset, kewajiban, dan modal, dengan isian manual untuk saldo awal, aset tetap, utang lain, dan setoran PPN.
+- **Foto produk**, diunggah dari halaman produk dan tampil di kasir serta halaman QR meja.
+- **Tukar barang** bisa memilih varian dan tambahan barang pengganti.
+- Pesanan terbuka menyimpan **member**-nya.
+
+### Diubah
+
+- Retur sebagian menarik poin yang didapat dan mengembalikan poin yang ditukar, sesuai porsi barangnya. Retur lama tidak dihitung ulang.
+- Penjualan yang jawabannya hilang di jaringan aman dicoba lagi: transaksinya tetap satu.
+- Kasir menolak penjualan bila pengguna atau cabang yang dibuka sudah berganti di tab lain.
+
+### Saat memperbarui
+
+- Buat backup dulu, lalu jalankan `cargo run -- migrate` dan `npm run build`. Muat ulang halaman kasir di setiap perangkat.
+
 ## 0.15.1 - 2026-12-28
 
 ### Diperbaiki

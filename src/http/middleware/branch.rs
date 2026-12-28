@@ -8,7 +8,7 @@ use crate::models::{Branch, User};
 pub const CHOSEN_BRANCH: &str = "branch_id";
 
 /// Route parameters whose record belongs to one branch, with their tables.
-const OWNED: [(&str, &str); 9] = [
+const OWNED: [(&str, &str); 10] = [
     ("transaction", "transactions"),
     ("open_bill", "open_bills"),
     ("kitchen_ticket", "kitchen_tickets"),
@@ -18,6 +18,7 @@ const OWNED: [(&str, &str); 9] = [
     ("purchase", "purchases"),
     ("expense", "expenses"),
     ("cashier_shift", "cashier_shifts"),
+    ("balance_entry", "balance_entries"),
 ];
 
 /// Staff work in their own branch; the superadmin in the one they last switched to.

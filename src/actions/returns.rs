@@ -1,10 +1,10 @@
 use std::collections::HashMap;
 
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::validation::invalid;
 
 use crate::actions::{debts, stock};
-use crate::models::{Branch, Transaction, TransactionItem, TransactionReturn, TransactionReturnItem};
+use crate::models::{Branch, Customer, Transaction, TransactionItem, TransactionReturn, TransactionReturnItem};
 
 struct ReturnLine {
     transaction_item_id: u64,
@@ -160,6 +160,8 @@ pub async fn record(
 
     let debt_reduction = debts::reduce_for_return(locked, refund_total).await?;
 
+    let points = settle_points(locked, &existing, is_full_return, returned_gross + gross_return).await?;
+
     let transaction_return = create!(TransactionReturn {
         branch_id: Branch::current_id(),
         transaction_id: locked.id,
@@ -171,6 +173,8 @@ pub async fn record(
         refund_total,
         debt_reduction,
         cost_total: cost_return,
+        points_deducted: points.deducted,
+        points_restored: points.restored,
     })
     .await?;
 
@@ -198,4 +202,57 @@ pub async fn record(
         .await?;
 
     Ok(transaction_return)
+}
+
+struct ReturnPoints {
+    deducted: i64,
+    restored: i64,
+}
+
+/// Takes back earned points and gives back redeemed ones in proportion to the goods returned so far.
+/// Points the customer already spent aren't claimed; the balance stops at zero.
+async fn settle_points(
+    sale: &Transaction,
+    earlier: &[TransactionReturn],
+    is_full_return: bool,
+    returned_gross: i64,
+) -> laravel::Result<ReturnPoints> {
+    let none = ReturnPoints {
+        deducted: 0,
+        restored: 0,
+    };
+    let Some(customer_id) = sale
+        .customer_id
+        .filter(|_| sale.points_earned > 0 || sale.points_redeemed > 0)
+    else {
+        return Ok(none);
+    };
+    let customer = Customer::query()
+        .filter(Customer::id.eq(customer_id))
+        .lock_for_update()
+        .first()
+        .await?;
+    let Some(customer) = customer else {
+        return Ok(none);
+    };
+
+    let share = |points: i64| {
+        if is_full_return || sale.subtotal <= 0 {
+            points
+        } else {
+            points * returned_gross / sale.subtotal
+        }
+    };
+    let restored_before: i64 = earlier.iter().map(|earlier| earlier.points_restored).sum();
+    let deducted_before: i64 = earlier.iter().map(|earlier| earlier.points_deducted).sum();
+    let restored = (share(sale.points_redeemed) - restored_before).max(0);
+    let due = (share(sale.points_earned) - deducted_before).max(0);
+    let deducted = due.min(customer.points + restored);
+
+    update!(Customer::query().filter(Customer::id.eq(customer.id)) {
+        points: customer.points + restored - deducted,
+    })
+    .await?;
+
+    Ok(ReturnPoints { deducted, restored })
 }

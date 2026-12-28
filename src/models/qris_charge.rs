@@ -22,7 +22,7 @@ impl QrisStatus {
     }
 }
 
-/// A QRIS code generated through Midtrans for one sale.
+/// A QRIS code generated through Midtrans for one sale, or for the open bill of a table.
 #[model]
 pub struct QrisCharge {
     pub id: u64,
@@ -34,6 +34,7 @@ pub struct QrisCharge {
     pub status: QrisStatus,
     pub qr_string: String,
     pub transaction_id: Option<u64>,
+    pub open_bill_id: Option<u64>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }

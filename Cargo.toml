@@ -1,6 +1,6 @@
 [package]
 name = "pos-rust"
-version = "0.15.1"
+version = "0.16.0"
 edition = "2024"
 rust-version = "1.99"
 publish = false
@@ -10,6 +10,7 @@ publish = false
 name = "app"
 
 [dependencies]
+base64 = "0.23"
 flate2 = "1"
 hex = "0.4"
 laravel-rust = { version = "0.5", features = ["database-postgres", "redis", "sqs", "reverb"] }

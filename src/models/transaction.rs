@@ -76,6 +76,8 @@ pub struct Transaction {
     #[default]
     pub branch_id: u64,
     pub receipt_no: String,
+    /// The name the cashier's device gave the sale before sending it.
+    pub client_id: Option<String>,
     pub user_id: u64,
     pub customer_id: Option<u64>,
     #[default]

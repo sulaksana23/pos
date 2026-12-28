@@ -4,7 +4,7 @@ use laravel::validation::invalid;
 use serde_json::{Value, json};
 
 use crate::actions::self_order::{self, SelfOrderLine};
-use crate::actions::stock;
+use crate::actions::{qris, stock, table_payments};
 use crate::models::{Branch, DiningTable, Modifier, ModifierGroup, Product};
 
 async fn resolve_table(token: &str) -> laravel::Result<DiningTable> {
@@ -127,6 +127,7 @@ pub async fn show(Params(token): Params<String>) -> laravel::Result<Page> {
             storeUrl => format!("/order/{token}"),
             statusUrl => format!("/order/{token}/status"),
             cancelUrl => format!("/order/{token}/cancel"),
+            payUrl => qris::enabled().then(|| format!("/order/{token}/pay")),
             products,
             existingBill => existing_bill,
         },
@@ -182,6 +183,21 @@ pub async fn store(Params(token): Params<String>, Valid(form): Valid<SelfOrderFo
         "open_bill": self_order::self_order_payload(&bill).await?,
         "message": "Pesanan terkirim ke dapur. Pantau statusnya di halaman ini.",
     })))
+}
+
+/// A QRIS code that pays for the whole table order.
+pub async fn pay(Params(token): Params<String>) -> laravel::Result<Json<Value>> {
+    let table = resolve_table(&token).await?;
+
+    let Some(bill) = self_order::latest_qr_bill(&table).await? else {
+        invalid!(payment => "Tidak ada pesanan yang perlu dibayar.");
+    };
+
+    table_payments::charge(&bill).await?;
+
+    Ok(Json(
+        json!({ "open_bill": self_order::self_order_payload(&bill).await? }),
+    ))
 }
 
 pub async fn cancel(Params(token): Params<String>) -> laravel::Result<Json<Value>> {

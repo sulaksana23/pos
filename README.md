@@ -3,7 +3,7 @@
 English | [Bahasa Indonesia](README.id.md)
 
 [![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-0.15.1-0891b2)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.16.0-0891b2)](CHANGELOG.md)
 
 A point of sale for cafes and restaurants: cashier, table QR ordering, kitchen board, stock, purchasing and reports. Built with Laravel for Rust, React and PostgreSQL. The interface is in Indonesian.
 
@@ -25,13 +25,17 @@ The **superadmin** owns the shop: they switch between branches from the top bar 
 
 ### Cashier
 
-Dine-in, takeaway and delivery, with options, notes, discounts, vouchers, member points and tax. Take cash, QRIS, transfer, card or a mix. Unpaid orders can be saved, moved to another table, merged or split.
+Dine-in, takeaway and delivery, with options, notes, discounts, vouchers, member points and tax. Take cash, QRIS, transfer, card or a mix. Unpaid orders keep their member and can be moved to another table, merged or split.
 
 A second window, opened with **Buka layar pelanggan**, faces the customer: it shows each item, the promotion on it, the total and the change, fed straight from the cashier's tab of the same browser.
 
 ![Customer display](docs/images/layar-pelanggan.png)
 
 ![Receipt after payment](docs/images/struk.png)
+
+### Offline sales
+
+When the server can't be reached, the cashier page keeps selling and prints a temporary receipt. The sales wait on that device, are sent by themselves once it is back, and are never recorded twice. A sale the server refuses, for example because a price changed, stays in the list to be corrected or deleted.
 
 ### Phones and tablets
 
@@ -46,6 +50,10 @@ The dashboard lists the first steps until the first sale is recorded. Products c
 ![First steps on the dashboard](docs/images/langkah-awal.png)
 
 ![Importing products from CSV](docs/images/impor-produk.png)
+
+### Product photos
+
+Upload a photo from the product page. It is shrunk on the device first, then shown at the cashier and on the table menu.
 
 ### Barcodes and wholesale prices
 
@@ -75,7 +83,7 @@ Put all or part of a sale on a customer's tab, record payments, and send a remin
 
 ### Table QR ordering
 
-Customers scan the QR code on their table, choose items and options, and follow the order status. They pay at the counter.
+Customers scan the QR code on their table, choose items and options, and follow the order status. They pay at the counter, or right there with QRIS when Midtrans is set up; the order then becomes a sale by itself.
 
 ![Menu, options and order status on a phone](docs/images/pesan-mandiri.png)
 
@@ -123,9 +131,13 @@ Every evening, `pos:daily-report` sends each branch's sales, profit, expenses, l
 
 ![Sales report](docs/images/laporan.png)
 
+### Balance sheet
+
+**Neraca** shows what each branch owns, what it owes and what is left as equity, from its cash, stock, store credit and supplier debts. Opening balances, equipment, loans and tax payments are typed in.
+
 ### Returns, exchanges and voids
 
-Stock, vouchers and points adjust automatically.
+Stock, vouchers and points adjust automatically, also when only part of a sale comes back. An exchange can pick the options of the new item.
 
 ![Sale detail with return, exchange and void](docs/images/detail.png)
 
@@ -194,7 +206,7 @@ Also included: stock adjustments with CSV import and export, ESC/POS thermal pri
 | Sales history | All | All | Their own |
 | Voids, returns and exchanges | Yes | Yes | No |
 | Products, stock, expiry dates, suppliers and purchases | Yes | Yes | No |
-| Reports, expenses and cash closing | Yes | Yes | No |
+| Reports, balance sheet, expenses and cash closing | Yes | Yes | No |
 | Users, settings, log and backups | Yes | Yes | No |
 | Make or change a superadmin | Yes | No | No |
 
@@ -265,7 +277,7 @@ Sign in with `admin@pos.test` and the password `password`.
 | `cargo run -- reverb:start` | Run live updates for the kitchen board |
 | `cargo run -- schedule:work` | Run the daily backup and daily report on schedule |
 | `cargo run -- pos:daily-report` | Send today's report now (`--date 2026-12-24` for another day) |
-| `cargo test` | Run the 244 tests; needs PostgreSQL |
+| `cargo test` | Run the 267 tests; needs PostgreSQL |
 | `cargo clippy --all-targets` | Check the Rust code |
 | `npm run check` | Check frontend formatting and types |
 | `npm run build` | Build the frontend for production |
@@ -310,6 +322,8 @@ For QRIS, set the Midtrans payment notification URL to `https://your-domain/api/
 - **Time zone.** WIB, WITA or WIT. Each branch can use its own; left empty, it follows Pengaturan (Settings). WITA is the default; `POS_TIMEZONE` changes it.
 - **WhatsApp** opens with the message filled in; staff press send themselves.
 - **Transfer and card** payments are recorded by the cashier. QRIS is checked automatically only when Midtrans is set up.
+- **Offline sales** take cash, transfer, card or static QRIS. Store credit, vouchers, points, open orders and Midtrans codes need the server. Reopening the cashier page while offline needs HTTPS (or `localhost`); without it, keep the page open.
+- **The balance sheet** shows today's position, and equity is what remains after debts.
 - **The customer display** works on the same computer and browser as the cashier screen.
 
 ## Licence

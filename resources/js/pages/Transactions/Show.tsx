@@ -41,6 +41,8 @@ type TransactionReturn = {
     refund_total: number;
     debt_reduction: number;
     cost_total: number;
+    points_deducted: number;
+    points_restored: number;
     items: ReturnItem[];
 };
 type Transaction = {
@@ -81,7 +83,22 @@ type Transaction = {
     payments: Payment[];
     returns: TransactionReturn[];
 };
-type ExchangeProduct = { id: number; sku: string; name: string; price: number; stock: number };
+type ModifierGroup = {
+    id: number;
+    name: string;
+    is_multiple: boolean;
+    is_required: boolean;
+    options: { id: number; name: string; price: number }[];
+};
+type ExchangeProduct = {
+    id: number;
+    sku: string;
+    name: string;
+    price: number;
+    stock: number;
+    modifier_groups: ModifierGroup[];
+};
+type Replacement = { product_id: number; qty: number; modifier_ids: number[] };
 type PayloadValue = string | number | null | PayloadValue[] | { [key: string]: PayloadValue };
 
 const input =
@@ -103,12 +120,36 @@ export default function Show({
     const [returnQty, setReturnQty] = useState<Record<number, number>>({});
     const [exchangeReason, setExchangeReason] = useState('');
     const [exchangeQty, setExchangeQty] = useState<Record<number, number>>({});
-    const [replacement, setReplacement] = useState<{ product_id: number; qty: number }[]>([
-        { product_id: exchangeProducts[0]?.id ?? 0, qty: 1 },
+    const [replacement, setReplacement] = useState<Replacement[]>([
+        { product_id: exchangeProducts[0]?.id ?? 0, qty: 1, modifier_ids: [] },
     ]);
     const [paymentMethod, setPaymentMethod] = useState('cash');
     const [cash, setCash] = useState('');
     const [busy, setBusy] = useState(false);
+
+    const groupsOf = (line: Replacement) =>
+        exchangeProducts.find((product) => product.id === line.product_id)?.modifier_groups ?? [];
+
+    function changeReplacement(index: number, patch: Partial<Replacement>) {
+        setReplacement(replacement.map((line, position) => (position === index ? { ...line, ...patch } : line)));
+    }
+
+    function pickOption(index: number, group: ModifierGroup, optionId: number, chosen: boolean) {
+        const others = replacement[index].modifier_ids.filter((id) =>
+            group.is_multiple ? id !== optionId : !group.options.some((option) => option.id === id),
+        );
+        changeReplacement(index, { modifier_ids: chosen ? [...others, optionId] : others });
+    }
+
+    const replacementTotal = replacement.reduce((sum, line) => {
+        const price = exchangeProducts.find((product) => product.id === line.product_id)?.price ?? 0;
+        const extra = groupsOf(line)
+            .flatMap((group) => group.options)
+            .filter((option) => line.modifier_ids.includes(option.id))
+            .reduce((total, option) => total + option.price, 0);
+
+        return sum + (price + extra) * line.qty;
+    }, 0);
 
     function post(url: string, data: Record<string, PayloadValue>, onSuccess?: () => void) {
         setBusy(true);
@@ -349,6 +390,10 @@ export default function Show({
                                             Kotor {rupiah(transactionReturn.gross_amount)} · Diskon{' '}
                                             {rupiah(transactionReturn.discount_share)} · Pajak{' '}
                                             {rupiah(transactionReturn.tax_share)}
+                                            {transactionReturn.points_deducted > 0 &&
+                                                ` · Poin ditarik ${transactionReturn.points_deducted}`}
+                                            {transactionReturn.points_restored > 0 &&
+                                                ` · Poin kembali ${transactionReturn.points_restored}`}
                                         </p>
                                     </div>
                                 ))}
@@ -434,50 +479,86 @@ export default function Show({
                                     <p className="mt-2 text-[10px] font-semibold text-slate-500">Barang pengganti</p>
                                     <div className="mt-1 space-y-1.5">
                                         {replacement.map((line, index) => (
-                                            <div key={index} className="flex items-center gap-1.5">
-                                                <select
-                                                    value={line.product_id}
-                                                    onChange={(event) => {
-                                                        const next = [...replacement];
-                                                        next[index] = {
-                                                            ...next[index],
-                                                            product_id: Number(event.target.value),
-                                                        };
-                                                        setReplacement(next);
-                                                    }}
-                                                    className={`${input} flex-1`}
-                                                >
-                                                    {exchangeProducts.map((product) => (
-                                                        <option key={product.id} value={product.id}>
-                                                            {product.name} · {rupiah(product.price)}
-                                                        </option>
-                                                    ))}
-                                                </select>
-                                                <input
-                                                    type="number"
-                                                    min={1}
-                                                    value={line.qty}
-                                                    onChange={(event) => {
-                                                        const next = [...replacement];
-                                                        next[index] = {
-                                                            ...next[index],
-                                                            qty: Number(event.target.value),
-                                                        };
-                                                        setReplacement(next);
-                                                    }}
-                                                    className="h-8 w-14 rounded border border-slate-200 px-1 text-right text-[11px]"
-                                                />
-                                                {replacement.length > 1 && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            setReplacement(replacement.filter((_, i) => i !== index))
+                                            <div key={index}>
+                                                <div className="flex items-center gap-1.5">
+                                                    <select
+                                                        aria-label="Barang pengganti"
+                                                        value={line.product_id}
+                                                        onChange={(event) =>
+                                                            changeReplacement(index, {
+                                                                product_id: Number(event.target.value),
+                                                                modifier_ids: [],
+                                                            })
                                                         }
-                                                        className="text-slate-400 hover:text-rose-600"
+                                                        className={`${input} flex-1`}
                                                     >
-                                                        ×
-                                                    </button>
-                                                )}
+                                                        {exchangeProducts.map((product) => (
+                                                            <option key={product.id} value={product.id}>
+                                                                {product.name} · {rupiah(product.price)}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                    <input
+                                                        type="number"
+                                                        min={1}
+                                                        value={line.qty}
+                                                        onChange={(event) =>
+                                                            changeReplacement(index, {
+                                                                qty: Number(event.target.value),
+                                                            })
+                                                        }
+                                                        className="h-8 w-14 rounded border border-slate-200 px-1 text-right text-[11px]"
+                                                    />
+                                                    {replacement.length > 1 && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                setReplacement(
+                                                                    replacement.filter((_, i) => i !== index),
+                                                                )
+                                                            }
+                                                            className="text-slate-400 hover:text-rose-600"
+                                                        >
+                                                            ×
+                                                        </button>
+                                                    )}
+                                                </div>
+                                                {groupsOf(line).map((group) => (
+                                                    <fieldset
+                                                        key={`${line.product_id}-${group.id}`}
+                                                        className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 pl-2 text-[11px] text-slate-600"
+                                                    >
+                                                        <legend className="float-left mr-1 font-semibold">
+                                                            {group.name}
+                                                            {group.is_required && ' *'}
+                                                        </legend>
+                                                        {group.options.map((option) => (
+                                                            <label key={option.id} className="flex items-center gap-1">
+                                                                <input
+                                                                    type={group.is_multiple ? 'checkbox' : 'radio'}
+                                                                    name={`pilihan-${index}-${group.id}`}
+                                                                    checked={line.modifier_ids.includes(option.id)}
+                                                                    required={
+                                                                        group.is_required &&
+                                                                        !group.options.some((candidate) =>
+                                                                            line.modifier_ids.includes(candidate.id),
+                                                                        )
+                                                                    }
+                                                                    onChange={(event) =>
+                                                                        pickOption(
+                                                                            index,
+                                                                            group,
+                                                                            option.id,
+                                                                            event.target.checked,
+                                                                        )
+                                                                    }
+                                                                />
+                                                                {option.name}
+                                                                {option.price > 0 && ` (+${rupiah(option.price)})`}
+                                                            </label>
+                                                        ))}
+                                                    </fieldset>
+                                                ))}
                                             </div>
                                         ))}
                                     </div>
@@ -486,13 +567,16 @@ export default function Show({
                                         onClick={() =>
                                             setReplacement([
                                                 ...replacement,
-                                                { product_id: exchangeProducts[0]?.id ?? 0, qty: 1 },
+                                                { product_id: exchangeProducts[0]?.id ?? 0, qty: 1, modifier_ids: [] },
                                             ])
                                         }
                                         className="mt-1.5 text-[11px] font-semibold text-cyan-700"
                                     >
                                         + Tambah barang
                                     </button>
+                                    <p className="mt-1 text-[11px] text-slate-500">
+                                        Perkiraan harga pengganti {rupiah(replacementTotal)}
+                                    </p>
                                     <div className="mt-2 grid grid-cols-2 gap-1.5">
                                         <select
                                             value={paymentMethod}

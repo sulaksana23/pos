@@ -3,21 +3,32 @@ use std::collections::{HashMap, HashSet};
 use laravel::inertia::{self, Page, props};
 use laravel::numeric::Decimal;
 use laravel::prelude::*;
+use laravel::time::Timestamp;
 use laravel::validation::invalid;
 use serde::Serialize;
 
 use crate::actions::open_bills as open_bill_actions;
 use crate::actions::sales::{self, Payment, Sale, SaleLine};
-use crate::actions::{drawer, expiry, kitchen, promotions, stock};
+use crate::actions::{drawer, expiry, kitchen, promotions, stock, table_payments};
 use crate::config::pos::Pos;
 use crate::http::handlers::open_bills::bill_payload;
 use crate::http::handlers::tables::active_tables;
 use crate::http::handlers::transactions;
 use crate::models::{
-    Branch, Customer, Modifier, ModifierGroup, OpenBill, OrderType, PaymentMethod, Product, ProductUnit, Setting,
-    Transaction, User,
+    Branch, Modifier, ModifierGroup, OpenBill, OrderType, PaymentMethod, Product, ProductUnit, Setting, Transaction,
+    User,
 };
 use crate::support::clock::StoreClock;
+
+/// How far back a sale made offline may be dated.
+const OFFLINE_DAYS: i64 = 7;
+
+/// After this long an offline order has been served, so the kitchen needn't hear of it.
+const KITCHEN_MINUTES: i64 = 15;
+
+fn session_key(cashier: &User) -> String {
+    format!("{}-{}", cashier.id, Branch::current_id())
+}
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -41,14 +52,21 @@ pub struct NewSale {
     pub customer_name: Option<String>,
     #[validate(max_length(255))]
     pub order_note: Option<String>,
-    #[validate(exists(Customer::id))]
     pub customer_id: Option<u64>,
     #[validate(min_value(0), max_value(100_000_000))]
     pub redeem_points: Option<i64>,
     #[validate(max_length(32))]
     pub voucher_code: Option<String>,
-    #[validate(exists(OpenBill::id))]
     pub open_bill_id: Option<u64>,
+    /// The device's own name for this sale, so sending it again never records it twice.
+    #[validate(max_length(64))]
+    pub client_id: Option<String>,
+    /// The user and branch the cashier screen was opened with; a sale must not land in another branch.
+    pub session_key: Option<String>,
+    /// Set for a sale made while the server was out of reach.
+    pub sold_at: Option<Timestamp>,
+    #[validate(min_value(0))]
+    pub expected_total: Option<i64>,
 }
 
 #[laravel::input]
@@ -111,6 +129,14 @@ impl NewSale {
             redeem_points: self.redeem_points.unwrap_or(0),
             voucher_code: self.voucher_code,
             exchange_of_transaction_id: None,
+            client_id: self.client_id.filter(|id| !id.is_empty()),
+            // The receipt of a sale made offline is already with the customer.
+            expected_total: self.expected_total.filter(|_| self.sold_at.is_some()),
+            sold_at: self.sold_at.map(|sold_at| {
+                let now = laravel::now().timestamp();
+
+                sold_at.min(now).max(now.minus((OFFLINE_DAYS * 24).hours()))
+            }),
         }
     }
 }
@@ -133,7 +159,7 @@ struct KasirProduct {
 }
 
 #[derive(Serialize)]
-struct ModifierGroupPayload {
+pub struct ModifierGroupPayload {
     id: u64,
     name: String,
     is_multiple: bool,
@@ -219,7 +245,7 @@ pub async fn index(
     let clock = StoreClock::load().await?;
     let open_bills: Vec<serde_json::Value> = OpenBill::query()
         .filter(OpenBill::branch_id.eq(Branch::current_id()))
-        .with(OpenBill::items)
+        .with((OpenBill::items, OpenBill::customer, OpenBill::qris_charges))
         .order_by(OpenBill::updated_at.desc())
         .get()
         .await?
@@ -259,8 +285,9 @@ pub async fn index(
             openBills => open_bills,
             tables,
             needsShift => Setting::require_shift().await? && drawer::open_shift_of(cashier.id).await?.is_none(),
+            sessionKey => session_key(&cashier),
             qrisEnabled => crate::actions::qris::enabled(),
-            promotions => promotions::running().await?.iter().map(|promotion| serde_json::json!({
+            promotions => promotions::running(laravel::now().timestamp()).await?.iter().map(|promotion| serde_json::json!({
                 "name": promotion.name,
                 "kind": promotion.kind,
                 "product_id": promotion.product_id,
@@ -281,8 +308,8 @@ pub async fn index(
     ))
 }
 
-/// Active modifier groups with their active options, in the shape the cashier screen needs.
-async fn active_modifier_groups(product: &Product) -> laravel::Result<Vec<ModifierGroupPayload>> {
+/// Active modifier groups with their active options, in the shape the cashier and exchange screens need.
+pub async fn active_modifier_groups(product: &Product) -> laravel::Result<Vec<ModifierGroupPayload>> {
     let groups: Vec<ModifierGroup> = product
         .modifier_groups()
         .query()
@@ -328,6 +355,28 @@ pub async fn store(
     Authenticated(cashier): Authenticated<User>,
     Valid(input): Valid<NewSale>,
 ) -> laravel::Result<Json<SaleReceipt>> {
+    if input
+        .session_key
+        .as_ref()
+        .is_some_and(|key| *key != session_key(&cashier))
+    {
+        invalid!(session_key => "Pengguna atau cabang yang dibuka sudah berganti. Muat ulang halaman kasir.");
+    }
+
+    // Already saved: stock and the open bill may look different now because of this very sale.
+    if let Some(client_id) = input.client_id.as_deref().filter(|id| !id.is_empty())
+        && let Some(saved) = sales::find_sent(client_id).await?
+    {
+        if input.expected_total.is_some_and(|expected| expected != saved.total) {
+            invalid!(client_id => format!(
+                "Penjualan sebelumnya ternyata sudah tersimpan sebagai {}. Periksa di riwayat, lalu mulai transaksi baru.",
+                saved.receipt_no,
+            ));
+        }
+
+        return Ok(Json(SaleReceipt::new(&saved, &StoreClock::load().await?)?));
+    }
+
     if Setting::require_shift().await? && drawer::open_shift_of(cashier.id).await?.is_none() {
         invalid!(shift => "Buka shift dulu sebelum mencatat penjualan.");
     }
@@ -346,10 +395,7 @@ pub async fn store(
         sale.order_type = OrderType::Takeaway;
     }
 
-    let transaction = sales::create(&sale, &cashier).await?;
-
-    // Pesanan terbuka yang dilunasi dihapus setelah penjualan tersimpan, dan tiketnya ditautkan ke transaksi.
-    match open_bill_id {
+    let bill = match open_bill_id {
         Some(id) => {
             let bill = OpenBill::query()
                 .filter(OpenBill::id.eq(id) & OpenBill::branch_id.eq(Branch::current_id()))
@@ -357,12 +403,36 @@ pub async fn store(
                 .first()
                 .await?;
 
-            if let Some(bill) = bill {
-                kitchen::link_open_bill_ticket(&bill, &transaction).await?;
-                open_bill_actions::delete(&bill).await?;
-            }
+            let Some(bill) = bill else {
+                invalid!(open_bill_id => "Pesanan ini sudah dibayar atau dihapus. Muat ulang halaman kasir.");
+            };
+
+            // The customer may be paying the same order from the table.
+            let used: Vec<u64> = sale
+                .payments
+                .iter()
+                .flatten()
+                .filter_map(|payment| payment.qris_charge_id)
+                .collect();
+            Box::pin(table_payments::close_or_fail(&bill, &used)).await?;
+
+            Some(bill)
         }
-        None if serves_tables => {
+        None => None,
+    };
+
+    let transaction = sales::create(&sale, &cashier).await?;
+    let still_cooking = sale
+        .sold_at
+        .is_none_or(|sold_at| sold_at > laravel::now().timestamp().minus(KITCHEN_MINUTES.minutes()));
+
+    // Pesanan terbuka yang dilunasi dihapus setelah penjualan tersimpan, dan tiketnya ditautkan ke transaksi.
+    match bill {
+        Some(bill) => {
+            kitchen::link_open_bill_ticket(&bill, &transaction).await?;
+            open_bill_actions::delete(&bill).await?;
+        }
+        None if serves_tables && still_cooking => {
             kitchen::create_for_transaction(&transaction).await?;
         }
         None => {}

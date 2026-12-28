@@ -1,3 +1,4 @@
+pub mod balance_sheet;
 pub mod daily_report;
 pub mod debts;
 pub mod drawer;
@@ -6,6 +7,7 @@ pub mod kitchen;
 pub mod modifiers;
 pub mod open_bills;
 pub mod product_import;
+pub mod product_photos;
 pub mod promotions;
 pub mod purchasing;
 pub mod qris;
@@ -15,4 +17,5 @@ pub mod returns;
 pub mod sales;
 pub mod self_order;
 pub mod stock;
+pub mod table_payments;
 pub mod transfers;

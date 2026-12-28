@@ -6,7 +6,7 @@ use serde_json::Value;
 use crate::models::User;
 
 /// Sensitive actions recorded in the audit log.
-pub const ACTIONS: [(&str, &str); 22] = [
+pub const ACTIONS: [(&str, &str); 25] = [
     ("transaction.void", "Void transaksi"),
     ("transaction.return", "Retur barang"),
     ("transaction.exchange", "Tukar barang"),
@@ -27,6 +27,9 @@ pub const ACTIONS: [(&str, &str); 22] = [
     ("purchase.close", "Tutup sisa PO"),
     ("purchase.return", "Retur ke supplier"),
     ("purchase.refund", "Uang kembali dari supplier"),
+    ("balance.create", "Tambah isian neraca"),
+    ("balance.delete", "Hapus isian neraca"),
+    ("qris.unmatched", "QRIS tanpa pesanan"),
     ("backup.create", "Buat backup"),
     ("backup.download", "Unduh backup"),
 ];

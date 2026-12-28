@@ -50,6 +50,7 @@ type Bill = {
     status_time: string | null;
     queue_ahead: number;
     timeline: TimelineStep[];
+    payment: { status: 'pending' | 'paid'; amount: number; qr_svg: string | null } | null;
 };
 type CartLine = {
     key: string;
@@ -67,6 +68,7 @@ export default function Show({
     storeUrl,
     statusUrl,
     cancelUrl,
+    payUrl,
     products,
     existingBill: initialBill,
 }: {
@@ -74,6 +76,8 @@ export default function Show({
     storeUrl: string;
     statusUrl: string;
     cancelUrl: string;
+    /** Null while the shop has no online QRIS. */
+    payUrl: string | null;
     products: Product[];
     existingBill: Bill | null;
 }) {
@@ -89,8 +93,10 @@ export default function Show({
     const [picking, setPicking] = useState<Product | null>(null);
     const [selection, setSelection] = useState<Record<number, number[]>>({});
     const [lineNote, setLineNote] = useState('');
+    const [paying, setPaying] = useState(false);
 
     const hasBill = bill !== null;
+    const awaitingPayment = bill?.payment?.status === 'pending';
 
     useEffect(() => {
         if (!hasBill) return;
@@ -118,7 +124,8 @@ export default function Show({
         const timer = window.setInterval(() => {
             if (document.hidden) return;
 
-            const interval = echoConnected() ? 30000 : 5000;
+            // Payments aren't announced over the WebSocket, so a code on screen keeps the quick pace.
+            const interval = echoConnected() && !awaitingPayment ? 30000 : 5000;
 
             if (Date.now() - lastPolledAt >= interval - 500) {
                 void pollStatus();
@@ -136,7 +143,7 @@ export default function Show({
             window.clearInterval(timer);
             if (channelName) echo?.leaveChannel(channelName);
         };
-    }, [hasBill, statusUrl]);
+    }, [hasBill, awaitingPayment, statusUrl]);
 
     const categories = useMemo(() => {
         const found = new Set<string>();
@@ -281,6 +288,21 @@ export default function Show({
         setNote('');
     }
 
+    async function payOrder() {
+        if (payUrl === null || paying) return;
+        setPaying(true);
+        setErrors([]);
+        try {
+            const result = await postJson<{ open_bill?: Bill }>(payUrl, {});
+            if (result.ok && result.data.open_bill) setBill(result.data.open_bill);
+            else setErrors([errorMessage(result.data, 'Kode QRIS gagal dibuat. Coba lagi atau bayar di kasir.')]);
+        } catch {
+            setErrors(['Tidak dapat terhubung ke server.']);
+        } finally {
+            setPaying(false);
+        }
+    }
+
     async function cancelOrder() {
         if (!window.confirm('Batalkan pesanan ini?')) return;
         const result = await postJson<{ message?: string; errors?: Record<string, string[]> }>(cancelUrl, {});
@@ -406,8 +428,46 @@ export default function Show({
                                 <span className="tabular-nums">{rupiah(bill.total)}</span>
                             </div>
                             <p className="mt-1 text-[10px] text-slate-400">
-                                Bayar di kasir. Pesanan sudah masuk ke dapur.
+                                {payUrl
+                                    ? 'Bayar di sini dengan QRIS, atau di kasir. Pajak dan promo dihitung saat membayar.'
+                                    : 'Bayar di kasir. Pesanan sudah masuk ke dapur.'}
                             </p>
+
+                            {bill.payment?.status === 'pending' && (
+                                <div className="mt-3 rounded-xl border border-slate-100 bg-slate-50 p-3 text-center">
+                                    <p className="text-[11px] text-slate-500">
+                                        Pindai dengan aplikasi bank atau e-wallet
+                                    </p>
+                                    <div
+                                        role="img"
+                                        aria-label="Kode QRIS"
+                                        className="mx-auto mt-2 w-52 [&>svg]:h-auto [&>svg]:w-full"
+                                        dangerouslySetInnerHTML={{ __html: bill.payment.qr_svg ?? '' }}
+                                    />
+                                    <p className="mt-2 text-lg font-bold text-slate-900 tabular-nums">
+                                        {rupiah(bill.payment.amount)}
+                                    </p>
+                                    <p className="mt-0.5 text-[11px] text-slate-500">
+                                        Menunggu pembayaran. Halaman ini berubah sendiri setelah lunas.
+                                    </p>
+                                </div>
+                            )}
+                            {bill.payment?.status === 'paid' && (
+                                <p className="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-[11px] leading-relaxed text-emerald-700">
+                                    Pembayaran QRIS {rupiah(bill.payment.amount)} sudah kami terima. Total pesanan
+                                    sempat berubah, jadi kasir akan menyelesaikannya.
+                                </p>
+                            )}
+                            {payUrl && !bill.payment && (
+                                <button
+                                    type="button"
+                                    onClick={payOrder}
+                                    disabled={paying}
+                                    className="mt-3 h-10 w-full rounded-lg bg-cyan-600 text-xs font-semibold text-white hover:bg-cyan-700 disabled:opacity-50"
+                                >
+                                    {paying ? 'Membuat kode...' : 'Bayar dengan QRIS'}
+                                </button>
+                            )}
 
                             {errors.length > 0 && (
                                 <ul className="mt-3 space-y-0.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-medium text-rose-700">
@@ -417,7 +477,7 @@ export default function Show({
                                 </ul>
                             )}
 
-                            {bill.status_key === 'pending' && (
+                            {bill.status_key === 'pending' && bill.payment?.status !== 'paid' && (
                                 <button
                                     type="button"
                                     onClick={cancelOrder}

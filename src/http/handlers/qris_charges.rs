@@ -2,7 +2,7 @@ use laravel::prelude::*;
 use laravel::validation::invalid;
 use serde_json::{Value, json};
 
-use crate::actions::qris;
+use crate::actions::{qris, table_payments};
 use crate::models::{Branch, QrisCharge, User};
 use crate::support::qr;
 
@@ -39,6 +39,8 @@ pub async fn notify(Json(notification): Json<Value>) -> laravel::Result<Json<Val
     if !qris::notify(&notification).await? {
         laravel::abort!(403);
     }
+
+    table_payments::settle_order(notification["order_id"].as_str().unwrap_or_default()).await?;
 
     Ok(Json(json!({ "ok": true })))
 }

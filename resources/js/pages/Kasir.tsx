@@ -7,6 +7,7 @@ import AppLayout from '../layouts/AppLayout';
 import { DISPLAY_CHANNEL, type DisplayState } from '../lib/customerDisplay';
 import { number, rupiah } from '../lib/format';
 import { errorMessage, getJson, postJson } from '../lib/http';
+import { keepKasirPage, newClientId, type QueuedSale, readQueue, writeQueue } from '../lib/offlineSales';
 import { receiptMessage, whatsappUrl } from '../lib/whatsapp';
 import type { SharedProps } from '../types';
 
@@ -57,7 +58,8 @@ type ReceiptItem = {
     net_subtotal: number;
 };
 type Receipt = {
-    id: number;
+    /** Printed from this device; the server hasn't numbered the sale yet. */
+    offline?: boolean;
     receipt_no: string;
     receipt_url: string;
     date: string;
@@ -100,7 +102,39 @@ type CartItem = {
     unitId: number | null;
     unitSize: number;
 };
-type Payment = { method: string; amount: number };
+type Payment = {
+    method: string;
+    amount: number;
+    /** QRIS the customer already paid from the table. */
+    chargeId?: number;
+};
+type SalePayload = {
+    client_id: string;
+    session_key: string;
+    expected_total: number;
+    sold_at?: string;
+    items: {
+        product_id: number;
+        qty: number;
+        discount: number;
+        note: string | null;
+        modifier_ids: number[];
+        unit_id: number | null;
+    }[];
+    payments: { method: string; amount: number; qris_charge_id: number | null }[];
+    discount: number;
+    tax_rate: number;
+    order_type: string;
+    table_number: string | null;
+    customer_name: string | null;
+    order_note: string | null;
+    customer_id: number | null;
+    redeem_points: number;
+    voucher_code: string | null;
+    open_bill_id: number | null;
+};
+type Queued = QueuedSale<SalePayload, { customer: Customer | null; items: CartItem[] }>;
+type SaleAnswer = Receipt & { message?: string; errors?: Record<string, string[]> };
 type QrisCharge = { id: number; amount: number; status: 'pending' | 'paid' | 'failed'; qr_svg: string };
 type RunningPromotion = {
     name: string;
@@ -119,6 +153,8 @@ const paymentMethods = [
     { value: 'card', label: 'Kartu' },
     { value: 'credit', label: 'Kasbon' },
 ];
+/** After this long without an answer the server counts as out of reach. */
+const SALE_TIMEOUT = 20_000;
 const quickCash = [5_000, 10_000, 20_000, 50_000];
 
 function wholesaleTerms(product: KasirProduct | undefined): Pick<CartItem, 'wholesaleOff' | 'wholesaleMinQty'> {
@@ -188,8 +224,18 @@ function voucherDiscountOn(voucher: VoucherInfo | null, base: number): number {
     return Math.max(0, Math.min(base, amount));
 }
 
+/** What is left once the sales still waiting on this device are counted. */
+function stockAfter(products: KasirProduct[], queue: Queued[]): KasirProduct[] {
+    const taken = new Map<number, number>();
+    for (const item of queue.flatMap((entry) => entry.cart.items)) {
+        taken.set(item.productId, (taken.get(item.productId) ?? 0) + item.qty * item.unitSize);
+    }
+
+    return products.map((product) => ({ ...product, stock: product.stock - (taken.get(product.id) ?? 0) }));
+}
+
 export default function Kasir({
-    products,
+    products: serverProducts,
     defaultTaxRate,
     orderTypes,
     openBills,
@@ -199,6 +245,7 @@ export default function Kasir({
     needsShift,
     promotions,
     qrisEnabled,
+    sessionKey,
 }: {
     products: KasirProduct[];
     defaultTaxRate: number;
@@ -210,7 +257,18 @@ export default function Kasir({
     needsShift: boolean;
     promotions: RunningPromotion[];
     qrisEnabled: boolean;
+    sessionKey: string;
 }) {
+    const [queued, setQueued] = useState<Queued[]>(() => readQueue(sessionKey));
+    const [queueOpen, setQueueOpen] = useState(false);
+    const [syncing, setSyncing] = useState(false);
+    const syncingRef = useRef(false);
+    const [online, setOnline] = useState(() => navigator.onLine);
+    const [notice, setNotice] = useState('');
+    /** Kept while the same sale is tried again, so it is never recorded twice. */
+    const clientId = useRef<string | null>(null);
+    const receiptRef = useRef<HTMLDivElement>(null);
+    const products = useMemo(() => stockAfter(serverProducts, queued), [serverProducts, queued]);
     const [keyword, setKeyword] = useState('');
     const [activeCategory, setActiveCategory] = useState('all');
     const { storeName, servesTables } = usePage<SharedProps>().props;
@@ -335,7 +393,8 @@ export default function Kasir({
     const itemCount = cart.reduce((sum, item) => sum + item.qty, 0);
 
     function paymentAmount(payment: Payment): number {
-        return payments.length === 1 && payment.method !== 'cash' ? total : payment.amount;
+        const exact = payments.length === 1 && payment.method !== 'cash' && payment.chargeId === undefined;
+        return exact ? total : payment.amount;
     }
 
     const paidTotal = payments.reduce((sum, payment) => sum + paymentAmount(payment), 0);
@@ -347,7 +406,8 @@ export default function Kasir({
 
     const [qris, setQris] = useState<QrisCharge | null>(null);
     const [qrisError, setQrisError] = useState('');
-    const usesQrisCode = qrisEnabled && payments.length === 1 && payments[0].method === 'qris';
+    const usesQrisCode =
+        qrisEnabled && payments.length === 1 && payments[0].method === 'qris' && payments[0].chargeId === undefined;
     const qrisReady = qris !== null && qris.status === 'paid' && qris.amount === total;
 
     async function startQris() {
@@ -603,6 +663,7 @@ export default function Kasir({
         setDiscountValue(0);
         setPayments([{ method: 'cash', amount: 0 }]);
         setErrors([]);
+        clientId.current = null;
     }
 
     function resetSale() {
@@ -629,7 +690,11 @@ export default function Kasir({
     }
 
     function addPayment() {
-        setPayments((current) => [...current, { method: 'qris', amount: 0 }]);
+        const paidAtTable = payments.some((payment) => payment.chargeId !== undefined);
+        setPayments((current) => [
+            ...current,
+            paidAtTable ? { method: 'cash', amount: Math.max(total - paidTotal, 0) } : { method: 'qris', amount: 0 },
+        ]);
     }
 
     function removePayment(index: number) {
@@ -679,11 +744,13 @@ export default function Kasir({
         }
     }
 
-    async function submit() {
-        if (!canSubmit || submitting) return;
-        setSubmitting(true);
-        setErrors([]);
-        const body = {
+    function salePayload(): SalePayload {
+        clientId.current ??= newClientId();
+
+        return {
+            client_id: clientId.current,
+            session_key: sessionKey,
+            expected_total: total,
             items: cart.map((item) => ({
                 product_id: item.productId,
                 qty: item.qty,
@@ -695,7 +762,7 @@ export default function Kasir({
             payments: payments.map((payment) => ({
                 method: payment.method,
                 amount: paymentAmount(payment),
-                qris_charge_id: usesQrisCode && qrisReady ? qris?.id : null,
+                qris_charge_id: payment.chargeId ?? (usesQrisCode && qrisReady && qris ? qris.id : null),
             })),
             discount: transactionDiscount,
             tax_rate: taxRate,
@@ -708,11 +775,247 @@ export default function Kasir({
             voucher_code: appliedVoucher?.code ?? null,
             open_bill_id: openBillId,
         };
+    }
+
+    /** Whatever depends on the server's latest data can't be promised to the customer while offline. */
+    const canQueue =
+        openBillId === null &&
+        appliedVoucher === null &&
+        effectiveRedeemPoints === 0 &&
+        payments.every(
+            (payment) =>
+                payment.method !== 'credit' &&
+                payment.chargeId === undefined &&
+                !(qrisEnabled && payment.method === 'qris'),
+        );
+
+    function offlineReceipt(sale: SalePayload, now: Date): Receipt {
+        const methods = payments.map((payment) => ({
+            method: payment.method,
+            method_label: paymentMethods.find((method) => method.value === payment.method)?.label ?? payment.method,
+            amount: paymentAmount(payment),
+        }));
+        const type = orderTypes.find((option) => option.value === orderType)?.label ?? '';
+
+        return {
+            offline: true,
+            receipt_no: `OFF-${sale.client_id.slice(0, 8).toUpperCase()}`,
+            receipt_url: '',
+            date: now.toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }),
+            order_label: servesTables
+                ? [type, sale.table_number ? `Meja ${sale.table_number}` : '', sale.customer_name ?? '']
+                      .filter(Boolean)
+                      .join(' · ')
+                : (sale.customer_name ?? ''),
+            order_note: sale.order_note,
+            items: cart.map((item) => {
+                const discount = lineDiscount(item) + (promotionFor(item)?.amount ?? 0);
+                return {
+                    name: item.name,
+                    price: item.price,
+                    qty: item.qty,
+                    subtotal: lineTotal(item),
+                    discount,
+                    note: item.note.trim() || null,
+                    modifiers: item.modifierLabel,
+                    net_subtotal: lineTotal(item) - discount,
+                };
+            }),
+            subtotal,
+            discount: subtotal - taxable,
+            tax_rate: taxRate,
+            tax,
+            total,
+            cash: paidTotal,
+            change,
+            payment_method: methods[0].method,
+            payment_method_label: methods[0].method_label,
+            customer: null,
+            points_earned: 0,
+            points_redeemed: 0,
+            points_discount: 0,
+            voucher_code: null,
+            voucher_discount: 0,
+            payments: methods,
+        };
+    }
+
+    function queueSale(sale: SalePayload) {
+        const now = new Date();
+        const offline = offlineReceipt(sale, now);
+
         try {
-            const result = await postJson<Receipt & { message?: string; errors?: Record<string, string[]> }>(
-                '/kasir',
-                body,
+            writeQueue<SalePayload, Queued['cart']>(sessionKey, [
+                ...readQueue<SalePayload, Queued['cart']>(sessionKey),
+                {
+                    sale: { ...sale, sold_at: now.toISOString() },
+                    cart: { customer, items: retailCart },
+                    receiptNo: offline.receipt_no,
+                    date: offline.date,
+                    error: null,
+                },
+            ]);
+        } catch {
+            setErrors([
+                'Penjualan tidak bisa disimpan di perangkat ini. Jangan tutup halaman; coba lagi setelah tersambung.',
+            ]);
+            return;
+        }
+
+        setQueued(readQueue(sessionKey));
+        setReceipt(offline);
+        resetSale();
+        setMobileCartOpen(false);
+    }
+
+    /** Sends the waiting sales one by one. Those the server refuses stay here with its reason. */
+    async function syncQueue(retryRefused = false) {
+        if (syncingRef.current) return;
+        const waiting = readQueue<SalePayload, Queued['cart']>(sessionKey).filter(
+            (entry) => retryRefused || entry.error === null,
+        );
+        if (waiting.length === 0) return;
+
+        syncingRef.current = true;
+        setSyncing(true);
+        let sent = 0;
+
+        for (const entry of waiting) {
+            let result;
+            try {
+                result = await postJson<SaleAnswer>('/kasir', entry.sale, SALE_TIMEOUT);
+            } catch {
+                break;
+            }
+            if (result.status >= 500 || result.status === 429) break;
+
+            const signedOut = result.status === 401 || result.status === 419;
+            const error = result.ok
+                ? null
+                : signedOut
+                  ? 'Sesi sudah habis. Masuk lagi lalu buka kasir untuk mengirimnya.'
+                  : errorMessage(result.data, 'Ditolak server.');
+            if (result.ok) sent++;
+
+            writeQueue(
+                sessionKey,
+                readQueue<SalePayload, Queued['cart']>(sessionKey).flatMap((row) => {
+                    if (row.sale.client_id !== entry.sale.client_id) return [row];
+                    return error === null ? [] : [{ ...row, error }];
+                }),
             );
+            if (signedOut) break;
+        }
+
+        syncingRef.current = false;
+        setSyncing(false);
+
+        if (sent === 0) {
+            setQueued(readQueue(sessionKey));
+            return;
+        }
+
+        setNotice(`${sent} penjualan offline sudah terkirim.`);
+        window.setTimeout(() => setNotice(''), 4000);
+        // The queue empties together with the new stock, so counts never jump back up in between.
+        router.reload({ only: ['products', 'openBills'], onFinish: () => setQueued(readQueue(sessionKey)) });
+    }
+
+    useEffect(() => {
+        const goOnline = () => {
+            setOnline(true);
+            void syncQueue();
+            // The network is often only ready a moment after the browser says so.
+            window.setTimeout(() => void syncQueue(), 3000);
+        };
+        const goOffline = () => setOnline(false);
+        const keep = () => void keepKasirPage();
+
+        void syncQueue();
+        const timer = window.setInterval(() => void syncQueue(), 30_000);
+        window.addEventListener('online', goOnline);
+        window.addEventListener('offline', goOffline);
+        if (document.readyState === 'complete') keep();
+        else window.addEventListener('load', keep);
+
+        return () => {
+            window.clearInterval(timer);
+            window.removeEventListener('online', goOnline);
+            window.removeEventListener('offline', goOffline);
+            window.removeEventListener('load', keep);
+        };
+    }, [sessionKey]);
+
+    function dropQueued(entry: Queued): Queued[] {
+        const rest = readQueue<SalePayload, Queued['cart']>(sessionKey).filter(
+            (row) => row.sale.client_id !== entry.sale.client_id,
+        );
+        writeQueue(sessionKey, rest);
+        setQueued(rest);
+
+        return rest;
+    }
+
+    function deleteQueued(entry: Queued) {
+        const question = `Hapus penjualan ${entry.receiptNo} senilai ${rupiah(entry.sale.expected_total)}? Penjualan ini tidak akan pernah tercatat.`;
+        if (window.confirm(question)) dropQueued(entry);
+    }
+
+    /** Puts a waiting sale back in the cart, at today's prices, so it can be corrected and saved again. */
+    function reopenQueued(entry: Queued) {
+        if (cart.length > 0) {
+            window.alert('Selesaikan atau kosongkan keranjang dulu.');
+            return;
+        }
+
+        const available = stockAfter(serverProducts, dropQueued(entry));
+        resetSale();
+        setCart(
+            entry.cart.items.map((item) => {
+                const product = available.find((candidate) => candidate.id === item.productId);
+                return {
+                    ...item,
+                    price: retailPrice({
+                        product_id: item.productId,
+                        price: item.price,
+                        unit_id: item.unitId,
+                        modifier_ids: item.modifierIds,
+                    }),
+                    ...wholesaleTerms(item.unitId === null ? product : undefined),
+                    stock: product?.stock ?? item.stock,
+                };
+            }),
+        );
+        setPayments(entry.sale.payments.map(({ method, amount }) => ({ method, amount })));
+        setCustomer(entry.cart.customer);
+        setDiscountMode('nominal');
+        setDiscountValue(entry.sale.discount);
+        setTaxRate(entry.sale.tax_rate);
+        setOrderType(entry.sale.order_type);
+        setTableNumber(entry.sale.table_number ?? '');
+        setCustomerName(entry.sale.customer_name ?? '');
+        setOrderNote(entry.sale.order_note ?? '');
+        setQueueOpen(false);
+        setMobileCartOpen(true);
+    }
+
+    function printOfflineReceipt() {
+        const page = window.open('', '_blank', 'width=360,height=640');
+        if (!page || !receiptRef.current) return;
+        page.document.title = receipt?.receipt_no ?? 'Struk';
+        page.document.body.innerHTML =
+            '<style>body{font:12px monospace;max-width:72mm;margin:0 auto}svg{display:none}.flex{display:flex;justify-content:space-between}table{width:100%}td:last-child{text-align:right}</style>';
+        page.document.body.append(page.document.importNode(receiptRef.current, true));
+        page.print();
+    }
+
+    async function submit() {
+        if (!canSubmit || submitting) return;
+        setSubmitting(true);
+        setErrors([]);
+        const sale = salePayload();
+        try {
+            const result = await postJson<SaleAnswer>('/kasir', sale, SALE_TIMEOUT);
             if (result.status === 422) {
                 const messages = result.data.errors ? Object.values(result.data.errors).flat() : [];
                 setErrors(messages.length > 0 ? messages : [result.data.message ?? 'Transaksi tidak valid.']);
@@ -727,7 +1030,11 @@ export default function Kasir({
             setMobileCartOpen(false);
             router.reload({ only: ['products', 'openBills'] });
         } catch {
-            setErrors(['Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.']);
+            if (canQueue) queueSale(sale);
+            else
+                setErrors([
+                    'Tidak dapat terhubung ke server. Selama offline, penjualan hanya bisa dibayar tunai, transfer, kartu, atau QRIS statis, tanpa pesanan terbuka, voucher, dan poin.',
+                ]);
         } finally {
             setSubmitting(false);
         }
@@ -742,6 +1049,7 @@ export default function Kasir({
             order_type: orderType,
             table_number: orderType === 'dine_in' && tableNumber.trim() === '' ? null : tableNumber.trim() || null,
             customer_name: customerName.trim() === '' ? null : customerName.trim(),
+            customer_id: customer?.id ?? null,
             note: orderNote.trim() === '' ? null : orderNote.trim(),
             items: cart.map((item) => ({
                 product_id: item.productId,
@@ -773,7 +1081,9 @@ export default function Kasir({
     }
 
     /** The price now, before wholesale, because checkout charges current prices rather than saved ones. */
-    function retailPrice(item: OpenBill['items'][number]): number {
+    function retailPrice(
+        item: Pick<OpenBill['items'][number], 'product_id' | 'price' | 'unit_id' | 'modifier_ids'>,
+    ): number {
         const product = products.find((candidate) => candidate.id === item.product_id);
         if (!product) return item.price;
         if (item.unit_id !== null) {
@@ -812,6 +1122,14 @@ export default function Kasir({
         setOrderType(bill.order_type);
         setTableNumber(bill.table_number ?? '');
         setCustomerName(bill.customer_name ?? '');
+        setCustomer(bill.customer);
+        clientId.current = null;
+        // Money the customer paid from the table counts; the rest is collected here.
+        setPayments([
+            bill.qris_paid
+                ? { method: 'qris', amount: bill.qris_paid.amount, chargeId: bill.qris_paid.id }
+                : { method: 'cash', amount: 0 },
+        ]);
         setOrderNote(bill.note ?? '');
         setDiscountValue(0);
         setVoucher(null);
@@ -844,6 +1162,89 @@ export default function Kasir({
                             Shift Anda belum dibuka. <span className="font-semibold underline">Buka shift</span> dulu
                             agar bisa mencatat penjualan.
                         </Link>
+                    )}
+                    {notice && (
+                        <p
+                            role="status"
+                            className="mb-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800"
+                        >
+                            {notice}
+                        </p>
+                    )}
+                    {(!online || queued.length > 0) && (
+                        <div
+                            role="status"
+                            className="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+                        >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="font-medium">
+                                    {!online && 'Tidak ada jaringan. '}
+                                    {queued.length > 0
+                                        ? `${queued.length} penjualan menunggu dikirim.`
+                                        : 'Penjualan akan disimpan di perangkat ini dulu.'}
+                                </p>
+                                {queued.length > 0 && (
+                                    <div className="flex gap-1.5">
+                                        <button
+                                            type="button"
+                                            onClick={() => setQueueOpen(!queueOpen)}
+                                            className="h-7 rounded-md border border-amber-300 bg-white px-2.5 text-[11px] font-semibold text-amber-900 hover:bg-amber-100"
+                                        >
+                                            {queueOpen ? 'Tutup' : 'Lihat'}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => void syncQueue(true)}
+                                            disabled={syncing}
+                                            className="h-7 rounded-md bg-cyan-600 px-2.5 text-[11px] font-semibold text-white hover:bg-cyan-700 disabled:opacity-50"
+                                        >
+                                            {syncing ? 'Mengirim...' : 'Kirim sekarang'}
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                            {queueOpen && queued.length > 0 && (
+                                <ul className="mt-2 max-h-48 divide-y divide-amber-200/70 overflow-y-auto border-t border-amber-200/70">
+                                    {queued.map((entry) => (
+                                        <li
+                                            key={entry.sale.client_id}
+                                            className="flex flex-wrap items-center justify-between gap-2 py-2"
+                                        >
+                                            <div className="min-w-0">
+                                                <p>
+                                                    <span className="font-mono">{entry.receiptNo}</span> · {entry.date}{' '}
+                                                    ·{' '}
+                                                    <span className="font-semibold tabular-nums">
+                                                        {rupiah(entry.sale.expected_total)}
+                                                    </span>
+                                                </p>
+                                                {entry.error && (
+                                                    <p className="text-[11px] text-rose-700">{entry.error}</p>
+                                                )}
+                                            </div>
+                                            <div className="flex gap-1.5">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => reopenQueued(entry)}
+                                                    disabled={syncing}
+                                                    className="h-7 rounded-md border border-amber-300 bg-white px-2.5 text-[11px] font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50"
+                                                >
+                                                    Perbaiki
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => deleteQueued(entry)}
+                                                    disabled={syncing}
+                                                    className="h-7 rounded-md border border-rose-200 bg-white px-2.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                                                >
+                                                    Hapus
+                                                </button>
+                                            </div>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </div>
                     )}
                     <div className="mb-2 hidden justify-end lg:flex">
                         <button
@@ -1525,6 +1926,7 @@ export default function Kasir({
                                         <div className="flex items-center gap-1.5">
                                             <select
                                                 value={payment.method}
+                                                disabled={payment.chargeId !== undefined}
                                                 onChange={(event) =>
                                                     updatePayment(index, { method: event.target.value })
                                                 }
@@ -1542,7 +1944,10 @@ export default function Kasir({
                                                     type="text"
                                                     inputMode="numeric"
                                                     placeholder="0"
-                                                    disabled={payments.length === 1 && payment.method !== 'cash'}
+                                                    disabled={
+                                                        payment.chargeId !== undefined ||
+                                                        (payments.length === 1 && payment.method !== 'cash')
+                                                    }
                                                     value={paymentAmount(payment) || ''}
                                                     onChange={(event) =>
                                                         updatePayment(index, {
@@ -1553,7 +1958,7 @@ export default function Kasir({
                                                     className="h-7 w-24 rounded-md border border-slate-200 bg-white px-2 text-right text-[12px] font-semibold text-slate-900 tabular-nums outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15 disabled:bg-slate-50 disabled:text-slate-500"
                                                 />
                                             </div>
-                                            {payments.length > 1 && (
+                                            {payments.length > 1 && payment.chargeId === undefined && (
                                                 <button
                                                     type="button"
                                                     onClick={() => removePayment(index)}
@@ -1592,13 +1997,20 @@ export default function Kasir({
                                             </div>
                                         )}
 
-                                        {payments.length === 1 && payment.method !== 'cash' && (
-                                            <p className="mt-1.5 text-[10px] text-slate-500">
-                                                {payment.method === 'credit'
-                                                    ? 'Dicatat sebagai utang pelanggan sebesar total.'
-                                                    : 'Non-tunai: uang pas sebesar total.'}
+                                        {payment.chargeId !== undefined && (
+                                            <p className="mt-1.5 text-[10px] font-medium text-emerald-700">
+                                                Sudah dibayar pelanggan dari meja.
                                             </p>
                                         )}
+                                        {payments.length === 1 &&
+                                            payment.method !== 'cash' &&
+                                            payment.chargeId === undefined && (
+                                                <p className="mt-1.5 text-[10px] text-slate-500">
+                                                    {payment.method === 'credit'
+                                                        ? 'Dicatat sebagai utang pelanggan sebesar total.'
+                                                        : 'Non-tunai: uang pas sebesar total.'}
+                                                </p>
+                                            )}
                                     </div>
                                 ))}
 
@@ -1805,7 +2217,7 @@ export default function Kasir({
             {receipt && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
                     <div className="w-full max-w-[340px] overflow-hidden rounded-xl bg-white shadow-xl">
-                        <div className="p-4">
+                        <div ref={receiptRef} className="p-4">
                             <div className="text-center">
                                 <span className="mx-auto flex size-9 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
                                     <Icon name="check" className="size-4" />
@@ -1814,6 +2226,11 @@ export default function Kasir({
                                     Transaksi Berhasil
                                 </h2>
                                 <p className="mt-0.5 text-[11px] text-slate-400">Struk pembayaran</p>
+                                {receipt.offline && (
+                                    <p className="mt-1 rounded-md bg-amber-50 px-2 py-1 text-[10px] text-amber-800">
+                                        Tersimpan di perangkat ini. Nomor resminya keluar setelah terkirim ke server.
+                                    </p>
+                                )}
                             </div>
                             <div className="mt-3 flex justify-between font-mono text-[10px] text-slate-400">
                                 <span>No: {receipt.receipt_no}</span>
@@ -1930,43 +2347,55 @@ export default function Kasir({
                                 )}
                             </div>
                         </div>
-                        <a
-                            href={whatsappUrl(
-                                receipt.customer?.phone ?? null,
-                                receiptMessage({
-                                    storeName,
-                                    receiptNo: receipt.receipt_no,
-                                    date: receipt.date,
-                                    items: receipt.items.map((item) => ({
-                                        name: item.name,
-                                        qty: item.qty,
-                                        total: item.subtotal,
-                                    })),
-                                    discount: receipt.discount,
-                                    tax: receipt.tax,
-                                    total: receipt.total,
-                                    payments: receipt.payments.map((payment) => ({
-                                        label: payment.method_label,
-                                        amount: payment.amount,
-                                    })),
-                                    change: receipt.change,
-                                }),
-                            )}
-                            target="_blank"
-                            rel="noopener"
-                            className="mx-4 mb-2 flex h-9 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
-                        >
-                            Kirim struk lewat WhatsApp
-                        </a>
-                        <div className="flex gap-2 p-4 pt-0">
+                        {!receipt.offline && (
                             <a
-                                href={receipt.receipt_url}
+                                href={whatsappUrl(
+                                    receipt.customer?.phone ?? null,
+                                    receiptMessage({
+                                        storeName,
+                                        receiptNo: receipt.receipt_no,
+                                        date: receipt.date,
+                                        items: receipt.items.map((item) => ({
+                                            name: item.name,
+                                            qty: item.qty,
+                                            total: item.subtotal,
+                                        })),
+                                        discount: receipt.discount,
+                                        tax: receipt.tax,
+                                        total: receipt.total,
+                                        payments: receipt.payments.map((payment) => ({
+                                            label: payment.method_label,
+                                            amount: payment.amount,
+                                        })),
+                                        change: receipt.change,
+                                    }),
+                                )}
                                 target="_blank"
                                 rel="noopener"
-                                className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700"
+                                className="mx-4 mb-2 flex h-9 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
                             >
-                                <Icon name="printer" className="size-3.5" /> Cetak Struk
+                                Kirim struk lewat WhatsApp
                             </a>
+                        )}
+                        <div className="flex gap-2 p-4 pt-0">
+                            {receipt.offline ? (
+                                <button
+                                    type="button"
+                                    onClick={printOfflineReceipt}
+                                    className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700"
+                                >
+                                    <Icon name="printer" className="size-3.5" /> Cetak Struk
+                                </button>
+                            ) : (
+                                <a
+                                    href={receipt.receipt_url}
+                                    target="_blank"
+                                    rel="noopener"
+                                    className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700"
+                                >
+                                    <Icon name="printer" className="size-3.5" /> Cetak Struk
+                                </a>
+                            )}
                             <button
                                 type="button"
                                 onClick={() => {

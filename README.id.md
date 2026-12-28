@@ -3,7 +3,7 @@
 [English](README.md) | Bahasa Indonesia
 
 [![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml)
-[![Versi](https://img.shields.io/badge/versi-0.15.1-0891b2)](CHANGELOG.md)
+[![Versi](https://img.shields.io/badge/versi-0.16.0-0891b2)](CHANGELOG.md)
 
 Aplikasi kasir untuk kafe dan restoran: kasir, pesan mandiri lewat QR meja, layar dapur, stok, pembelian, dan laporan. Dibuat dengan Laravel for Rust, React, dan PostgreSQL.
 
@@ -25,13 +25,17 @@ Tiap cabang bisa berupa restoran atau toko, diatur superadmin di **Cabang → Je
 
 ### Kasir
 
-Dine-in, takeaway, dan delivery, dengan varian, catatan, diskon, voucher, poin member, dan PPN. Pembayaran bisa tunai, QRIS, transfer, kartu, atau gabungan. Pesanan yang belum dibayar bisa disimpan, dipindah meja, digabung, atau dipisah.
+Dine-in, takeaway, dan delivery, dengan varian, catatan, diskon, voucher, poin member, dan PPN. Pembayaran bisa tunai, QRIS, transfer, kartu, atau gabungan. Pesanan yang belum dibayar bisa disimpan bersama member-nya, dipindah meja, digabung, atau dipisah.
 
 Jendela kedua dari tombol **Buka layar pelanggan** menghadap pelanggan: isinya setiap barang, promonya, total, dan kembalian. Datanya dikirim langsung dari tab kasir di browser yang sama.
 
 ![Layar pelanggan](docs/images/layar-pelanggan.png)
 
 ![Struk setelah pembayaran](docs/images/struk.png)
+
+### Penjualan offline
+
+Saat server tidak terjangkau, kasir tetap bisa berjualan dan mencetak struk sementara. Penjualannya menunggu di perangkat itu, terkirim sendiri setelah tersambung, dan tidak pernah tercatat dua kali. Penjualan yang ditolak server, misalnya karena harganya berubah, tetap di daftar untuk diperbaiki atau dihapus.
 
 ### Ponsel dan tablet
 
@@ -46,6 +50,10 @@ Dashboard menampilkan langkah awal sampai penjualan pertama tercatat. Produk bis
 ![Langkah awal di Dashboard](docs/images/langkah-awal.png)
 
 ![Impor produk dari CSV](docs/images/impor-produk.png)
+
+### Foto produk
+
+Unggah foto dari halaman produk. Fotonya diperkecil dulu di perangkat, lalu tampil di kasir dan menu QR meja.
 
 ### Barcode dan harga grosir
 
@@ -75,7 +83,7 @@ Catat sebagian atau seluruh belanja sebagai kasbon pelanggan, terima cicilannya,
 
 ### Pesan mandiri lewat QR
 
-Pelanggan memindai QR di meja, memilih menu dan varian, lalu memantau status pesanannya. Pembayaran tetap di kasir.
+Pelanggan memindai QR di meja, memilih menu dan varian, lalu memantau status pesanannya. Pembayarannya di kasir, atau langsung dari halaman itu dengan QRIS bila Midtrans sudah diatur; pesanannya lalu menjadi transaksi sendiri.
 
 ![Menu, pilihan varian, dan status pesanan di ponsel](docs/images/pesan-mandiri.png)
 
@@ -123,9 +131,13 @@ Setiap malam, `pos:daily-report` mengirim penjualan, laba, beban, stok menipis, 
 
 ![Laporan penjualan](docs/images/laporan.png)
 
+### Neraca
+
+Menu **Neraca** menampilkan aset, kewajiban, dan modal tiap cabang dari kas, stok, kasbon, dan hutang supplier. Saldo awal, peralatan, pinjaman, dan setoran pajak diisi manual.
+
 ### Retur, tukar, dan void
 
-Stok, voucher, dan poin disesuaikan otomatis.
+Stok, voucher, dan poin disesuaikan otomatis, juga saat hanya sebagian barang yang kembali. Tukar barang bisa memilih varian barang penggantinya.
 
 ![Detail transaksi dengan retur, tukar, dan void](docs/images/detail.png)
 
@@ -194,7 +206,7 @@ Tersedia juga: penyesuaian stok dengan impor dan ekspor CSV, printer termal ESC/
 | Riwayat transaksi | Semua | Semua | Miliknya sendiri |
 | Void, retur, dan tukar barang | Ya | Ya | Tidak |
 | Produk, stok, kedaluwarsa, supplier, dan pembelian | Ya | Ya | Tidak |
-| Laporan, beban, dan tutup kasir | Ya | Ya | Tidak |
+| Laporan, neraca, beban, dan tutup kasir | Ya | Ya | Tidak |
 | Pengguna, pengaturan, log, dan backup | Ya | Ya | Tidak |
 | Membuat atau mengubah superadmin | Ya | Tidak | Tidak |
 
@@ -265,7 +277,7 @@ Masuk dengan `admin@pos.test` dan kata sandi `password`.
 | `cargo run -- reverb:start` | Menjalankan kabar langsung untuk layar dapur |
 | `cargo run -- schedule:work` | Menjalankan backup dan laporan harian sesuai jadwal |
 | `cargo run -- pos:daily-report` | Mengirim laporan hari ini sekarang (`--date 2026-12-24` untuk hari lain) |
-| `cargo test` | Menjalankan 244 tes; perlu PostgreSQL |
+| `cargo test` | Menjalankan 267 tes; perlu PostgreSQL |
 | `cargo clippy --all-targets` | Memeriksa kode Rust |
 | `npm run check` | Memeriksa format dan tipe tampilan |
 | `npm run build` | Membangun tampilan untuk produksi |
@@ -310,6 +322,8 @@ Untuk QRIS, isi URL notifikasi pembayaran di Midtrans dengan `https://domain-and
 - **Zona waktu.** Pilihannya WIB, WITA, dan WIT. Setiap cabang bisa memakai zonanya sendiri; bila kosong, mengikuti menu Pengaturan. Bawaannya WITA dan bisa diganti lewat `POS_TIMEZONE`.
 - **WhatsApp** terbuka dengan pesan yang sudah terisi; petugas menekan kirim sendiri.
 - **Transfer dan kartu** dicatat manual oleh kasir. QRIS diperiksa otomatis hanya bila Midtrans sudah diatur.
+- **Penjualan offline** hanya untuk tunai, transfer, kartu, dan QRIS statis. Kasbon, voucher, poin, pesanan terbuka, dan QRIS Midtrans butuh server. Membuka ulang kasir saat offline butuh HTTPS (atau `localhost`); tanpa itu, biarkan halamannya terbuka.
+- **Neraca** menampilkan keadaan hari ini, dan modal dihitung dari selisihnya.
 - **Layar pelanggan** berjalan di komputer dan browser yang sama dengan layar kasir.
 
 ## Lisensi

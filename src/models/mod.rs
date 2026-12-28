@@ -1,4 +1,5 @@
 pub mod activity_log;
+pub mod balance_entry;
 pub mod branch;
 pub mod branch_price;
 pub mod branch_stock;
@@ -15,6 +16,7 @@ pub mod modifier_group;
 pub mod open_bill;
 pub mod product;
 pub mod product_batch;
+pub mod product_photo;
 pub mod product_unit;
 pub mod promotion;
 pub mod purchase;
@@ -30,6 +32,7 @@ pub mod user;
 pub mod voucher;
 
 pub use activity_log::{ACTIONS as ACTIVITY_ACTIONS, ActivityLog};
+pub use balance_entry::{BalanceEntry, BalanceKind};
 pub use branch::{Branch, BranchFactory, BusinessType};
 pub use branch_price::BranchPrice;
 pub use branch_stock::BranchStock;
@@ -46,6 +49,7 @@ pub use modifier_group::{ModifierGroup, ModifierGroupFactory};
 pub use open_bill::{OpenBill, OpenBillFactory, OpenBillItem, OpenBillSource};
 pub use product::{Product, ProductFactory};
 pub use product_batch::ProductBatch;
+pub use product_photo::ProductPhoto;
 pub use product_unit::ProductUnit;
 pub use promotion::{Promotion, PromotionKind};
 pub use purchase::{

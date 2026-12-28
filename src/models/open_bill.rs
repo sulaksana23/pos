@@ -1,10 +1,10 @@
 use laravel::db::Json;
-use laravel::model::{Faker, HasMany, IntoCreate, create, factory, model};
+use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{ModifierSnapshot, OrderType};
+use crate::models::{Customer, ModifierSnapshot, OrderType, QrisCharge, QrisStatus};
 use crate::support::clock::StoreClock;
 use crate::support::money;
 
@@ -34,6 +34,7 @@ pub struct OpenBill {
     pub order_type: OrderType,
     pub table_number: Option<String>,
     pub customer_name: Option<String>,
+    pub customer_id: Option<u64>,
     pub note: Option<String>,
     #[default]
     pub source: OpenBillSource,
@@ -43,8 +44,12 @@ pub struct OpenBill {
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
+    #[belongs_to]
+    pub customer: BelongsTo<Option<Customer>>,
     #[has_many]
     pub items: HasMany<OpenBillItem>,
+    #[has_many]
+    pub qris_charges: HasMany<QrisCharge>,
 }
 
 impl OpenBill {
@@ -84,6 +89,13 @@ impl OpenBill {
         }
 
         parts.join(" · ")
+    }
+
+    /// Money the customer paid from the table that hasn't become a sale. Needs `qris_charges` loaded.
+    pub fn paid_charge(&self) -> Option<&QrisCharge> {
+        self.qris_charges
+            .iter()
+            .find(|charge| charge.status == QrisStatus::Paid && charge.transaction_id.is_none())
     }
 
     pub fn total(&self) -> i64 {

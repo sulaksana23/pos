@@ -1,10 +1,11 @@
 use std::collections::{BTreeMap, HashMap};
 use std::time::Duration;
 
-use laravel::db;
+use laravel::db::{self, Builder};
 use laravel::model::{create, update};
 use laravel::numeric::Decimal;
 use laravel::prelude::*;
+use laravel::time::Timestamp;
 use laravel::validation::invalid;
 
 use crate::actions::{modifiers, promotions, stock};
@@ -13,6 +14,7 @@ use crate::models::{
     Setting, Transaction, TransactionPayment, User, Voucher,
 };
 use crate::support::clock::StoreClock;
+use crate::support::money;
 
 const RECEIPT_ATTEMPTS: u32 = 5;
 
@@ -75,6 +77,12 @@ pub struct Sale {
     pub redeem_points: i64,
     pub voucher_code: Option<String>,
     pub exchange_of_transaction_id: Option<u64>,
+    /// The name the cashier's device gave this sale; sending it again finds the saved one.
+    pub client_id: Option<String>,
+    /// When it was sold, for a sale made while the server was out of reach.
+    pub sold_at: Option<Timestamp>,
+    /// The total already printed on the customer's receipt, which must still hold.
+    pub expected_total: Option<i64>,
 }
 
 impl Sale {
@@ -94,12 +102,16 @@ impl Sale {
             redeem_points: 0,
             voucher_code: None,
             exchange_of_transaction_id: None,
+            client_id: None,
+            sold_at: None,
+            expected_total: None,
         }
     }
 }
 
 /// Records a sale and takes its items out of stock in a fresh database transaction, retrying
-/// when a concurrent sale claims the same receipt number first.
+/// when a concurrent sale claims the same receipt number first. A sale that was already saved under
+/// its `client_id` is returned as it is.
 pub async fn create(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
     let mut attempt = 1;
 
@@ -158,6 +170,13 @@ struct ItemRow {
 
 /// Records the sale; callers run it inside a database transaction.
 async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
+    if let Some(client_id) = &sale.client_id
+        && let Some(saved) = find_sent(client_id).await?
+    {
+        return Ok(saved);
+    }
+
+    let sold_at = sale.sold_at.unwrap_or_else(|| laravel::now().timestamp());
     let units = units_of(sale.lines.iter().map(|line| (line.product_id, line.unit_id))).await?;
     let products = lock_products(&sale.lines, &units).await?;
     let requested = requested_quantities(&sale.lines, &units);
@@ -165,7 +184,7 @@ async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
     let mut subtotal = 0;
     let mut item_discount = 0;
     let mut rows: Vec<ItemRow> = Vec::new();
-    let running = promotions::running().await?;
+    let running = promotions::running(sold_at).await?;
 
     for line in &sale.lines {
         let product = &products[&line.product_id];
@@ -290,6 +309,15 @@ async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
     let discount = item_discount + sale.discount + voucher_discount + points_discount;
     let tax = tax_for(subtotal - discount, &sale.tax_rate);
     let total = subtotal - discount + tax;
+
+    if let Some(expected) = sale.expected_total.filter(|expected| *expected != total) {
+        invalid!(items => format!(
+            "Harga atau promo sudah berubah: totalnya sekarang {}, di struk {}. Muat ulang kasir, lalu tekan Perbaiki.",
+            money::rupiah(total),
+            money::rupiah(expected),
+        ));
+    }
+
     let settlement = settle(sale, total)?;
     let credit: i64 = settlement
         .payments
@@ -307,6 +335,8 @@ async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
     let mut transaction = create!(Transaction {
         branch_id: Branch::current_id(),
         receipt_no: next_receipt_no().await?,
+        client_id: sale.client_id.clone(),
+        created_at: sold_at,
         user: cashier,
         subtotal,
         discount,
@@ -384,15 +414,24 @@ async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
         stock::change(row.product.id, -row.qty * row.unit_qty).await?;
     }
 
-    Transaction::query()
-        .with((
-            Transaction::user,
-            Transaction::items,
-            Transaction::payments,
-            Transaction::customer,
-        ))
-        .find_or_fail(transaction.id)
+    with_details().find_or_fail(transaction.id).await
+}
+
+/// The sale this branch already saved under a device's name for it.
+pub async fn find_sent(client_id: &str) -> laravel::Result<Option<Transaction>> {
+    with_details()
+        .filter(Transaction::client_id.eq(client_id) & Transaction::branch_id.eq(Branch::current_id()))
+        .first()
         .await
+}
+
+fn with_details() -> Builder<Transaction> {
+    Transaction::query().with((
+        Transaction::user,
+        Transaction::items,
+        Transaction::payments,
+        Transaction::customer,
+    ))
 }
 
 /// Units per product across every line, so different options still add up to a wholesale price.

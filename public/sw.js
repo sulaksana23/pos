@@ -5,15 +5,18 @@
  * - Precache: halaman offline + ikon aplikasi.
  * - Cache-first: aset build Vite (/build/assets/*, nama file ber-hash) dan /icons/*.
  * - Network-first: navigasi halaman; jika jaringan gagal tampilkan offline.html.
- *   Halaman HTML (terautentikasi) TIDAK pernah disimpan ke cache.
+ *   Hanya halaman kasir yang disimpan (oleh resources/js/lib/offlineSales.ts) supaya tetap bisa berjualan;
+ *   salinannya dihapus di halaman login. Halaman lain TIDAK pernah disimpan.
  * - Request selain GET (POST transaksi, dll.), JSON/API, dan origin lain
- *   tidak disentuh sama sekali — tidak ada transaksi yang disimpan offline.
+ *   tidak disentuh sama sekali. Penjualan offline diantrekan oleh halaman kasir sendiri.
  *
  * Naikkan VERSION untuk membuang cache lama saat activate.
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const PRECACHE = `pos-precache-${VERSION}`;
 const RUNTIME = `pos-runtime-${VERSION}`;
+const KASIR = 'pos-kasir';
+const KASIR_ASSETS = 'pos-kasir-assets';
 const OFFLINE_URL = '/offline.html';
 
 const PRECACHE_URLS = [
@@ -37,7 +40,7 @@ self.addEventListener('install', (event) => {
 
 // Activate: hapus cache versi lama, ambil alih semua tab.
 self.addEventListener('activate', (event) => {
-    const keep = [PRECACHE, RUNTIME];
+    const keep = [PRECACHE, RUNTIME, KASIR, KASIR_ASSETS];
     event.waitUntil(
         caches
             .keys()
@@ -65,7 +68,15 @@ self.addEventListener('fetch', (event) => {
 
     // Navigasi: network-first, tanpa menyimpan HTML; fallback ke halaman offline.
     if (request.mode === 'navigate') {
-        event.respondWith(fetch(request).catch(() => caches.match(OFFLINE_URL)));
+        event.respondWith(
+            fetch(request).catch(async () => {
+                const kasir =
+                    url.pathname === '/kasir'
+                        ? await caches.match('/kasir', { cacheName: KASIR, ignoreVary: true })
+                        : null;
+                return kasir || caches.match(OFFLINE_URL);
+            }),
+        );
         return;
     }
 

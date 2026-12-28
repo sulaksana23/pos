@@ -4,7 +4,7 @@ use laravel::db;
 use laravel::model::{create, update};
 use laravel::validation::invalid;
 
-use crate::actions::{kitchen, modifiers, sales, stock};
+use crate::actions::{kitchen, modifiers, sales, stock, table_payments};
 use crate::events::KitchenTicketsChanged;
 use crate::models::{
     Branch, KitchenStatus, KitchenTicket, ModifierSnapshot, OpenBill, OpenBillItem, OpenBillSource, OrderType, Product,
@@ -27,6 +27,7 @@ pub struct OpenBillDraft {
     pub order_type: OrderType,
     pub table_number: Option<String>,
     pub customer_name: Option<String>,
+    pub customer_id: Option<u64>,
     pub note: Option<String>,
     pub items: Vec<OpenBillLine>,
 }
@@ -166,6 +167,13 @@ pub async fn save(draft: &OpenBillDraft, user: &User) -> laravel::Result<OpenBil
         .filter(|note| !note.is_empty());
     let open_bill_id = draft.open_bill_id;
 
+    // A QRIS code showing at the table no longer matches the total.
+    if let Some(id) = open_bill_id
+        && let Some(current) = find_here(id).await?
+    {
+        table_payments::close(&current).await?;
+    }
+
     let bill = db::transaction(async |_| {
         let bill = match open_bill_id {
             Some(id) => {
@@ -183,6 +191,7 @@ pub async fn save(draft: &OpenBillDraft, user: &User) -> laravel::Result<OpenBil
                     order_type: draft.order_type,
                     table_number: table_number.clone(),
                     customer_name: customer_name.clone(),
+                    customer_id: draft.customer_id,
                     note: note.clone(),
                 })
                 .await?;
@@ -206,6 +215,7 @@ pub async fn save(draft: &OpenBillDraft, user: &User) -> laravel::Result<OpenBil
                     order_type: draft.order_type,
                     table_number: table_number.clone(),
                     customer_name: customer_name.clone(),
+                    customer_id: draft.customer_id,
                     note: note.clone(),
                     source: OpenBillSource::Kasir,
                     user_id: Some(user.id),
@@ -285,6 +295,12 @@ pub async fn merge(bill: &OpenBill, source_bill_id: u64) -> laravel::Result<Open
         invalid!(source_bill_id => "Pesanan tidak bisa digabung dengan dirinya sendiri.");
     }
 
+    for id in [bill.id, source_bill_id] {
+        if let Some(bill) = find_here(id).await? {
+            table_payments::close_or_fail(&bill, &[]).await?;
+        }
+    }
+
     db::transaction(async |_| {
         let mut ids = [bill.id, source_bill_id];
         ids.sort_unstable();
@@ -305,6 +321,13 @@ pub async fn merge(bill: &OpenBill, source_bill_id: u64) -> laravel::Result<Open
             .find(|candidate| candidate.id == source_bill_id)
             .cloned()
             .expect("source bill loaded");
+
+        if bill.customer_id.is_none() && source.customer_id.is_some() {
+            update!(OpenBill::query().filter(OpenBill::id.eq(bill.id)) {
+                customer_id: source.customer_id,
+            })
+            .await?;
+        }
 
         let source_items: Vec<OpenBillItem> = OpenBillItem::query()
             .filter(OpenBillItem::open_bill_id.eq(source.id))
@@ -387,6 +410,8 @@ pub async fn merge(bill: &OpenBill, source_bill_id: u64) -> laravel::Result<Open
 
 /// Splits moved quantities into a new open bill, leaving the remainder on the original.
 pub async fn split(bill: &OpenBill, moves: &[(u64, i64)]) -> laravel::Result<(OpenBill, OpenBill)> {
+    table_payments::close_or_fail(bill, &[]).await?;
+
     let split_id = db::transaction(async |_| {
         let locked = OpenBill::query()
             .filter(OpenBill::id.eq(bill.id))
@@ -435,6 +460,7 @@ pub async fn split(bill: &OpenBill, moves: &[(u64, i64)]) -> laravel::Result<(Op
             order_type: bill.order_type,
             table_number: bill.table_number.clone(),
             customer_name: bill.customer_name.clone(),
+            customer_id: bill.customer_id,
             note: bill.note.clone(),
             source: OpenBillSource::Kasir,
             skip_kitchen_ticket: true,
@@ -504,11 +530,18 @@ pub async fn delete(bill: &OpenBill) -> laravel::Result<()> {
     .await
 }
 
-/// Reloads the bill with its items ordered as entered.
+async fn find_here(id: u64) -> laravel::Result<Option<OpenBill>> {
+    OpenBill::query()
+        .filter(OpenBill::id.eq(id) & OpenBill::branch_id.eq(Branch::current_id()))
+        .first()
+        .await
+}
+
+/// Reloads the bill with everything its payload shows.
 pub async fn load(id: u64) -> laravel::Result<OpenBill> {
     let bill = OpenBill::query()
         .filter(OpenBill::id.eq(id))
-        .with(OpenBill::items)
+        .with((OpenBill::items, OpenBill::customer, OpenBill::qris_charges))
         .first_or_fail()
         .await?;
 

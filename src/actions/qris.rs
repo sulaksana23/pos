@@ -64,15 +64,38 @@ pub async fn refresh(charge: QrisCharge) -> laravel::Result<QrisCharge> {
         return Ok(charge);
     }
 
-    let response: Value = client::get(format!("{}/v2/{}/status", base_url(), charge.order_id))
+    let answer = client::get(format!("{}/v2/{}/status", base_url(), charge.order_id))
         .basic_auth(key()?, "")
-        .await?
-        .json()?;
+        .await;
+    // Out of reach: the code keeps waiting, and the next check or the notification settles it.
+    let Ok(response) = answer.and_then(|answer| answer.json::<Value>()) else {
+        return Ok(charge);
+    };
     let status = QrisStatus::from_midtrans(response["transaction_status"].as_str().unwrap_or_default());
 
     record(&charge.order_id, status).await?;
 
     Ok(QrisCharge { status, ..charge })
+}
+
+/// Switches off a code nobody paid. When it turns out to be paid, its status becomes paid instead.
+pub async fn expire(charge: QrisCharge) -> laravel::Result<QrisCharge> {
+    // Whatever this answers, the status asked next decides; an unreachable Midtrans expires codes by itself.
+    let _ = client::post(format!("{}/v2/{}/expire", base_url(), charge.order_id))
+        .basic_auth(key()?, "")
+        .await;
+    let charge = refresh(charge).await?;
+
+    if charge.status != QrisStatus::Pending {
+        return Ok(charge);
+    }
+
+    record(&charge.order_id, QrisStatus::Failed).await?;
+
+    Ok(QrisCharge {
+        status: QrisStatus::Failed,
+        ..charge
+    })
 }
 
 /// Applies a Midtrans payment notification, trusting it only with a valid signature.
@@ -100,7 +123,13 @@ async fn record(order_id: &str, status: QrisStatus) -> laravel::Result<()> {
         return Ok(());
     }
 
-    update!(QrisCharge::query().filter(QrisCharge::order_id.eq(order_id) & QrisCharge::status.eq(QrisStatus::Pending)) {
+    // A code we already closed can still turn out to be paid.
+    let from: &[QrisStatus] = match status {
+        QrisStatus::Paid => &[QrisStatus::Pending, QrisStatus::Failed],
+        _ => &[QrisStatus::Pending],
+    };
+
+    update!(QrisCharge::query().filter(QrisCharge::order_id.eq(order_id) & QrisCharge::status.is_in(from)) {
         status,
     })
     .await?;

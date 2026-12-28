@@ -1,5 +1,6 @@
 pub mod activity_logs;
 pub mod backups;
+pub mod balance_sheets;
 pub mod branches;
 pub mod cash_closings;
 pub mod categories;
@@ -17,6 +18,7 @@ pub mod modifier_groups;
 pub mod open_bills;
 pub mod product_batches;
 pub mod product_imports;
+pub mod product_photos;
 pub mod product_units;
 pub mod products;
 pub mod promotions;

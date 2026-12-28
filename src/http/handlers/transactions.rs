@@ -16,6 +16,7 @@ use crate::actions::debts;
 use crate::actions::returns;
 use crate::actions::sales::{self, Sale, SaleLine};
 use crate::actions::stock;
+use crate::http::handlers::kasir::active_modifier_groups;
 use crate::models::{
     ActivityLog, Branch, Customer, KitchenStatus, KitchenTicket, PaymentMethod, Product, Setting, Transaction,
     TransactionItem, TransactionPolicy, TransactionReturn, TransactionStatus, User, Voucher,
@@ -161,27 +162,27 @@ pub async fn show(Authenticated(user): Authenticated<User>, transaction: Transac
         .collect();
 
     let levels = stock::levels().await?;
-    let exchange_products: Vec<Value> = if user.is_admin() {
-        Product::query()
+    let mut exchange_products: Vec<Value> = Vec::new();
+
+    if user.is_admin() {
+        for product in Product::query()
             .filter(Product::active())
             .order_by(Product::name)
             .get()
             .await?
             .iter()
             .filter(|product| levels.of(product) > 0)
-            .map(|product| {
-                json!({
-                    "id": product.id,
-                    "sku": product.sku,
-                    "name": product.name,
-                    "price": levels.price(product),
-                    "stock": levels.of(product),
-                })
-            })
-            .collect()
-    } else {
-        Vec::new()
-    };
+        {
+            exchange_products.push(json!({
+                "id": product.id,
+                "sku": product.sku,
+                "name": product.name,
+                "price": levels.price(product),
+                "stock": levels.of(product),
+                "modifier_groups": active_modifier_groups(product).await?,
+            }));
+        }
+    }
 
     let returns_payload: Vec<Value> = returns
         .iter()
@@ -197,6 +198,8 @@ pub async fn show(Authenticated(user): Authenticated<User>, transaction: Transac
                 "refund_total": transaction_return.refund_total,
                 "debt_reduction": transaction_return.debt_reduction,
                 "cost_total": transaction_return.cost_total,
+                "points_deducted": transaction_return.points_deducted,
+                "points_restored": transaction_return.points_restored,
                 "items": transaction_return.items.iter().map(|item| json!({
                     "transaction_item_id": item.transaction_item_id,
                     "product_name": item.product_name,
@@ -513,6 +516,8 @@ pub struct ExchangeLineForm {
     pub product_id: u64,
     #[validate(required, min_value(1), max_value(999))]
     pub qty: i64,
+    #[validate(max_items(20))]
+    pub modifier_ids: Option<Vec<u64>>,
 }
 
 /// Admin exchange: returns the old items and creates the replacement sale in one transaction.
@@ -540,24 +545,10 @@ pub async fn exchange(
         invalid!(cash => "Jumlah uang tunai wajib diisi untuk pembayaran tunai.");
     }
 
-    let mut merged: HashMap<u64, i64> = HashMap::new();
-
-    for line in &form.replacement {
-        *merged.entry(line.product_id).or_default() += line.qty;
-    }
-
-    let lines: Vec<SaleLine> = merged
-        .into_iter()
-        .map(|(product_id, qty)| SaleLine {
-            product_id,
-            qty,
-            discount: 0,
-            note: None,
-            modifier_ids: Vec::new(),
-            unit_id: None,
-            enforce_required_modifiers: false,
-        })
-        .collect();
+    let lines = sales::merge_lines(form.replacement.iter().map(|line| SaleLine {
+        modifier_ids: line.modifier_ids.clone().unwrap_or_default(),
+        ..SaleLine::new(line.product_id, line.qty, 0)
+    }));
 
     let outcome = db::transaction(async |_| {
         let Some(locked) = Transaction::query()
@@ -577,6 +568,7 @@ pub async fn exchange(
 
         let mut sale = Sale::new(lines.clone(), form.cash.unwrap_or(0), method);
         sale.exchange_of_transaction_id = Some(locked.id);
+        sale.customer_id = locked.customer_id;
 
         match sales::create(&sale, &user).await {
             Ok(new_transaction) => {

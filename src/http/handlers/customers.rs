@@ -6,7 +6,7 @@ use laravel::validation::ValidRequest;
 use serde::Serialize;
 use serde_json::json;
 
-use crate::models::{Branch, Customer, DebtPayment, Transaction, TransactionStatus};
+use crate::models::{Branch, Customer, DebtPayment, Transaction, TransactionReturn, TransactionStatus};
 use crate::support::clock::StoreClock;
 use crate::support::money;
 
@@ -174,12 +174,19 @@ pub async fn show(customer: Customer) -> laravel::Result<Page> {
         .await?
         .map(|transaction| clock.stamp(transaction.created_at));
 
+    let returned = || {
+        TransactionReturn::query()
+            .filter(TransactionReturn::transaction_id.is_in(completed().select_column(Transaction::id)))
+    };
+
     let stats = json!({
         "count": completed().count().await?,
         "total": completed().sum(Transaction::total).await?.unwrap_or(0),
         "last_at": last_at,
-        "points_earned": completed().sum(Transaction::points_earned).await?.unwrap_or(0),
-        "points_redeemed": completed().sum(Transaction::points_redeemed).await?.unwrap_or(0),
+        "points_earned": completed().sum(Transaction::points_earned).await?.unwrap_or(0)
+            - returned().sum(TransactionReturn::points_deducted).await?.unwrap_or(0),
+        "points_redeemed": completed().sum(Transaction::points_redeemed).await?.unwrap_or(0)
+            - returned().sum(TransactionReturn::points_restored).await?.unwrap_or(0),
     });
 
     let debt_payments: Vec<serde_json::Value> = DebtPayment::query()

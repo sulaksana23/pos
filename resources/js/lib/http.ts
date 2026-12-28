@@ -1,7 +1,12 @@
 export type JsonResult<T> = { ok: boolean; status: number; data: T };
 
-function csrfToken(): string {
-    return document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
+/** The cookie always holds the latest token, while a page kept for offline use has an old one. */
+function csrfHeader(): Record<string, string> {
+    const cookie = document.cookie.split('; ').find((part) => part.startsWith('XSRF-TOKEN='));
+
+    return cookie
+        ? { 'X-XSRF-TOKEN': decodeURIComponent(cookie.slice('XSRF-TOKEN='.length)) }
+        : { 'X-CSRF-TOKEN': document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '' };
 }
 
 /** GETs a JSON endpoint from the current session. */
@@ -12,16 +17,17 @@ export async function getJson<T>(url: string): Promise<JsonResult<T>> {
     return { ok: response.ok, status: response.status, data };
 }
 
-/** POSTs JSON with the CSRF token, returning the parsed body whatever the outcome. */
-export async function postJson<T>(url: string, body: unknown): Promise<JsonResult<T>> {
+/** POSTs JSON with the CSRF token, returning the parsed body whatever the outcome. Throws when the server doesn't answer. */
+export async function postJson<T>(url: string, body: unknown, timeout?: number): Promise<JsonResult<T>> {
     const response = await fetch(url, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
             Accept: 'application/json',
-            'X-CSRF-TOKEN': csrfToken(),
+            ...csrfHeader(),
         },
         body: JSON.stringify(body),
+        signal: timeout === undefined ? undefined : AbortSignal.timeout?.(timeout),
     });
     const data = (await response.json().catch(() => ({}))) as T;
 
@@ -45,7 +51,7 @@ export async function sendJson<T>(method: string, url: string, body?: unknown): 
         headers: {
             'Content-Type': 'application/json',
             Accept: 'application/json',
-            'X-CSRF-TOKEN': csrfToken(),
+            ...csrfHeader(),
         },
         body: body === undefined ? undefined : JSON.stringify(body),
     });

@@ -7,7 +7,7 @@ use laravel::validation::invalid;
 use serde_json::{Value, json};
 
 use crate::actions::kitchen;
-use crate::actions::{modifiers, stock};
+use crate::actions::{modifiers, stock, table_payments};
 use crate::events::KitchenTicketsChanged;
 use crate::models::{
     Branch, DiningTable, KitchenStatus, KitchenTicket, OpenBill, OpenBillItem, OpenBillSource, OrderType, Product,
@@ -86,6 +86,11 @@ pub async fn place(
 
     let customer_name = customer_name.map(str::trim).filter(|name| !name.is_empty());
     let note = note.map(str::trim).filter(|note| !note.is_empty());
+
+    // A code from before no longer matches the total.
+    if let Some(current) = latest_qr_bill(table).await? {
+        table_payments::close(&current).await?;
+    }
 
     let bill = db::transaction(async |_| {
         let existing = OpenBill::query()
@@ -201,6 +206,8 @@ pub async fn cancel(table: &DiningTable) -> laravel::Result<Option<String>> {
         return Ok(Some("Tidak ada pesanan aktif untuk dibatalkan.".into()));
     };
 
+    table_payments::close_or_fail(&bill, &[]).await?;
+
     db::transaction(async |_| {
         let Some(locked) = OpenBill::query()
             .filter(OpenBill::id.eq(bill.id))
@@ -255,6 +262,10 @@ pub async fn latest_qr_bill(table: &DiningTable) -> laravel::Result<Option<OpenB
 
 /// Polling payload for the customer page: the current bill plus whether it was just paid.
 pub async fn status_payload(table: &DiningTable) -> laravel::Result<Value> {
+    if let Some(bill) = latest_qr_bill(table).await? {
+        table_payments::sync(&bill).await?;
+    }
+
     let bill = latest_qr_bill(table).await?;
 
     let paid = if bill.is_none() {
@@ -414,6 +425,7 @@ pub async fn self_order_payload(bill: &OpenBill) -> laravel::Result<Value> {
         "status_time": status_time,
         "queue_ahead": queue_ahead,
         "timeline": timeline,
+        "payment": table_payments::payload(bill).await?,
     }))
 }
 
