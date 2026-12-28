@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 
 use crate::http::middleware::CHOSEN_BRANCH;
 use crate::models::setting::TIMEZONES;
-use crate::models::{ActivityLog, Branch, StockTransfer, User};
+use crate::models::{ActivityLog, Branch, BusinessType, StockTransfer, User};
 
 #[laravel::input]
 #[validate(authenticated, rules = Self::rules)]
@@ -22,6 +22,7 @@ pub struct BranchForm {
     #[validate(max_length(255))]
     pub printer_host: Option<String>,
     pub is_active: Option<bool>,
+    pub business_type: Option<BusinessType>,
 }
 
 impl BranchForm {
@@ -59,6 +60,8 @@ pub async fn index() -> laravel::Result<Page> {
             "timezone": branch.timezone,
             "printer_host": branch.printer_host,
             "is_active": branch.is_active,
+            "business_type": branch.business_type,
+            "business_label": branch.business_type.label(),
             "is_main": branch.id == Branch::MAIN,
             "staff": staff,
         }));
@@ -68,6 +71,8 @@ pub async fn index() -> laravel::Result<Page> {
         "Branches/Index",
         props! {
             branches,
+            businessTypes => BusinessType::CHOICES
+                .map(|value| json!({ "value": value, "label": value.label() })),
             timezones => TIMEZONES
                 .iter()
                 .map(|(value, label)| json!({ "value": value, "label": label }))
@@ -86,6 +91,7 @@ pub async fn store(
         phone: cleaned(&form.phone),
         timezone: cleaned(&form.timezone),
         printer_host: cleaned(&form.printer_host),
+        business_type: form.business_type.unwrap_or_default(),
     })
     .await?;
 
@@ -142,6 +148,7 @@ pub async fn update(
         timezone: cleaned(&form.timezone),
         printer_host: cleaned(&form.printer_host),
         is_active,
+        business_type: form.business_type.unwrap_or(branch.business_type),
     })
     .await?;
 
@@ -157,7 +164,7 @@ pub async fn update(
     Ok(Redirect::to("/branches"))
 }
 
-/// Moves an admin to another branch until they switch again or sign out.
+/// Moves the superadmin to another branch until they switch again or sign out.
 pub async fn switch(branch: Branch, request: Request) -> laravel::Result<Redirect> {
     if !branch.is_active {
         laravel::abort!(404);

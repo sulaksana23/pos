@@ -7,9 +7,9 @@ use laravel::time::ToSpan;
 
 use crate::actions::kitchen;
 use crate::models::{
-    Category, DiningTable, Expense, ExpenseCategory, KitchenStatus, Modifier, ModifierGroup, OpenBill, OpenBillItem,
-    OrderType, PaymentMethod, Product, ProductUnit, Promotion, PromotionKind, ReservationStatus, Role,
-    TableReservation, Transaction, TransactionPayment, TransactionStatus, User,
+    Branch, BusinessType, Category, DiningTable, Expense, ExpenseCategory, KitchenStatus, Modifier, ModifierGroup,
+    OpenBill, OpenBillItem, OrderType, PaymentMethod, Product, ProductUnit, Promotion, PromotionKind,
+    ReservationStatus, Role, TableReservation, Transaction, TransactionPayment, TransactionStatus, User,
 };
 use crate::support::clock::StoreClock;
 
@@ -38,12 +38,13 @@ pub async fn database() -> laravel::Result<()> {
         create!(User {
             name: "Admin Toko",
             password: "password",
-            role: Role::Admin,
+            role: Role::Superadmin,
             ..
         }),
     )
     .await?;
 
+    seed_retail_branch().await?;
     seed_categories().await?;
     seed_products().await?;
     seed_modifier_groups().await?;
@@ -53,6 +54,25 @@ pub async fn database() -> laravel::Result<()> {
     seed_reservations(admin.id).await?;
     seed_transactions(admin.id).await?;
     seed_open_bills(admin.id).await
+}
+
+/// A counter-only shop next to the café, so the superadmin can open both kinds of cashier.
+async fn seed_retail_branch() -> laravel::Result<()> {
+    if Branch::query()
+        .filter(Branch::business_type.eq(BusinessType::Retail))
+        .exists()
+        .await?
+    {
+        return Ok(());
+    }
+
+    create!(Branch {
+        name: "Toko Retail",
+        business_type: BusinessType::Retail,
+    })
+    .await?;
+
+    Ok(())
 }
 
 /// Ten sample tables so the cashier table picker and QR printing start out populated.

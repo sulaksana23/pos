@@ -3,7 +3,7 @@
 [English](README.md) | Bahasa Indonesia
 
 [![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml)
-[![Versi](https://img.shields.io/badge/versi-0.9.0-0891b2)](CHANGELOG.md)
+[![Versi](https://img.shields.io/badge/versi-0.10.0-0891b2)](CHANGELOG.md)
 
 Aplikasi kasir untuk kafe dan restoran: kasir, pesan mandiri lewat QR meja, layar dapur, stok, pembelian, dan laporan. Dibuat dengan Laravel for Rust, React, dan PostgreSQL.
 
@@ -19,7 +19,9 @@ Versi PHP ada di [cabang `php-laravel` pada repositori pos](https://github.com/s
 
 ### Restoran atau toko
 
-Pilih jenis usaha di **Pengaturan → Jenis usaha**. **Restoran / Kafe** memakai dine-in, meja, layar dapur, reservasi, pesanan belum bayar, dan pesan lewat QR meja. **Toko (retail)** cukup kasir biasa: semua penjualan dicatat takeaway, tidak ada tiket dapur, dan menu serta halaman tadi disembunyikan. Toko baru dimulai sebagai restoran.
+Tiap cabang bisa berupa restoran atau toko, diatur superadmin di **Cabang → Jenis usaha**. Jadi satu aplikasi bisa menjalankan kafe dan toko retail sekaligus. **Restoran / Kafe** memakai dine-in, meja, layar dapur, reservasi, pesanan belum bayar, dan pesan lewat QR meja. **Toko (retail)** cukup kasir biasa: semua penjualan dicatat takeaway, tidak ada tiket dapur, dan menu serta halaman tadi disembunyikan. Cabang baru dimulai sebagai restoran.
+
+**Superadmin** adalah pemilik toko: ia berpindah cabang lewat pilihan di bilah atas (setiap cabang bertanda *Resto* atau *Toko*) dan langsung mendapat kasir yang sesuai. Admin dan kasir tetap di cabangnya sendiri. Saat pembaruan, admin pertama otomatis menjadi superadmin.
 
 ### Kasir
 
@@ -176,19 +178,21 @@ Tersedia juga: penyesuaian stok dengan impor dan ekspor CSV, printer termal ESC/
 
 ### Hak akses
 
-| Bagian | Admin | Kasir |
-| --- | --- | --- |
-| Dashboard, kasir, pesanan terbuka, reservasi, dapur | Ya | Ya |
-| Pelanggan dan pembayaran kasbon | Ya | Ya |
-| Cabang | Semua, bisa berpindah | Cabangnya sendiri |
-| Cabang baru, kirim stok, harga per cabang | Ya | Tidak |
-| Terima kiriman stok | Ya | Ya |
-| Shift kasir | Semua | Miliknya sendiri |
-| Riwayat transaksi | Semua | Miliknya sendiri |
-| Void, retur, dan tukar barang | Ya | Tidak |
-| Produk, stok, kedaluwarsa, supplier, dan pembelian | Ya | Tidak |
-| Laporan, beban, dan tutup kasir | Ya | Tidak |
-| Pengguna, pengaturan, log, dan backup | Ya | Tidak |
+| Bagian | Superadmin | Admin | Kasir |
+| --- | --- | --- | --- |
+| Dashboard, kasir, pesanan terbuka, reservasi, dapur | Ya | Ya | Ya |
+| Pelanggan dan pembayaran kasbon | Ya | Ya | Ya |
+| Cabang | Semua, bisa berpindah | Cabangnya sendiri | Cabangnya sendiri |
+| Cabang baru dan jenis usaha tiap cabang | Ya | Tidak | Tidak |
+| Kirim stok, harga per cabang | Ya | Ya | Tidak |
+| Terima kiriman stok | Ya | Ya | Ya |
+| Shift kasir | Semua | Semua | Miliknya sendiri |
+| Riwayat transaksi | Semua | Semua | Miliknya sendiri |
+| Void, retur, dan tukar barang | Ya | Ya | Tidak |
+| Produk, stok, kedaluwarsa, supplier, dan pembelian | Ya | Ya | Tidak |
+| Laporan, beban, dan tutup kasir | Ya | Ya | Tidak |
+| Pengguna, pengaturan, log, dan backup | Ya | Ya | Tidak |
+| Membuat atau mengubah superadmin | Ya | Tidak | Tidak |
 
 ## Alur
 
@@ -257,7 +261,7 @@ Masuk dengan `admin@pos.test` dan kata sandi `password`.
 | `cargo run -- reverb:start` | Menjalankan kabar langsung untuk layar dapur |
 | `cargo run -- schedule:work` | Menjalankan backup dan laporan harian sesuai jadwal |
 | `cargo run -- pos:daily-report` | Mengirim laporan hari ini sekarang (`--date 2026-12-24` untuk hari lain) |
-| `cargo test` | Menjalankan 228 tes; perlu PostgreSQL |
+| `cargo test` | Menjalankan 230 tes; perlu PostgreSQL |
 | `cargo clippy --all-targets` | Memeriksa kode Rust |
 | `npm run check` | Memeriksa format dan tipe tampilan |
 | `npm run build` | Membangun tampilan untuk produksi |

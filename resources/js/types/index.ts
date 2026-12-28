@@ -2,18 +2,24 @@ export type AuthUser = {
     id: number;
     name: string;
     email: string;
-    role: 'admin' | 'kasir';
+    role: 'superadmin' | 'admin' | 'kasir';
     is_admin: boolean;
+    /** Opens every branch and sets each one up. */
+    is_superadmin: boolean;
 };
+
+export type BusinessType = 'restaurant' | 'retail';
+
+export type BranchSummary = { id: number; name: string; business_type: BusinessType };
 
 export type SharedProps = {
     version: string;
     /** Today in the shop's time zone, as YYYY-MM-DD. */
     today: string;
     /** The branch this page works in. */
-    branch: { id: number; name: string };
+    branch: BranchSummary;
     /** Every active branch, once signed in. */
-    branches: { id: number; name: string }[];
+    branches: BranchSummary[];
     storeName: string;
     /** Restaurant or café: dine-in, tables, kitchen and open bills. */
     servesTables: boolean;

@@ -2,6 +2,18 @@
 
 Nomor versi mengikuti [Semantic Versioning](https://semver.org/).
 
+## 0.10.0 - 2026-12-27
+
+### Baru
+
+- Peran superadmin. Hanya superadmin yang bisa berpindah cabang, menambah dan mengatur cabang, serta membuat atau mengubah akun superadmin. Admin pertama otomatis menjadi superadmin.
+- Jenis usaha kini per cabang: satu cabang bisa restoran/kafe, cabang lain toko. Kasir, menu, dan halaman mengikuti cabang yang sedang dibuka.
+
+### Diubah
+
+- Admin dan kasir tidak lagi bisa membuka cabang lain.
+- Pilihan jenis usaha pindah dari Pengaturan ke halaman Cabang.
+
 ## 0.9.0 - 2026-12-27
 
 ### Baru

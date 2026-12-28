@@ -10,6 +10,8 @@ use crate::models::{Branch, Transaction};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum Role {
+    /// Owns the shop: opens every branch and sets each one up.
+    Superadmin,
     Admin,
     Kasir,
 }
@@ -17,6 +19,7 @@ pub enum Role {
 impl Role {
     pub fn label(self) -> &'static str {
         match self {
+            Role::Superadmin => "Superadmin",
             Role::Admin => "Admin",
             Role::Kasir => "Kasir",
         }
@@ -55,7 +58,11 @@ pub struct User {
 
 impl User {
     pub fn is_admin(&self) -> bool {
-        self.role == Role::Admin
+        matches!(self.role, Role::Admin | Role::Superadmin)
+    }
+
+    pub fn is_superadmin(&self) -> bool {
+        self.role == Role::Superadmin
     }
 }
 
@@ -74,6 +81,10 @@ impl UserFactory {
 
     pub fn admin(self) -> Self {
         self.state(|user, _| user.role(Role::Admin))
+    }
+
+    pub fn superadmin(self) -> Self {
+        self.state(|user, _| user.role(Role::Superadmin))
     }
 
     pub fn inactive(self) -> Self {

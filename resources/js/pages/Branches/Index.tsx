@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import Icon from '../../components/Icon';
 import AppLayout from '../../layouts/AppLayout';
+import type { BusinessType } from '../../types';
 
 type Branch = {
     id: number;
@@ -12,12 +13,23 @@ type Branch = {
     timezone: string | null;
     printer_host: string | null;
     is_active: boolean;
+    business_type: BusinessType;
+    business_label: string;
     is_main: boolean;
     staff: number;
 };
 type Zone = { value: string; label: string };
+type TypeOption = { value: BusinessType; label: string };
 
-export default function Index({ branches, timezones }: { branches: Branch[]; timezones: Zone[] }) {
+export default function Index({
+    branches,
+    timezones,
+    businessTypes,
+}: {
+    branches: Branch[];
+    timezones: Zone[];
+    businessTypes: TypeOption[];
+}) {
     const [editing, setEditing] = useState<Branch | null>(null);
 
     return (
@@ -32,7 +44,8 @@ export default function Index({ branches, timezones }: { branches: Branch[]; tim
             </h2>
             <p className="mt-0.5 max-w-2xl text-xs text-slate-500">
                 Produk, harga, pelanggan, voucher, dan supplier dipakai bersama. Stok, penjualan, kas, dan meja dihitung
-                per cabang. Pindah cabang lewat pilihan di atas halaman.
+                per cabang. Tiap cabang bisa berupa restoran/kafe atau toko. Pindah cabang lewat pilihan di atas
+                halaman.
             </p>
 
             <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -42,6 +55,11 @@ export default function Index({ branches, timezones }: { branches: Branch[]; tim
                             <div className="min-w-40 flex-1">
                                 <p className="text-[13px] font-medium text-slate-800">
                                     {branch.name}
+                                    <span
+                                        className={`ml-2 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${branch.business_type === 'retail' ? 'bg-amber-50 text-amber-700' : 'bg-cyan-50 text-cyan-700'}`}
+                                    >
+                                        {branch.business_label}
+                                    </span>
                                     {!branch.is_active && (
                                         <span className="ml-2 text-[11px] font-normal text-slate-400">Nonaktif</span>
                                     )}
@@ -70,6 +88,7 @@ export default function Index({ branches, timezones }: { branches: Branch[]; tim
                     key={editing?.id ?? 'new'}
                     branch={editing}
                     timezones={timezones}
+                    businessTypes={businessTypes}
                     onDone={() => setEditing(null)}
                 />
             </div>
@@ -77,7 +96,17 @@ export default function Index({ branches, timezones }: { branches: Branch[]; tim
     );
 }
 
-function BranchForm({ branch, timezones, onDone }: { branch: Branch | null; timezones: Zone[]; onDone: () => void }) {
+function BranchForm({
+    branch,
+    timezones,
+    businessTypes,
+    onDone,
+}: {
+    branch: Branch | null;
+    timezones: Zone[];
+    businessTypes: TypeOption[];
+    onDone: () => void;
+}) {
     const form = useForm({
         name: branch?.name ?? '',
         address: branch?.address ?? '',
@@ -85,6 +114,7 @@ function BranchForm({ branch, timezones, onDone }: { branch: Branch | null; time
         timezone: branch?.timezone ?? '',
         printer_host: branch?.printer_host ?? '',
         is_active: branch?.is_active ?? true,
+        business_type: branch?.business_type ?? ('restaurant' as BusinessType),
     });
 
     function submit(event: React.FormEvent) {
@@ -137,6 +167,26 @@ function BranchForm({ branch, timezones, onDone }: { branch: Branch | null; time
                     {form.errors[field.key] && <p className="field-error">{form.errors[field.key]}</p>}
                 </div>
             ))}
+            <div>
+                <span className="field-label">Jenis usaha</span>
+                <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1">
+                    {businessTypes.map((type) => (
+                        <button
+                            key={type.value}
+                            type="button"
+                            aria-pressed={form.data.business_type === type.value}
+                            onClick={() => form.setData('business_type', type.value)}
+                            className={`rounded-md py-1.5 text-xs font-semibold transition ${form.data.business_type === type.value ? 'bg-white text-cyan-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                        >
+                            {type.label}
+                        </button>
+                    ))}
+                </div>
+                <p className="mt-1 text-[11px] text-slate-400">
+                    Toko tidak memakai dine-in, meja, dapur, reservasi, dan pesanan belum bayar.
+                </p>
+                {form.errors.business_type && <p className="field-error">{form.errors.business_type}</p>}
+            </div>
             <div>
                 <label htmlFor="branch_timezone" className="field-label">
                     Zona waktu

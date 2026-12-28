@@ -19,7 +19,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                 .get()
                 .await?
                 .iter()
-                .map(|branch| json!({ "id": branch.id, "name": branch.name }))
+                .map(|branch| json!({ "id": branch.id, "name": branch.name, "business_type": branch.business_type }))
                 .collect()
         } else {
             Vec::new()
@@ -28,10 +28,10 @@ impl inertia::Middleware for HandleInertiaRequests {
         Ok(props! {
             version => env!("CARGO_PKG_VERSION"),
             today => StoreClock::load().await?.today().to_string(),
-            branch => json!({ "id": branch.id, "name": branch.name }),
+            branch => json!({ "id": branch.id, "name": branch.name, "business_type": branch.business_type }),
             branches,
             storeName => Setting::store_name().await?,
-            servesTables => Setting::serves_tables().await?,
+            servesTables => Branch::serves_tables().await?,
             name => laravel::config().app.name.clone(),
             auth => json!({
                 "user": user.map(|user| json!({
@@ -40,6 +40,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                     "email": user.email,
                     "role": user.role,
                     "is_admin": user.is_admin(),
+                    "is_superadmin": user.is_superadmin(),
                 })),
             }),
             status => request.session().ok().and_then(|session| session.get::<String>("status")),

@@ -1,6 +1,6 @@
 use app::models::{
-    Branch, BranchPrice, BranchStock, CashClosing, DiningTable, OpenBill, OpenBillItem, Product, ProductBatch,
-    Purchase, Setting, StockAdjustment, StockTransfer, Supplier, Transaction, User,
+    Branch, BranchPrice, BranchStock, BusinessType, CashClosing, DiningTable, OpenBill, OpenBillItem, Product,
+    ProductBatch, Purchase, Setting, StockAdjustment, StockTransfer, Supplier, Transaction, User,
 };
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
@@ -19,7 +19,7 @@ struct Shop {
 /// Ani works at the first branch and Budi in Ubud. Rice: 30 in total, 10 of them in Ubud.
 async fn shop() -> laravel::Result<Shop> {
     let ubud: Branch = Branch::factory().create().await?;
-    let admin = User::factory().admin().create().await?;
+    let admin = User::factory().superadmin().create().await?;
     let ani = User::factory().create().await?;
     let budi = User::factory().create().await?;
     update!(User::query().filter(User::id.eq(budi.id)) { branch_id: ubud.id }).await?;
@@ -118,7 +118,7 @@ async fn sales_only_use_the_cashiers_own_branch(app: Application) -> laravel::Re
 }
 
 #[laravel::test]
-async fn admins_switch_branches_and_act_on_that_branchs_stock(app: Application) -> laravel::Result<()> {
+async fn the_superadmin_switches_branches_and_acts_on_that_branchs_stock(app: Application) -> laravel::Result<()> {
     let shop = shop().await?;
     app.post("/kasir")
         .acting_as(&shop.budi)
@@ -598,6 +598,104 @@ async fn a_branch_can_sell_at_its_own_price(app: Application) -> laravel::Result
 
     app.put(&page).acting_as(&shop.admin).json(save(Value::Null)).await;
     assert!(!BranchPrice::query().exists().await?);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn only_the_superadmin_opens_other_branches(app: Application) -> laravel::Result<()> {
+    let shop = shop().await?;
+    let manager = User::factory().admin().create().await?;
+
+    app.post(format!("/branches/{}/switch", shop.ubud.id))
+        .acting_as(&manager)
+        .await
+        .assert_forbidden();
+    app.get("/branches").acting_as(&manager).await.assert_forbidden();
+    app.get("/transactions")
+        .with_session(json!({ "branch_id": shop.ubud.id }))
+        .acting_as(&manager)
+        .await
+        .assert_inertia()
+        .equals("branch.id", Branch::MAIN);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn each_branch_is_a_restaurant_or_a_shop(app: Application) -> laravel::Result<()> {
+    let shop = shop().await?;
+
+    app.put(format!("/branches/{}", shop.ubud.id))
+        .acting_as(&shop.admin)
+        .json(json!({ "name": shop.ubud.name, "business_type": "retail" }))
+        .await
+        .assert_redirect_to("/branches");
+    assert_eq!(
+        Branch::find_or_fail(shop.ubud.id).await?.business_type,
+        BusinessType::Retail
+    );
+
+    app.get("/kitchen").acting_as(&shop.admin).await.assert_ok();
+    app.get("/kasir")
+        .acting_as(&shop.admin)
+        .await
+        .assert_inertia()
+        .equals("servesTables", true);
+
+    let ubud = json!({ "branch_id": shop.ubud.id });
+    app.get("/kitchen")
+        .with_session(ubud.clone())
+        .acting_as(&shop.admin)
+        .await
+        .assert_not_found();
+    app.get("/kasir")
+        .with_session(ubud)
+        .acting_as(&shop.admin)
+        .await
+        .assert_inertia()
+        .equals("servesTables", false)
+        .equals("branch.business_type", "retail");
+    app.get("/kitchen").acting_as(&shop.budi).await.assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn only_the_superadmin_hands_out_the_superadmin_role(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().superadmin().create().await?;
+    let manager = User::factory().admin().create().await?;
+    let new_user = |email: &str| {
+        json!({
+            "name": "Citra",
+            "email": email,
+            "password": "rahasia123",
+            "password_confirmation": "rahasia123",
+            "role": "superadmin",
+        })
+    };
+
+    app.post("/users")
+        .acting_as(&manager)
+        .json(new_user("citra@pos.test"))
+        .await
+        .assert_invalid(&["role"]);
+    app.put(format!("/users/{}", owner.id))
+        .acting_as(&manager)
+        .json(json!({ "name": owner.name, "email": owner.email, "role": "kasir" }))
+        .await
+        .assert_invalid(&["role"]);
+    app.post("/users")
+        .acting_as(&owner)
+        .json(new_user("dewi@pos.test"))
+        .await
+        .assert_redirect_to("/users");
+
+    let dewi = User::query()
+        .filter(User::email.eq("dewi@pos.test"))
+        .first_or_fail()
+        .await?;
+    assert!(dewi.is_superadmin());
 
     Ok(())
 }

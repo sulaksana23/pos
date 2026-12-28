@@ -2,13 +2,13 @@ import { router, usePage } from '@inertiajs/react';
 
 import type { SharedProps } from '../types';
 
-/** The branch being worked in; admins can switch. Hidden while the shop has one branch. */
+/** The branch being worked in; the superadmin can switch. Hidden while the shop has one branch. */
 export default function BranchSwitcher() {
     const { auth, branch, branches } = usePage<SharedProps>().props;
 
     if (branches.length < 2) return null;
 
-    if (!auth.user?.is_admin) {
+    if (!auth.user?.is_superadmin) {
         return <span className="truncate text-[11px] font-medium text-slate-500">{branch.name}</span>;
     }
 
@@ -21,7 +21,7 @@ export default function BranchSwitcher() {
         >
             {branches.map((option) => (
                 <option key={option.id} value={option.id}>
-                    {option.name}
+                    {option.name} · {option.business_type === 'retail' ? 'Toko' : 'Resto'}
                 </option>
             ))}
         </select>

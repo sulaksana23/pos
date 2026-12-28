@@ -13,6 +13,7 @@ type NavItem = {
     admin?: boolean;
     /** Only for shops that serve tables. */
     tables?: boolean;
+    superadmin?: boolean;
     /** Matches only this exact path, for pages whose path prefixes another one. */
     exact?: boolean;
 };
@@ -66,7 +67,7 @@ const navigation: NavGroup[] = [
     {
         label: 'Sistem',
         items: [
-            { href: '/branches', label: 'Cabang', icon: 'grid', admin: true },
+            { href: '/branches', label: 'Cabang', icon: 'grid', admin: true, superadmin: true },
             { href: '/users', label: 'Pengguna', icon: 'users', admin: true },
             { href: '/settings', label: 'Pengaturan', icon: 'lock', admin: true },
             { href: '/activity-logs', label: 'Catatan Aktivitas', icon: 'document-text', admin: true },
@@ -96,6 +97,7 @@ export default function AppLayout({
     const path = url.split('?')[0];
     const visible = (item: NavItem) =>
         (props.servesTables || !item.tables) &&
+        (!item.superadmin || Boolean(user?.is_superadmin)) &&
         (user?.is_admin || (!item.admin && (item.href !== '/stock-transfers' || props.branches.length > 1)));
     const groups = navigation
         .map((group) => ({ ...group, items: group.items.filter(visible) }))
@@ -202,7 +204,9 @@ export default function AppLayout({
                         </span>
                         <div className="min-w-0 flex-1 leading-tight">
                             <p className="truncate text-xs font-medium">{user.name}</p>
-                            <p className="truncate text-[10px] text-slate-400">{user.is_admin ? 'Admin' : 'Kasir'}</p>
+                            <p className="truncate text-[10px] text-slate-400">
+                                {user.is_superadmin ? 'Superadmin' : user.is_admin ? 'Admin' : 'Kasir'}
+                            </p>
                         </div>
                         <Link
                             href="/logout"

@@ -147,7 +147,7 @@ async fn the_exported_file_can_be_imported_again(app: Application) -> laravel::R
 
 #[laravel::test]
 async fn imported_stock_belongs_to_the_open_branch(app: Application) -> laravel::Result<()> {
-    let admin = User::factory().admin().create().await?;
+    let admin = User::factory().superadmin().create().await?;
     let kasir = User::factory().create().await?;
     let ubud: Branch = Branch::factory().create().await?;
 

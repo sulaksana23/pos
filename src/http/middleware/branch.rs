@@ -20,7 +20,7 @@ const OWNED: [(&str, &str); 9] = [
     ("cashier_shift", "cashier_shifts"),
 ];
 
-/// Cashiers work in their own branch; admins in the one they last switched to.
+/// Staff work in their own branch; the superadmin in the one they last switched to.
 #[middleware]
 pub async fn use_branch(request: Request, next: Next) -> laravel::Result<Response> {
     if let Some(user) = request.user::<User>().await? {
@@ -28,7 +28,7 @@ pub async fn use_branch(request: Request, next: Next) -> laravel::Result<Respons
             .session()
             .ok()
             .and_then(|session| session.get(CHOSEN_BRANCH))
-            .filter(|_| user.is_admin());
+            .filter(|_| user.is_superadmin());
         let branch = match chosen {
             Some(id) => {
                 Branch::query()

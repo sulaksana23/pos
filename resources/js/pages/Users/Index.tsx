@@ -10,7 +10,7 @@ type UserRow = {
     id: number;
     name: string;
     email: string;
-    role: 'admin' | 'kasir';
+    role: 'superadmin' | 'admin' | 'kasir';
     role_label: string;
     branch: string;
     active: boolean;
@@ -112,6 +112,7 @@ export default function Index({
                         className={`field w-32`}
                     >
                         <option value="">Semua</option>
+                        <option value="superadmin">Superadmin</option>
                         <option value="admin">Admin</option>
                         <option value="kasir">Kasir</option>
                     </select>
@@ -153,9 +154,11 @@ export default function Index({
                                 <td data-label="Peran" className="px-3 py-2">
                                     <span
                                         className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
-                                            user.role === 'admin'
-                                                ? 'border-cyan-200 bg-cyan-50 text-cyan-700'
-                                                : 'border-slate-200 bg-slate-50 text-slate-600'
+                                            user.role === 'superadmin'
+                                                ? 'border-violet-200 bg-violet-50 text-violet-700'
+                                                : user.role === 'admin'
+                                                  ? 'border-cyan-200 bg-cyan-50 text-cyan-700'
+                                                  : 'border-slate-200 bg-slate-50 text-slate-600'
                                         }`}
                                     >
                                         {user.role_label}

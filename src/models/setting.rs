@@ -108,11 +108,6 @@ impl Setting {
         Ok(Setting::get("printer_auto_kitchen").await?.as_deref() == Some("1"))
     }
 
-    /// A shop that serves tables (restaurant, café) rather than a counter-only shop.
-    pub async fn serves_tables() -> laravel::Result<bool> {
-        Ok(Setting::get("business_type").await?.as_deref() != Some("retail"))
-    }
-
     pub async fn require_shift() -> laravel::Result<bool> {
         Ok(Setting::get("require_shift").await?.as_deref() == Some("1"))
     }

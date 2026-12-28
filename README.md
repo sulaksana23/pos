@@ -3,7 +3,7 @@
 English | [Bahasa Indonesia](README.id.md)
 
 [![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-0.9.0-0891b2)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.10.0-0891b2)](CHANGELOG.md)
 
 A point of sale for cafes and restaurants: cashier, table QR ordering, kitchen board, stock, purchasing and reports. Built with Laravel for Rust, React and PostgreSQL. The interface is in Indonesian.
 
@@ -19,7 +19,9 @@ The PHP version is on the [`php-laravel` branch of pos](https://github.com/sulak
 
 ### Restaurant or shop
 
-Choose the business type under **Pengaturan → Jenis usaha**. A **Restoran / Kafe** gets dine-in, tables, the kitchen board, reservations, unpaid orders and table QR ordering. A **Toko (retail)** gets a plain counter: every sale is takeaway, nothing is sent to the kitchen, and those menus and pages are gone. New shops start as a restaurant.
+Each branch is either a restaurant or a shop, set by the superadmin under **Cabang → Jenis usaha**, so one app can run a café and a retail shop side by side. A **Restoran / Kafe** gets dine-in, tables, the kitchen board, reservations, unpaid orders and table QR ordering. A **Toko (retail)** gets a plain counter: every sale is takeaway, nothing is sent to the kitchen, and those menus and pages are gone. New branches start as a restaurant.
+
+The **superadmin** owns the shop: they switch between branches from the top bar (each shows *Resto* or *Toko*) and get the matching cashier. Admins and cashiers stay in their own branch. On upgrade, the first admin becomes the superadmin.
 
 ### Cashier
 
@@ -176,19 +178,21 @@ Also included: stock adjustments with CSV import and export, ESC/POS thermal pri
 
 ### Access
 
-| Area | Administrator | Cashier |
-| --- | --- | --- |
-| Dashboard, cashier, open bills, reservations, kitchen | Yes | Yes |
-| Customers and store credit payments | Yes | Yes |
-| Branches | All, can switch | Their own |
-| New branches, sending stock, branch prices | Yes | No |
-| Receive stock sent to the branch | Yes | Yes |
-| Cashier shifts | All | Own only |
-| Sales history | All | Their own |
-| Voids, returns and exchanges | Yes | No |
-| Products, stock, expiry dates, suppliers and purchases | Yes | No |
-| Reports, expenses and cash closing | Yes | No |
-| Users, settings, log and backups | Yes | No |
+| Area | Superadmin | Administrator | Cashier |
+| --- | --- | --- | --- |
+| Dashboard, cashier, open bills, reservations, kitchen | Yes | Yes | Yes |
+| Customers and store credit payments | Yes | Yes | Yes |
+| Branches | All, can switch | Their own | Their own |
+| New branches and each branch's business type | Yes | No | No |
+| Sending stock, branch prices | Yes | Yes | No |
+| Receive stock sent to the branch | Yes | Yes | Yes |
+| Cashier shifts | All | All | Own only |
+| Sales history | All | All | Their own |
+| Voids, returns and exchanges | Yes | Yes | No |
+| Products, stock, expiry dates, suppliers and purchases | Yes | Yes | No |
+| Reports, expenses and cash closing | Yes | Yes | No |
+| Users, settings, log and backups | Yes | Yes | No |
+| Make or change a superadmin | Yes | No | No |
 
 ## Flow
 
@@ -257,7 +261,7 @@ Sign in with `admin@pos.test` and the password `password`.
 | `cargo run -- reverb:start` | Run live updates for the kitchen board |
 | `cargo run -- schedule:work` | Run the daily backup and daily report on schedule |
 | `cargo run -- pos:daily-report` | Send today's report now (`--date 2026-12-24` for another day) |
-| `cargo test` | Run the 228 tests; needs PostgreSQL |
+| `cargo test` | Run the 230 tests; needs PostgreSQL |
 | `cargo clippy --all-targets` | Check the Rust code |
 | `npm run check` | Check frontend formatting and types |
 | `npm run build` | Build the frontend for production |

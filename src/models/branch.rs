@@ -1,11 +1,34 @@
 use laravel::context;
 use laravel::db::Condition;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
+use laravel::prelude::*;
 use laravel::time::Timestamp;
+
+use serde::{Deserialize, Serialize};
 
 use crate::models::Setting;
 
 const CURRENT: &str = "branch_id";
+
+/// What a branch sells like: a restaurant serves tables, a shop only has a counter.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum BusinessType {
+    #[default]
+    Restaurant,
+    Retail,
+}
+
+impl BusinessType {
+    pub const CHOICES: [BusinessType; 2] = [BusinessType::Restaurant, BusinessType::Retail];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            BusinessType::Restaurant => "Restoran / Kafe",
+            BusinessType::Retail => "Toko (retail)",
+        }
+    }
+}
 
 /// One shop location. Empty details fall back to the shop settings.
 #[model]
@@ -18,6 +41,8 @@ pub struct Branch {
     pub printer_host: Option<String>,
     #[default]
     pub is_active: bool,
+    #[default]
+    pub business_type: BusinessType,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
@@ -44,6 +69,11 @@ impl Branch {
             .filter(Branch::id.eq(Branch::current_id()))
             .first_or_fail()
             .await
+    }
+
+    /// Whether the branch this request works in has table service (dine-in, kitchen, open bills).
+    pub async fn serves_tables() -> laravel::Result<bool> {
+        Ok(Branch::current().await?.business_type == BusinessType::Restaurant)
     }
 
     pub async fn has_several() -> laravel::Result<bool> {

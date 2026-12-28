@@ -1,6 +1,9 @@
-use app::models::{KitchenStatus, KitchenTicket, OpenBill, OrderType, Product, Setting, Transaction, User};
+use app::models::{
+    Branch, BusinessType, KitchenStatus, KitchenTicket, OpenBill, OrderType, Product, Transaction, User,
+};
 use laravel::broadcast;
 use laravel::model::create;
+use laravel::model::update;
 use laravel::testing::prelude::*;
 use serde_json::json;
 
@@ -304,7 +307,7 @@ async fn kitchen_changes_broadcast_to_the_kitchen_channel(app: Application) -> l
 
 #[laravel::test]
 async fn a_retail_shop_sells_without_tables_or_kitchen(app: Application) -> laravel::Result<()> {
-    Setting::set("business_type", "retail").await?;
+    update!(Branch::query().filter(Branch::id.eq(Branch::MAIN)) { business_type: BusinessType::Retail }).await?;
     let cashier = User::factory().create().await?;
     let coffee = product("KP-001", "Kopi Susu").await?;
 

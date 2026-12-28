@@ -8,7 +8,9 @@ use crate::http::handlers::{
     product_units, products, promotions, purchases, qris_charges, register, reports, reservations, self_order,
     settings, shifts, stock_adjustments, stock_transfers, suppliers, tables, transactions, users, vouchers,
 };
-use crate::http::middleware::{ensure_active, ensure_admin, same_branch, serves_tables, throttle_self_order};
+use crate::http::middleware::{
+    ensure_active, ensure_admin, ensure_superadmin, same_branch, serves_tables, throttle_self_order,
+};
 
 pub fn routes(route: &mut Router) {
     route.get("/", home::show);
@@ -126,10 +128,12 @@ pub fn routes(route: &mut Router) {
                 route.post("/stock-adjustments", stock_adjustments::store);
                 route.get("/stock-adjustments/export", stock_adjustments::export);
                 route.post("/stock-adjustments/import", stock_adjustments::import);
-                route.get("/branches", branches::index);
-                route.post("/branches", branches::store);
-                route.put("/branches/{branch}", branches::update);
-                route.post("/branches/{branch}/switch", branches::switch);
+                route.middleware(ensure_superadmin).group(|route| {
+                    route.get("/branches", branches::index);
+                    route.post("/branches", branches::store);
+                    route.put("/branches/{branch}", branches::update);
+                    route.post("/branches/{branch}/switch", branches::switch);
+                });
                 route.post("/stock-transfers/{stock_transfer}/cancel", stock_transfers::cancel);
                 route.post("/stock-transfers", stock_transfers::store);
                 route.get("/expiry", product_batches::index);

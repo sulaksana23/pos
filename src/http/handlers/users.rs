@@ -26,7 +26,7 @@ pub struct StoreUserForm {
     pub email: String,
     #[validate(required, password, confirmed)]
     pub password: Password,
-    #[validate(required, one_of([Role::Admin, Role::Kasir]))]
+    #[validate(required, one_of([Role::Superadmin, Role::Admin, Role::Kasir]))]
     pub role: Role,
     pub active: Option<bool>,
     pub branch_id: Option<u64>,
@@ -47,7 +47,7 @@ pub struct UpdateUserForm {
     pub email: String,
     #[validate(password, confirmed)]
     pub password: Option<Password>,
-    #[validate(required, one_of([Role::Admin, Role::Kasir]))]
+    #[validate(required, one_of([Role::Superadmin, Role::Admin, Role::Kasir]))]
     pub role: Role,
     pub active: Option<bool>,
     pub branch_id: Option<u64>,
@@ -137,7 +137,10 @@ pub async fn index(Query(filters): Query<UserFilters>) -> laravel::Result<Page> 
 
     let summary = json!({
         "total": User::query().count().await?,
-        "admin": User::query().filter(User::role.eq(Role::Admin)).count().await?,
+        "admin": User::query()
+            .filter(User::role.eq(Role::Admin) | User::role.eq(Role::Superadmin))
+            .count()
+            .await?,
         "kasir": User::query().filter(User::role.eq(Role::Kasir)).count().await?,
         "inactive": User::query().filter(User::active.eq(false)).count().await?,
     });
@@ -153,11 +156,11 @@ pub async fn index(Query(filters): Query<UserFilters>) -> laravel::Result<Page> 
     ))
 }
 
-pub async fn create() -> laravel::Result<Page> {
+pub async fn create(Authenticated(actor): Authenticated<User>) -> laravel::Result<Page> {
     Ok(inertia::render(
         "Users/Create",
         props! {
-            roles => roles(),
+            roles => roles(&actor),
             branches => branches().await?,
         },
     ))
@@ -168,6 +171,10 @@ pub async fn store(
     Valid(form): Valid<StoreUserForm>,
 ) -> laravel::Result<Redirect> {
     let active = form.active.unwrap_or(true);
+
+    if form.role == Role::Superadmin && !actor.is_superadmin() {
+        invalid!(role => "Hanya superadmin yang boleh membuat superadmin.");
+    }
 
     let user = create!(User {
         name: form.name.trim(),
@@ -194,7 +201,7 @@ pub async fn store(
     Ok(Redirect::to("/users"))
 }
 
-pub async fn edit(user: User) -> laravel::Result<Page> {
+pub async fn edit(Authenticated(actor): Authenticated<User>, user: User) -> laravel::Result<Page> {
     Ok(inertia::render(
         "Users/Edit",
         props! {
@@ -208,7 +215,7 @@ pub async fn edit(user: User) -> laravel::Result<Page> {
                 "commission_bps": user.commission_bps,
                 "monthly_target": user.monthly_target,
             }),
-            roles => roles(),
+            roles => roles(&actor),
             branches => branches().await?,
         },
     ))
@@ -221,7 +228,11 @@ pub async fn update(
 ) -> laravel::Result<Redirect> {
     let active = form.active.unwrap_or(true);
 
-    if user.id == actor.id && (form.role != Role::Admin || !active) {
+    if (user.is_superadmin() || form.role == Role::Superadmin) && !actor.is_superadmin() {
+        invalid!(role => "Hanya superadmin yang boleh mengubah akun superadmin.");
+    }
+
+    if user.id == actor.id && (form.role != actor.role || !active) {
         invalid!(role => "Anda tidak dapat menurunkan peran atau menonaktifkan akun sendiri.");
     }
 
@@ -325,6 +336,12 @@ pub async fn destroy(Authenticated(actor): Authenticated<User>, user: User) -> l
         return Ok(Redirect::to("/users"));
     }
 
+    if user.is_superadmin() && !actor.is_superadmin() {
+        inertia::flash("error", "Hanya superadmin yang boleh menghapus akun superadmin.")?;
+
+        return Ok(Redirect::to("/users"));
+    }
+
     if user.transactions().exists().await? {
         inertia::flash(
             "error",
@@ -354,9 +371,11 @@ pub async fn destroy(Authenticated(actor): Authenticated<User>, user: User) -> l
     Ok(Redirect::to("/users"))
 }
 
-fn roles() -> Vec<Value> {
-    [Role::Admin, Role::Kasir]
+/// The roles this person may hand out; only the superadmin makes another superadmin.
+fn roles(actor: &User) -> Vec<Value> {
+    [Role::Superadmin, Role::Admin, Role::Kasir]
         .into_iter()
+        .filter(|role| *role != Role::Superadmin || actor.is_superadmin())
         .map(|role| json!({ "value": role, "label": role.label() }))
         .collect()
 }

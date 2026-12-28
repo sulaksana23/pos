@@ -30,7 +30,7 @@ pub mod user;
 pub mod voucher;
 
 pub use activity_log::{ACTIONS as ACTIVITY_ACTIONS, ActivityLog};
-pub use branch::{Branch, BranchFactory};
+pub use branch::{Branch, BranchFactory, BusinessType};
 pub use branch_price::BranchPrice;
 pub use branch_stock::BranchStock;
 pub use cash_closing::CashClosing;

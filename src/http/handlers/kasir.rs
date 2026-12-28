@@ -333,7 +333,7 @@ pub async fn store(
     }
 
     let clock = StoreClock::load().await?;
-    let serves_tables = Setting::serves_tables().await?;
+    let serves_tables = Branch::serves_tables().await?;
     let table_number = match serves_tables {
         true => open_bill_actions::ensure_table_number(input.table_number.as_deref(), false, "").await?,
         false => None,
