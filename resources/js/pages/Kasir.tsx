@@ -213,7 +213,7 @@ export default function Kasir({
 }) {
     const [keyword, setKeyword] = useState('');
     const [activeCategory, setActiveCategory] = useState('all');
-    const { storeName } = usePage<SharedProps>().props;
+    const { storeName, servesTables } = usePage<SharedProps>().props;
     const [retailCart, setCart] = useState<CartItem[]>([]);
     const cart = useMemo(() => withWholesale(retailCart), [retailCart]);
     const [scanError, setScanError] = useState('');
@@ -221,7 +221,7 @@ export default function Kasir({
     const [discountMode, setDiscountMode] = useState<'nominal' | 'percent'>('nominal');
     const [taxRate, setTaxRate] = useState(defaultTaxRate);
     const [payments, setPayments] = useState<Payment[]>([{ method: 'cash', amount: 0 }]);
-    const [orderType, setOrderType] = useState('dine_in');
+    const [orderType, setOrderType] = useState(servesTables ? 'dine_in' : 'takeaway');
     const [tableNumber, setTableNumber] = useState('');
     const [customerName, setCustomerName] = useState('');
     const [orderNote, setOrderNote] = useState('');
@@ -1036,14 +1036,16 @@ export default function Kasir({
                                 )}
                             </div>
                             <div className="flex items-center gap-1">
-                                <button
-                                    type="button"
-                                    onClick={() => setBillsOpen(true)}
-                                    title="Pesanan terbuka"
-                                    className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-200 px-2 text-[10px] font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700"
-                                >
-                                    <Icon name="receipt" className="size-3" /> {openBills.length}
-                                </button>
+                                {servesTables && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setBillsOpen(true)}
+                                        title="Pesanan terbuka"
+                                        className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-200 px-2 text-[10px] font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700"
+                                    >
+                                        <Icon name="receipt" className="size-3" /> {openBills.length}
+                                    </button>
+                                )}
                                 {cart.length > 0 && (
                                     <button
                                         type="button"
@@ -1067,18 +1069,20 @@ export default function Kasir({
 
                         <div className="grow lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
                             <div className="space-y-1.5 border-b border-slate-100 px-3.5 py-2.5">
-                                <div className="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1">
-                                    {orderTypes.map((type) => (
-                                        <button
-                                            key={type.value}
-                                            type="button"
-                                            onClick={() => setOrderType(type.value)}
-                                            className={`rounded-md px-1 py-1 text-[10px] font-semibold transition ${orderType === type.value ? 'bg-white text-cyan-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
-                                        >
-                                            {type.label}
-                                        </button>
-                                    ))}
-                                </div>
+                                {servesTables && (
+                                    <div className="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1">
+                                        {orderTypes.map((type) => (
+                                            <button
+                                                key={type.value}
+                                                type="button"
+                                                onClick={() => setOrderType(type.value)}
+                                                className={`rounded-md px-1 py-1 text-[10px] font-semibold transition ${orderType === type.value ? 'bg-white text-cyan-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                                            >
+                                                {type.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
                                 <div
                                     className={`grid gap-1.5 ${orderType === 'dine_in' ? 'grid-cols-2' : 'grid-cols-1'}`}
                                 >
@@ -1639,7 +1643,7 @@ export default function Kasir({
                                 </ul>
                             )}
 
-                            {cart.length > 0 && (
+                            {servesTables && cart.length > 0 && (
                                 <button
                                     type="button"
                                     onClick={saveBill}

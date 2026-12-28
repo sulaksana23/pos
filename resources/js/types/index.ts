@@ -15,6 +15,8 @@ export type SharedProps = {
     /** Every active branch, once signed in. */
     branches: { id: number; name: string }[];
     storeName: string;
+    /** Restaurant or café: dine-in, tables, kitchen and open bills. */
+    servesTables: boolean;
     name: string;
     auth: { user: AuthUser | null };
     status: string | null;

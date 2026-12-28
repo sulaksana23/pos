@@ -11,6 +11,8 @@ type NavItem = {
     label: string;
     icon: IconName;
     admin?: boolean;
+    /** Only for shops that serve tables. */
+    tables?: boolean;
     /** Matches only this exact path, for pages whose path prefixes another one. */
     exact?: boolean;
 };
@@ -25,9 +27,9 @@ const navigation: NavGroup[] = [
             { href: '/kasir', label: 'Kasir', icon: 'calculator', exact: true },
             { href: '/transactions', label: 'Transaksi', icon: 'receipt' },
             { href: '/shifts', label: 'Shift Kasir', icon: 'clock' },
-            { href: '/kitchen', label: 'Dapur', icon: 'fire' },
-            { href: '/reservations', label: 'Reservasi', icon: 'calendar' },
-            { href: '/tables', label: 'Meja', icon: 'qr', admin: true },
+            { href: '/kitchen', label: 'Dapur', icon: 'fire', tables: true },
+            { href: '/reservations', label: 'Reservasi', icon: 'calendar', tables: true },
+            { href: '/tables', label: 'Meja', icon: 'qr', admin: true, tables: true },
         ],
     },
     {
@@ -93,7 +95,8 @@ export default function AppLayout({
     const user = props.auth.user;
     const path = url.split('?')[0];
     const visible = (item: NavItem) =>
-        user?.is_admin || (!item.admin && (item.href !== '/stock-transfers' || props.branches.length > 1));
+        (props.servesTables || !item.tables) &&
+        (user?.is_admin || (!item.admin && (item.href !== '/stock-transfers' || props.branches.length > 1)));
     const groups = navigation
         .map((group) => ({ ...group, items: group.items.filter(visible) }))
         .filter((group) => group.items.length > 0);

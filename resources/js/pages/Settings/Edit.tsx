@@ -11,6 +11,7 @@ type Settings = {
     store_phone: string;
     receipt_footer: string;
     timezone: string;
+    business_type: 'restaurant' | 'retail';
     require_shift: boolean;
     default_tax_rate: string;
     loyalty_earn_per: number;
@@ -36,6 +37,7 @@ export default function Edit({
         store_phone: settings.store_phone,
         receipt_footer: settings.receipt_footer,
         timezone: settings.timezone,
+        business_type: settings.business_type,
         require_shift: settings.require_shift,
         default_tax_rate: settings.default_tax_rate,
         loyalty_earn_per: String(settings.loyalty_earn_per),
@@ -143,6 +145,31 @@ export default function Edit({
                                 className="field"
                             />
                             {errors.receipt_footer && <p className="field-error">{errors.receipt_footer}</p>}
+                        </div>
+                        <div>
+                            <span className="field-label">Jenis usaha</span>
+                            <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1">
+                                {(
+                                    [
+                                        ['restaurant', 'Restoran / Kafe'],
+                                        ['retail', 'Toko (retail)'],
+                                    ] as const
+                                ).map(([value, label]) => (
+                                    <button
+                                        key={value}
+                                        type="button"
+                                        aria-pressed={form.business_type === value}
+                                        onClick={() => setForm({ ...form, business_type: value })}
+                                        className={`rounded-md py-1.5 text-xs font-semibold transition ${form.business_type === value ? 'bg-white text-cyan-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                                    >
+                                        {label}
+                                    </button>
+                                ))}
+                            </div>
+                            <p className="mt-1 text-[11px] text-slate-400">
+                                Toko tidak memakai dine-in, meja, dapur, reservasi, dan pesanan belum bayar.
+                            </p>
+                            {errors.business_type && <p className="field-error">{errors.business_type}</p>}
                         </div>
                         <div>
                             <label htmlFor="timezone" className="field-label">

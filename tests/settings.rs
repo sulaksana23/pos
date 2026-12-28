@@ -8,6 +8,7 @@ use serde_json::Value;
 fn form(timezone: &str) -> Value {
     json!({
         "store_name": "Warung Kopi",
+        "business_type": "restaurant",
         "default_tax_rate": "0",
         "timezone": timezone,
     })
@@ -84,6 +85,35 @@ async fn admin_can_choose_the_store_timezone(app: Application) -> laravel::Resul
         .equals("settings.timezone", "Asia/Jayapura")
         .equals("version", env!("CARGO_PKG_VERSION"))
         .satisfies("timezones", |zones: Vec<Value>| zones.len() == 3);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_retail_shop_hides_the_table_service(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+
+    app.get("/dashboard")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("servesTables", true);
+
+    let mut retail = form("Asia/Jakarta");
+    retail["business_type"] = json!("retail");
+    app.put("/settings")
+        .acting_as(&admin)
+        .json(retail)
+        .await
+        .assert_redirect_to("/settings");
+
+    assert!(!Setting::serves_tables().await?);
+    app.get("/settings")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("settings.business_type", "retail")
+        .equals("servesTables", false);
 
     Ok(())
 }

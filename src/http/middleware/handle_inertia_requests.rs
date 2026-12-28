@@ -31,6 +31,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             branch => json!({ "id": branch.id, "name": branch.name }),
             branches,
             storeName => Setting::store_name().await?,
+            servesTables => Setting::serves_tables().await?,
             name => laravel::config().app.name.clone(),
             auth => json!({
                 "user": user.map(|user| json!({

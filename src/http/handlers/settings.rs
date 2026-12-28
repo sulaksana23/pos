@@ -8,8 +8,9 @@ use crate::models::setting::TIMEZONES;
 use crate::models::{ActivityLog, Setting, User};
 
 /// Every key managed on the settings screen, in the order they are stored.
-const KEYS: [&str; 14] = [
+const KEYS: [&str; 15] = [
     "store_name",
+    "business_type",
     "store_address",
     "store_phone",
     "receipt_footer",
@@ -30,6 +31,8 @@ const KEYS: [&str; 14] = [
 pub struct SettingForm {
     #[validate(required, max_length(100))]
     pub store_name: String,
+    #[validate(required, one_of(["restaurant", "retail"]))]
+    pub business_type: String,
     #[validate(max_length(255))]
     pub store_address: Option<String>,
     #[validate(max_length(30))]
@@ -74,6 +77,7 @@ impl SettingForm {
     fn settings(&self) -> Vec<(&'static str, String)> {
         vec![
             ("store_name", self.store_name.trim().to_owned()),
+            ("business_type", self.business_type.clone()),
             ("store_address", Self::cleaned(&self.store_address)),
             ("store_phone", Self::cleaned(&self.store_phone)),
             ("receipt_footer", Self::cleaned(&self.receipt_footer)),
@@ -120,6 +124,7 @@ pub async fn edit() -> laravel::Result<Page> {
 
     let settings = json!({
         "store_name": Setting::store_name().await?,
+        "business_type": if Setting::serves_tables().await? { "restaurant" } else { "retail" },
         "store_address": Setting::get("store_address").await?.unwrap_or_default(),
         "store_phone": Setting::get("store_phone").await?.unwrap_or_default(),
         "receipt_footer": receipt_footer,
