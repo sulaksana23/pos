@@ -2,6 +2,14 @@
 
 Nomor versi mengikuti [Semantic Versioning](https://semver.org/).
 
+## 0.11.0 - 2026-12-28
+
+### Baru
+
+- Dashboard lebih interaktif: grafik penjualan 7, 14, atau 30 hari dengan keterangan saat disorot; klik batang untuk membuka transaksi hari itu.
+- Dashboard memperbarui datanya sendiri setiap 30 detik, dengan tombol muat ulang.
+- Kartu ringkasan bisa diklik, angkanya dihitung naik, dan produk terlaris bisa diurutkan menurut jumlah terjual atau omzet.
+
 ## 0.10.0 - 2026-12-27
 
 ### Baru

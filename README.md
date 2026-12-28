@@ -3,7 +3,7 @@
 English | [Bahasa Indonesia](README.id.md)
 
 [![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-0.10.0-0891b2)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.11.0-0891b2)](CHANGELOG.md)
 
 A point of sale for cafes and restaurants: cashier, table QR ordering, kitchen board, stock, purchasing and reports. Built with Laravel for Rust, React and PostgreSQL. The interface is in Indonesian.
 
@@ -261,7 +261,7 @@ Sign in with `admin@pos.test` and the password `password`.
 | `cargo run -- reverb:start` | Run live updates for the kitchen board |
 | `cargo run -- schedule:work` | Run the daily backup and daily report on schedule |
 | `cargo run -- pos:daily-report` | Send today's report now (`--date 2026-12-24` for another day) |
-| `cargo test` | Run the 230 tests; needs PostgreSQL |
+| `cargo test` | Run the 231 tests; needs PostgreSQL |
 | `cargo clippy --all-targets` | Check the Rust code |
 | `npm run check` | Check frontend formatting and types |
 | `npm run build` | Build the frontend for production |

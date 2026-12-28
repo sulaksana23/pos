@@ -24,11 +24,21 @@ fn day_label(date: Date) -> &'static str {
     }
 }
 
-pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+/// The chart period, in days ending today.
+#[laravel::query]
+pub struct DashboardFilters {
+    pub days: Option<i64>,
+}
+
+pub async fn show(
+    Authenticated(user): Authenticated<User>,
+    Query(filters): Query<DashboardFilters>,
+) -> laravel::Result<Page> {
+    let days = filters.days.filter(|days| [7, 14, 30].contains(days)).unwrap_or(7);
     let clock = StoreClock::load().await?;
     let today = clock.today();
     let yesterday = today.yesterday()?;
-    let week_start = today.minus(6.days());
+    let week_start = today.minus((days - 1).days());
 
     let (range_start, range_end) = clock.days(week_start, today)?;
 
@@ -162,7 +172,9 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<P
         let total = daily_totals.get(&cursor).copied().unwrap_or(0) - daily_returns.get(&cursor).copied().unwrap_or(0);
 
         weekly.push(json!({
-            "day": day_label(cursor),
+            "day": if days == 7 { day_label(cursor).to_owned() } else { format!("{}/{}", cursor.day(), cursor.month()) },
+            "weekday": day_label(cursor),
+            "date": cursor.to_string(),
             "total": total.max(0),
             "is_today": cursor == today,
         }));
@@ -186,7 +198,7 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<P
         .map(|(name, (qty, revenue))| (name, qty, revenue))
         .collect();
     top_products.sort_by_key(|item| std::cmp::Reverse(item.1));
-    top_products.truncate(4);
+    top_products.truncate(8);
 
     let top_products: Vec<serde_json::Value> = top_products
         .into_iter()
@@ -263,6 +275,7 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<P
                 .filter(StockTransfer::on_the_way() & StockTransfer::to_branch_id.eq(Branch::current_id()))
                 .count()
                 .await?,
+            days,
             weekly,
             weeklyTotal => weekly_total,
             topProducts => top_products,

@@ -1,4 +1,5 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage, usePoll } from '@inertiajs/react';
+import { useEffect, useRef, useState } from 'react';
 
 import Icon, { type IconName } from '../components/Icon';
 import AppLayout from '../layouts/AppLayout';
@@ -13,7 +14,18 @@ type Stat = {
     icon: string;
 };
 
-type WeeklyDay = { day: string; total: number; is_today: boolean };
+type WeeklyDay = { day: string; weekday: string; date: string; total: number; is_today: boolean };
+
+const PERIODS = [7, 14, 30] as const;
+const LIVE_PROPS = [
+    'stats',
+    'weekly',
+    'weeklyTotal',
+    'topProducts',
+    'latestTransactions',
+    'lowStockProducts',
+    'incoming',
+];
 
 type TopProduct = { product_name: string; qty_sum: number; revenue: number };
 
@@ -59,7 +71,9 @@ export default function Dashboard({
     expiry,
     incoming,
     setup,
+    days,
 }: {
+    days: number;
     incoming: number;
     setup: Setup | null;
     expiry: { expired: number; soon: number; days: number } | null;
@@ -70,12 +84,48 @@ export default function Dashboard({
     latestTransactions: LatestTransaction[];
     lowStockProducts: LowStockProduct[];
 }) {
-    const { auth } = usePage<SharedProps>().props;
+    const { auth, today } = usePage<SharedProps>().props;
     const user = auth.user;
+    const [updatedAt, setUpdatedAt] = useState(() => new Date());
+    const [refreshing, setRefreshing] = useState(false);
+    const [rankBy, setRankBy] = useState<'qty' | 'revenue'>('qty');
+    const reload = { only: LIVE_PROPS, onFinish: () => setUpdatedAt(new Date()) };
+    usePoll(30_000, reload, { keepAlive: false });
+
+    function refresh() {
+        setRefreshing(true);
+        router.reload({
+            ...reload,
+            onFinish: () => {
+                setUpdatedAt(new Date());
+                setRefreshing(false);
+            },
+        });
+    }
+
+    function choosePeriod(period: number) {
+        router.get('/dashboard', period === 7 ? {} : { days: period }, {
+            only: ['days', 'weekly', 'weeklyTotal', 'topProducts'],
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        });
+    }
+
+    const ranked = [...topProducts]
+        .sort((a, b) => (rankBy === 'qty' ? b.qty_sum - a.qty_sum : b.revenue - a.revenue))
+        .slice(0, 5);
+    const statLinks: Record<string, string> = {
+        wallet: `/transactions?from=${today}&to=${today}`,
+        receipt: `/transactions?from=${today}&to=${today}`,
+        box: user?.is_admin ? '/reports' : `/transactions?from=${today}&to=${today}`,
+        alert: user?.is_admin ? '/purchases/create' : '/products',
+    };
     const firstName = user?.name.split(' ')[0] ?? '';
 
     const maxWeekly = Math.max(1, ...weekly.map((day) => day.total));
-    const maxQty = Math.max(1, ...topProducts.map((item) => item.qty_sum));
+    const maxRank = Math.max(1, ...ranked.map((item) => (rankBy === 'qty' ? item.qty_sum : item.revenue)));
+    const dense = weekly.length > 14;
     const chartHeight = 112;
 
     return (
@@ -90,7 +140,26 @@ export default function Dashboard({
                     <h2 className="mt-0.5 text-[17px] font-semibold tracking-tight text-slate-900">
                         Selamat datang, {firstName}
                     </h2>
-                    <p className="page-subtitle">Pantau performa toko hari ini.</p>
+                    <p className="page-subtitle flex items-center gap-1.5">
+                        <span className="relative flex size-2">
+                            <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+                            <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
+                        </span>
+                        Live · diperbarui{' '}
+                        {updatedAt.toLocaleTimeString('id-ID', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            second: '2-digit',
+                        })}
+                        <button
+                            type="button"
+                            onClick={refresh}
+                            title="Muat ulang sekarang"
+                            className="ml-0.5 flex size-6 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-cyan-700"
+                        >
+                            <Icon name="refresh" className={`size-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+                        </button>
+                    </p>
                 </div>
 
                 <div className="flex items-center gap-1.5">
@@ -147,9 +216,10 @@ export default function Dashboard({
 
             <div className="stagger mt-3.5 grid grid-cols-2 gap-2.5 xl:grid-cols-4">
                 {stats.map((stat) => (
-                    <div
+                    <Link
                         key={stat.label}
-                        className="relative overflow-hidden card p-3.5 transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-[0_2px_4px_rgba(15,23,42,0.04),0_18px_36px_-22px_rgba(15,23,42,0.28)]"
+                        href={statLinks[stat.icon] ?? '/dashboard'}
+                        className="group relative block overflow-hidden card p-3.5 transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-[0_2px_4px_rgba(15,23,42,0.04),0_18px_36px_-22px_rgba(15,23,42,0.28)]"
                     >
                         <div className="pointer-events-none absolute -top-10 -right-8 size-24 rounded-full bg-slate-50" />
                         <div className="relative flex items-start justify-between gap-2">
@@ -165,7 +235,7 @@ export default function Dashboard({
                             </span>
                         </div>
                         <p className="relative mt-2 text-[20px] leading-none font-semibold tracking-tight text-slate-900 tabular-nums">
-                            {stat.value}
+                            <CountUp text={stat.value} />
                         </p>
                         <p
                             className={`relative mt-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${
@@ -174,7 +244,11 @@ export default function Dashboard({
                         >
                             {stat.change}
                         </p>
-                    </div>
+                        <Icon
+                            name="arrow-right"
+                            className="absolute right-3.5 bottom-3.5 size-3.5 -translate-x-1 text-slate-300 opacity-0 transition group-hover:translate-x-0 group-hover:text-cyan-600 group-hover:opacity-100"
+                        />
+                    </Link>
                 ))}
             </div>
 
@@ -183,12 +257,27 @@ export default function Dashboard({
                     <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
                         <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-800">
                             <Icon name="chart-bar" className="size-4 shrink-0 text-slate-400" />
-                            Penjualan 7 hari terakhir
+                            Penjualan {days} hari terakhir
                         </h2>
-                        <span className="rounded-full bg-slate-50 px-2 py-0.5 text-[11px] text-slate-500">
-                            Total{' '}
-                            <span className="font-semibold text-slate-800 tabular-nums">{rupiah(weeklyTotal)}</span>
-                        </span>
+                        <div className="flex items-center gap-2">
+                            <div className="flex rounded-lg bg-slate-100 p-0.5">
+                                {PERIODS.map((period) => (
+                                    <button
+                                        key={period}
+                                        type="button"
+                                        aria-pressed={days === period}
+                                        onClick={() => choosePeriod(period)}
+                                        className={`rounded-md px-2 py-0.5 text-[10px] font-semibold transition ${days === period ? 'bg-white text-cyan-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                                    >
+                                        {period}H
+                                    </button>
+                                ))}
+                            </div>
+                            <span className="rounded-full bg-slate-50 px-2 py-0.5 text-[11px] text-slate-500 max-sm:hidden">
+                                Total{' '}
+                                <span className="font-semibold text-slate-800 tabular-nums">{rupiah(weeklyTotal)}</span>
+                            </span>
+                        </div>
                     </div>
                     <div className="p-4">
                         <div className="flex gap-2">
@@ -206,26 +295,39 @@ export default function Dashboard({
                                         <div className="border-t border-dashed border-slate-200/80" />
                                     </div>
 
-                                    <div className="absolute inset-0 flex items-end gap-2 sm:gap-4">
-                                        {weekly.map((day, index) => {
+                                    <div
+                                        className={`absolute inset-0 flex items-end ${dense ? 'gap-0.5 sm:gap-1' : 'gap-2 sm:gap-4'}`}
+                                    >
+                                        {weekly.map((day) => {
                                             const barPx =
                                                 day.total > 0
                                                     ? Math.max(6, Math.round((day.total / maxWeekly) * chartHeight))
                                                     : 3;
 
                                             return (
-                                                <div
-                                                    key={index}
-                                                    className="group flex h-full flex-1 flex-col items-center justify-end"
-                                                    title={`${day.day}: ${rupiah(day.total)}`}
+                                                <Link
+                                                    key={`${days}-${day.date}`}
+                                                    href={`/transactions?from=${day.date}&to=${day.date}`}
+                                                    aria-label={`${day.weekday} ${day.date}: ${rupiah(day.total)}`}
+                                                    className="group relative flex h-full flex-1 flex-col items-center justify-end"
                                                 >
-                                                    <span
-                                                        className={`mb-1.5 text-[10px] font-semibold tabular-nums ${
-                                                            day.is_today ? 'text-cyan-700' : 'text-slate-400'
-                                                        }`}
-                                                    >
-                                                        {day.total > 0 ? `${number(day.total / 1000)}k` : '0'}
+                                                    <span className="pointer-events-none absolute bottom-full z-10 mb-1 translate-y-1 rounded-lg bg-slate-900 px-2 py-1 text-center text-[10px] leading-tight whitespace-nowrap text-white opacity-0 shadow-lg transition group-hover:translate-y-0 group-hover:opacity-100">
+                                                        <span className="block text-slate-300">
+                                                            {day.weekday}, {day.date.slice(8)}/{day.date.slice(5, 7)}
+                                                        </span>
+                                                        <span className="font-semibold tabular-nums">
+                                                            {rupiah(day.total)}
+                                                        </span>
                                                     </span>
+                                                    {!dense && (
+                                                        <span
+                                                            className={`mb-1.5 text-[10px] font-semibold tabular-nums ${
+                                                                day.is_today ? 'text-cyan-700' : 'text-slate-400'
+                                                            }`}
+                                                        >
+                                                            {day.total > 0 ? `${number(day.total / 1000)}k` : '0'}
+                                                        </span>
+                                                    )}
                                                     <div
                                                         className={`grow-up w-full max-w-10 origin-bottom rounded-t-md transition-all duration-300 ${
                                                             day.total === 0
@@ -236,21 +338,21 @@ export default function Dashboard({
                                                         }`}
                                                         style={{ height: `${barPx}px` }}
                                                     />
-                                                </div>
+                                                </Link>
                                             );
                                         })}
                                     </div>
                                 </div>
 
-                                <div className="mt-1.5 flex gap-2 sm:gap-4">
+                                <div className={`mt-1.5 flex ${dense ? 'gap-0.5 sm:gap-1' : 'gap-2 sm:gap-4'}`}>
                                     {weekly.map((day, index) => (
                                         <span
                                             key={index}
-                                            className={`flex-1 text-center text-[11px] font-semibold ${
+                                            className={`flex-1 text-center font-semibold whitespace-nowrap ${dense ? 'text-[9px]' : 'text-[11px]'} ${
                                                 day.is_today ? 'text-cyan-700' : 'text-slate-400'
                                             }`}
                                         >
-                                            {day.day}
+                                            {dense && index % 5 !== 0 && !day.is_today ? '' : day.day}
                                         </span>
                                     ))}
                                 </div>
@@ -264,12 +366,27 @@ export default function Dashboard({
                         <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-800">
                             <Icon name="box" className="size-4 shrink-0 text-slate-400" /> Produk terlaris
                         </h2>
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
-                            7 hari
-                        </span>
+                        <div className="flex rounded-lg bg-slate-100 p-0.5">
+                            {(
+                                [
+                                    ['qty', 'Terjual'],
+                                    ['revenue', 'Omzet'],
+                                ] as const
+                            ).map(([value, label]) => (
+                                <button
+                                    key={value}
+                                    type="button"
+                                    aria-pressed={rankBy === value}
+                                    onClick={() => setRankBy(value)}
+                                    className={`rounded-md px-2 py-0.5 text-[10px] font-semibold transition ${rankBy === value ? 'bg-white text-cyan-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                                >
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
                     </div>
                     <ul className="divide-y divide-slate-100">
-                        {topProducts.map((item, index) => (
+                        {ranked.map((item, index) => (
                             <li
                                 key={item.product_name}
                                 className="flex items-center gap-2.5 px-4 py-2.5 transition hover:bg-slate-50/70"
@@ -295,9 +412,9 @@ export default function Dashboard({
                                     <div className="mt-1 flex items-center gap-2">
                                         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
                                             <div
-                                                className="grow-right h-1.5 origin-left rounded-full bg-gradient-to-r from-cyan-400 to-cyan-600"
+                                                className="h-1.5 rounded-full bg-gradient-to-r from-cyan-400 to-cyan-600 transition-[width] duration-500 ease-out"
                                                 style={{
-                                                    width: `${Math.max(6, Math.round((item.qty_sum / maxQty) * 100))}%`,
+                                                    width: `${Math.max(6, Math.round(((rankBy === 'qty' ? item.qty_sum : item.revenue) / maxRank) * 100))}%`,
                                                 }}
                                             />
                                         </div>
@@ -308,7 +425,7 @@ export default function Dashboard({
                                 </div>
                             </li>
                         ))}
-                        {topProducts.length === 0 && (
+                        {ranked.length === 0 && (
                             <li className="px-4 py-8 text-center text-xs text-slate-400">
                                 <Icon name="chart-bar" className="mx-auto mb-1.5 block size-5 text-slate-300" />
                                 Belum ada penjualan minggu ini.
@@ -330,24 +447,32 @@ export default function Dashboard({
                     </div>
                     <ul className="divide-y divide-slate-100">
                         {lowStockProducts.map((product) => (
-                            <li
-                                key={product.id}
-                                className="flex items-center gap-2.5 px-4 py-2.5 transition hover:bg-slate-50/70"
-                            >
-                                <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-[10px] font-semibold text-amber-700">
-                                    {product.name.slice(0, 1).toUpperCase()}
-                                </span>
-                                <div className="min-w-0 flex-1 leading-tight">
-                                    <p className="truncate text-xs font-medium text-slate-800">{product.name}</p>
-                                    <p className="text-[10px] text-slate-400">{product.sku}</p>
-                                </div>
-                                <span
-                                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold tabular-nums ${
-                                        product.stock <= 0 ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700'
-                                    }`}
+                            <li key={product.id}>
+                                <Link
+                                    href={
+                                        user?.is_admin
+                                            ? `/products/${product.id}/edit`
+                                            : `/products?q=${encodeURIComponent(product.sku)}`
+                                    }
+                                    className="flex items-center gap-2.5 px-4 py-2.5 transition hover:bg-slate-50/70"
                                 >
-                                    {product.stock <= 0 ? 'habis' : `sisa ${product.stock}`}
-                                </span>
+                                    <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-[10px] font-semibold text-amber-700">
+                                        {product.name.slice(0, 1).toUpperCase()}
+                                    </span>
+                                    <div className="min-w-0 flex-1 leading-tight">
+                                        <p className="truncate text-xs font-medium text-slate-800">{product.name}</p>
+                                        <p className="text-[10px] text-slate-400">{product.sku}</p>
+                                    </div>
+                                    <span
+                                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold tabular-nums ${
+                                            product.stock <= 0
+                                                ? 'bg-rose-50 text-rose-700'
+                                                : 'bg-amber-50 text-amber-700'
+                                        }`}
+                                    >
+                                        {product.stock <= 0 ? 'habis' : `sisa ${product.stock}`}
+                                    </span>
+                                </Link>
                             </li>
                         ))}
                         {lowStockProducts.length === 0 && (
@@ -382,7 +507,11 @@ export default function Dashboard({
                             </thead>
                             <tbody className="divide-y divide-slate-100 text-slate-600">
                                 {latestTransactions.map((transaction) => (
-                                    <tr key={transaction.id} className="transition hover:bg-slate-50/70">
+                                    <tr
+                                        key={transaction.id}
+                                        onClick={() => router.visit(`/transactions/${transaction.id}`)}
+                                        className="cursor-pointer transition hover:bg-slate-50/70"
+                                    >
                                         <td className="stack-title px-3 py-2 font-mono text-[11px] font-medium text-slate-700">
                                             <Link
                                                 href={`/transactions/${transaction.id}`}
@@ -513,5 +642,45 @@ function SetupGuide({ setup }: { setup: Setup }) {
                 ))}
             </ol>
         </section>
+    );
+}
+
+/** Counts the number inside a formatted value up from zero, e.g. "Rp 297.000" or "1 produk". */
+function CountUp({ text }: { text: string }) {
+    const match = text.match(/\d[\d.]*/);
+    const target = match ? Number(match[0].replaceAll('.', '')) : 0;
+    const [shown, setShown] = useState(target);
+    const from = useRef(0);
+
+    useEffect(() => {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            setShown(target);
+            from.current = target;
+            return;
+        }
+
+        const start = performance.now();
+        const begin = from.current;
+        let frame = 0;
+        const step = (now: number) => {
+            const progress = Math.min(1, (now - start) / 700);
+            const eased = 1 - (1 - progress) ** 3;
+            setShown(Math.round(begin + (target - begin) * eased));
+            if (progress < 1) frame = requestAnimationFrame(step);
+            else from.current = target;
+        };
+        frame = requestAnimationFrame(step);
+
+        return () => cancelAnimationFrame(frame);
+    }, [target]);
+
+    if (!match) return <>{text}</>;
+
+    return (
+        <>
+            {text.slice(0, match.index)}
+            {shown.toLocaleString('id-ID')}
+            {text.slice((match.index ?? 0) + match[0].length)}
+        </>
     );
 }

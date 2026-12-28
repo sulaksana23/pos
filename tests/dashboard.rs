@@ -126,3 +126,24 @@ async fn dashboard_summarizes_todays_sales_returns_low_stock_and_latest_transact
 
     Ok(())
 }
+
+#[laravel::test]
+async fn the_chart_covers_the_chosen_period(app: Application) -> laravel::Result<()> {
+    let kasir = User::factory().create().await?;
+
+    app.get("/dashboard?days=30")
+        .acting_as(&kasir)
+        .await
+        .assert_inertia()
+        .equals("days", 30)
+        .satisfies("weekly", |days: Vec<Value>| {
+            days.len() == 30 && days[29]["is_today"] == true && days[29]["date"].is_string()
+        });
+    app.get("/dashboard?days=9")
+        .acting_as(&kasir)
+        .await
+        .assert_inertia()
+        .equals("days", 7);
+
+    Ok(())
+}
