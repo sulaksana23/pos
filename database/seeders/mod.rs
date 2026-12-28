@@ -9,7 +9,7 @@ use crate::actions::kitchen;
 use crate::models::{
     Branch, BusinessType, Category, DiningTable, Expense, ExpenseCategory, KitchenStatus, Modifier, ModifierGroup,
     OpenBill, OpenBillItem, OrderType, PaymentMethod, Product, ProductUnit, Promotion, PromotionKind,
-    ReservationStatus, Role, TableReservation, Transaction, TransactionPayment, TransactionStatus, User,
+    ReservationStatus, Role, Supplier, TableReservation, Transaction, TransactionPayment, TransactionStatus, User,
 };
 use crate::support::clock::StoreClock;
 
@@ -45,6 +45,7 @@ pub async fn database() -> laravel::Result<()> {
     .await?;
 
     seed_retail_branch().await?;
+    seed_suppliers().await?;
     seed_categories().await?;
     seed_products().await?;
     seed_modifier_groups().await?;
@@ -54,6 +55,56 @@ pub async fn database() -> laravel::Result<()> {
     seed_reservations(admin.id).await?;
     seed_transactions(admin.id).await?;
     seed_open_bills(admin.id).await
+}
+
+/// Regular suppliers with the credit terms each one gives.
+async fn seed_suppliers() -> laravel::Result<()> {
+    let suppliers = [
+        (
+            "CV Kopi Nusantara",
+            "0812-3456-7801",
+            "Jl. Gatot Subroto 12, Denpasar",
+            "Biji kopi & susu",
+            30,
+        ),
+        (
+            "UD Sumber Pangan",
+            "0813-2211-4502",
+            "Pasar Badung Blok B3",
+            "Roti, tepung, gula",
+            14,
+        ),
+        (
+            "PT Segar Minum",
+            "0361-778899",
+            "Jl. By Pass Ngurah Rai 88",
+            "Air mineral & sirup",
+            7,
+        ),
+        (
+            "Toko Camilan Bu Made",
+            "0857-3900-1203",
+            "Jl. Hayam Wuruk 45",
+            "Keripik titipan, bayar tunai",
+            0,
+        ),
+    ];
+
+    for (name, phone, address, note, payment_terms) in suppliers {
+        Supplier::first_or_create(
+            Supplier::name.eq(name),
+            create!(Supplier {
+                phone,
+                address,
+                note,
+                payment_terms,
+                ..
+            }),
+        )
+        .await?;
+    }
+
+    Ok(())
 }
 
 /// A counter-only shop next to the café, so the superadmin can open both kinds of cashier.

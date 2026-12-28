@@ -1,5 +1,5 @@
 use app::models::{ActivityLog, Product, Purchase, PurchaseStatus, StockAdjustment, Supplier, User};
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
@@ -543,6 +543,52 @@ async fn low_stock_products_are_suggested_for_restocking(app: Application) -> la
         .equals("suggestions.0.product_id", sugar.id)
         .equals("suggestions.0.qty", 11)
         .equals("suggestions.0.cost", 15_000);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_due_date_follows_the_suppliers_credit_terms(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let supplier = Supplier::factory().create().await?;
+    let cash_supplier = Supplier::factory().create().await?;
+    update!(Supplier::query().filter(Supplier::id.eq(supplier.id)) { payment_terms: 30 }).await?;
+    let coffee = product("Kopi", 5, 10_000).await?;
+    let order = |supplier_id: u64, due_date: Option<&str>| {
+        json!({
+            "supplier_id": supplier_id,
+            "ordered_at": "2026-12-01",
+            "due_date": due_date,
+            "items": [{ "product_id": coffee.id, "qty": 1, "cost": 9_000 }],
+        })
+    };
+
+    for body in [
+        order(supplier.id, None),
+        order(supplier.id, Some("2026-12-10")),
+        order(cash_supplier.id, None),
+    ] {
+        app.post("/purchases").acting_as(&admin).json(body).await;
+    }
+
+    let due: Vec<Option<String>> = Purchase::query()
+        .order_by(Purchase::id)
+        .get()
+        .await?
+        .iter()
+        .map(|purchase| purchase.due_date.map(|date| date.to_string()))
+        .collect();
+    assert_eq!(
+        due,
+        [Some("2026-12-31".to_owned()), Some("2026-12-10".to_owned()), None]
+    );
+
+    app.put(format!("/suppliers/{}", cash_supplier.id))
+        .acting_as(&admin)
+        .json(json!({ "name": cash_supplier.name, "payment_terms": 14, "is_active": true }))
+        .await
+        .assert_redirect_to("/suppliers");
+    assert_eq!(Supplier::find_or_fail(cash_supplier.id).await?.payment_terms, 14);
 
     Ok(())
 }

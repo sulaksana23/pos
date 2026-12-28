@@ -6,7 +6,7 @@ import AppLayout from '../../layouts/AppLayout';
 import { rupiah, parseNumber } from '../../lib/format';
 import type { SharedProps } from '../../types';
 
-type SupplierOption = { id: number; name: string };
+type SupplierOption = { id: number; name: string; payment_terms: number };
 type ProductOption = { id: number; label: string; cost: number; stock: number };
 type ItemRow = { product_id: string; qty: number; cost: number; expires_at: string };
 type Suggestion = { product_id: number; qty: number; cost: number };
@@ -26,6 +26,16 @@ export default function Create({
     const [supplierId, setSupplierId] = useState('');
     const [orderedAt, setOrderedAt] = useState(today);
     const [dueDate, setDueDate] = useState('');
+    const termsOf = (id: string) => suppliers.find((supplier) => String(supplier.id) === id)?.payment_terms ?? 0;
+
+    /** The supplier's credit terms counted from the order date, or empty for cash suppliers. */
+    function dueFrom(id: string, ordered: string): string {
+        const terms = termsOf(id);
+        if (terms <= 0 || !ordered) return '';
+        const date = new Date(`${ordered}T00:00:00Z`);
+        date.setUTCDate(date.getUTCDate() + terms);
+        return date.toISOString().slice(0, 10);
+    }
     const [note, setNote] = useState('');
     const [receiveNow, setReceiveNow] = useState(false);
     const [items, setItems] = useState<ItemRow[]>([emptyItem]);
@@ -92,7 +102,10 @@ export default function Create({
                                 <select
                                     id="supplier_id"
                                     value={supplierId}
-                                    onChange={(event) => setSupplierId(event.target.value)}
+                                    onChange={(event) => {
+                                        setSupplierId(event.target.value);
+                                        setDueDate(dueFrom(event.target.value, orderedAt));
+                                    }}
                                     className="field"
                                     required
                                 >
@@ -100,6 +113,9 @@ export default function Create({
                                     {suppliers.map((supplier) => (
                                         <option key={supplier.id} value={supplier.id}>
                                             {supplier.name}
+                                            {supplier.payment_terms > 0
+                                                ? ` (tempo ${supplier.payment_terms} hari)`
+                                                : ''}
                                         </option>
                                     ))}
                                 </select>
@@ -113,7 +129,11 @@ export default function Create({
                                     id="ordered_at"
                                     type="date"
                                     value={orderedAt}
-                                    onChange={(event) => setOrderedAt(event.target.value)}
+                                    onChange={(event) => {
+                                        setOrderedAt(event.target.value);
+                                        if (termsOf(supplierId) > 0)
+                                            setDueDate(dueFrom(supplierId, event.target.value));
+                                    }}
                                     className={`field tabular-nums`}
                                     required
                                 />
@@ -130,6 +150,11 @@ export default function Create({
                                     onChange={(event) => setDueDate(event.target.value)}
                                     className={`field tabular-nums`}
                                 />
+                                {termsOf(supplierId) > 0 && (
+                                    <p className="mt-1 text-[11px] text-slate-400">
+                                        Otomatis dari tempo supplier ({termsOf(supplierId)} hari), bisa diubah.
+                                    </p>
+                                )}
                                 {errors.due_date && <p className="field-error">{errors.due_date}</p>}
                             </div>
                         </div>

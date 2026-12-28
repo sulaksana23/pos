@@ -178,7 +178,7 @@ pub async fn create() -> laravel::Result<Page> {
         .get()
         .await?
         .iter()
-        .map(|supplier| json!({ "id": supplier.id, "name": supplier.name }))
+        .map(|supplier| json!({ "id": supplier.id, "name": supplier.name, "payment_terms": supplier.payment_terms }))
         .collect();
 
     let levels = stock::levels().await?;
@@ -234,6 +234,14 @@ pub async fn store(
     let product_ids: Vec<u64> = form.items.iter().map(|item| item.product_id).collect();
     let products: Vec<Product> = Product::query().filter(Product::id.is_in(&product_ids)).get().await?;
 
+    // Without a date picked, the supplier's credit terms decide when the bill falls due.
+    let terms = Supplier::find_or_fail(form.supplier_id).await?.payment_terms;
+    let due_date = match form.due_date {
+        Some(date) => Some(date),
+        None if terms > 0 => Some(form.ordered_at.checked_add(terms.days())?),
+        None => None,
+    };
+
     let purchase = db::transaction(async |_| {
         let purchase = create!(Purchase {
             branch_id: Branch::current_id(),
@@ -241,7 +249,7 @@ pub async fn store(
             supplier_id: form.supplier_id,
             user_id: user.id,
             ordered_at: form.ordered_at,
-            due_date: form.due_date,
+            due_date,
             note: cleaned(&form.note).as_deref(),
         })
         .await?;

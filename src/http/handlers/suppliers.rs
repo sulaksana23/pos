@@ -18,6 +18,8 @@ pub struct SupplierForm {
     #[validate(max_length(255))]
     pub note: Option<String>,
     pub is_active: Option<bool>,
+    #[validate(min_value(0), max_value(365))]
+    pub payment_terms: Option<i64>,
 }
 
 impl SupplierForm {
@@ -69,6 +71,7 @@ pub async fn index() -> laravel::Result<Page> {
                 "address": supplier.address,
                 "note": supplier.note,
                 "is_active": supplier.is_active,
+                "payment_terms": supplier.payment_terms,
                 "purchases_count": own.len(),
                 "debt": debt,
             })
@@ -97,6 +100,7 @@ pub async fn store(Valid(form): Valid<SupplierForm>) -> laravel::Result<Redirect
         address: address.as_deref(),
         note: note.as_deref(),
         is_active: form.is_active.unwrap_or(true),
+        payment_terms: form.payment_terms.unwrap_or(0),
     })
     .await?;
 
@@ -116,6 +120,7 @@ pub async fn update(supplier: Supplier, Valid(form): Valid<SupplierForm>) -> lar
         address: address.as_deref(),
         note: note.as_deref(),
         is_active: form.is_active.unwrap_or(false),
+        payment_terms: form.payment_terms.unwrap_or(0),
     })
     .await?;
 

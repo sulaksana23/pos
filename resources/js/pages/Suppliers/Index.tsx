@@ -12,6 +12,7 @@ type SupplierRow = {
     address: string | null;
     note: string | null;
     is_active: boolean;
+    payment_terms: number;
     purchases_count: number;
     debt: number;
 };
@@ -23,9 +24,18 @@ type FormState = {
     address: string;
     note: string;
     is_active: boolean;
+    payment_terms: number;
 };
 
-const emptyForm: FormState = { id: null, name: '', phone: '', address: '', note: '', is_active: true };
+const emptyForm: FormState = {
+    id: null,
+    name: '',
+    phone: '',
+    address: '',
+    note: '',
+    is_active: true,
+    payment_terms: 0,
+};
 
 export default function Index({ suppliers, totalDebt }: { suppliers: SupplierRow[]; totalDebt: number }) {
     const [form, setForm] = useState<FormState>(emptyForm);
@@ -62,6 +72,7 @@ export default function Index({ suppliers, totalDebt }: { suppliers: SupplierRow
             address: supplier.address ?? '',
             note: supplier.note ?? '',
             is_active: supplier.is_active,
+            payment_terms: supplier.payment_terms,
         });
     }
 
@@ -98,6 +109,7 @@ export default function Index({ suppliers, totalDebt }: { suppliers: SupplierRow
                             <tr>
                                 <th className="px-3 py-2 text-left">Nama</th>
                                 <th className="px-3 py-2 text-left">Kontak</th>
+                                <th className="px-3 py-2 text-left">Tempo</th>
                                 <th className="px-3 py-2 text-right">Pembelian</th>
                                 <th className="px-3 py-2 text-right">Hutang</th>
                                 <th className="px-3 py-2 text-right">Aksi</th>
@@ -106,7 +118,7 @@ export default function Index({ suppliers, totalDebt }: { suppliers: SupplierRow
                         <tbody className="divide-y divide-slate-100">
                             {suppliers.length === 0 && (
                                 <tr>
-                                    <td colSpan={5} className="px-3 py-6 text-center text-slate-400">
+                                    <td colSpan={6} className="px-3 py-6 text-center text-slate-400">
                                         Belum ada supplier.
                                     </td>
                                 </tr>
@@ -130,6 +142,13 @@ export default function Index({ suppliers, totalDebt }: { suppliers: SupplierRow
                                     <td data-label="Kontak" className="px-3 py-2 text-slate-600">
                                         {supplier.phone ?? '-'}
                                         {supplier.note && <p className="text-[11px] text-slate-400">{supplier.note}</p>}
+                                    </td>
+                                    <td data-label="Tempo" className="px-3 py-2">
+                                        <span
+                                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${supplier.payment_terms > 0 ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}`}
+                                        >
+                                            {supplier.payment_terms > 0 ? `${supplier.payment_terms} hari` : 'Tunai'}
+                                        </span>
                                     </td>
                                     <td
                                         data-label="Pembelian"
@@ -213,6 +232,26 @@ export default function Index({ suppliers, totalDebt }: { suppliers: SupplierRow
                                 className={`field h-16 py-2`}
                             />
                             {errors.address && <p className="field-error">{errors.address}</p>}
+                        </div>
+                        <div>
+                            <label htmlFor="payment_terms" className="field-label">
+                                Jatuh tempo (hari)
+                            </label>
+                            <input
+                                id="payment_terms"
+                                type="number"
+                                min={0}
+                                max={365}
+                                value={form.payment_terms}
+                                onChange={(event) =>
+                                    setForm({ ...form, payment_terms: Number(event.target.value) || 0 })
+                                }
+                                className="field tabular-nums"
+                            />
+                            <p className="mt-1 text-[11px] text-slate-400">
+                                Dihitung dari tanggal pesan. Isi 0 bila dibayar tunai saat barang datang.
+                            </p>
+                            {errors.payment_terms && <p className="field-error">{errors.payment_terms}</p>}
                         </div>
                         <div>
                             <label htmlFor="note" className="field-label">

@@ -2,6 +2,13 @@
 
 Nomor versi mengikuti [Semantic Versioning](https://semver.org/).
 
+## 0.12.0 - 2026-12-28
+
+### Baru
+
+- Jatuh tempo per supplier: isi lama tempo (hari) di data supplier, dan tanggal jatuh tempo pembelian terisi sendiri dari tanggal pesan. Tanggal itu tetap bisa diubah per pembelian.
+- Data contoh berisi empat supplier dengan tempo berbeda.
+
 ## 0.11.0 - 2026-12-28
 
 ### Baru

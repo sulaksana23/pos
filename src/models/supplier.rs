@@ -12,6 +12,9 @@ pub struct Supplier {
     pub note: Option<String>,
     #[default]
     pub is_active: bool,
+    /// Days of credit on each purchase; 0 means paid on delivery.
+    #[default]
+    pub payment_terms: i64,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
