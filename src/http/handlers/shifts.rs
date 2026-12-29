@@ -166,6 +166,12 @@ pub async fn show(Authenticated(user): Authenticated<User>, shift: CashierShift)
         })
     };
 
+    // Tutup buta: kasir menghitung uang laci tanpa melihat angka sistem; rinciannya terbuka
+    // setelah shift ditutup.
+    if shift.closed_at.is_none() && !user.is_admin() {
+        payload["totals"] = Value::Null;
+    }
+
     Ok(inertia::render("Shifts/Show", props! { shift => payload }))
 }
 

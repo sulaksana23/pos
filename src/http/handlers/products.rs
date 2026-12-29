@@ -107,7 +107,10 @@ struct ProductRow {
     has_transactions: bool,
 }
 
-pub async fn index(Query(filters): Query<ProductFilters>) -> laravel::Result<Page> {
+pub async fn index(
+    Authenticated(user): Authenticated<User>,
+    Query(filters): Query<ProductFilters>,
+) -> laravel::Result<Page> {
     let search = filters
         .q
         .as_deref()
@@ -148,6 +151,18 @@ pub async fn index(Query(filters): Query<ProductFilters>) -> laravel::Result<Pag
     });
 
     let categories = Category::query().order_by(Category::name).pluck(Category::name).await?;
+
+    // Harga modal (HPP) hanya untuk admin; kasir cukup tahu harga jual dan stok.
+    let mut products = serde_json::to_value(&products)?;
+    if !user.is_admin() {
+        if let Some(rows) = products.get_mut("data").and_then(serde_json::Value::as_array_mut) {
+            for row in rows {
+                if let Some(row) = row.as_object_mut() {
+                    row.remove("cost");
+                }
+            }
+        }
+    }
 
     Ok(inertia::render(
         "Products/Index",

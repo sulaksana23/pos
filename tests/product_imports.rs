@@ -212,8 +212,7 @@ async fn new_shops_see_what_is_left_to_set_up(app: Application) -> laravel::Resu
     app.get("/dashboard")
         .acting_as(&kasir)
         .await
-        .assert_inertia()
-        .equals("setup", Value::Null);
+        .assert_redirect_to("/kasir");
 
     app.post("/kasir")
         .acting_as(&kasir)

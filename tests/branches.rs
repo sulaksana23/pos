@@ -246,11 +246,12 @@ async fn transfers_move_stock_and_expiry_dates(app: Application) -> laravel::Res
     let received = |qty: i64| json!({ "received": { transfer.items[0].id.to_string(): qty } });
     let receive = format!("/stock-transfers/{}/receive", transfer.id);
     assert_eq!(stock(&shop).await?, (15, 5, 10));
-    app.get("/dashboard")
+    // Kasir tidak punya dashboard; kiriman masuk tampil sebagai badge menu di halaman mana pun.
+    app.get("/kasir")
         .acting_as(&shop.budi)
         .await
         .assert_inertia()
-        .equals("incoming", 1);
+        .equals("incomingTransfers", 1);
 
     app.post(&receive)
         .acting_as(&shop.ani)

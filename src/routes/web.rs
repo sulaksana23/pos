@@ -10,7 +10,7 @@ use crate::http::handlers::{
     shifts, stock_adjustments, stock_transfers, suppliers, tables, transactions, users, vouchers,
 };
 use crate::http::middleware::{
-    ensure_active, ensure_admin, ensure_superadmin, same_branch, serves_tables, throttle_self_order,
+    admin_or_kasir_page, ensure_active, ensure_admin, ensure_superadmin, same_branch, serves_tables, throttle_self_order,
 };
 
 pub fn routes(route: &mut Router) {
@@ -47,7 +47,7 @@ pub fn routes(route: &mut Router) {
     route
         .middleware((Authenticate, ensure_active, same_branch))
         .group(|route| {
-            route.get("/dashboard", dashboard::show);
+            route.get("/dashboard", dashboard::show).middleware(admin_or_kasir_page);
             route.get("/kasir", kasir::index);
             route.post("/kasir", kasir::store);
             route.get("/customer-display", customer_display::show);

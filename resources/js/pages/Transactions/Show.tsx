@@ -40,7 +40,7 @@ type TransactionReturn = {
     tax_share: number;
     refund_total: number;
     debt_reduction: number;
-    cost_total: number;
+    cost_total: number | null;
     points_deducted: number;
     points_restored: number;
     items: ReturnItem[];

@@ -26,6 +26,8 @@ export type SharedProps = {
     name: string;
     auth: { user: AuthUser | null };
     status: string | null;
+    /** Stock transfers on their way to this branch. */
+    incomingTransfers: number;
 };
 
 export type PaginationLink = {
