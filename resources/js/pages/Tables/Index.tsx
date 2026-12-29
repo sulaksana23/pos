@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 
+import BottomSheet from '../../components/BottomSheet';
 import Icon from '../../components/Icon';
 import AppLayout from '../../layouts/AppLayout';
 import { rupiah } from '../../lib/format';
@@ -248,57 +249,64 @@ export default function Index({ tables, summary }: { tables: TableRow[]; summary
             )}
 
             {editing && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
-                    <form onSubmit={saveEdit} className="w-full max-w-sm card p-4">
-                        <h3 className="text-sm font-semibold text-slate-900">Ubah {editing.label}</h3>
-                        <div className="mt-3 space-y-2">
-                            <div>
-                                <label className="text-[10px] font-semibold text-slate-500">Nomor meja</label>
-                                <input
-                                    value={editNumber}
-                                    onChange={(e) => setEditNumber(e.target.value)}
-                                    maxLength={20}
-                                    required
-                                    className={input}
-                                />
+                <BottomSheet
+                    label="Ubah meja"
+                    onClose={() => setEditing(null)}
+                    closeOnBackdrop={false}
+                    className="lg:max-w-sm"
+                >
+                    {(close) => (
+                        <form onSubmit={saveEdit} className="overflow-y-auto p-4">
+                            <h3 className="text-sm font-semibold text-slate-900">Ubah {editing.label}</h3>
+                            <div className="mt-3 space-y-2">
+                                <div>
+                                    <label className="text-[10px] font-semibold text-slate-500">Nomor meja</label>
+                                    <input
+                                        value={editNumber}
+                                        onChange={(e) => setEditNumber(e.target.value)}
+                                        maxLength={20}
+                                        required
+                                        className={input}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="text-[10px] font-semibold text-slate-500">Kapasitas</label>
+                                    <input
+                                        type="number"
+                                        min={1}
+                                        max={100}
+                                        value={editCapacity}
+                                        onChange={(e) => setEditCapacity(e.target.value)}
+                                        className={input}
+                                    />
+                                </div>
+                                <label className="flex items-center gap-2 text-[12px] text-slate-600">
+                                    <input
+                                        type="checkbox"
+                                        checked={editActive}
+                                        onChange={(e) => setEditActive(e.target.checked)}
+                                    />
+                                    Meja aktif
+                                </label>
                             </div>
-                            <div>
-                                <label className="text-[10px] font-semibold text-slate-500">Kapasitas</label>
-                                <input
-                                    type="number"
-                                    min={1}
-                                    max={100}
-                                    value={editCapacity}
-                                    onChange={(e) => setEditCapacity(e.target.value)}
-                                    className={input}
-                                />
+                            <div className="mt-4 flex justify-end gap-2">
+                                <button
+                                    type="button"
+                                    onClick={close}
+                                    className="h-8 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-600"
+                                >
+                                    Batal
+                                </button>
+                                <button
+                                    type="submit"
+                                    className="h-8 rounded-lg bg-cyan-600 px-3 text-xs font-semibold text-white hover:bg-cyan-700"
+                                >
+                                    Simpan
+                                </button>
                             </div>
-                            <label className="flex items-center gap-2 text-[12px] text-slate-600">
-                                <input
-                                    type="checkbox"
-                                    checked={editActive}
-                                    onChange={(e) => setEditActive(e.target.checked)}
-                                />
-                                Meja aktif
-                            </label>
-                        </div>
-                        <div className="mt-4 flex justify-end gap-2">
-                            <button
-                                type="button"
-                                onClick={() => setEditing(null)}
-                                className="h-8 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-600"
-                            >
-                                Batal
-                            </button>
-                            <button
-                                type="submit"
-                                className="h-8 rounded-lg bg-cyan-600 px-3 text-xs font-semibold text-white hover:bg-cyan-700"
-                            >
-                                Simpan
-                            </button>
-                        </div>
-                    </form>
-                </div>
+                        </form>
+                    )}
+                </BottomSheet>
             )}
         </AppLayout>
     );

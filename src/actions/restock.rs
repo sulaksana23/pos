@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use laravel::db::{self, col};
 use laravel::prelude::*;
 
 use crate::actions::stock;
@@ -58,4 +59,29 @@ pub async fn suggestions() -> laravel::Result<Vec<Suggestion>> {
             Suggestion { product, qty }
         })
         .collect())
+}
+
+/// The products this branch sold most in the last month, best seller first.
+pub async fn best_sellers(limit: u64) -> laravel::Result<Vec<u64>> {
+    let clock = StoreClock::load().await?;
+    let today = clock.today();
+    let (since, _) = clock.days(today.minus((PACE_DAYS - 1).days()), today)?;
+    let sold = || (col("transaction_items.qty") * col("transaction_items.unit_qty")).sum();
+
+    db::table("transaction_items")
+        .join(
+            "transactions",
+            col("transactions.id").eq(col("transaction_items.transaction_id")),
+        )
+        .filter(
+            col("transactions.branch_id").eq(Branch::current_id())
+                & col("transactions.created_at").ge(since)
+                & col("transactions.voided_at").is_null(),
+        )
+        .group_by(["transaction_items.product_id"])
+        .order_by(sold().desc())
+        .order_by("transaction_items.product_id")
+        .limit(limit)
+        .pluck("transaction_items.product_id")
+        .await
 }

@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 
+import Fab from '../../components/Fab';
 import Icon from '../../components/Icon';
 import Pagination from '../../components/Pagination';
 import AppLayout from '../../layouts/AppLayout';
@@ -55,7 +56,7 @@ export default function Index({
     }
 
     return (
-        <AppLayout title="Riwayat Transaksi">
+        <AppLayout title="Riwayat Transaksi" fab={<Fab href="/kasir" label="Transaksi baru" />}>
             <Head title="Riwayat Transaksi" />
 
             <div className="flex flex-wrap items-end justify-between gap-2.5">

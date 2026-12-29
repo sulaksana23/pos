@@ -1,6 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
+import BottomSheet from '../../components/BottomSheet';
 import Icon from '../../components/Icon';
 import AppLayout from '../../layouts/AppLayout';
 import type { SharedProps } from '../../types';
@@ -335,81 +336,90 @@ export default function Index({
             </div>
 
             {editing && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
-                    <form onSubmit={saveEdit} className="w-full max-w-md card p-4">
-                        <h3 className="text-sm font-semibold text-slate-900">Ubah reservasi</h3>
-                        <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                            <select
-                                value={editing.dining_table_id ?? ''}
-                                onChange={(e) => setEditing({ ...editing, dining_table_id: Number(e.target.value) })}
-                                className={input}
-                                required
-                            >
-                                {tables.map((table) => (
-                                    <option key={table.id} value={table.id}>
-                                        {table.label}
-                                    </option>
-                                ))}
-                            </select>
-                            <input
-                                type="number"
-                                min={1}
-                                max={100}
-                                value={editing.party_size}
-                                onChange={(e) => setEditing({ ...editing, party_size: Number(e.target.value) })}
-                                className={input}
-                                required
-                            />
-                            <input
-                                value={editing.customer_name}
-                                onChange={(e) => setEditing({ ...editing, customer_name: e.target.value })}
-                                className={`${input} sm:col-span-2`}
-                                required
-                            />
-                            <input
-                                type="date"
-                                value={editing.reserved_date}
-                                onChange={(e) => setEditing({ ...editing, reserved_date: e.target.value })}
-                                className={input}
-                                required
-                            />
-                            <input
-                                type="time"
-                                value={editing.reserved_time}
-                                onChange={(e) => setEditing({ ...editing, reserved_time: e.target.value })}
-                                className={input}
-                                required
-                            />
-                            <input
-                                value={editing.customer_phone ?? ''}
-                                onChange={(e) => setEditing({ ...editing, customer_phone: e.target.value })}
-                                placeholder="No. HP"
-                                className={input}
-                            />
-                            <input
-                                value={editing.note ?? ''}
-                                onChange={(e) => setEditing({ ...editing, note: e.target.value })}
-                                placeholder="Catatan"
-                                className={input}
-                            />
-                        </div>
-                        <div className="mt-4 flex justify-end gap-2">
-                            <button
-                                type="button"
-                                onClick={() => setEditing(null)}
-                                className="h-8 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-600"
-                            >
-                                Batal
-                            </button>
-                            <button
-                                type="submit"
-                                className="h-8 rounded-lg bg-cyan-600 px-3 text-xs font-semibold text-white hover:bg-cyan-700"
-                            >
-                                Simpan
-                            </button>
-                        </div>
-                    </form>
-                </div>
+                <BottomSheet
+                    label="Ubah reservasi"
+                    onClose={() => setEditing(null)}
+                    closeOnBackdrop={false}
+                    className="lg:max-w-md"
+                >
+                    {(close) => (
+                        <form onSubmit={saveEdit} className="overflow-y-auto p-4">
+                            <h3 className="text-sm font-semibold text-slate-900">Ubah reservasi</h3>
+                            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                                <select
+                                    value={editing.dining_table_id ?? ''}
+                                    onChange={(e) =>
+                                        setEditing({ ...editing, dining_table_id: Number(e.target.value) })
+                                    }
+                                    className={input}
+                                    required
+                                >
+                                    {tables.map((table) => (
+                                        <option key={table.id} value={table.id}>
+                                            {table.label}
+                                        </option>
+                                    ))}
+                                </select>
+                                <input
+                                    type="number"
+                                    min={1}
+                                    max={100}
+                                    value={editing.party_size}
+                                    onChange={(e) => setEditing({ ...editing, party_size: Number(e.target.value) })}
+                                    className={input}
+                                    required
+                                />
+                                <input
+                                    value={editing.customer_name}
+                                    onChange={(e) => setEditing({ ...editing, customer_name: e.target.value })}
+                                    className={`${input} sm:col-span-2`}
+                                    required
+                                />
+                                <input
+                                    type="date"
+                                    value={editing.reserved_date}
+                                    onChange={(e) => setEditing({ ...editing, reserved_date: e.target.value })}
+                                    className={input}
+                                    required
+                                />
+                                <input
+                                    type="time"
+                                    value={editing.reserved_time}
+                                    onChange={(e) => setEditing({ ...editing, reserved_time: e.target.value })}
+                                    className={input}
+                                    required
+                                />
+                                <input
+                                    value={editing.customer_phone ?? ''}
+                                    onChange={(e) => setEditing({ ...editing, customer_phone: e.target.value })}
+                                    placeholder="No. HP"
+                                    className={input}
+                                />
+                                <input
+                                    value={editing.note ?? ''}
+                                    onChange={(e) => setEditing({ ...editing, note: e.target.value })}
+                                    placeholder="Catatan"
+                                    className={input}
+                                />
+                            </div>
+                            <div className="mt-4 flex justify-end gap-2">
+                                <button
+                                    type="button"
+                                    onClick={close}
+                                    className="h-8 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-600"
+                                >
+                                    Batal
+                                </button>
+                                <button
+                                    type="submit"
+                                    className="h-8 rounded-lg bg-cyan-600 px-3 text-xs font-semibold text-white hover:bg-cyan-700"
+                                >
+                                    Simpan
+                                </button>
+                            </div>
+                        </form>
+                    )}
+                </BottomSheet>
             )}
         </AppLayout>
     );

@@ -4,6 +4,8 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import BranchSwitcher from '../components/BranchSwitcher';
 import Flash from '../components/Flash';
 import Icon, { type IconName } from '../components/Icon';
+import PageSkeleton, { useOpeningPath } from '../components/PageSkeleton';
+import PullToRefresh from '../components/PullToRefresh';
 import type { SharedProps } from '../types';
 
 type NavItem = {
@@ -88,10 +90,14 @@ export default function AppLayout({
     title,
     children,
     padded = true,
+    fab,
 }: {
     title: string;
     children: ReactNode;
+    /** Off for pages that lay out and scroll their own content. */
     padded?: boolean;
+    /** The page's floating main action on phones and tablets. */
+    fab?: ReactNode;
 }) {
     const { url, props } = usePage<SharedProps>();
     const user = props.auth.user;
@@ -105,6 +111,8 @@ export default function AppLayout({
         .filter((group) => group.items.length > 0);
     const items = groups.flatMap((group) => group.items);
     const [menuOpen, setMenuOpen] = useState(false);
+    const [scrolled, setScrolled] = useState(false);
+    const opening = useOpeningPath();
     const menuButton = useRef<HTMLButtonElement>(null);
     const closeButton = useRef<HTMLButtonElement>(null);
 
@@ -223,7 +231,11 @@ export default function AppLayout({
             </aside>
 
             <div className="flex min-w-0 flex-1 flex-col">
-                <header className="sticky top-0 z-20 flex h-12 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/80 px-3 backdrop-blur-md md:px-5 print:hidden">
+                <header
+                    className={`sticky top-0 z-20 flex h-12 items-center justify-between gap-3 border-b bg-white/80 px-3 backdrop-blur-md transition-[border-color,box-shadow] duration-200 md:px-5 lg:border-slate-200/80 lg:shadow-none print:hidden ${
+                        scrolled ? 'border-slate-200/80 shadow-md shadow-slate-900/5' : 'border-transparent'
+                    }`}
+                >
                     <div className="flex min-w-0 items-center gap-2">
                         <button
                             ref={menuButton}
@@ -247,11 +259,23 @@ export default function AppLayout({
                 </header>
 
                 <main
-                    className={`flex-1 overflow-y-auto p-3 pb-20 md:p-5 md:pb-5 print:overflow-visible print:p-0 ${padded ? '' : 'flex min-h-0 flex-col max-lg:pb-32 md:max-lg:pb-20'}`}
+                    onScrollCapture={(event) => {
+                        const scroller = event.target as HTMLElement;
+                        if (scroller === event.currentTarget || scroller.dataset.pageScroll !== undefined) {
+                            setScrolled(scroller.scrollTop > 4);
+                        }
+                    }}
+                    className={`flex-1 overscroll-y-contain p-3 md:p-5 print:overflow-visible print:p-0 ${
+                        padded
+                            ? `overflow-y-auto md:pb-5 ${fab ? 'pb-40 md:max-lg:pb-24' : 'pb-24'}`
+                            : 'flex min-h-0 flex-col overflow-hidden max-lg:pb-0'
+                    }`}
                 >
+                    {padded && <PullToRefresh />}
+                    {opening && <PageSkeleton path={opening} />}
                     <div
                         key={path}
-                        className={`mx-auto w-full max-w-[1500px] animate-fade-up ${padded ? '' : 'flex min-h-0 flex-1 flex-col'}`}
+                        className={`${opening ? 'max-lg:hidden' : ''} mx-auto w-full max-w-[1500px] animate-fade-up ${padded ? '' : 'flex min-h-0 flex-1 flex-col'}`}
                     >
                         <Flash />
                         {children}
@@ -259,31 +283,33 @@ export default function AppLayout({
                 </main>
             </div>
 
+            {!opening && fab}
+
             <nav
                 aria-label="Jalan pintas"
-                className="fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200/80 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden print:hidden"
+                className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md items-center justify-between gap-1 rounded-full border border-white/80 bg-white/90 p-1.5 shadow-xl ring-1 shadow-slate-900/15 ring-slate-900/5 backdrop-blur-md md:hidden print:hidden"
             >
                 {shortcuts.map((href) => {
                     const item = items.find((candidate) => candidate.href === href);
 
                     if (!item) return null;
 
-                    const active = isActive(item, path);
+                    const active = isActive(item, opening ?? path);
 
                     return (
                         <Link
                             key={item.href}
                             href={item.href}
+                            aria-label={item.label}
                             aria-current={active ? 'page' : undefined}
-                            className={`flex h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors active:scale-95 ${
-                                active ? 'text-cyan-700' : 'text-slate-500'
+                            className={`flex h-12 min-w-12 items-center justify-center rounded-full text-xs font-semibold transition-all duration-200 active:scale-90 ${
+                                active
+                                    ? 'gap-2 bg-gradient-to-r from-cyan-600 to-cyan-700 px-4 text-white shadow-md shadow-cyan-900/25'
+                                    : 'flex-1 text-slate-500'
                             }`}
                         >
-                            <Icon
-                                name={item.icon}
-                                className={`size-5 transition-transform duration-200 ${active ? '-translate-y-0.5 scale-110' : ''}`}
-                            />
-                            {item.label}
+                            <Icon name={item.icon} className="size-5 shrink-0" />
+                            {active && <span className="animate-fade-in whitespace-nowrap">{item.label}</span>}
                         </Link>
                     );
                 })}

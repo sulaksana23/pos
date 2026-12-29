@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage, usePoll } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 
+import Fab from '../components/Fab';
 import Icon, { type IconName } from '../components/Icon';
 import AppLayout from '../layouts/AppLayout';
 import { number, rupiah } from '../lib/format';
@@ -129,7 +130,7 @@ export default function Dashboard({
     const chartHeight = 112;
 
     return (
-        <AppLayout title="Dashboard">
+        <AppLayout title="Dashboard" fab={<Fab href="/kasir" label="Transaksi baru" />}>
             <Head title="Dashboard" />
 
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -180,7 +181,7 @@ export default function Dashboard({
                     )}
                     <Link
                         href="/kasir"
-                        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-cyan-600 px-3 text-xs font-semibold text-white transition hover:bg-cyan-700"
+                        className="hidden lg:inline-flex h-9 items-center gap-1.5 rounded-lg bg-cyan-600 px-3 text-xs font-semibold text-white transition hover:bg-cyan-700"
                     >
                         <Icon name="calculator" className="size-3.5" /> Transaksi Baru
                     </Link>

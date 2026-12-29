@@ -2,6 +2,21 @@
 
 Nomor versi mengikuti [Semantic Versioning](https://semver.org/).
 
+## Belum dirilis
+
+### Baru
+
+- **Tampilan ponsel terasa seperti aplikasi**: keranjang, pilihan varian, struk, dan pesanan terbuka muncul dari bawah dan bisa ditarik turun untuk ditutup.
+- **Paling laku** di kasir ponsel dan tablet: delapan produk terlaris 30 hari terakhir di cabang itu, digeser ke samping.
+- Geser barang di keranjang ke kiri untuk menghapusnya, dengan tombol **Urungkan**.
+- Tarik halaman ke bawah untuk memuat ulang datanya.
+- Tombol melayang untuk aksi utama tiap halaman, dan kerangka halaman saat memuat.
+
+### Diubah
+
+- Jalan pintas di ponsel menjadi bilah melayang; hanya halaman yang dibuka yang menampilkan namanya.
+- Kotak cari dan kategori di kasir tetap di atas saat daftar produk digulir.
+
 ## 0.16.0 - 2026-12-28
 
 ### Baru

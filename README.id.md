@@ -41,7 +41,9 @@ Saat server tidak terjangkau, kasir tetap bisa berjualan dan mencetak struk seme
 
 Sidebar tersembunyi sampai tombol menu ditekan, jadi seluruh layar dipakai untuk berjualan. Di ponsel ada lima jalan pintas di bawah, dan daftar panjang tampil sebagai kartu.
 
-![Kasir, keranjang, menu, dan transaksi di ponsel](docs/images/ponsel.png)
+Keranjang dan pilihan varian muncul dari bawah dan ditarik turun untuk ditutup. Geser barang di keranjang ke kiri untuk menghapusnya, dan tarik halaman ke bawah untuk memuat ulang.
+
+![Kasir, pilihan varian, geser untuk menghapus, dan kerangka halaman di ponsel](docs/images/ponsel.png)
 
 ### Mulai dari toko kosong
 

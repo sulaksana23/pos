@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
+import Fab from '../../components/Fab';
 import Icon from '../../components/Icon';
 import Pagination from '../../components/Pagination';
 import AppLayout from '../../layouts/AppLayout';
@@ -52,7 +53,7 @@ export default function Index({
     }
 
     return (
-        <AppLayout title="Pengguna">
+        <AppLayout title="Pengguna" fab={<Fab href="/users/create" label="Tambah pengguna" />}>
             <Head title="Pengguna" />
 
             <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -81,7 +82,7 @@ export default function Index({
                     </span>
                     <Link
                         href="/users/create"
-                        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-cyan-600 px-3 text-xs font-semibold text-white transition hover:bg-cyan-700"
+                        className="hidden lg:inline-flex h-9 items-center gap-1.5 rounded-lg bg-cyan-600 px-3 text-xs font-semibold text-white transition hover:bg-cyan-700"
                     >
                         <Icon name="plus" className="size-3.5" /> Tambah Pengguna
                     </Link>

@@ -41,7 +41,9 @@ When the server can't be reached, the cashier page keeps selling and prints a te
 
 The sidebar stays hidden until the menu button is pressed, which leaves the whole screen for selling. Phones also get five shortcuts at the bottom, and long lists show as cards.
 
-![Cashier, basket, menu and transactions on a phone](docs/images/ponsel.png)
+The basket and product options rise from the bottom and are pulled down to close. Slide a basket item to the left to remove it, and pull a page down to reload it.
+
+![Cashier, product options, slide to remove and page skeleton on a phone](docs/images/ponsel.png)
 
 ### Starting from an empty shop
 

@@ -9,7 +9,7 @@ use serde::Serialize;
 
 use crate::actions::open_bills as open_bill_actions;
 use crate::actions::sales::{self, Payment, Sale, SaleLine};
-use crate::actions::{drawer, expiry, kitchen, promotions, stock, table_payments};
+use crate::actions::{drawer, expiry, kitchen, promotions, restock, stock, table_payments};
 use crate::config::pos::Pos;
 use crate::http::handlers::open_bills::bill_payload;
 use crate::http::handlers::tables::active_tables;
@@ -22,6 +22,9 @@ use crate::support::clock::StoreClock;
 
 /// How far back a sale made offline may be dated.
 const OFFLINE_DAYS: i64 = 7;
+
+/// How many best sellers the cashier screen shows first on phones.
+const POPULAR_PRODUCTS: u64 = 8;
 
 /// After this long an offline order has been served, so the kitchen needn't hear of it.
 const KITCHEN_MINUTES: i64 = 15;
@@ -286,6 +289,7 @@ pub async fn index(
             tables,
             needsShift => Setting::require_shift().await? && drawer::open_shift_of(cashier.id).await?.is_none(),
             sessionKey => session_key(&cashier),
+            popularIds => restock::best_sellers(POPULAR_PRODUCTS).await?,
             qrisEnabled => crate::actions::qris::enabled(),
             promotions => promotions::running(laravel::now().timestamp()).await?.iter().map(|promotion| serde_json::json!({
                 "name": promotion.name,

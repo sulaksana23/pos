@@ -1,5 +1,5 @@
 use app::models::{Product, Transaction, TransactionItem, User};
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use serde_json::json;
 
@@ -746,6 +746,39 @@ async fn an_unknown_order_type_is_rejected(app: Application) -> laravel::Result<
         .assert_invalid(&["order_type"]);
 
     assert_eq!(Transaction::query().count().await?, 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_kasir_page_puts_best_sellers_first_and_skips_voided_sales(app: Application) -> laravel::Result<()> {
+    let cashier = User::factory().create().await?;
+    let coffee = product("KP-001", "Kopi Susu", 50).await?;
+    let tea = product("TH-001", "Teh Tarik", 50).await?;
+    let juice = product("JS-001", "Jus Jeruk", 50).await?;
+
+    for (item, qty) in [(&coffee, 2), (&tea, 5), (&juice, 9)] {
+        app.post("/kasir")
+            .acting_as(&cashier)
+            .json(json!({ "items": [{ "product_id": item.id, "qty": qty }], "cash": 500_000 }))
+            .await
+            .assert_ok();
+    }
+
+    let sold = TransactionItem::query()
+        .filter(TransactionItem::product_id.eq(juice.id))
+        .first_or_fail()
+        .await?;
+    update!(Transaction::query().filter(Transaction::id.eq(sold.transaction_id)) {
+        voided_at: Some(laravel::now().timestamp())
+    })
+    .await?;
+
+    app.get("/kasir")
+        .acting_as(&cashier)
+        .await
+        .assert_inertia()
+        .equals("popularIds", vec![tea.id, coffee.id]);
 
     Ok(())
 }
