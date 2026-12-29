@@ -12,6 +12,8 @@ type Settings = {
     receipt_footer: string;
     timezone: string;
     require_shift: boolean;
+    max_cashier_discount: number;
+    cash_rounding: string;
     default_tax_rate: string;
     loyalty_earn_per: number;
     loyalty_point_value: number;
@@ -37,6 +39,8 @@ export default function Edit({
         receipt_footer: settings.receipt_footer,
         timezone: settings.timezone,
         require_shift: settings.require_shift,
+        max_cashier_discount: String(settings.max_cashier_discount),
+        cash_rounding: settings.cash_rounding,
         default_tax_rate: settings.default_tax_rate,
         loyalty_earn_per: String(settings.loyalty_earn_per),
         loyalty_point_value: String(settings.loyalty_point_value),
@@ -59,6 +63,7 @@ export default function Edit({
                 loyalty_earn_per: Number(form.loyalty_earn_per) || 0,
                 loyalty_point_value: Number(form.loyalty_point_value) || 0,
                 printer_port: Number(form.printer_port) || 9100,
+                max_cashier_discount: form.max_cashier_discount === '' ? 100 : Number(form.max_cashier_discount),
             },
             {
                 preserveScroll: true,
@@ -174,6 +179,46 @@ export default function Edit({
                             />
                             Kasir wajib buka shift sebelum mencatat penjualan
                         </label>
+                        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                            <div>
+                                <label htmlFor="max_cashier_discount" className="field-label">
+                                    Batas diskon manual kasir (%)
+                                </label>
+                                <input
+                                    id="max_cashier_discount"
+                                    type="number"
+                                    min={0}
+                                    max={100}
+                                    value={form.max_cashier_discount}
+                                    onChange={(event) => setForm({ ...form, max_cashier_discount: event.target.value })}
+                                    className="field"
+                                />
+                                <p className="mt-1 text-[11px] text-slate-500">
+                                    Dari subtotal. 100 berarti tanpa batas. Admin tidak dibatasi.
+                                </p>
+                                {errors.max_cashier_discount && (
+                                    <p className="field-error">{errors.max_cashier_discount}</p>
+                                )}
+                            </div>
+                            <div>
+                                <label htmlFor="cash_rounding" className="field-label">
+                                    Pembulatan tunai
+                                </label>
+                                <select
+                                    id="cash_rounding"
+                                    value={form.cash_rounding}
+                                    onChange={(event) => setForm({ ...form, cash_rounding: event.target.value })}
+                                    className="field"
+                                >
+                                    <option value="0">Tidak dibulatkan</option>
+                                    <option value="100">Ke bawah Rp 100</option>
+                                    <option value="500">Ke bawah Rp 500</option>
+                                    <option value="1000">Ke bawah Rp 1.000</option>
+                                </select>
+                                <p className="mt-1 text-[11px] text-slate-500">Hanya untuk pembayaran tunai penuh.</p>
+                                {errors.cash_rounding && <p className="field-error">{errors.cash_rounding}</p>}
+                            </div>
+                        </div>
                     </div>
                 </div>
 

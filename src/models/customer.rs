@@ -15,6 +15,8 @@ pub struct Customer {
     /// Unpaid store credit (kasbon) in rupiah.
     #[default]
     pub debt: i64,
+    /// The most kasbon this customer may owe; none means no limit.
+    pub credit_limit: Option<i64>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 

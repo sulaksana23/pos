@@ -290,6 +290,9 @@ pub async fn index(
             needsShift => Setting::require_shift().await? && drawer::open_shift_of(cashier.id).await?.is_none(),
             sessionKey => session_key(&cashier),
             popularIds => restock::best_sellers(POPULAR_PRODUCTS).await?,
+            cashRounding => Setting::cash_rounding().await?,
+            // A percent of the subtotal; admins aren't limited.
+            maxDiscount => if cashier.is_admin() { 100 } else { Setting::max_cashier_discount().await? },
             qrisEnabled => crate::actions::qris::enabled(),
             promotions => promotions::running(laravel::now().timestamp()).await?.iter().map(|promotion| serde_json::json!({
                 "name": promotion.name,
@@ -381,7 +384,8 @@ pub async fn store(
         return Ok(Json(SaleReceipt::new(&saved, &StoreClock::load().await?)?));
     }
 
-    if drawer::stale_shift_of(cashier.id).await?.is_some() {
+    // Sales made offline earlier are taken as they happened; only new sales wait for the closing.
+    if input.sold_at.is_none() && drawer::stale_shift_of(cashier.id).await?.is_some() {
         invalid!(shift => "Shift sebelumnya belum ditutup. Tutup shift dulu sebelum mencatat penjualan.");
     }
     if Setting::require_shift().await? && drawer::open_shift_of(cashier.id).await?.is_none() {
@@ -476,6 +480,7 @@ pub struct SaleReceipt {
     points_discount: i64,
     voucher_code: Option<String>,
     voucher_discount: i64,
+    adjustment: i64,
     payments: Vec<SaleReceiptPayment>,
 }
 
@@ -554,6 +559,7 @@ impl SaleReceipt {
             points_discount: transaction.points_discount,
             voucher_code: transaction.voucher_code.clone(),
             voucher_discount: transaction.voucher_discount,
+            adjustment: transaction.adjustment,
             payments: transaction
                 .payments
                 .iter()

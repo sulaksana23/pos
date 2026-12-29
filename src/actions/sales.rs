@@ -4,14 +4,13 @@ use std::time::Duration;
 use laravel::db::{self, Builder};
 use laravel::model::{create, update};
 use laravel::numeric::Decimal;
-use laravel::prelude::*;
 use laravel::time::Timestamp;
 use laravel::validation::invalid;
 
 use crate::actions::{modifiers, promotions, stock};
 use crate::models::{
-    Branch, Customer, ModifierSnapshot, OrderType, PaymentMethod, Product, ProductUnit, QrisCharge, QrisStatus,
-    Setting, Transaction, TransactionPayment, User, Voucher,
+    ActivityLog, Branch, Customer, ModifierSnapshot, OrderType, PaymentMethod, Product, ProductUnit, QrisCharge,
+    QrisStatus, Setting, Transaction, TransactionPayment, User, Voucher,
 };
 use crate::support::clock::StoreClock;
 use crate::support::money;
@@ -176,9 +175,12 @@ async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
         return Ok(saved);
     }
 
+    // A sale made offline has already left the shop, so a shortfall or a changed price is
+    // recorded for review instead of refused.
+    let offline = sale.sold_at.is_some();
     let sold_at = sale.sold_at.unwrap_or_else(|| laravel::now().timestamp());
     let units = units_of(sale.lines.iter().map(|line| (line.product_id, line.unit_id))).await?;
-    let products = lock_products(&sale.lines, &units).await?;
+    let (products, oversold) = lock_products(&sale.lines, &units, offline).await?;
     let requested = requested_quantities(&sale.lines, &units);
 
     let mut subtotal = 0;
@@ -228,6 +230,19 @@ async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
 
     if sale.discount > subtotal - item_discount {
         invalid!(discount => "Diskon transaksi tidak boleh melebihi subtotal setelah diskon item.");
+    }
+
+    let manual_discount = sale.lines.iter().map(|line| line.discount).sum::<i64>() + sale.discount;
+
+    if manual_discount > 0 && !offline && !cashier.is_admin() {
+        let limit = Setting::max_cashier_discount().await?;
+
+        if manual_discount * 100 > subtotal * limit {
+            invalid!(discount => format!(
+                "Diskon manual kasir paling banyak {limit}% dari subtotal ({}). Minta admin untuk diskon lebih besar.",
+                money::rupiah(subtotal * limit / 100),
+            ));
+        }
     }
 
     // A promo voucher is priced on the spend left after item and transaction discounts.
@@ -308,15 +323,27 @@ async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
     // The discount column keeps every discount so that total = subtotal - discount + tax holds.
     let discount = item_discount + sale.discount + voucher_discount + points_discount;
     let tax = tax_for(subtotal - discount, &sale.tax_rate);
-    let total = subtotal - discount + tax;
+    let rounding = cash_rounding(sale, subtotal - discount + tax).await?;
+    let mut adjustment = rounding;
+    let mut receipt_gap = 0;
 
-    if let Some(expected) = sale.expected_total.filter(|expected| *expected != total) {
-        invalid!(items => format!(
-            "Harga atau promo sudah berubah: totalnya sekarang {}, di struk {}. Muat ulang kasir, lalu tekan Perbaiki.",
-            money::rupiah(total),
-            money::rupiah(expected),
-        ));
+    if let Some(expected) = sale.expected_total {
+        let computed = subtotal - discount + tax - rounding;
+
+        if expected != computed && !(offline && discount + rounding + computed - expected >= 0) {
+            invalid!(items => format!(
+                "Harga atau promo sudah berubah: totalnya sekarang {}, di struk {}. Muat ulang kasir, lalu tekan Perbaiki.",
+                money::rupiah(computed),
+                money::rupiah(expected),
+            ));
+        }
+
+        receipt_gap = computed - expected;
+        adjustment += receipt_gap;
     }
+
+    let discount = discount + adjustment;
+    let total = subtotal - discount + tax;
 
     let settlement = settle(sale, total)?;
     let credit: i64 = settlement
@@ -330,11 +357,23 @@ async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
         invalid!(customer_id => "Pilih pelanggan dulu untuk mencatat kasbon.");
     }
 
+    if let Some(customer) = customer.as_ref().filter(|_| credit > 0)
+        && let Some(limit) = customer.credit_limit
+        && customer.debt + credit > limit
+    {
+        invalid!(payments => format!(
+            "Kasbon {} melewati batas {} (utang sekarang {}).",
+            customer.name,
+            money::rupiah(limit),
+            money::rupiah(customer.debt),
+        ));
+    }
+
     let points_earned = points_earned(customer.as_ref(), total - tax).await?;
 
     let mut transaction = create!(Transaction {
         branch_id: Branch::current_id(),
-        receipt_no: next_receipt_no().await?,
+        receipt_no: next_receipt_no(sold_at).await?,
         client_id: sale.client_id.clone(),
         created_at: sold_at,
         user: cashier,
@@ -359,6 +398,7 @@ async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
         points_earned,
         points_redeemed,
         points_discount,
+        adjustment,
     })
     .await?;
     transaction.customer_id = customer.as_ref().map(|customer| customer.id);
@@ -414,7 +454,76 @@ async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
         stock::change(row.product.id, -row.qty * row.unit_qty).await?;
     }
 
+    log_for_review(&transaction, cashier, manual_discount, receipt_gap, &oversold).await?;
+
     with_details().find_or_fail(transaction.id).await
+}
+
+/// How much a cash-only total drops to reach the shop's rounding step.
+async fn cash_rounding(sale: &Sale, total: i64) -> laravel::Result<i64> {
+    let cash_only = match &sale.payments {
+        Some(payments) => payments.iter().all(|payment| payment.method == PaymentMethod::Cash),
+        None => sale.payment_method == PaymentMethod::Cash,
+    };
+    let unit = Setting::cash_rounding().await?;
+
+    Ok(if cash_only && unit > 0 && total > 0 {
+        total % unit
+    } else {
+        0
+    })
+}
+
+/// Leaves a trail in the activity log for discounts given by hand and offline sales that
+/// didn't match the server, so an admin can check them later.
+async fn log_for_review(
+    transaction: &Transaction,
+    cashier: &User,
+    manual_discount: i64,
+    receipt_gap: i64,
+    oversold: &[String],
+) -> laravel::Result<()> {
+    let subject = Some(("transactions", transaction.id));
+
+    if manual_discount > 0 {
+        ActivityLog::record(
+            Some(cashier.id),
+            None,
+            "transaction.discount",
+            format!(
+                "Diskon manual {} pada {}",
+                money::rupiah(manual_discount),
+                transaction.receipt_no
+            ),
+            subject,
+            Some(serde_json::json!({ "discount": manual_discount, "subtotal": transaction.subtotal })),
+        )
+        .await?;
+    }
+
+    if receipt_gap != 0 || !oversold.is_empty() {
+        let mut notes = Vec::new();
+
+        if receipt_gap != 0 {
+            notes.push(format!("selisih harga {} mengikuti struk", money::rupiah(receipt_gap)));
+        }
+
+        if !oversold.is_empty() {
+            notes.push(format!("stok minus: {}", oversold.join(", ")));
+        }
+
+        ActivityLog::record(
+            Some(cashier.id),
+            None,
+            "transaction.offline_review",
+            format!("Penjualan offline {}: {}", transaction.receipt_no, notes.join("; ")),
+            subject,
+            Some(serde_json::json!({ "receipt_gap": receipt_gap, "oversold": oversold })),
+        )
+        .await?;
+    }
+
+    Ok(())
 }
 
 /// The sale this branch already saved under a device's name for it.
@@ -479,11 +588,13 @@ pub async fn units_of(
 }
 
 /// Locks the sale's product rows so concurrent sales can't oversell, and checks each product
-/// can cover the total quantity the sale asks for.
+/// can cover the total quantity the sale asks for. An offline sale may go below zero; the
+/// products it does so for are returned by name.
 async fn lock_products(
     lines: &[SaleLine],
     units: &HashMap<u64, ProductUnit>,
-) -> laravel::Result<HashMap<u64, Product>> {
+    offline: bool,
+) -> laravel::Result<(HashMap<u64, Product>, Vec<String>)> {
     let requested = requested_quantities(lines, units);
     let ids: Vec<u64> = requested.keys().copied().collect();
 
@@ -499,6 +610,8 @@ async fn lock_products(
         .map(|product| (product.id, levels.apply(product)))
         .collect();
 
+    let mut oversold = Vec::new();
+
     for (product_id, qty) in &requested {
         let Some(product) = products.get(product_id) else {
             invalid!(items => "Produk tidak ditemukan.");
@@ -509,11 +622,15 @@ async fn lock_products(
         }
 
         if product.stock < *qty {
-            invalid!(items => format!("Stok {} tidak cukup (tersisa {}).", product.name, product.stock));
+            if !offline {
+                invalid!(items => format!("Stok {} tidak cukup (tersisa {}).", product.name, product.stock));
+            }
+
+            oversold.push(product.name.clone());
         }
     }
 
-    Ok(products)
+    Ok((products, oversold))
 }
 
 /// The tax on an amount, rounded half away from zero to whole rupiah.
@@ -645,10 +762,15 @@ fn some_trimmed(value: &Option<String>) -> Option<String> {
         .map(str::to_owned)
 }
 
-/// The next receipt number for today, like `TRX-20261224-0001`.
-async fn next_receipt_no() -> laravel::Result<String> {
+/// The next receipt number for the day of sale, like `TRX-20261224-0001`. Branches other than
+/// the first carry their number, like `TRX-2-20261224-0001`, so each counts on its own.
+async fn next_receipt_no(sold_at: Timestamp) -> laravel::Result<String> {
     let clock = StoreClock::load().await?;
-    let prefix = format!("TRX-{}-", clock.now().format("%Y%m%d"));
+    let day = clock.date_of(sold_at).strftime("%Y%m%d");
+    let prefix = match Branch::current_id() {
+        Branch::MAIN => format!("TRX-{day}-"),
+        branch => format!("TRX-{branch}-{day}-"),
+    };
 
     let last = Transaction::query()
         .filter(Transaction::receipt_no.starts_with(&prefix))

@@ -90,6 +90,9 @@ pub struct Transaction {
     pub voucher_code: Option<String>,
     #[default]
     pub voucher_discount: i64,
+    /// Cash rounding and the gap to an offline receipt, already part of `discount`.
+    #[default]
+    pub adjustment: i64,
     #[default]
     pub subtotal: i64,
     #[default]

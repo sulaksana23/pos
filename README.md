@@ -33,9 +33,18 @@ A second window, opened with **Buka layar pelanggan**, faces the customer: it sh
 
 ![Receipt after payment](docs/images/struk.png)
 
+### Cashier controls
+
+Set in Pengaturan (Settings) and on each customer:
+
+- **Discount limit.** A cashier's manual discounts stop at a percent of the subtotal (up to 100%, the default). Admins aren't limited. Every manual discount is written to the activity log.
+- **Cash rounding.** Cash totals round down to Rp100, Rp500 or Rp1.000, or not at all. The rounding is printed on the receipt; QRIS, transfer and card pay the exact total.
+- **Kasbon limit.** Each customer can have a store-credit limit; a sale that would take their debt past it is refused.
+- **Receipt numbers** follow the day of sale, like `TRX-20261224-0001`. Other branches carry their number, like `TRX-2-20261224-0001`, so each counts on its own.
+
 ### Offline sales
 
-When the server can't be reached, the cashier page keeps selling and prints a temporary receipt. The sales wait on that device, are sent by themselves once it is back, and are never recorded twice. A sale the server refuses, for example because a price changed, stays in the list to be corrected or deleted.
+When the server can't be reached, the cashier page keeps selling and prints a temporary receipt. The sales wait on that device, are sent by themselves once it is back, and are never recorded twice. A sale the server refuses stays in the list to be corrected or deleted. Offline sales keep the total printed for the customer and the day they were made, even when stock ran out meanwhile; the shortfall is logged for review.
 
 ### Phones and tablets
 

@@ -104,7 +104,7 @@ async fn the_time_stays_within_a_week_and_never_in_the_future(app: Application) 
 }
 
 #[laravel::test]
-async fn promotions_follow_the_time_of_sale_and_changed_prices_are_refused(app: Application) -> laravel::Result<()> {
+async fn promotions_follow_the_time_of_sale_and_the_printed_total_is_kept(app: Application) -> laravel::Result<()> {
     app.travel_to(at("2027-03-01T08:00:00Z"));
     let cashier = User::factory().create().await?;
     let coffee = coffee().await?;
@@ -122,15 +122,15 @@ async fn promotions_follow_the_time_of_sale_and_changed_prices_are_refused(app: 
         .acting_as(&cashier)
         .json(sale(&cashier, &coffee, json!({ "sold_at": yesterday })))
         .await
-        .assert_invalid(&["items"]);
-    assert_eq!(Transaction::query().count().await?, 0);
+        .assert_ok()
+        .assert_json_path("total", 20_000);
 
     app.post("/kasir")
         .acting_as(&cashier)
         .json(sale(
             &cashier,
             &coffee,
-            json!({ "sold_at": yesterday, "expected_total": 10_000 }),
+            json!({ "client_id": "d4e5f6", "sold_at": yesterday, "expected_total": 10_000 }),
         ))
         .await
         .assert_ok()
@@ -150,6 +150,33 @@ async fn a_sale_of_another_user_or_branch_is_refused(app: Application) -> larave
         .await
         .assert_invalid(&["session_key"]);
     assert_eq!(Transaction::query().count().await?, 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn offline_sales_still_sync_while_yesterdays_shift_waits_for_closing(app: Application) -> laravel::Result<()> {
+    let coffee = coffee().await?;
+    let cashier = User::factory().create().await?;
+
+    app.travel_to(at("2027-03-01T01:00:00Z"));
+    app.post("/shifts")
+        .acting_as(&cashier)
+        .json(json!({ "opening_cash": 50_000 }))
+        .await;
+
+    app.travel_to(at("2027-03-02T01:00:00Z"));
+    app.post("/kasir")
+        .acting_as(&cashier)
+        .json(sale(&cashier, &coffee, json!({})))
+        .await
+        .assert_ok();
+    app.post("/kasir")
+        .acting_as(&cashier)
+        .json(json!({ "items": [{ "product_id": coffee.id, "qty": 1 }], "cash": 10_000, "payment_method": "cash" }))
+        .await
+        .assert_status(422);
+    assert_eq!(Transaction::query().count().await?, 1);
 
     Ok(())
 }

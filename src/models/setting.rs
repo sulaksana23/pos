@@ -21,6 +21,9 @@ pub const TIMEZONES: [(&str, &str); 3] = [
     ("Asia/Jayapura", "WIT (Jayapura)"),
 ];
 
+/// The rounding steps offered for cash totals.
+pub const CASH_ROUNDINGS: [i64; 4] = [0, 100, 500, 1000];
+
 impl Setting {
     pub async fn get(key: &str) -> laravel::Result<Option<String>> {
         let setting = Setting::query().filter(Setting::key.eq(key)).first().await?;
@@ -110,6 +113,22 @@ impl Setting {
 
     pub async fn require_shift() -> laravel::Result<bool> {
         Ok(Setting::get("require_shift").await?.as_deref() == Some("1"))
+    }
+
+    /// The most a cashier may take off by hand, as a percent of the subtotal; admins have no limit.
+    pub async fn max_cashier_discount() -> laravel::Result<i64> {
+        Ok(Self::whole_number("max_cashier_discount")
+            .await?
+            .unwrap_or(100)
+            .clamp(0, 100))
+    }
+
+    /// Cash totals are rounded down to a multiple of this; 0 turns rounding off.
+    pub async fn cash_rounding() -> laravel::Result<i64> {
+        Ok(Self::whole_number("cash_rounding")
+            .await?
+            .filter(|unit| CASH_ROUNDINGS.contains(unit))
+            .unwrap_or(0))
     }
 
     async fn whole_number(key: &str) -> laravel::Result<Option<i64>> {

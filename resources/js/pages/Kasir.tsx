@@ -42,7 +42,14 @@ type KasirProduct = {
 type ProductUnit = { id: number; name: string; qty: number; price: number; barcode: string | null };
 type OrderTypeOption = { value: string; label: string };
 type LoyaltyConfig = { earn_per: number; point_value: number };
-type Customer = { id: number; name: string; phone: string | null; points: number; debt: number };
+type Customer = {
+    id: number;
+    name: string;
+    phone: string | null;
+    points: number;
+    debt: number;
+    credit_limit?: number | null;
+};
 type VoucherInfo = {
     code: string;
     name: string;
@@ -86,6 +93,7 @@ type Receipt = {
     points_discount: number;
     voucher_code: string | null;
     voucher_discount: number;
+    adjustment?: number;
     payments: { method: string; method_label: string; amount: number }[];
 };
 type CartItem = {
@@ -252,6 +260,8 @@ export default function Kasir({
     qrisEnabled,
     sessionKey,
     popularIds,
+    cashRounding,
+    maxDiscount,
 }: {
     products: KasirProduct[];
     defaultTaxRate: number;
@@ -266,6 +276,8 @@ export default function Kasir({
     sessionKey: string;
     /** What this branch sold most lately, best seller first. */
     popularIds: number[];
+    cashRounding: number;
+    maxDiscount: number;
 }) {
     const [queued, setQueued] = useState<Queued[]>(() => readQueue(sessionKey));
     const [queueOpen, setQueueOpen] = useState(false);
@@ -412,7 +424,11 @@ export default function Kasir({
     const pointsDiscount = effectiveRedeemPoints * pointValue;
     const taxable = afterVoucher - pointsDiscount;
     const tax = Math.round((taxable * taxRate) / 100);
-    const total = taxable + tax;
+    const cashOnly = payments.every((payment) => payment.method === 'cash');
+    const rounding = cashOnly && cashRounding > 0 && taxable + tax > 0 ? (taxable + tax) % cashRounding : 0;
+    const total = taxable + tax - rounding;
+    const manualDiscount = cart.reduce((sum, item) => sum + lineDiscount(item), 0) + transactionDiscount;
+    const discountOverLimit = manualDiscount > 0 && manualDiscount * 100 > subtotal * maxDiscount;
     const itemCount = cart.reduce((sum, item) => sum + item.qty, 0);
 
     function paymentAmount(payment: Payment): number {
@@ -480,7 +496,7 @@ export default function Kasir({
                       };
                   }),
                   subtotal,
-                  discount: subtotal - taxable,
+                  discount: subtotal - taxable + rounding,
                   tax,
                   total,
               };
@@ -492,7 +508,16 @@ export default function Kasir({
         0,
     );
     const needsCustomer = usesCredit && customer === null;
-    const canSubmit = cart.length > 0 && paidTotal >= total && nonCashTotal <= total && !needsCustomer;
+    const creditLimit = customer?.credit_limit ?? null;
+    const creditOverLimit =
+        usesCredit && customer !== null && creditLimit !== null && customer.debt + creditTotal > creditLimit;
+    const canSubmit =
+        cart.length > 0 &&
+        paidTotal >= total &&
+        nonCashTotal <= total &&
+        !needsCustomer &&
+        !discountOverLimit &&
+        !creditOverLimit;
 
     function cartQty(productId: number): number {
         return cart
@@ -867,7 +892,7 @@ export default function Kasir({
                 };
             }),
             subtotal,
-            discount: subtotal - taxable,
+            discount: subtotal - taxable + rounding,
             tax_rate: taxRate,
             tax,
             total,
@@ -881,6 +906,7 @@ export default function Kasir({
             points_discount: 0,
             voucher_code: null,
             voucher_discount: 0,
+            adjustment: rounding,
             payments: methods,
         };
     }
@@ -1995,6 +2021,13 @@ export default function Kasir({
                                         <span className="tabular-nums">{rupiah(tax)}</span>
                                     </div>
                                 )}
+
+                                {rounding > 0 && (
+                                    <div className="flex justify-between text-[11px] font-medium text-slate-500">
+                                        <span>Pembulatan</span>
+                                        <span className="tabular-nums">- {rupiah(rounding)}</span>
+                                    </div>
+                                )}
                             </div>
 
                             <div className="mt-2 flex items-center justify-between">
@@ -2114,6 +2147,19 @@ export default function Kasir({
                             {cart.length > 0 && needsCustomer && (
                                 <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-center text-[11px] font-semibold text-amber-800">
                                     Pilih pelanggan di atas dulu untuk mencatat kasbon.
+                                </div>
+                            )}
+                            {cart.length > 0 && discountOverLimit && (
+                                <div className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-2 text-center text-[11px] font-semibold text-rose-700">
+                                    Diskon manual paling banyak {maxDiscount}% dari subtotal (
+                                    {rupiah(Math.floor((subtotal * maxDiscount) / 100))}). Minta admin untuk diskon
+                                    lebih besar.
+                                </div>
+                            )}
+                            {creditOverLimit && creditLimit !== null && customer !== null && (
+                                <div className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-2 text-center text-[11px] font-semibold text-rose-700">
+                                    Kasbon {customer.name} melewati batas {rupiah(creditLimit)} (utang sekarang{' '}
+                                    {rupiah(customer.debt)}).
                                 </div>
                             )}
                             {cart.length > 0 && nonCashTotal > total && (
@@ -2417,6 +2463,12 @@ export default function Kasir({
                                         <div className="flex justify-between text-[10px] text-cyan-700">
                                             <span>termasuk tukar {receipt.points_redeemed} poin</span>
                                             <span className="tabular-nums">{rupiah(receipt.points_discount)}</span>
+                                        </div>
+                                    )}
+                                    {(receipt.adjustment ?? 0) > 0 && (
+                                        <div className="flex justify-between text-[10px] text-slate-500">
+                                            <span>termasuk pembulatan</span>
+                                            <span className="tabular-nums">{rupiah(receipt.adjustment ?? 0)}</span>
                                         </div>
                                     )}
                                     {receipt.tax > 0 && (

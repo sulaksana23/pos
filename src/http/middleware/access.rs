@@ -60,12 +60,15 @@ pub async fn admin_or_kasir_page(auth: Auth<User>, request: Request, next: Next)
 /// A shift left open from an earlier day locks the cashier page until it is closed.
 #[middleware]
 pub async fn close_stale_shift(auth: Auth<User>, request: Request, next: Next) -> laravel::Result<Response> {
-    if let Some(user) = auth.user().await? {
-        if let Some(shift) = crate::actions::drawer::stale_shift_of(user.id).await? {
-            inertia::flash("error", "Shift sebelumnya belum ditutup. Hitung uang laci dan tutup shift dulu sebelum mengasir lagi.")?;
+    if let Some(user) = auth.user().await?
+        && let Some(shift) = crate::actions::drawer::stale_shift_of(user.id).await?
+    {
+        inertia::flash(
+            "error",
+            "Shift sebelumnya belum ditutup. Hitung uang laci dan tutup shift dulu sebelum mengasir lagi.",
+        )?;
 
-            return Ok(Redirect::to(format!("/shifts/{}", shift.id)).into_response());
-        }
+        return Ok(Redirect::to(format!("/shifts/{}", shift.id)).into_response());
     }
 
     Ok(next.run(request).await)
@@ -75,14 +78,16 @@ pub async fn close_stale_shift(auth: Auth<User>, request: Request, next: Next) -
 /// pages that manage the shop. Actions (POST, PUT, DELETE) are left alone.
 #[middleware]
 pub async fn close_shift_first(auth: Auth<User>, request: Request, next: Next) -> laravel::Result<Response> {
-    if request.method() == "GET" {
-        if let Some(user) = auth.user().await?.filter(|user| user.is_admin()) {
-            if let Some(shift) = crate::actions::drawer::open_shift_of(user.id).await? {
-                inertia::flash("error", "Tutup shift kasir Anda dulu sebelum masuk Dashboard atau menu pengelolaan.")?;
+    if request.method() == "GET"
+        && let Some(user) = auth.user().await?.filter(|user| user.is_admin())
+        && let Some(shift) = crate::actions::drawer::open_shift_of(user.id).await?
+    {
+        inertia::flash(
+            "error",
+            "Tutup shift kasir Anda dulu sebelum masuk Dashboard atau menu pengelolaan.",
+        )?;
 
-                return Ok(Redirect::to(format!("/shifts/{}", shift.id)).into_response());
-            }
-        }
+        return Ok(Redirect::to(format!("/shifts/{}", shift.id)).into_response());
     }
 
     Ok(next.run(request).await)
