@@ -103,7 +103,7 @@ impl PromotionForm {
 
 pub async fn index() -> laravel::Result<Page> {
     let products: Vec<Value> = Product::query()
-        .filter(Product::active())
+        .filter(Product::active() & Product::is_ingredient.eq(false))
         .order_by(Product::name)
         .get()
         .await?

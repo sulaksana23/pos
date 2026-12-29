@@ -8,9 +8,10 @@ use laravel::validation::{Rule, Rules, ValidRequest, invalid};
 use serde::Serialize;
 use serde_json::json;
 
-use crate::actions::{product_photos, stock};
+use crate::actions::{product_photos, recipes, stock};
 use crate::models::{
-    ActivityLog, Branch, BranchPrice, Category, Product, ProductUnit, StockAdjustment, StockAdjustmentReason, User,
+    ActivityLog, Branch, BranchPrice, Category, Product, ProductUnit, RecipeItem, StockAdjustment,
+    StockAdjustmentReason, User,
 };
 
 #[laravel::query]
@@ -51,6 +52,10 @@ pub struct ProductForm {
     pub stock_alert: Option<i64>,
     #[fill(skip)]
     pub is_active: Option<bool>,
+    #[fill(skip)]
+    pub is_ingredient: Option<bool>,
+    #[validate(max_length(20))]
+    pub unit_name: Option<String>,
     /// Prices that differ from the shared one, by branch. Empty returns to the shared price.
     #[fill(skip)]
     pub branch_prices: Option<HashMap<u64, Option<i64>>>,
@@ -103,6 +108,8 @@ struct ProductRow {
     product: Product,
     /// Stock over every branch; `product.stock` is only this branch's.
     stock_total: i64,
+    /// Sold from ingredients: `stock` is how many portions they still make.
+    has_recipe: bool,
     is_low_stock: bool,
     has_transactions: bool,
 }
@@ -117,6 +124,7 @@ pub async fn index(
         .map(|term| Product::name.contains(term) | Product::sku.contains(term) | Product::barcode.contains(term));
 
     let levels = stock::levels().await?;
+    let recipe_book = recipes::all().await?;
     let products = Product::query()
         .with_exists(Product::transaction_items)
         .filter(search)
@@ -127,11 +135,17 @@ pub async fn index(
         .await?
         .with_query_string()
         .map(|product| {
-            let stock_total = product.stock;
-            let product = levels.apply(product);
+            let has_recipe = recipe_book.contains_key(&product.id);
+            let mut stock_total = product.stock;
+            let mut product = levels.apply(product);
+            if has_recipe {
+                product.stock = recipes::available(&product, &recipe_book, &levels);
+                stock_total = product.stock;
+            }
 
             ProductRow {
                 stock_total,
+                has_recipe,
                 is_low_stock: product.is_low_stock(),
                 has_transactions: product.transaction_items.exists(),
                 product,
@@ -145,7 +159,7 @@ pub async fn index(
             .get()
             .await?
             .into_iter()
-            .filter(|product| levels.of(product) <= product.stock_alert)
+            .filter(|product| !recipe_book.contains_key(&product.id) && levels.of(product) <= product.stock_alert)
             .count(),
         "inactive": Product::query().filter(Product::is_active.eq(false)).count().await?,
     });
@@ -216,6 +230,7 @@ pub async fn store(Valid(input): Valid<ProductForm>) -> laravel::Result<Redirect
             cost: input.cost.unwrap_or(0),
             stock_alert: input.stock_alert.unwrap_or(5),
             is_active: input.is_active.unwrap_or(true),
+            is_ingredient: input.is_ingredient.unwrap_or(false),
             ..&input
         })
         .await?;
@@ -264,9 +279,35 @@ pub async fn edit(product: Product) -> laravel::Result<Page> {
         .map(|unit| json!({ "id": unit.id, "name": unit.name, "qty": unit.qty, "price": unit.price, "barcode": unit.barcode }))
         .collect();
 
+    let recipe: Vec<serde_json::Value> = RecipeItem::query()
+        .filter(RecipeItem::product_id.eq(product.id))
+        .with(RecipeItem::ingredient)
+        .order_by(RecipeItem::id)
+        .get()
+        .await?
+        .iter()
+        .map(|item| {
+            json!({
+                "id": item.id,
+                "ingredient": item.ingredient.name,
+                "unit_name": item.ingredient.unit_name,
+                "qty": item.qty,
+                "cost": item.ingredient.cost * item.qty,
+            })
+        })
+        .collect();
+    let ingredients: Vec<serde_json::Value> = Product::query()
+        .filter(Product::is_ingredient.eq(true) & Product::id.ne(product.id))
+        .order_by(Product::name)
+        .get()
+        .await?
+        .iter()
+        .map(|ingredient| json!({ "id": ingredient.id, "name": ingredient.name, "unit_name": ingredient.unit_name }))
+        .collect();
+
     Ok(inertia::render(
         "Products/Edit",
-        props! { product, categoryOptions => category_options, branchPrices => branch_prices, units },
+        props! { product, categoryOptions => category_options, branchPrices => branch_prices, units, recipe, ingredients },
     ))
 }
 
@@ -302,6 +343,7 @@ pub async fn update(
             cost: new_cost,
             stock_alert: form.stock_alert.unwrap_or(5),
             is_active: form.is_active.unwrap_or(false),
+            is_ingredient: form.is_ingredient.unwrap_or(false),
             ..&form
         })
         .await?;

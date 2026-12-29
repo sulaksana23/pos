@@ -66,6 +66,17 @@ The dashboard lists the first steps until the first sale is recorded. Products c
 
 Upload a photo from the product page. It is shrunk on the device first, then shown at the cashier and on the table menu.
 
+### Recipes and ingredients
+
+Mark a product as **Bahan baku** (ingredient) and give it a unit, like gram or ml: it is bought, stocked, transferred and counted like any product, but never shown at the till or on the table menu. Then give a menu item a recipe on its edit page, for example a Kopi Susu with 18 g of coffee and 150 ml of milk.
+
+- Each sale takes the ingredients from stock, and a void or return puts them back.
+- The cost of a sale is worked out from the recipe, so profit in the reports follows the ingredient prices.
+- The cashier and the table menu show how many portions the ingredients still make, and a sale needing more is refused. Offline sales are still taken and logged for review.
+- Low-stock warnings and restock suggestions look at the ingredients, counting what the recipes used.
+
+A void or return uses the recipe as it is now, so change a recipe rather than delete it while its sales may still come back.
+
 ### Barcodes and wholesale prices
 
 Scan a product with a USB or Bluetooth scanner to add it to the basket. Print barcode labels from the Products page. A wholesale price applies by itself once the basket reaches its quantity.
@@ -223,7 +234,7 @@ Also included: stock adjustments with CSV import and export, ESC/POS thermal pri
 | Product costs (HPP) | Yes | Yes | No, not sent to the cashier's device |
 | Sales history | All | All | Their own |
 | Voids, returns and exchanges | Yes | Yes | No |
-| Products, stock, expiry dates, suppliers and purchases | Yes | Yes | No |
+| Products, recipes, stock, expiry dates, suppliers and purchases | Yes | Yes | No |
 | Reports, balance sheet, expenses and cash closing | Yes | Yes | No |
 | Users, settings, log and backups | Yes | Yes | No |
 | Make or change a superadmin | Yes | No | No |

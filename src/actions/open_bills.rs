@@ -4,7 +4,7 @@ use laravel::db;
 use laravel::model::{create, update};
 use laravel::validation::invalid;
 
-use crate::actions::{kitchen, modifiers, sales, stock, table_payments};
+use crate::actions::{kitchen, modifiers, recipes, sales, stock, table_payments};
 use crate::events::KitchenTicketsChanged;
 use crate::models::{
     Branch, KitchenStatus, KitchenTicket, ModifierSnapshot, OpenBill, OpenBillItem, OpenBillSource, OrderType, Product,
@@ -96,6 +96,7 @@ pub async fn save(draft: &OpenBillDraft, user: &User) -> laravel::Result<OpenBil
         .map(|product| (product.id, levels.apply(product)))
         .collect();
 
+    let recipe_book = recipes::of(&product_ids).await?;
     let units = sales::units_of(draft.items.iter().map(|line| (line.product_id, line.unit_id))).await?;
     let size_of = |line: &OpenBillLine| line.unit_id.map_or(1, |id| units[&id].qty);
 
@@ -113,12 +114,13 @@ pub async fn save(draft: &OpenBillDraft, user: &User) -> laravel::Result<OpenBil
             invalid!(items => "Produk tidak ditemukan.");
         };
 
-        if !product.is_active {
+        if !product.is_active || product.is_ingredient {
             invalid!(items => format!("{} sudah tidak dijual.", product.name));
         }
 
-        if ordered_qty > product.stock {
-            invalid!(items => format!("Stok {} tidak cukup (tersisa {}).", product.name, product.stock));
+        let left = recipes::available(product, &recipe_book, &levels);
+        if ordered_qty > left {
+            invalid!(items => format!("Stok {} tidak cukup (tersisa {left}).", product.name));
         }
 
         let resolved = modifiers::resolve(product, &line.modifier_ids, line.unit_id.is_none()).await?;

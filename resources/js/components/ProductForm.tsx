@@ -18,6 +18,8 @@ export type ProductValues = {
     stock: number;
     stock_alert: number;
     is_active: boolean;
+    is_ingredient: boolean;
+    unit_name: string | null;
 };
 
 export type BranchPrice = { id: number; name: string; price: number | null };
@@ -45,6 +47,8 @@ export default function ProductForm({ product, categoryOptions, branchPrices = [
         stock: product?.stock ?? 0,
         stock_alert: product?.stock_alert ?? 5,
         is_active: product?.is_active ?? true,
+        is_ingredient: product?.is_ingredient ?? false,
+        unit_name: product?.unit_name ?? '',
         branch_prices: Object.fromEntries(
             branchPrices.map((branch) => [branch.id, branch.price?.toString() ?? '']),
         ) as Record<string, string>,
@@ -57,6 +61,7 @@ export default function ProductForm({ product, categoryOptions, branchPrices = [
         wholesale_min_qty: values.wholesale_min_qty === '' ? null : Number(values.wholesale_min_qty),
         wholesale_price: values.wholesale_price === '' ? null : Number(values.wholesale_price),
         image: values.image.trim() === '' ? null : values.image.trim(),
+        unit_name: values.unit_name.trim() === '' ? null : values.unit_name.trim(),
         branch_prices: Object.fromEntries(
             Object.entries(values.branch_prices).map(([id, price]) => [id, price === '' ? null : Number(price)]),
         ),
@@ -358,6 +363,36 @@ export default function ProductForm({ product, categoryOptions, branchPrices = [
                     />
                     Aktif (tampil di layar kasir)
                 </label>
+
+                <label className="flex items-center gap-2 text-xs text-slate-600 sm:col-span-2">
+                    <input
+                        type="checkbox"
+                        checked={data.is_ingredient}
+                        onChange={(event) => setData('is_ingredient', event.target.checked)}
+                        className="size-3.5 rounded border-slate-300 accent-cyan-600"
+                    />
+                    Bahan baku (dipakai di resep, tidak dijual di kasir)
+                </label>
+
+                {data.is_ingredient && (
+                    <div>
+                        <label htmlFor="unit_name" className="field-label">
+                            Satuan bahan
+                        </label>
+                        <input
+                            id="unit_name"
+                            maxLength={20}
+                            placeholder="gram, ml, pcs"
+                            value={data.unit_name}
+                            onChange={(event) => setData('unit_name', event.target.value)}
+                            className="field"
+                        />
+                        <p className="mt-1 text-[11px] text-slate-400">
+                            Stok, harga modal, dan resep memakai satuan ini. Modal diisi per satuan, mis. per gram.
+                        </p>
+                        {errors.unit_name && <p className="field-error">{errors.unit_name}</p>}
+                    </div>
+                )}
             </div>
 
             <div className="flex items-center gap-2 border-t border-slate-100 px-4 py-3">

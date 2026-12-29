@@ -28,6 +28,7 @@ pub mod purchase_refunds;
 pub mod purchase_returns;
 pub mod purchases;
 pub mod qris_charges;
+pub mod recipe_items;
 pub mod register;
 pub mod reports;
 pub mod reservations;

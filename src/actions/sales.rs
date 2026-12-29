@@ -7,7 +7,7 @@ use laravel::numeric::Decimal;
 use laravel::time::Timestamp;
 use laravel::validation::invalid;
 
-use crate::actions::{modifiers, promotions, stock};
+use crate::actions::{modifiers, promotions, recipes, stock};
 use crate::models::{
     ActivityLog, Branch, Customer, ModifierSnapshot, OrderType, PaymentMethod, Product, ProductUnit, QrisCharge,
     QrisStatus, Setting, Transaction, TransactionPayment, User, Voucher,
@@ -180,7 +180,7 @@ async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
     let offline = sale.sold_at.is_some();
     let sold_at = sale.sold_at.unwrap_or_else(|| laravel::now().timestamp());
     let units = units_of(sale.lines.iter().map(|line| (line.product_id, line.unit_id))).await?;
-    let (products, oversold) = lock_products(&sale.lines, &units, offline).await?;
+    let (products, recipe_book, oversold) = lock_products(&sale.lines, &units, offline).await?;
     let requested = requested_quantities(&sale.lines, &units);
 
     let mut subtotal = 0;
@@ -223,7 +223,7 @@ async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
                 Some(unit) => unit.name_on(&product.name),
                 None => product.name.clone(),
             },
-            cost: product.cost * unit_qty,
+            cost: recipes::unit_cost(product, &recipe_book) * unit_qty,
             unit_qty,
         });
     }
@@ -451,7 +451,7 @@ async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
         })
         .await?;
 
-        stock::change(row.product.id, -row.qty * row.unit_qty).await?;
+        recipes::change_stock(row.product.id, -row.qty * row.unit_qty).await?;
     }
 
     log_for_review(&transaction, cashier, manual_discount, receipt_gap, &oversold).await?;
@@ -594,18 +594,24 @@ async fn lock_products(
     lines: &[SaleLine],
     units: &HashMap<u64, ProductUnit>,
     offline: bool,
-) -> laravel::Result<(HashMap<u64, Product>, Vec<String>)> {
+) -> laravel::Result<(HashMap<u64, Product>, recipes::Recipes, Vec<String>)> {
     let requested = requested_quantities(lines, units);
     let ids: Vec<u64> = requested.keys().copied().collect();
+    let recipe_book = recipes::of(&ids).await?;
+    let needs = recipes::needs(&requested, &recipe_book);
+    // Ingredients are locked with the products, in id order, so concurrent sales don't deadlock.
+    let mut locked_ids: Vec<u64> = ids.iter().chain(needs.keys()).copied().collect();
+    locked_ids.sort_unstable();
+    locked_ids.dedup();
 
     let locked = Product::query()
-        .filter(Product::id.is_in(&ids))
+        .filter(Product::id.is_in(&locked_ids))
         .order_by(Product::id)
         .lock_for_update()
         .get()
         .await?;
     let levels = stock::levels().await?;
-    let products: HashMap<u64, Product> = locked
+    let all: HashMap<u64, Product> = locked
         .into_iter()
         .map(|product| (product.id, levels.apply(product)))
         .collect();
@@ -613,7 +619,7 @@ async fn lock_products(
     let mut oversold = Vec::new();
 
     for (product_id, qty) in &requested {
-        let Some(product) = products.get(product_id) else {
+        let Some(product) = all.get(product_id) else {
             invalid!(items => "Produk tidak ditemukan.");
         };
 
@@ -621,7 +627,11 @@ async fn lock_products(
             invalid!(items => format!("Produk {} tidak aktif.", product.name));
         }
 
-        if product.stock < *qty {
+        if product.is_ingredient {
+            invalid!(items => format!("{} adalah bahan baku dan tidak dijual di kasir.", product.name));
+        }
+
+        if !recipe_book.contains_key(product_id) && product.stock < *qty {
             if !offline {
                 invalid!(items => format!("Stok {} tidak cukup (tersisa {}).", product.name, product.stock));
             }
@@ -630,7 +640,24 @@ async fn lock_products(
         }
     }
 
-    Ok((products, oversold))
+    for (ingredient_id, qty) in &needs {
+        let ingredient = &all[ingredient_id];
+
+        if ingredient.stock < *qty {
+            if !offline {
+                invalid!(items => format!(
+                    "Bahan {} tidak cukup (perlu {qty}, tersisa {}).",
+                    ingredient.name, ingredient.stock
+                ));
+            }
+
+            oversold.push(ingredient.name.clone());
+        }
+    }
+
+    let products = all.into_iter().filter(|(id, _)| requested.contains_key(id)).collect();
+
+    Ok((products, recipe_book, oversold))
 }
 
 /// The tax on an amount, rounded half away from zero to whole rupiah.

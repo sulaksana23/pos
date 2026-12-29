@@ -24,6 +24,11 @@ pub struct Product {
     pub stock_alert: i64,
     #[default]
     pub is_active: bool,
+    /// Bought and stocked for recipes, never sold at the till.
+    #[default]
+    pub is_ingredient: bool,
+    /// The unit an ingredient is counted in, like gram or ml.
+    pub unit_name: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 

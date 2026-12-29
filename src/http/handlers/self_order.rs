@@ -4,7 +4,7 @@ use laravel::validation::invalid;
 use serde_json::{Value, json};
 
 use crate::actions::self_order::{self, SelfOrderLine};
-use crate::actions::{qris, stock, table_payments};
+use crate::actions::{qris, recipes, stock, table_payments};
 use crate::models::{Branch, DiningTable, Modifier, ModifierGroup, Product};
 
 async fn resolve_table(token: &str) -> laravel::Result<DiningTable> {
@@ -43,13 +43,14 @@ pub async fn show(Params(token): Params<String>) -> laravel::Result<Page> {
 
     let levels = stock::levels().await?;
     let mut products = Vec::new();
-
-    for product in Product::query()
-        .filter(Product::active())
+    let menu = Product::query()
+        .filter(Product::active() & Product::is_ingredient.eq(false))
         .order_by(Product::name)
         .get()
-        .await?
-    {
+        .await?;
+    let recipe_book = recipes::of(&menu.iter().map(|product| product.id).collect::<Vec<_>>()).await?;
+
+    for product in menu {
         let groups: Vec<ModifierGroup> = product
             .modifier_groups()
             .query()
@@ -96,7 +97,7 @@ pub async fn show(Params(token): Params<String>) -> laravel::Result<Page> {
             "category": product.category,
             "image": product.image,
             "price": levels.price(&product),
-            "stock": levels.of(&product),
+            "stock": recipes::available(&levels.apply(product.clone()), &recipe_book, &levels),
             "modifier_groups": modifier_groups.iter().map(|group| json!({
                 "id": group.id,
                 "name": group.name,

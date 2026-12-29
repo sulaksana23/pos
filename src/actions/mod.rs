@@ -11,6 +11,7 @@ pub mod product_photos;
 pub mod promotions;
 pub mod purchasing;
 pub mod qris;
+pub mod recipes;
 pub mod reports;
 pub mod restock;
 pub mod returns;

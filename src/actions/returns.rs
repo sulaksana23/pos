@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use laravel::model::{create, update};
 use laravel::validation::invalid;
 
-use crate::actions::{debts, stock};
+use crate::actions::{debts, recipes};
 use crate::models::{Branch, Customer, Transaction, TransactionItem, TransactionReturn, TransactionReturnItem};
 
 struct ReturnLine {
@@ -192,7 +192,7 @@ pub async fn record(
         })
         .await?;
 
-        stock::change(row.product_id, row.qty * row.unit_qty).await?;
+        recipes::change_stock(row.product_id, row.qty * row.unit_qty).await?;
     }
 
     let transaction_return = TransactionReturn::query()

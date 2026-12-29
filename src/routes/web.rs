@@ -6,8 +6,8 @@ use crate::http::handlers::{
     activity_logs, backups, balance_sheets, branches, cash_closings, categories, customer_display, customers,
     dashboard, debts, expenses, home, kasir, kitchen, login, logout, modifier_groups, open_bills, product_batches,
     product_imports, product_photos, product_units, products, promotions, purchase_documents, purchase_receipts,
-    purchase_refunds, purchase_returns, purchases, qris_charges, register, reports, reservations, self_order, settings,
-    shifts, stock_adjustments, stock_transfers, suppliers, tables, transactions, users, vouchers,
+    purchase_refunds, purchase_returns, purchases, qris_charges, recipe_items, register, reports, reservations,
+    self_order, settings, shifts, stock_adjustments, stock_transfers, suppliers, tables, transactions, users, vouchers,
 };
 use crate::http::middleware::{
     admin_or_kasir_page, close_shift_first, close_stale_shift, ensure_active, ensure_admin, ensure_superadmin,
@@ -108,6 +108,8 @@ pub fn routes(route: &mut Router) {
                 resource!(products::{create, store, edit, update, destroy});
                 route.post("/products/{product}/units", product_units::store);
                 route.delete("/products/{product}/units/{product_unit}", product_units::destroy);
+                route.post("/products/{product}/recipe-items", recipe_items::store);
+                route.delete("/products/{product}/recipe-items/{recipe_item}", recipe_items::destroy);
                 resource!(customers::{edit, update, destroy});
                 resource!(vouchers::{index, store, edit, update, destroy});
                 resource!(promotions::{index, store, update, destroy});
