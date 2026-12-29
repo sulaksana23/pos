@@ -9,7 +9,7 @@ use serde::Serialize;
 
 use crate::actions::open_bills as open_bill_actions;
 use crate::actions::sales::{self, Payment, Sale, SaleLine};
-use crate::actions::{drawer, expiry, kitchen, promotions, restock, stock, table_payments};
+use crate::actions::{drawer, expiry, kitchen, promotions, recipes, restock, stock, table_payments};
 use crate::config::pos::Pos;
 use crate::http::handlers::open_bills::bill_payload;
 use crate::http::handlers::tables::active_tables;
@@ -209,14 +209,17 @@ pub async fn index(
         units.entry(unit.product_id).or_default().push(unit);
     }
 
-    for product in Product::query()
-        .filter(Product::active())
+    let menu = Product::query()
+        .filter(Product::active() & Product::is_ingredient.eq(false))
         .order_by(Product::name)
         .get()
-        .await?
-    {
+        .await?;
+    let recipe_book = recipes::of(&menu.iter().map(|product| product.id).collect::<Vec<_>>()).await?;
+
+    for product in menu {
         let modifier_groups = active_modifier_groups(&product).await?;
         let product = levels.apply(product);
+        let stock = recipes::available(&product, &recipe_book, &levels);
 
         products.push(KasirProduct {
             id: product.id,
@@ -228,7 +231,7 @@ pub async fn index(
             price: product.price,
             wholesale_min_qty: product.wholesale_min_qty,
             wholesale_price: product.wholesale_price,
-            stock: product.stock,
+            stock,
             has_expired: expired.contains(&product.id),
             modifier_groups,
             units: units.remove(&product.id).unwrap_or_default(),

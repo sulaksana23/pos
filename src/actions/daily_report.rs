@@ -42,12 +42,14 @@ async fn of_branch(branch: &Branch, date: Date) -> laravel::Result<DailyReport> 
     let amount = |key: &str| summary[key].as_i64().unwrap_or(0);
 
     let levels = stock::levels().await?;
+    let recipe_book = crate::actions::recipes::all().await?;
     let low: Vec<String> = Product::query()
         .filter(Product::active())
         .order_by(Product::name)
         .get()
         .await?
         .into_iter()
+        .filter(|product| !recipe_book.contains_key(&product.id))
         .map(|product| levels.apply(product))
         .filter(|product| product.stock <= product.stock_alert)
         .map(|product| format!("- {} (sisa {})", product.name, product.stock))

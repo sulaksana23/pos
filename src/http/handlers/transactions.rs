@@ -166,7 +166,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, transaction: Transac
 
     if user.is_admin() {
         for product in Product::query()
-            .filter(Product::active())
+            .filter(Product::active() & Product::is_ingredient.eq(false))
             .order_by(Product::name)
             .get()
             .await?
@@ -341,7 +341,7 @@ pub async fn void(
             .await?;
 
         for item in &items {
-            stock::change(item.product_id, item.qty * item.unit_qty).await?;
+            crate::actions::recipes::change_stock(item.product_id, item.qty * item.unit_qty).await?;
         }
 
         if let Some(voucher_id) = locked.voucher_id

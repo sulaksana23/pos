@@ -7,7 +7,7 @@ use laravel::validation::invalid;
 use serde_json::{Value, json};
 
 use crate::actions::kitchen;
-use crate::actions::{modifiers, stock, table_payments};
+use crate::actions::{modifiers, recipes, stock, table_payments};
 use crate::events::KitchenTicketsChanged;
 use crate::models::{
     Branch, DiningTable, KitchenStatus, KitchenTicket, OpenBill, OpenBillItem, OpenBillSource, OrderType, Product,
@@ -39,6 +39,7 @@ pub async fn place(
         .into_iter()
         .map(|product| (product.id, levels.apply(product)))
         .collect();
+    let recipe_book = recipes::of(&product_ids).await?;
 
     let mut prepared: Vec<PreparedLine> = Vec::with_capacity(lines.len());
 
@@ -47,12 +48,13 @@ pub async fn place(
             invalid!(items => "Ada produk yang sudah tidak tersedia. Muat ulang halaman lalu coba lagi.");
         };
 
-        if !product.is_active {
+        if !product.is_active || product.is_ingredient {
             invalid!(items => "Ada produk yang sudah tidak tersedia. Muat ulang halaman lalu coba lagi.");
         }
 
-        if product.stock < line.qty {
-            invalid!(items => format!("Stok {} tidak cukup (tersisa {}).", product.name, product.stock));
+        let left = recipes::available(product, &recipe_book, &levels);
+        if left < line.qty {
+            invalid!(items => format!("Stok {} tidak cukup (tersisa {left}).", product.name));
         }
 
         let resolved = modifiers::resolve(product, &line.modifier_ids, true).await?;

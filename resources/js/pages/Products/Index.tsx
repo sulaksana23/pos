@@ -22,6 +22,9 @@ type ProductRow = {
     is_active: boolean;
     is_low_stock: boolean;
     stock_total: number;
+    has_recipe: boolean;
+    is_ingredient: boolean;
+    unit_name: string | null;
     has_transactions: boolean;
 };
 
@@ -178,6 +181,16 @@ export default function Index({
                                                 {product.name.slice(0, 1).toUpperCase()}
                                             </span>
                                             <span className="font-medium text-slate-800">{product.name}</span>
+                                            {product.is_ingredient && (
+                                                <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-semibold text-violet-700">
+                                                    Bahan{product.unit_name ? ` · ${product.unit_name}` : ''}
+                                                </span>
+                                            )}
+                                            {product.has_recipe && (
+                                                <span className="rounded-full bg-cyan-50 px-2 py-0.5 text-[10px] font-semibold text-cyan-700">
+                                                    Resep
+                                                </span>
+                                            )}
                                         </div>
                                     </td>
                                     <td data-label="Kategori" className="px-3 py-2 text-slate-500">
@@ -207,6 +220,9 @@ export default function Index({
                                             <span className={product.is_active ? 'text-slate-700' : 'text-slate-400'}>
                                                 {product.stock}
                                             </span>
+                                        )}
+                                        {product.has_recipe && (
+                                            <span className="block text-[10px] text-slate-500">porsi dari bahan</span>
                                         )}
                                         {product.stock_total !== product.stock && (
                                             <span className="block text-[10px] text-slate-500">

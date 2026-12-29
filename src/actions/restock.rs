@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use laravel::db::{self, col};
 use laravel::prelude::*;
 
-use crate::actions::stock;
+use crate::actions::{recipes, stock};
 use crate::models::{Branch, Product, Transaction, TransactionItem};
 use crate::support::clock::StoreClock;
 
@@ -41,6 +41,19 @@ pub async fn suggestions() -> laravel::Result<Vec<Suggestion>> {
         *sold.entry(item.product_id).or_default() += item.qty * item.unit_qty;
     }
 
+    // Products made from a recipe use up their ingredients, which are what gets bought.
+    let recipe_book = recipes::all().await?;
+    let made: Vec<(u64, i64)> = sold
+        .iter()
+        .filter(|(id, _)| recipe_book.contains_key(id))
+        .map(|(id, qty)| (*id, *qty))
+        .collect();
+    for (product_id, qty) in made {
+        for item in &recipe_book[&product_id] {
+            *sold.entry(item.ingredient_id).or_default() += qty * item.qty;
+        }
+    }
+
     let levels = stock::levels().await?;
 
     Ok(Product::query()
@@ -49,6 +62,7 @@ pub async fn suggestions() -> laravel::Result<Vec<Suggestion>> {
         .get()
         .await?
         .into_iter()
+        .filter(|product| !recipe_book.contains_key(&product.id))
         .map(|product| levels.apply(product))
         .filter(|product| product.stock <= product.stock_alert)
         .map(|product| {

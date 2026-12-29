@@ -99,11 +99,13 @@ pub async fn show(
         .max(0);
 
     let levels = stock::levels().await?;
+    let recipe_book = crate::actions::recipes::all().await?;
     let active_products: Vec<Product> = Product::query()
         .filter(Product::active())
         .get()
         .await?
         .into_iter()
+        .filter(|product| !recipe_book.contains_key(&product.id))
         .map(|product| levels.apply(product))
         .collect();
     let low_stock = active_products
