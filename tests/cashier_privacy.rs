@@ -27,7 +27,9 @@ async fn kasir_does_not_receive_product_costs(app: Application) -> laravel::Resu
         .acting_as(&kasir)
         .await
         .assert_inertia()
-        .satisfies("products", |page: Value| page["data"][0].get("cost").is_none() && page["data"][0]["price"] == 10_000);
+        .satisfies("products", |page: Value| {
+            page["data"][0].get("cost").is_none() && page["data"][0]["price"] == 10_000
+        });
     app.get("/products")
         .acting_as(&admin)
         .await
@@ -43,7 +45,10 @@ async fn kasir_closes_a_shift_without_seeing_the_expected_cash(app: Application)
     let kasir = User::factory().create().await?;
     let admin = User::factory().admin().create().await?;
 
-    app.post("/shifts").acting_as(&kasir).json(json!({ "opening_cash": 100_000 })).await;
+    app.post("/shifts")
+        .acting_as(&kasir)
+        .json(json!({ "opening_cash": 100_000 }))
+        .await;
     app.post("/kasir")
         .acting_as(&kasir)
         .json(json!({ "items": [{ "product_id": coffee.id, "qty": 1 }], "cash": 10_000, "payment_method": "cash" }))
@@ -52,14 +57,18 @@ async fn kasir_closes_a_shift_without_seeing_the_expected_cash(app: Application)
     let shift = app::models::CashierShift::query().first_or_fail().await?;
     let page = format!("/shifts/{}", shift.id);
 
-    app.get(&page).acting_as(&kasir).await.assert_inertia().satisfies("shift.totals", |totals: Value| totals.is_null());
+    app.get(&page)
+        .acting_as(&kasir)
+        .await
+        .assert_inertia()
+        .satisfies("shift.totals", |totals: Value| totals.is_null());
     app.get(&page)
         .acting_as(&admin)
         .await
         .assert_inertia()
         .equals("shift.totals.expected_cash", 110_000);
 
-    app.post(&format!("{page}/close"))
+    app.post(format!("{page}/close"))
         .acting_as(&kasir)
         .json(json!({ "counted_cash": 110_000 }))
         .await;

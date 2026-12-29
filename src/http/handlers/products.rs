@@ -154,12 +154,12 @@ pub async fn index(
 
     // Harga modal (HPP) hanya untuk admin; kasir cukup tahu harga jual dan stok.
     let mut products = serde_json::to_value(&products)?;
-    if !user.is_admin() {
-        if let Some(rows) = products.get_mut("data").and_then(serde_json::Value::as_array_mut) {
-            for row in rows {
-                if let Some(row) = row.as_object_mut() {
-                    row.remove("cost");
-                }
+    if !user.is_admin()
+        && let Some(rows) = products.get_mut("data").and_then(serde_json::Value::as_array_mut)
+    {
+        for row in rows {
+            if let Some(row) = row.as_object_mut() {
+                row.remove("cost");
             }
         }
     }

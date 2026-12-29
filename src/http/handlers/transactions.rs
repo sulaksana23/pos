@@ -265,6 +265,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, transaction: Transac
                 "points_discount": transaction.points_discount,
                 "voucher_code": transaction.voucher_code,
                 "voucher_discount": transaction.voucher_discount,
+                "adjustment": transaction.adjustment,
                 "receipt_url": route!(receipt::show, &transaction)?,
                 "status": transaction.status,
                 "voided_at": transaction.voided_at.map(|at| clock.stamp(at)),

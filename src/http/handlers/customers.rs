@@ -34,6 +34,8 @@ pub struct CustomerForm {
     pub email: Option<String>,
     #[validate(max_length(255))]
     pub note: Option<String>,
+    #[validate(min_value(0), max_value(1_000_000_000))]
+    pub credit_limit: Option<i64>,
 }
 
 #[derive(Serialize)]
@@ -43,6 +45,7 @@ pub struct CustomerPayload {
     pub phone: Option<String>,
     pub points: i64,
     pub debt: i64,
+    pub credit_limit: Option<i64>,
 }
 
 impl CustomerPayload {
@@ -53,6 +56,7 @@ impl CustomerPayload {
             phone: customer.phone.clone(),
             points: customer.points,
             debt: customer.debt,
+            credit_limit: customer.credit_limit,
         }
     }
 }
@@ -145,6 +149,7 @@ pub async fn store(input: ValidRequest<CustomerForm>) -> laravel::Result<Respons
         phone: phone.as_deref(),
         email: trimmed(&form.email).as_deref(),
         note: trimmed(&form.note).as_deref(),
+        credit_limit: form.credit_limit,
     })
     .await?;
 
@@ -252,6 +257,7 @@ pub async fn update(customer: Customer, Valid(form): Valid<CustomerForm>) -> lar
         phone: phone.clone(),
         email: trimmed(&form.email),
         note: trimmed(&form.note),
+        credit_limit: form.credit_limit,
     })
     .await?;
 

@@ -8,13 +8,15 @@ use crate::models::setting::TIMEZONES;
 use crate::models::{ActivityLog, Setting, User};
 
 /// Every key managed on the settings screen, in the order they are stored.
-const KEYS: [&str; 14] = [
+const KEYS: [&str; 16] = [
     "store_name",
     "store_address",
     "store_phone",
     "receipt_footer",
     "timezone",
     "require_shift",
+    "max_cashier_discount",
+    "cash_rounding",
     "default_tax_rate",
     "loyalty_earn_per",
     "loyalty_point_value",
@@ -39,6 +41,10 @@ pub struct SettingForm {
     #[validate(required, one_of(["Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"]))]
     pub timezone: String,
     pub require_shift: Option<bool>,
+    #[validate(min_value(0), max_value(100))]
+    pub max_cashier_discount: Option<i64>,
+    #[validate(one_of(["0", "100", "500", "1000"]))]
+    pub cash_rounding: Option<String>,
     #[validate(required, min_value(0), max_value(100))]
     pub default_tax_rate: Decimal,
     #[validate(min_value(0), max_value(100_000_000))]
@@ -81,6 +87,14 @@ impl SettingForm {
             (
                 "require_shift",
                 if self.require_shift.unwrap_or(false) { "1" } else { "0" }.to_owned(),
+            ),
+            (
+                "max_cashier_discount",
+                self.max_cashier_discount.unwrap_or(100).to_string(),
+            ),
+            (
+                "cash_rounding",
+                self.cash_rounding.clone().unwrap_or_else(|| "0".to_owned()),
             ),
             ("default_tax_rate", self.default_tax_rate.normalized().to_string()),
             ("loyalty_earn_per", self.loyalty_earn_per.unwrap_or(0).to_string()),
@@ -125,6 +139,8 @@ pub async fn edit() -> laravel::Result<Page> {
         "receipt_footer": receipt_footer,
         "timezone": Setting::timezone().await?,
         "require_shift": Setting::require_shift().await?,
+        "max_cashier_discount": Setting::max_cashier_discount().await?,
+        "cash_rounding": Setting::cash_rounding().await?.to_string(),
         "default_tax_rate": Setting::default_tax_rate().await?.normalized().to_string(),
         "loyalty_earn_per": Setting::loyalty_earn_per().await?,
         "loyalty_point_value": Setting::loyalty_point_value().await?,

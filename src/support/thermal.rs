@@ -341,6 +341,10 @@ pub async fn print_receipt(transaction_id: u64) -> Result<(), String> {
         );
     }
 
+    if transaction.adjustment > 0 {
+        printer.row("Pembulatan", &format!("- {}", money::rupiah(transaction.adjustment)));
+    }
+
     if transaction.points_redeemed > 0 {
         printer.row(
             &format!("Poin ditukar ({})", transaction.points_redeemed),

@@ -3,18 +3,30 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import Icon from '../../components/Icon';
 import AppLayout from '../../layouts/AppLayout';
 
-type Customer = { id: number; name: string; phone: string | null; email: string | null; note: string | null };
+type Customer = {
+    id: number;
+    name: string;
+    phone: string | null;
+    email: string | null;
+    note: string | null;
+    credit_limit: number | null;
+};
 
 export default function Edit({ customer }: { customer: Customer }) {
-    const { data, setData, put, processing, errors } = useForm({
+    const { data, setData, put, transform, processing, errors } = useForm({
         name: customer.name,
         phone: customer.phone ?? '',
         email: customer.email ?? '',
         note: customer.note ?? '',
+        credit_limit: customer.credit_limit === null ? '' : String(customer.credit_limit),
     });
 
     function submit(event: React.FormEvent) {
         event.preventDefault();
+        transform((form) => ({
+            ...form,
+            credit_limit: form.credit_limit.trim() === '' ? null : Number(form.credit_limit),
+        }));
         put(`/customers/${customer.id}`);
     }
 
@@ -90,6 +102,22 @@ export default function Edit({ customer }: { customer: Customer }) {
                             className="field"
                         />
                         {errors.note && <p className="field-error">{errors.note}</p>}
+                    </div>
+                    <div>
+                        <label htmlFor="credit_limit" className="field-label">
+                            Batas kasbon (Rp)
+                        </label>
+                        <input
+                            id="credit_limit"
+                            type="number"
+                            min={0}
+                            step={1000}
+                            placeholder="Kosongkan bila tanpa batas"
+                            value={data.credit_limit}
+                            onChange={(event) => setData('credit_limit', event.target.value)}
+                            className="field"
+                        />
+                        {errors.credit_limit && <p className="field-error">{errors.credit_limit}</p>}
                     </div>
                 </div>
 

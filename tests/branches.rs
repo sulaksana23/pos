@@ -324,7 +324,8 @@ async fn each_branch_follows_its_own_clock(app: Application) -> laravel::Result<
         .json(cart(&shop, 1))
         .await
         .assert_ok();
-    assert!(latest_sale().await?.receipt_no.starts_with("TRX-20261226-"));
+    let receipt_no = latest_sale().await?.receipt_no;
+    assert!(receipt_no.starts_with(&format!("TRX-{}-20261226-", shop.ubud.id)));
 
     Ok(())
 }
