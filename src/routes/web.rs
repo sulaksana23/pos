@@ -3,12 +3,12 @@ use laravel::prelude::*;
 use laravel::routing::resource;
 
 use crate::http::handlers::{
-    activity_logs, backups, balance_sheets, branches, cash_closings, categories, customer_display, customers,
-    dashboard, debts, expenses, home, kasir, kitchen, login, logout, modifier_groups, open_bills, product_batches,
-    product_imports, product_photos, product_units, products, promotions, purchase_documents, purchase_receipts,
-    purchase_refunds, purchase_returns, purchases, qris_charges, recipe_items, register, reports, reservations,
-    self_order, settings, shifts, stock_adjustments, stock_count_approvals, stock_count_items, stock_count_submissions,
-    stock_counts, stock_transfers, suppliers, tables, transactions, users, vouchers,
+    activity_logs, attendances, backups, balance_sheets, branches, cash_closings, categories, customer_display,
+    customers, dashboard, debts, expenses, home, kasir, kitchen, login, logout, modifier_groups, open_bills,
+    product_batches, product_imports, product_photos, product_units, products, promotions, purchase_documents,
+    purchase_receipts, purchase_refunds, purchase_returns, purchases, qris_charges, recipe_items, register, reports,
+    reservations, self_order, settings, shifts, stock_adjustments, stock_count_approvals, stock_count_items,
+    stock_count_submissions, stock_counts, stock_transfers, suppliers, tables, transactions, users, vouchers,
 };
 use crate::http::middleware::{
     admin_or_kasir_page, close_shift_first, close_stale_shift, ensure_active, ensure_admin, ensure_superadmin,
@@ -69,6 +69,10 @@ pub fn routes(route: &mut Router) {
             route.get("/customers/{customer}", customers::show);
             route.get("/debts", debts::index);
             route.post("/customers/{customer}/debt-payments", debts::store);
+
+            route.get("/attendances", attendances::index);
+            route.post("/attendances", attendances::store);
+            route.put("/attendances/{attendance}", attendances::update);
 
             route.get("/stock-counts", stock_counts::index);
             route.post("/stock-counts", stock_counts::store);

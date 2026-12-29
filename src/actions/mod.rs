@@ -1,3 +1,4 @@
+pub mod attendance;
 pub mod balance_sheet;
 pub mod daily_report;
 pub mod debts;

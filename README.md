@@ -136,6 +136,10 @@ Each cashier opens a shift with a starting float and closes it with the cash the
 
 ![A cashier shift in progress](docs/images/shift.png)
 
+### Attendance
+
+Staff clock in and out under **Absensi**; opening a cashier shift clocks the cashier in too. Each person sees their own days. Admins see everyone at the branch, with the times and total hours per person for the dates they choose, ready for payroll. Anyone can clock themselves out, and an admin can clock out someone who forgot.
+
 ### Expiry dates
 
 Record dates as goods arrive, see what has expired or soon will, and take it out of stock. The quantity left per date is an estimate that assumes the oldest goods sell first.
@@ -237,6 +241,7 @@ Also included: stock adjustments with CSV import and export, ESC/POS thermal pri
 | Sending stock, branch prices | Yes | Yes | No |
 | Receive stock sent to the branch | Yes | Yes | Yes, with a badge on *Kirim Stok* while a transfer waits |
 | Cashier shifts | All | All | Own only, blind count while open |
+| Attendance | All, with hours per person | All, with hours per person | Own only |
 | Product costs (HPP) | Yes | Yes | No, not sent to the cashier's device |
 | Sales history | All | All | Their own |
 | Voids, returns and exchanges | Yes | Yes | No |
