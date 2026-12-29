@@ -50,6 +50,7 @@ const navigation: NavGroup[] = [
             { href: '/products', label: 'Produk', icon: 'box' },
             { href: '/categories', label: 'Kategori', icon: 'tag', admin: true },
             { href: '/modifier-groups', label: 'Varian & Tambahan', icon: 'tag', admin: true },
+            { href: '/stock-counts', label: 'Stok Opname', icon: 'document-text' },
             { href: '/stock-adjustments', label: 'Penyesuaian Stok', icon: 'refresh', admin: true },
             { href: '/stock-transfers', label: 'Kirim Stok', icon: 'arrows-right-left' },
             { href: '/expiry', label: 'Kedaluwarsa', icon: 'calendar-days', admin: true },

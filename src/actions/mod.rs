@@ -18,5 +18,6 @@ pub mod returns;
 pub mod sales;
 pub mod self_order;
 pub mod stock;
+pub mod stock_counts;
 pub mod table_payments;
 pub mod transfers;
