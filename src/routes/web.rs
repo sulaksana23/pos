@@ -10,7 +10,7 @@ use crate::http::handlers::{
     shifts, stock_adjustments, stock_transfers, suppliers, tables, transactions, users, vouchers,
 };
 use crate::http::middleware::{
-    admin_or_kasir_page, ensure_active, ensure_admin, ensure_superadmin, same_branch, serves_tables, throttle_self_order,
+    admin_or_kasir_page, close_shift_first, close_stale_shift, ensure_active, ensure_admin, ensure_superadmin, same_branch, serves_tables, throttle_self_order,
 };
 
 pub fn routes(route: &mut Router) {
@@ -47,8 +47,8 @@ pub fn routes(route: &mut Router) {
     route
         .middleware((Authenticate, ensure_active, same_branch))
         .group(|route| {
-            route.get("/dashboard", dashboard::show).middleware(admin_or_kasir_page);
-            route.get("/kasir", kasir::index);
+            route.get("/dashboard", dashboard::show).middleware((admin_or_kasir_page, close_shift_first));
+            route.get("/kasir", kasir::index).middleware(close_stale_shift);
             route.post("/kasir", kasir::store);
             route.get("/customer-display", customer_display::show);
             route.post("/qris-charges", qris_charges::store);
@@ -96,7 +96,7 @@ pub fn routes(route: &mut Router) {
             });
             route.post("/transactions/{transaction}/print-thermal", transactions::print_thermal);
 
-            route.middleware(ensure_admin).group(|route| {
+            route.middleware((ensure_admin, close_shift_first)).group(|route| {
                 resource!(categories::{index, store, update, destroy});
                 route.get("/products/labels", products::labels);
                 route.get("/products/import", product_imports::create);

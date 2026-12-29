@@ -381,6 +381,9 @@ pub async fn store(
         return Ok(Json(SaleReceipt::new(&saved, &StoreClock::load().await?)?));
     }
 
+    if drawer::stale_shift_of(cashier.id).await?.is_some() {
+        invalid!(shift => "Shift sebelumnya belum ditutup. Tutup shift dulu sebelum mencatat penjualan.");
+    }
     if Setting::require_shift().await? && drawer::open_shift_of(cashier.id).await?.is_none() {
         invalid!(shift => "Buka shift dulu sebelum mencatat penjualan.");
     }

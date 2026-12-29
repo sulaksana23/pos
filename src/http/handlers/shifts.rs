@@ -102,6 +102,19 @@ pub async fn store(
             invalid!(opening_cash => "Anda masih punya shift yang belum ditutup.");
         }
 
+        // Ganti shift wajib closing: shift kasir sebelumnya di cabang ini harus ditutup dulu.
+        if let Some(previous) = CashierShift::query()
+            .filter(CashierShift::branch_id.eq(Branch::current_id()) & CashierShift::closed_at.is_null())
+            .with(CashierShift::user)
+            .first()
+            .await?
+        {
+            invalid!(opening_cash => format!(
+                "Shift {} belum ditutup. Ganti shift harus closing dulu: hitung uang laci dan tutup shift itu (atau minta admin menutupnya).",
+                previous.user.name
+            ));
+        }
+
         create!(CashierShift {
             branch_id: Branch::current_id(),
             user_id: user.id,
