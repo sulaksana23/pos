@@ -247,3 +247,70 @@ async fn selling_can_require_an_open_shift(app: Application) -> laravel::Result<
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_shift_left_open_from_yesterday_locks_the_cashier_until_closed(app: Application) -> laravel::Result<()> {
+    let kasir = User::factory().create().await?;
+    let product = product().await?;
+
+    at(&app, "01:00:00")?;
+    let shift = open(&app, &kasir, 100_000).await?;
+
+    app.travel_to("2026-12-27T01:00:00Z".parse::<Timestamp>()?);
+    app.get("/kasir").acting_as(&kasir).await.assert_redirect_to(format!("/shifts/{}", shift.id));
+    app.post("/kasir").acting_as(&kasir).json(cart(&product, 1)).await.assert_status(422);
+
+    app.post(&format!("/shifts/{}/close", shift.id))
+        .acting_as(&kasir)
+        .json(json!({ "counted_cash": 100_000 }))
+        .await;
+    app.get("/kasir").acting_as(&kasir).await.assert_inertia().component("Kasir");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_admin_closes_their_shift_before_managing_the_shop(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+
+    at(&app, "01:00:00")?;
+    let shift = open(&app, &admin, 50_000).await?;
+    let back = format!("/shifts/{}", shift.id);
+
+    app.get("/dashboard").acting_as(&admin).await.assert_redirect_to(&back);
+    app.get("/reports").acting_as(&admin).await.assert_redirect_to(&back);
+    app.get("/kasir").acting_as(&admin).await.assert_inertia().component("Kasir");
+
+    app.post(&format!("{back}/close"))
+        .acting_as(&admin)
+        .json(json!({ "counted_cash": 50_000 }))
+        .await;
+    app.get("/dashboard").acting_as(&admin).await.assert_inertia().component("Dashboard");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_next_cashier_opens_a_shift_only_after_the_previous_one_is_closed(app: Application) -> laravel::Result<()> {
+    let ani = User::factory().create().await?;
+    let budi = User::factory().create().await?;
+
+    at(&app, "01:00:00")?;
+    let morning = open(&app, &ani, 100_000).await?;
+
+    app.post("/shifts")
+        .acting_as(&budi)
+        .json(json!({ "opening_cash": 100_000 }))
+        .await
+        .assert_status(422);
+    assert_eq!(CashierShift::query().count().await?, 1);
+
+    app.post(&format!("/shifts/{}/close", morning.id))
+        .acting_as(&ani)
+        .json(json!({ "counted_cash": 100_000 }))
+        .await;
+    let evening = open(&app, &budi, 100_000).await?;
+    assert_eq!(evening.user_id, budi.id);
+
+    Ok(())
+}

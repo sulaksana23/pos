@@ -151,6 +151,14 @@ pub async fn shift_totals(shift: &CashierShift, end: Timestamp) -> laravel::Resu
     })
 }
 
+/// A shift the user left open from an earlier day: it must be closed before selling again.
+pub async fn stale_shift_of(user_id: u64) -> laravel::Result<Option<CashierShift>> {
+    let clock = crate::support::clock::StoreClock::load().await?;
+    let today = clock.start_of(clock.today())?;
+
+    Ok(open_shift_of(user_id).await?.filter(|shift| shift.opened_at < today))
+}
+
 pub async fn open_shift_of(user_id: u64) -> laravel::Result<Option<CashierShift>> {
     CashierShift::query()
         .filter(CashierShift::branch_id.eq(Branch::current_id()))
