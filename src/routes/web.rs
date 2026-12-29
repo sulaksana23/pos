@@ -5,10 +5,11 @@ use laravel::routing::resource;
 use crate::http::handlers::{
     activity_logs, attendances, backups, balance_sheets, branches, cash_closings, categories, customer_display,
     customers, dashboard, debts, expenses, home, kasir, kitchen, login, logout, modifier_groups, open_bills,
-    product_batches, product_imports, product_photos, product_units, products, promotions, purchase_documents,
-    purchase_receipts, purchase_refunds, purchase_returns, purchases, qris_charges, recipe_items, register, reports,
-    reservations, self_order, settings, shifts, stock_adjustments, stock_count_approvals, stock_count_items,
-    stock_count_submissions, stock_counts, stock_transfers, suppliers, tables, transactions, users, vouchers,
+    order_labels, product_batches, product_imports, product_photos, product_units, products, promotions,
+    purchase_documents, purchase_receipts, purchase_refunds, purchase_returns, purchases, qris_charges, recipe_items,
+    register, reports, reservations, self_order, settings, shifts, stock_adjustments, stock_count_approvals,
+    stock_count_items, stock_count_submissions, stock_counts, stock_transfers, suppliers, tables, transactions, users,
+    vouchers,
 };
 use crate::http::middleware::{
     admin_or_kasir_page, close_shift_first, close_stale_shift, ensure_active, ensure_admin, ensure_superadmin,
@@ -100,6 +101,7 @@ pub fn routes(route: &mut Router) {
                 route.get("/kitchen/feed", kitchen::feed);
                 route.patch("/kitchen/{kitchen_ticket}/status", kitchen::update_status);
                 route.get("/kitchen/{kitchen_ticket}/print", kitchen::print_ticket);
+                route.get("/kitchen/{kitchen_ticket}/labels", order_labels::kitchen_ticket);
                 route.post("/kitchen/{kitchen_ticket}/print-thermal", kitchen::print_thermal);
 
                 route.post("/open-bills", open_bills::store);
@@ -109,6 +111,7 @@ pub fn routes(route: &mut Router) {
                 route.delete("/open-bills/{open_bill}", open_bills::destroy);
             });
             route.post("/transactions/{transaction}/print-thermal", transactions::print_thermal);
+            route.get("/transactions/{transaction}/labels", order_labels::transaction);
 
             route.middleware((ensure_admin, close_shift_first)).group(|route| {
                 resource!(categories::{index, store, update, destroy});

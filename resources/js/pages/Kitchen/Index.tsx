@@ -226,6 +226,15 @@ export default function Index({ columns, stats, signature }: { columns: Columns;
                                             >
                                                 <Icon name="printer" className="size-3.5" />
                                             </a>
+                                            <a
+                                                href={`/kitchen/${ticket.id}/labels`}
+                                                target="_blank"
+                                                rel="noopener"
+                                                title="Cetak label gelas"
+                                                className="flex size-7 shrink-0 items-center justify-center rounded-md border border-slate-200 text-slate-500 hover:border-cyan-300 hover:text-cyan-700"
+                                            >
+                                                <Icon name="tag" className="size-3.5" />
+                                            </a>
                                         </div>
 
                                         {ticket.note && (
