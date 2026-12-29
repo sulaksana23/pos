@@ -103,6 +103,11 @@ Run several shops from one app. Stock, cash, tables and local time are kept per 
 
 Each cashier opens a shift with a starting float and closes it with the cash they counted. The difference shows per person.
 
+- **Blind count.** While the shift is open, a cashier sees only the starting float, not how much should be in the drawer. They count the cash and close the shift; the breakdown and the difference show once it is closed. Admins see the figures all along.
+- **Every handover is closed.** A branch has one open shift at a time: the next cashier opens theirs only after the previous shift, whoever it belongs to, is closed. Only that cashier or an admin can close it.
+- **Yesterday's shift comes first.** A shift left open from an earlier day sends the cashier page to that shift, and new sales are refused, until it is closed. Offline sales that sync late are still taken.
+- **Admins at the till.** An admin with an open shift closes it before opening the dashboard or any management page. The cashier page and actions such as voids keep working.
+
 ![A cashier shift in progress](docs/images/shift.png)
 
 ### Expiry dates
@@ -198,13 +203,15 @@ Also included: stock adjustments with CSV import and export, ESC/POS thermal pri
 
 | Area | Superadmin | Administrator | Cashier |
 | --- | --- | --- | --- |
-| Dashboard, cashier, open bills, reservations, kitchen | Yes | Yes | Yes |
+| Dashboard | Yes | Yes | No, sent to the cashier page |
+| Cashier, open bills, reservations, kitchen | Yes | Yes | Yes |
 | Customers and store credit payments | Yes | Yes | Yes |
 | Branches | All, can switch | Their own | Their own |
 | New branches and each branch's business type | Yes | No | No |
 | Sending stock, branch prices | Yes | Yes | No |
-| Receive stock sent to the branch | Yes | Yes | Yes |
-| Cashier shifts | All | All | Own only |
+| Receive stock sent to the branch | Yes | Yes | Yes, with a badge on *Kirim Stok* while a transfer waits |
+| Cashier shifts | All | All | Own only, blind count while open |
+| Product costs (HPP) | Yes | Yes | No, not sent to the cashier's device |
 | Sales history | All | All | Their own |
 | Voids, returns and exchanges | Yes | Yes | No |
 | Products, stock, expiry dates, suppliers and purchases | Yes | Yes | No |
@@ -290,6 +297,7 @@ Sign in with `admin@pos.test` and the password `password`.
 
 | Variable | What it does | Default |
 | --- | --- | --- |
+| `SERVER_HOST` | Address the app listens on; `0.0.0.0` lets phones on the same Wi-Fi reach it | `127.0.0.1` |
 | `SERVER_PORT` | Port the app listens on | `8000` |
 | `POS_TIMEZONE` | Shop time zone until one is chosen in Pengaturan | `Asia/Makassar` |
 | `POS_BACKUP_TIME`, `POS_BACKUP_KEEP` | When the nightly backup runs, and how many to keep | `23:30`, `14` |
@@ -318,6 +326,16 @@ For QRIS, set the Midtrans payment notification URL to `https://your-domain/api/
 | `resources/js/pages/` | React pages |
 | `database/` | Migrations and sample data |
 | `tests/` | Tests for each feature |
+
+### Phones and HTTPS without a server
+
+To try the app from a phone over the internet, run a temporary [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/) on the same computer:
+
+```sh
+cloudflared tunnel --url http://127.0.0.1:8003
+```
+
+It prints a random `https://….trycloudflare.com` address that changes on every restart, and works only while the computer is on. The app trusts the `X-Forwarded-*` headers only from `127.0.0.1`, so redirects stay on https behind the tunnel and nobody else on the network can fake them. Change the default `admin@pos.test` password before sharing the address. For a real shop, use a server with your own domain.
 
 ## Current limits
 
