@@ -118,18 +118,18 @@ async fn dashboard_summarizes_todays_sales_returns_low_stock_and_latest_transact
             rows.len() == 1 && rows[0]["name"] == "Keripik" && rows[0]["stock"] == 3
         });
 
+    // Kasir hanya mengasir: dashboard mengalihkan ke halaman kasir.
     app.get("/dashboard")
         .acting_as(&kasir)
         .await
-        .assert_inertia()
-        .component("Dashboard");
+        .assert_redirect_to("/kasir");
 
     Ok(())
 }
 
 #[laravel::test]
 async fn the_chart_covers_the_chosen_period(app: Application) -> laravel::Result<()> {
-    let kasir = User::factory().create().await?;
+    let kasir = User::factory().admin().create().await?;
 
     app.get("/dashboard?days=30")
         .acting_as(&kasir)

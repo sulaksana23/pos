@@ -2,7 +2,7 @@ use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::models::{Branch, Setting, User};
+use crate::models::{Branch, Setting, StockTransfer, User};
 use crate::support::clock::StoreClock;
 
 pub struct HandleInertiaRequests;
@@ -25,7 +25,18 @@ impl inertia::Middleware for HandleInertiaRequests {
             Vec::new()
         };
 
+        // Kiriman stok yang menunggu diterima cabang ini; tampil sebagai badge di menu.
+        let incoming_transfers = if user.is_some() {
+            StockTransfer::query()
+                .filter(StockTransfer::on_the_way() & StockTransfer::to_branch_id.eq(branch.id))
+                .count()
+                .await?
+        } else {
+            0
+        };
+
         Ok(props! {
+            incomingTransfers => incoming_transfers,
             version => env!("CARGO_PKG_VERSION"),
             today => StoreClock::load().await?.today().to_string(),
             branch => json!({ "id": branch.id, "name": branch.name, "business_type": branch.business_type }),

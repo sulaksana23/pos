@@ -14,7 +14,7 @@ type ProductRow = {
     name: string;
     category: string | null;
     price: number;
-    cost: number;
+    cost?: number;
     stock: number;
     stock_alert: number;
     wholesale_min_qty: number | null;

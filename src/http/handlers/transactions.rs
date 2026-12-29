@@ -197,7 +197,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, transaction: Transac
                 "tax_share": transaction_return.tax_share,
                 "refund_total": transaction_return.refund_total,
                 "debt_reduction": transaction_return.debt_reduction,
-                "cost_total": transaction_return.cost_total,
+                "cost_total": user.is_admin().then_some(transaction_return.cost_total),
                 "points_deducted": transaction_return.points_deducted,
                 "points_restored": transaction_return.points_restored,
                 "items": transaction_return.items.iter().map(|item| json!({

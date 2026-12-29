@@ -3,7 +3,7 @@ use laravel::http::{Next, middleware};
 use laravel::inertia;
 use laravel::prelude::*;
 
-use crate::http::handlers::login;
+use crate::http::handlers::{kasir, login};
 use crate::models::{Branch, User};
 
 /// Logs out users whose account an admin has deactivated since they signed in.
@@ -42,6 +42,16 @@ pub async fn ensure_superadmin(auth: Auth<User>, request: Request, next: Next) -
 pub async fn ensure_admin(auth: Auth<User>, request: Request, next: Next) -> laravel::Result<Response> {
     if !auth.user().await?.is_some_and(|user| user.is_admin()) {
         laravel::abort!(403, "Hanya admin yang boleh melakukan aksi ini.");
+    }
+
+    Ok(next.run(request).await)
+}
+
+/// Cashiers only sell: pages meant for managing the shop send them back to the cashier page.
+#[middleware]
+pub async fn admin_or_kasir_page(auth: Auth<User>, request: Request, next: Next) -> laravel::Result<Response> {
+    if !auth.user().await?.is_some_and(|user| user.is_admin()) {
+        return Ok(redirect!(kasir::index).into_response());
     }
 
     Ok(next.run(request).await)

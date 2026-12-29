@@ -26,7 +26,7 @@ const navigation: NavGroup[] = [
     {
         label: 'Penjualan',
         items: [
-            { href: '/dashboard', label: 'Dashboard', icon: 'grid', exact: true },
+            { href: '/dashboard', label: 'Dashboard', icon: 'grid', exact: true, admin: true },
             { href: '/kasir', label: 'Kasir', icon: 'calculator', exact: true },
             { href: '/transactions', label: 'Transaksi', icon: 'receipt' },
             { href: '/shifts', label: 'Shift Kasir', icon: 'clock' },
@@ -198,6 +198,14 @@ export default function AppLayout({
                                                 <span className="absolute inset-y-1 left-0 w-0.5 animate-fade-in rounded-full bg-cyan-500" />
                                             )}
                                             {item.label}
+                                            {item.href === '/stock-transfers' && props.incomingTransfers > 0 && (
+                                                <span
+                                                    className="ml-auto rounded-full bg-amber-500 px-1.5 text-[10px] leading-4 font-semibold text-white"
+                                                    title="Kiriman stok menunggu diterima"
+                                                >
+                                                    {props.incomingTransfers}
+                                                </span>
+                                            )}
                                         </Link>
                                     );
                                 })}

@@ -23,6 +23,8 @@ pub fn configure() -> ApplicationBuilder {
                 .health("/up");
         })
         .with_middleware(|middleware, _| {
+            // Cloudflare Tunnel / reverse proxy on this machine forwards HTTPS as X-Forwarded-*.
+            middleware.trust_proxies(["127.0.0.1/32", "::1/128"]);
             middleware.web(|web| {
                 web.append(use_branch);
                 web.append(inertia::middleware(HandleInertiaRequests));
