@@ -77,6 +77,12 @@ Mark a product as **Bahan baku** (ingredient) and give it a unit, like gram or m
 
 A void or return uses the recipe as it is now, so change a recipe rather than delete it while its sales may still come back.
 
+### Stock counts (stok opname)
+
+Anyone at the branch starts a count under **Stok Opname**, scans or searches each product and types what is on the shelf. Staff never see the system's number while counting. Once sent, an admin sees the system stock, the difference per product and what it is worth, then approves or cancels.
+
+Approval adds each difference to the stock as it is then, so sales made while counting are kept, and logs it as a *Stok opname* adjustment. A branch runs one count at a time. Recipe items aren't counted; their ingredients are.
+
 ### Barcodes and wholesale prices
 
 Scan a product with a USB or Bluetooth scanner to add it to the basket. Print barcode labels from the Products page. A wholesale price applies by itself once the basket reaches its quantity.
@@ -234,6 +240,7 @@ Also included: stock adjustments with CSV import and export, ESC/POS thermal pri
 | Product costs (HPP) | Yes | Yes | No, not sent to the cashier's device |
 | Sales history | All | All | Their own |
 | Voids, returns and exchanges | Yes | Yes | No |
+| Stock counts | Count and approve | Count and approve | Count only, without the system's numbers |
 | Products, recipes, stock, expiry dates, suppliers and purchases | Yes | Yes | No |
 | Reports, balance sheet, expenses and cash closing | Yes | Yes | No |
 | Users, settings, log and backups | Yes | Yes | No |
