@@ -30,6 +30,7 @@ const navigation: NavGroup[] = [
             { href: '/kasir', label: 'Kasir', icon: 'calculator', exact: true },
             { href: '/transactions', label: 'Transaksi', icon: 'receipt' },
             { href: '/shifts', label: 'Shift Kasir', icon: 'clock' },
+            { href: '/attendances', label: 'Absensi', icon: 'user' },
             { href: '/kitchen', label: 'Dapur', icon: 'fire', tables: true },
             { href: '/reservations', label: 'Reservasi', icon: 'calendar', tables: true },
             { href: '/tables', label: 'Meja', icon: 'qr', admin: true, tables: true },

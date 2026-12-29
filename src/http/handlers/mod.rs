@@ -1,4 +1,5 @@
 pub mod activity_logs;
+pub mod attendances;
 pub mod backups;
 pub mod balance_sheets;
 pub mod branches;

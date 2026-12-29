@@ -1,4 +1,5 @@
 pub mod activity_log;
+pub mod attendance;
 pub mod balance_entry;
 pub mod branch;
 pub mod branch_price;
@@ -34,6 +35,7 @@ pub mod user;
 pub mod voucher;
 
 pub use activity_log::{ACTIONS as ACTIVITY_ACTIONS, ActivityLog};
+pub use attendance::Attendance;
 pub use balance_entry::{BalanceEntry, BalanceKind};
 pub use branch::{Branch, BranchFactory, BusinessType};
 pub use branch_price::BranchPrice;

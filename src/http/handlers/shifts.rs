@@ -5,7 +5,7 @@ use laravel::prelude::*;
 use laravel::validation::{ValidRequest, invalid};
 use serde_json::{Value, json};
 
-use crate::actions::drawer;
+use crate::actions::{attendance, drawer};
 use crate::models::{ActivityLog, Branch, CashDirection, CashierShift, CashierShiftMovement, User};
 use crate::support::clock::StoreClock;
 use crate::support::money;
@@ -114,6 +114,8 @@ pub async fn store(
                 previous.user.name
             ));
         }
+
+        attendance::clock_in(&user).await?;
 
         create!(CashierShift {
             branch_id: Branch::current_id(),

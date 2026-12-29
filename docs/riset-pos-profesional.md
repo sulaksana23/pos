@@ -34,7 +34,7 @@ Diurutkan dari yang paling berguna untuk toko/kafe kecil-menengah dan paling mun
 |---|---|---|---|---|
 | 1 | **Resep & bahan baku**: jual 1 kopi susu mengurangi stok kopi, susu, gula, cup; HPP dari resep | Olsera, Majoo | Inti untuk kafe/resto: stok bahan & HPP akurat | Tidak |
 | 2 | **Stok opname terjadwal**: hitung fisik per lokasi, selisih otomatis, persetujuan admin | Majoo, Olsera | Mencegah kebocoran stok | Tidak |
-| 3 | **Struk digital lewat WhatsApp/email** untuk setiap penjualan | Moka | Hemat kertas, pelanggan simpan bukti | Tidak (WA buka pesan, seperti kasbon) |
+| 3 | ~~Struk digital lewat WhatsApp~~ — **sudah ada** (layar kasir dan detail transaksi); email belum | Moka | Hemat kertas, pelanggan simpan bukti | Tidak |
 | 4 | **Absensi karyawan** (masuk/pulang dari HP, terhubung shift) | Olsera, Majoo, Toast | Sering diminta pemilik toko | Tidak |
 | 5 | **Cetak label pesanan** (stiker gelas: nama, varian, catatan) | Olsera (beverages) | Wajib untuk kedai minuman | Tidak (printer label) |
 | 6 | **Nomor seri / IMEI** per unit barang | Olsera (elektronik) | Toko HP/elektronik, garansi | Tidak |
@@ -46,9 +46,9 @@ Diurutkan dari yang paling berguna untuk toko/kafe kecil-menengah dan paling mun
 
 ## Usulan urutan kerja
 
-1. Resep & bahan baku (paling berdampak untuk kafe/resto).
-2. Stok opname.
-3. Struk digital WhatsApp.
+1. ✅ Resep & bahan baku.
+2. ✅ Stok opname.
+3. ✅ Struk WhatsApp (ternyata sudah ada).
 4. Absensi karyawan terhubung shift.
 5. Label pesanan minuman.
 
