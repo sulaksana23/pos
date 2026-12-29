@@ -17,6 +17,7 @@ pub mod login;
 pub mod logout;
 pub mod modifier_groups;
 pub mod open_bills;
+pub mod order_labels;
 pub mod product_batches;
 pub mod product_imports;
 pub mod product_photos;

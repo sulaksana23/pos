@@ -146,6 +146,10 @@ Record dates as goods arrive, see what has expired or soon will, and take it out
 
 ![Expired and soon to expire goods](docs/images/kedaluwarsa.png)
 
+### Cup labels
+
+Print a sticker for every cup or package from the receipt after payment (**Cetak label gelas**), from a sale's page (**Label**), or from a ticket on the kitchen board before it is paid. Each label shows the item, its options without prices, the note, the order (table or customer), the last digits of its number and the time, numbered like 2/3. Choose 58 × 40, 50 × 30 or 40 × 30 mm; the choice is kept on that device. Labels print through the browser on any label printer it can use.
+
 ### Kitchen
 
 Tickets move from queued to cooking, ready and done, and new orders appear by themselves.

@@ -304,6 +304,14 @@ export default function Show({
                         </a>
                     )}
                     <a
+                        href={`/transactions/${transaction.id}/labels`}
+                        target="_blank"
+                        rel="noopener"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700"
+                    >
+                        <Icon name="tag" className="size-3.5" /> Label
+                    </a>
+                    <a
                         href={`/transactions/${transaction.id}/receipt`}
                         target="_blank"
                         rel="noopener"

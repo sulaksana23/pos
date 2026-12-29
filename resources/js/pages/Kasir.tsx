@@ -72,6 +72,7 @@ type ReceiptItem = {
 type Receipt = {
     /** Printed from this device; the server hasn't numbered the sale yet. */
     offline?: boolean;
+    id?: number;
     receipt_no: string;
     receipt_url: string;
     date: string;
@@ -2544,6 +2545,16 @@ export default function Kasir({
                                     className="mx-4 mb-2 flex h-9 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
                                 >
                                     Kirim struk lewat WhatsApp
+                                </a>
+                            )}
+                            {!receipt.offline && receipt.id !== undefined && (
+                                <a
+                                    href={`/transactions/${receipt.id}/labels`}
+                                    target="_blank"
+                                    rel="noopener"
+                                    className="mx-4 mb-2 flex h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700"
+                                >
+                                    <Icon name="tag" className="size-3.5" /> Cetak label gelas
                                 </a>
                             )}
                             <div className="flex gap-2 p-4 pt-0">
