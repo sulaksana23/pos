@@ -148,7 +148,7 @@ export default function kasir(config) {
                 if (matches.length > 0) return;
                 this.scanError = 'Barang dengan kode "' + this.keyword.trim() + '" tidak ditemukan.';
             } else if (this.cartQty(product.id) >= product.stock) {
-                this.scanError = 'Stok ' + product.name + ' tidak cukup (tersisa ' + product.stock + ').';
+                this.scanError = 'Stok ' + product.name + ' tidak cukup (tersisa ' + this.numberFormat(product.stock) + ').';
             } else {
                 this.addToCart(product);
             }
@@ -167,7 +167,7 @@ export default function kasir(config) {
 
         addUnit(product, unit) {
             if (this.cartQty(product.id) + unit.qty > product.stock) {
-                this.scanError = 'Stok ' + product.name + ' tidak cukup untuk satu ' + unit.name + ' (tersisa ' + product.stock + ').';
+                this.scanError = 'Stok ' + product.name + ' tidak cukup untuk satu ' + unit.name + ' (tersisa ' + this.numberFormat(product.stock) + ').';
                 return;
             }
 

@@ -70,11 +70,11 @@
                 </div>
                 <div>
                     <label for="unit_qty" class="label">Isi</label>
-                    <input id="unit_qty" type="number" name="qty" required min="2" step="1" placeholder="24" value="{{ $unitInput['qty'] ?? '' }}" class="input tabular-nums" />
+                    <input id="unit_qty" type="text" inputmode="numeric" x-number name="qty" required placeholder="24" value="{{ $unitInput['qty'] ?? '' }}" class="input tabular-nums" />
                 </div>
                 <div>
                     <label for="unit_price" class="label">Harga jual (Rp)</label>
-                    <input id="unit_price" type="text" inputmode="numeric" x-money name="price" required value="{{ $unitInput['price'] ?? '' }}" class="input tabular-nums" />
+                    <input id="unit_price" type="text" inputmode="numeric" x-number name="price" required value="{{ $unitInput['price'] ?? '' }}" class="input tabular-nums" />
                 </div>
                 <div>
                     <label for="unit_barcode" class="label">Barcode</label>
@@ -129,7 +129,7 @@
                         </div>
                         <div>
                             <label for="recipe_qty" class="label">Jumlah</label>
-                            <input id="recipe_qty" type="number" name="qty" required min="1" step="1" value="{{ $recipeInput['qty'] ?? '' }}" class="input tabular-nums" />
+                            <input id="recipe_qty" type="text" inputmode="numeric" x-number name="qty" required value="{{ $recipeInput['qty'] ?? '' }}" class="input tabular-nums" />
                         </div>
                         <button type="submit" class="btn btn-primary max-sm:col-span-2"><x-icon name="plus" /> Tambah</button>
                         @foreach ($errors->recipe->all() as $message)

@@ -19,7 +19,7 @@
                 @csrf
                 <div class="w-full sm:w-56">
                     <label for="opening_cash" class="label">Uang awal di laci (Rp)</label>
-                    <input id="opening_cash" type="text" inputmode="numeric" x-money name="opening_cash" required value="{{ old('opening_cash') }}" class="input tabular-nums" />
+                    <input id="opening_cash" type="text" inputmode="numeric" x-number name="opening_cash" required value="{{ old('opening_cash') }}" class="input tabular-nums" />
                 </div>
                 <button type="submit" class="btn btn-primary">Buka shift</button>
                 @error('opening_cash')<p class="w-full text-[11px] text-rose-600">{{ $message }}</p>@enderror

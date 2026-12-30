@@ -390,7 +390,7 @@
                                         class="input h-8 min-w-0 flex-1 text-xs">
                                     <option value="">— Pilih produk pengganti —</option>
                                     <template x-for="product in products" :key="product.id">
-                                        <option :value="product.id" x-text="`${product.name} — Rp ${numberFormat(product.price)} (stok ${product.stock})`"></option>
+                                        <option :value="product.id" x-text="`${product.name} — Rp ${numberFormat(product.price)} (stok ${numberFormat(product.stock)})`"></option>
                                     </template>
                                 </select>
                                 <input type="number" x-model.number="row.qty" :name="`replacement[${index}][qty]`" min="1" max="999" step="1" required
@@ -443,7 +443,7 @@
                 <div class="mt-2 flex flex-wrap items-end gap-2" x-show="paymentMethod === 'cash'">
                     <div class="w-56">
                         <label for="exchange-cash" class="label">Uang tunai diterima (Rp)</label>
-                        <input id="exchange-cash" type="text" inputmode="numeric" x-money name="cash" x-model.number="cashInput"
+                        <input id="exchange-cash" type="text" inputmode="numeric" x-number name="cash" x-model.number="cashInput"
                                class="input tabular-nums" />
                     </div>
                     <button type="button" @click="cashInput = total()" class="btn btn-ghost btn-sm"><x-icon name="banknotes" /> Isi pas</button>

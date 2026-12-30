@@ -104,14 +104,14 @@
                     <div class="grid gap-3 sm:grid-cols-2">
                         <div>
                             <label for="loyalty_earn_per" class="label">Poin pelanggan: belanja per 1 poin (Rp)</label>
-                            <input id="loyalty_earn_per" type="text" inputmode="numeric" x-money name="loyalty_earn_per"
+                            <input id="loyalty_earn_per" type="text" inputmode="numeric" x-number name="loyalty_earn_per"
                                    value="{{ old('loyalty_earn_per', $settings['loyalty_earn_per']) }}" class="input tabular-nums" />
                             <p class="mt-1 text-[11px] text-slate-400">mis. 10.000 = 1 poin tiap belanja Rp 10.000 (setelah diskon, sebelum PPN). 0 = nonaktif.</p>
                             @error('loyalty_earn_per')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
                         </div>
                         <div>
                             <label for="loyalty_point_value" class="label">Nilai tukar 1 poin (Rp)</label>
-                            <input id="loyalty_point_value" type="text" inputmode="numeric" x-money name="loyalty_point_value"
+                            <input id="loyalty_point_value" type="text" inputmode="numeric" x-number name="loyalty_point_value"
                                    value="{{ old('loyalty_point_value', $settings['loyalty_point_value']) }}" class="input tabular-nums" />
                             <p class="mt-1 text-[11px] text-slate-400">Potongan harga per poin yang ditukar di kasir. 0 = penukaran nonaktif.</p>
                             @error('loyalty_point_value')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror

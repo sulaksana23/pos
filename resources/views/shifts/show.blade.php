@@ -69,7 +69,7 @@
                                     <option value="{{ $value }}" @selected(old('direction') === $value)>{{ $label }}</option>
                                 @endforeach
                             </select>
-                            <input type="text" inputmode="numeric" x-money name="amount" required aria-label="Jumlah uang" placeholder="Jumlah (Rp)" value="{{ old('amount') }}" class="input tabular-nums" />
+                            <input type="text" inputmode="numeric" x-number name="amount" required aria-label="Jumlah uang" placeholder="Jumlah (Rp)" value="{{ old('amount') }}" class="input tabular-nums" />
                             <input type="text" name="note" maxlength="255" required aria-label="Keterangan" placeholder="Untuk apa? mis. setor ke pemilik" value="{{ $errors->has('amount') ? old('note') : '' }}" class="input" />
                             <button type="submit" class="btn btn-ghost">Catat</button>
                         </div>
@@ -96,7 +96,7 @@
                 <h3 class="card-title">Tutup shift</h3>
                 <div>
                     <label for="counted_cash" class="label">Uang yang dihitung di laci (Rp)</label>
-                    <input id="counted_cash" type="text" inputmode="numeric" x-money name="counted_cash" required x-model="counted" class="input tabular-nums" />
+                    <input id="counted_cash" type="text" inputmode="numeric" x-number name="counted_cash" required x-model="counted" class="input tabular-nums" />
                     @error('counted_cash')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
                 </div>
                 <p x-show="counted !== '' && expected !== null" x-cloak class="text-xs font-semibold tabular-nums"

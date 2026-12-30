@@ -88,7 +88,7 @@
                             <input type="hidden" :name="'options[' + index + '][id]'" :value="option.id ?? ''" />
                             <input type="text" :name="'options[' + index + '][name]'" x-model="option.name" required maxlength="64"
                                    placeholder="mis. Large" aria-label="Nama opsi" class="input h-8" />
-                            <input type="text" inputmode="numeric" x-money :name="'options[' + index + '][price]'" x-model="option.price"
+                            <input type="text" inputmode="numeric" x-number :name="'options[' + index + '][price]'" x-model="option.price"
                                    aria-label="Harga tambahan" class="input h-8 tabular-nums" />
                             <label class="flex items-center gap-1 text-[11px] text-slate-500">
                                 <input type="checkbox" :name="'options[' + index + '][is_active]'" value="1" x-model="option.is_active"

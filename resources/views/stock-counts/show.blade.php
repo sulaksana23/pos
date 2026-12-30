@@ -59,7 +59,7 @@
                     <div class="min-w-40 flex-1">
                         <p class="text-xs font-semibold text-slate-800" x-text="picked.name"></p>
                         <label for="counted" class="label" x-text="'Jumlah di rak' + (picked.unit_name ? ' (' + picked.unit_name + ')' : '')"></label>
-                        <input id="counted" x-ref="qty" type="number" name="counted" min="0" step="1" required x-model="qty" class="input tabular-nums" />
+                        <input id="counted" x-ref="qty" type="text" inputmode="numeric" x-number name="counted" required x-model="qty" class="input tabular-nums" />
                     </div>
                     <button type="submit" class="btn btn-primary">Simpan</button>
                     <button type="button" @click="picked = null" class="btn btn-ghost">Batal</button>

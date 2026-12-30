@@ -2,7 +2,7 @@
     $canSend = auth()->user()->isAdmin();
     $productOptions = $products->map(fn ($product) => [
         'id' => $product->id,
-        'label' => "{$product->name} ({$product->sku}), stok {$product->stock}",
+        'label' => "{$product->name} ({$product->sku}), stok ".\App\Support\Money::number($product->stock),
         'stock' => $product->stock,
     ])->values();
 @endphp
@@ -43,7 +43,7 @@
                                     <option :value="option.id" x-text="option.label" :selected="String(option.id) === String(item.product_id)"></option>
                                 </template>
                             </select>
-                            <input type="number" :name="'items[' + index + '][qty]'" x-model="item.qty" min="1" :max="stock(item.product_id)" required aria-label="Jumlah" placeholder="Jumlah" class="input w-20 shrink-0 tabular-nums" />
+                            <input type="text" inputmode="numeric" x-number :name="'items[' + index + '][qty]'" x-model="item.qty" required aria-label="Jumlah" placeholder="Jumlah" class="input w-20 shrink-0 tabular-nums" />
                             <button type="button" @click="items.splice(index, 1)" :disabled="items.length === 1" aria-label="Hapus baris" class="flex h-8 w-6 shrink-0 items-center justify-center text-slate-400 transition hover:text-rose-600 disabled:opacity-30"><x-icon name="trash" class="h-3.5 w-3.5" /></button>
                         </div>
                     </template>
@@ -87,8 +87,8 @@
                                 <div class="mt-2 space-y-2">
                                     @foreach ($transfer->items as $item)
                                         <label class="flex items-center justify-between gap-3 text-slate-700">
-                                            <span class="min-w-0">{{ $item->product_name }} <span class="text-slate-500">(dikirim {{ $item->qty }})</span></span>
-                                            <input type="number" name="received[{{ $item->id }}]" value="{{ old("received.{$item->id}", $item->qty) }}" min="0" max="{{ $item->qty }}" required class="input w-20 shrink-0 tabular-nums" />
+                                            <span class="min-w-0">{{ $item->product_name }} <span class="text-slate-500">(dikirim @angka($item->qty))</span></span>
+                                            <input type="text" inputmode="numeric" x-number name="received[{{ $item->id }}]" value="{{ old("received.{$item->id}", $item->qty) }}" required class="input w-20 shrink-0 tabular-nums" />
                                         </label>
                                     @endforeach
                                 </div>

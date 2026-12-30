@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -27,7 +28,7 @@ class StockTransferItem extends Model
         $short = $this->qty_received === null ? 0 : $this->qty - $this->qty_received;
 
         return $short > 0
-            ? "{$this->product_name} ({$this->qty_received} dari {$this->qty}, kurang {$short})"
-            : "{$this->product_name} ({$this->qty})";
+            ? "{$this->product_name} (".Money::number($this->qty_received).' dari '.Money::number($this->qty).', kurang '.Money::number($short).')'
+            : "{$this->product_name} (".Money::number($this->qty).')';
     }
 }

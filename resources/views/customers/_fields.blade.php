@@ -21,7 +21,7 @@
 @if (auth()->user()->isAdmin())
     <div>
         <label for="credit_limit" class="label">Batas kasbon (Rp)</label>
-        <input id="credit_limit" type="text" inputmode="numeric" x-money name="credit_limit" value="{{ old('credit_limit', $customer?->credit_limit) }}" placeholder="Kosongkan bila tidak dibatasi" class="input tabular-nums" />
+        <input id="credit_limit" type="text" inputmode="numeric" x-number name="credit_limit" value="{{ old('credit_limit', $customer?->credit_limit) }}" placeholder="Kosongkan bila tidak dibatasi" class="input tabular-nums" />
         @error('credit_limit')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
     </div>
 @endif

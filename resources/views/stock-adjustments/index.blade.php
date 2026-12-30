@@ -89,11 +89,11 @@
                                 <p class="font-medium text-slate-800">{{ $adjustment->product->name ?? '—' }}</p>
                                 <p class="font-mono text-[10px] text-slate-400">{{ $adjustment->product->sku ?? '' }}</p>
                             </td>
-                            <td data-label="Sebelum" class="td text-center tabular-nums">{{ $adjustment->qty_before }}</td>
+                            <td data-label="Sebelum" class="td text-center tabular-nums">@angka($adjustment->qty_before)</td>
                             <td data-label="Perubahan" class="td text-center font-semibold tabular-nums {{ $adjustment->qty_change > 0 ? 'text-emerald-600' : 'text-rose-600' }}">
-                                {{ $adjustment->qty_change > 0 ? '+' : '' }}{{ $adjustment->qty_change }}
+                                {{ $adjustment->qty_change > 0 ? '+' : '' }}@angka($adjustment->qty_change)
                             </td>
-                            <td data-label="Sesudah" class="td text-center font-semibold text-slate-800 tabular-nums">{{ $adjustment->qty_after }}</td>
+                            <td data-label="Sesudah" class="td text-center font-semibold text-slate-800 tabular-nums">@angka($adjustment->qty_after)</td>
                             <td data-label="Alasan" class="td">
                                 <span class="badge badge-slate">{{ $adjustment->reasonLabel() }}</span>
                             </td>

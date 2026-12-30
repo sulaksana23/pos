@@ -18,16 +18,16 @@
     </div>
     <div>
         <label for="value" class="label">Nilai <span class="text-rose-500">*</span> <span class="text-slate-400" x-text="type === 'percent' ? '(%)' : '(Rp)'"></span></label>
-        <input id="value" type="text" inputmode="numeric" x-money name="value" value="{{ old('value', $voucher->value) }}" required class="input tabular-nums" />
+        <input id="value" type="text" inputmode="numeric" x-number name="value" value="{{ old('value', $voucher->value) }}" required class="input tabular-nums" />
         @error('value')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
     </div>
     <div>
         <label for="min_spend" class="label">Minimal belanja (Rp)</label>
-        <input id="min_spend" type="text" inputmode="numeric" x-money name="min_spend" value="{{ old('min_spend', $voucher->min_spend) }}" placeholder="0" class="input tabular-nums" />
+        <input id="min_spend" type="text" inputmode="numeric" x-number name="min_spend" value="{{ old('min_spend', $voucher->min_spend) }}" placeholder="0" class="input tabular-nums" />
     </div>
     <div x-show="type === 'percent'">
         <label for="max_discount" class="label">Maksimal potongan (Rp)</label>
-        <input id="max_discount" type="text" inputmode="numeric" x-money name="max_discount" value="{{ old('max_discount', $voucher->max_discount) }}" placeholder="tanpa batas" class="input tabular-nums" />
+        <input id="max_discount" type="text" inputmode="numeric" x-number name="max_discount" value="{{ old('max_discount', $voucher->max_discount) }}" placeholder="tanpa batas" class="input tabular-nums" />
     </div>
     <div>
         <label for="starts_at" class="label">Berlaku mulai</label>

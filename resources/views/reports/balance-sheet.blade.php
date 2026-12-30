@@ -58,7 +58,7 @@
             </div>
             <div>
                 <label for="amount" class="label">Jumlah (Rp)</label>
-                <input id="amount" type="text" x-money.negative name="amount" value="{{ old('amount') }}" required class="input tabular-nums" />
+                <input id="amount" type="text" x-number.negative name="amount" value="{{ old('amount') }}" required class="input tabular-nums" />
             </div>
             <div>
                 <label for="date" class="label">Tanggal</label>

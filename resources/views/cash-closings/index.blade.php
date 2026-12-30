@@ -111,14 +111,14 @@
 
                     <div>
                         <label for="opening_cash" class="label">Kas awal di laci (Rp) <span class="text-rose-500">*</span></label>
-                        <input id="opening_cash" type="text" inputmode="numeric" x-money name="opening_cash" required x-model.number="opening"
+                        <input id="opening_cash" type="text" inputmode="numeric" x-number name="opening_cash" required x-model.number="opening"
                                class="input tabular-nums" />
                         @error('opening_cash')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
                     </div>
 
                     <div>
                         <label for="counted_cash" class="label">Kas dihitung fisik (Rp) <span class="text-rose-500">*</span></label>
-                        <input id="counted_cash" type="text" inputmode="numeric" x-money name="counted_cash" required x-model.number="counted"
+                        <input id="counted_cash" type="text" inputmode="numeric" x-number name="counted_cash" required x-model.number="counted"
                                class="input tabular-nums" />
                         @error('counted_cash')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
                     </div>

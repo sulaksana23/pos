@@ -230,7 +230,7 @@
                             <p class="text-[10px] text-slate-400">{{ $product->sku }}</p>
                         </div>
                         <span class="badge {{ $product->stock <= 0 ? 'badge-rose' : 'badge-amber' }} tabular-nums">
-                            {{ $product->stock <= 0 ? 'habis' : 'sisa ' . $product->stock }}
+                            {{ $product->stock <= 0 ? 'habis' : 'sisa '.\App\Support\Money::number($product->stock) }}
                         </span>
                         @if (auth()->user()->isAdmin())
                             <a href="{{ route('stock-adjustments.create', ['product' => $product->id]) }}"

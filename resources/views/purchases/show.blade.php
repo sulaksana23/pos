@@ -88,7 +88,7 @@
                     <div class="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-1.5 text-xs">
                         <span class="min-w-40 flex-1 font-medium text-slate-800">
                             <span x-text="line.name"></span>
-                            <span class="block text-[11px] font-normal text-slate-500">sisa <span x-text="line.outstanding"></span></span>
+                            <span class="block text-[11px] font-normal text-slate-500">sisa <span x-text="Number(line.outstanding).toLocaleString('id-ID')"></span></span>
                         </span>
                         <input type="hidden" :name="'qty[' + line.id + ']'" :value="line.arriving" />
                         @include('purchases._pack-qty', ['field' => 'arriving', 'limit' => 'outstanding', 'label' => 'Datang'])
@@ -259,7 +259,7 @@
                         <div class="grid grid-cols-2 gap-2">
                             <div>
                                 <label for="amount" class="label">Jumlah (Rp)</label>
-                                <input id="amount" type="text" inputmode="numeric" x-money name="amount" value="{{ old('amount', $due) }}" required class="input tabular-nums" />
+                                <input id="amount" type="text" inputmode="numeric" x-number name="amount" value="{{ old('amount', $due) }}" required class="input tabular-nums" />
                             </div>
                             <div>
                                 <label for="paid_at" class="label">Tanggal</label>

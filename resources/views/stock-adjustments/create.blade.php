@@ -24,7 +24,7 @@
                         <option value="">— Pilih produk —</option>
                         @foreach ($products as $product)
                             <option value="{{ $product->id }}" @selected((string) old('product_id', request('product')) === (string) $product->id)>
-                                {{ $product->name }} — {{ $product->sku }} (stok {{ $product->stock }})
+                                {{ $product->name }} — {{ $product->sku }} (stok @angka($product->stock))
                             </option>
                         @endforeach
                     </select>
@@ -43,7 +43,7 @@
                     </div>
                     <div>
                         <label for="qty" class="label">Jumlah <span class="text-rose-500">*</span></label>
-                        <input id="qty" type="number" name="qty" min="0" max="1000000" step="1" required
+                        <input id="qty" type="text" inputmode="numeric" x-number name="qty" required
                                value="{{ old('qty') }}" placeholder="0" class="input tabular-nums" />
                         @error('qty')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
                     </div>

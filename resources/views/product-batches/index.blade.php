@@ -29,7 +29,7 @@
                         <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
                             <div class="min-w-40 flex-1">
                                 <p class="text-[13px] font-medium text-slate-800">{{ $batch->product->name }}</p>
-                                <p class="text-[11px] text-slate-500 tabular-nums">{{ $batch->expires_at->format('d/m/Y') }}, sisa {{ $batch->remaining }}</p>
+                                <p class="text-[11px] text-slate-500 tabular-nums">{{ $batch->expires_at->format('d/m/Y') }}, sisa @angka($batch->remaining)</p>
                             </div>
                             <span class="badge {{ $batch->days_left < 0 ? 'badge-rose' : ($batch->days_left <= $warningDays ? 'badge-amber' : 'badge-slate') }}">
                                 {{ $batch->days_left < 0 ? 'Lewat '.abs($batch->days_left).' hari' : ($batch->days_left === 0 ? 'Hari ini' : $batch->days_left.' hari lagi') }}
@@ -46,7 +46,7 @@
                         <form method="POST" action="{{ route('expiry.discard', $batch) }}" x-show="discarding" x-cloak class="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600">
                             @csrf
                             <label for="discard-{{ $batch->id }}">Jumlah dibuang</label>
-                            <input id="discard-{{ $batch->id }}" type="number" name="qty" min="1" max="{{ $batch->remaining }}" required value="{{ $batch->remaining }}" class="input h-8 w-20 tabular-nums" />
+                            <input id="discard-{{ $batch->id }}" type="text" inputmode="numeric" x-number name="qty" required value="{{ $batch->remaining }}" class="input h-8 w-20 tabular-nums" />
                             <button type="submit" class="btn btn-danger btn-sm">Kurangi stok</button>
                         </form>
                     </li>
@@ -77,7 +77,7 @@
             <div class="grid grid-cols-[90px_1fr] gap-2">
                 <div>
                     <label for="batch_qty" class="label">Jumlah</label>
-                    <input id="batch_qty" type="number" name="qty" min="1" required class="input tabular-nums" />
+                    <input id="batch_qty" type="text" inputmode="numeric" x-number name="qty" required class="input tabular-nums" />
                 </div>
                 <div>
                     <label for="batch_date" class="label">Kedaluwarsa</label>

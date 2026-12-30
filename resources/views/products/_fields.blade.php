@@ -61,13 +61,13 @@
 <div class="grid gap-3 sm:grid-cols-2">
     <div>
         <label for="price" class="label">Harga jual (Rp) <span class="text-rose-500">*</span></label>
-        <input id="price" type="text" inputmode="numeric" x-money name="price" value="{{ old('price', $product?->price) }}" required
+        <input id="price" type="text" inputmode="numeric" x-number name="price" value="{{ old('price', $product?->price) }}" required
                class="input tabular-nums" />
         @error('price')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
     </div>
     <div>
         <label for="cost" class="label">Harga beli (Rp)</label>
-        <input id="cost" type="text" inputmode="numeric" x-money name="cost" value="{{ old('cost', $product?->cost) }}"
+        <input id="cost" type="text" inputmode="numeric" x-number name="cost" value="{{ old('cost', $product?->cost) }}"
                class="input tabular-nums" />
         @error('cost')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
     </div>
@@ -82,7 +82,7 @@
     </div>
     <div>
         <label for="wholesale_price" class="label">Harga grosir per barang (Rp)</label>
-        <input id="wholesale_price" type="text" inputmode="numeric" x-money name="wholesale_price" value="{{ old('wholesale_price', $product?->wholesale_price) }}"
+        <input id="wholesale_price" type="text" inputmode="numeric" x-number name="wholesale_price" value="{{ old('wholesale_price', $product?->wholesale_price) }}"
                placeholder="Kosongkan bila tidak ada" class="input tabular-nums" />
         @error('wholesale_price')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
     </div>
@@ -96,7 +96,7 @@
             @foreach ($branches as $branch)
                 <div>
                     <label for="branch_price_{{ $branch->id }}" class="label">{{ $branch->name }} (Rp)</label>
-                    <input id="branch_price_{{ $branch->id }}" type="text" inputmode="numeric" x-money name="branch_prices[{{ $branch->id }}]" value="{{ old("branch_prices.{$branch->id}", $branchPrices[$branch->id] ?? '') }}"
+                    <input id="branch_price_{{ $branch->id }}" type="text" inputmode="numeric" x-number name="branch_prices[{{ $branch->id }}]" value="{{ old("branch_prices.{$branch->id}", $branchPrices[$branch->id] ?? '') }}"
                            placeholder="{{ $product ? \App\Support\Money::number($product->price) : '' }}" class="input tabular-nums" />
                     @error("branch_prices.{$branch->id}")<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
                 </div>
@@ -108,13 +108,13 @@
 <div class="grid gap-3 sm:grid-cols-2">
     <div>
         <label for="stock" class="label">Stok <span class="text-rose-500">*</span></label>
-        <input id="stock" type="number" name="stock" value="{{ old('stock', $product?->stock ?? 0) }}" required min="0" step="1"
+        <input id="stock" type="text" inputmode="numeric" x-number name="stock" value="{{ old('stock', $product?->stock ?? 0) }}" required
                class="input tabular-nums" />
         @error('stock')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
     </div>
     <div>
         <label for="stock_alert" class="label">Batas stok menipis</label>
-        <input id="stock_alert" type="number" name="stock_alert" value="{{ old('stock_alert', $product?->stock_alert ?? 5) }}" min="0" step="1"
+        <input id="stock_alert" type="text" inputmode="numeric" x-number name="stock_alert" value="{{ old('stock_alert', $product?->stock_alert ?? 5) }}"
                class="input tabular-nums" />
         @error('stock_alert')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
     </div>

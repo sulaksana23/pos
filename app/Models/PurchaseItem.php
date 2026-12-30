@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -59,8 +60,8 @@ class PurchaseItem extends Model
     public function qtyLabel(int $qty): string
     {
         return $this->unit_name !== null && $qty > 0 && $qty % $this->unit_qty === 0
-            ? intdiv($qty, $this->unit_qty)." {$this->unit_name} ({$qty})"
-            : (string) $qty;
+            ? intdiv($qty, $this->unit_qty)." {$this->unit_name} (".Money::number($qty).')'
+            : Money::number($qty);
     }
 
     /**

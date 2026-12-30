@@ -130,7 +130,7 @@
                             >
                                 <span class="absolute right-2.5 top-2.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none"
                                       :class="product.stock <= 0 ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200' : (product.stock <= 5 ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200' : 'bg-slate-100 text-slate-500')"
-                                      x-text="product.stock > 0 ? 'Stok ' + product.stock : 'Habis'"></span>
+                                      x-text="product.stock > 0 ? 'Stok ' + numberFormat(product.stock) : 'Habis'"></span>
 
                                 <template x-if="product.image">
                                     <img :src="product.image" alt="" loading="lazy" class="aspect-[4/3] w-full rounded-xl object-cover" />
@@ -346,7 +346,7 @@
                                 </span>
                                 <div class="flex items-center gap-1">
                                     <span class="text-[10px] text-slate-400">Diskon</span>
-                                    <input type="text" inputmode="numeric" x-money placeholder="0"
+                                    <input type="text" inputmode="numeric" x-number placeholder="0"
                                            :value="item.discountValue || ''"
                                            @input="item.discountValue = parseNumber($event.target.value); $event.target.value = item.discountValue || ''"
                                            class="h-6 w-12 rounded-md border border-slate-200 bg-white px-1 text-right text-[10px] font-medium text-slate-700 outline-none focus:border-cyan-500 tabular-nums" />
@@ -380,7 +380,7 @@
                             <div>
                                 <label class="mb-0.5 block text-[10px] font-medium text-slate-500">Diskon transaksi</label>
                                 <div class="flex gap-1">
-                                    <input type="text" inputmode="numeric" x-money placeholder="0" x-model.number="discountValue"
+                                    <input type="text" inputmode="numeric" x-number placeholder="0" x-model.number="discountValue"
                                            @input="discountValue = parseNumber($event.target.value); $event.target.value = discountValue || ''"
                                            class="h-7 w-full rounded-md border border-slate-200 bg-white px-1.5 text-right text-[11px] font-medium text-slate-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15 tabular-nums" />
                                     <button type="button" @click="toggleDiscountMode()" title="Ganti mode diskon (Rp / %)"
@@ -465,7 +465,7 @@
                                     </select>
                                     <div class="flex items-center gap-1">
                                         <span class="text-[10px] font-medium text-slate-400">Rp</span>
-                                        <input type="text" inputmode="numeric" x-money placeholder="0"
+                                        <input type="text" inputmode="numeric" x-number placeholder="0"
                                                :value="payment.amount || ''" :readonly="Boolean(payment.chargeId)"
                                                @input="payment.amount = parseNumber($event.target.value); $event.target.value = payment.amount || ''"
                                                class="h-7 w-24 rounded-md border border-slate-200 bg-white px-2 text-right text-[12px] font-semibold text-slate-900 outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15 tabular-nums" />

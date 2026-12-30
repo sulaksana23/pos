@@ -215,7 +215,7 @@
                             <div class="mt-2">
                                 <p class="text-xs font-semibold text-cyan-700 tabular-nums" x-text="format(product.price)"></p>
                                 <p class="mt-0.5 text-[10px]" :class="product.stock > 0 ? 'text-slate-400' : 'text-rose-500'"
-                                   x-text="product.stock > 0 ? 'Stok ' + product.stock : 'Habis'"></p>
+                                   x-text="product.stock > 0 ? 'Stok ' + Number(product.stock).toLocaleString('id-ID') : 'Habis'"></p>
                                 <button type="button" @click.stop="addToCart(product)"
                                         :disabled="product.stock <= 0 || cartQty(product.id) >= product.stock"
                                         class="mt-1.5 h-8 w-full rounded-lg bg-cyan-600 text-[11px] font-semibold text-white transition hover:bg-cyan-700 disabled:cursor-not-allowed disabled:opacity-40"
