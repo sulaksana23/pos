@@ -21,9 +21,9 @@ Dokumen ini berisi deskripsi rinci setiap fitur aplikasi POS. Ringkasannya ada d
 - [Aplikasi Terpasang (PWA)](#aplikasi-terpasang-pwa)
 - [Produk](#produk) · [Kategori](#kategori-produk-admin) · [Varian & Tambahan](#varian--tambahan-menu-admin)
 - [Pelanggan / Member & Poin Loyalti](#pelanggan--member--poin-loyalti) · [Kasbon Pelanggan](#kasbon-pelanggan) · [Voucher Promo](#voucher-promo-admin) · [Promo Otomatis](#promo-otomatis-admin)
-- [Supplier & Pembelian](#supplier--pembelian-admin) · [Manajemen Stok](#manajemen-stok-admin) · [Kedaluwarsa](#kedaluwarsa-admin)
+- [Supplier & Pembelian](#supplier--pembelian-admin) · [Manajemen Stok](#manajemen-stok-admin) · [Kedaluwarsa](#kedaluwarsa-admin) · [Resep & Bahan Baku](#resep--bahan-baku-admin) · [Stok Opname](#stok-opname)
 - [Riwayat Transaksi & Struk](#riwayat-transaksi--struk) · [Laporan Penjualan](#laporan-penjualan-admin)
-- [Shift Kasir](#shift-kasir) · [Tutup Kasir](#tutup-kasir--cash-closing-admin) · [Beban Operasional](#beban-operasional-admin)
+- [Shift Kasir](#shift-kasir) · [Absensi](#absensi) · [Label Gelas](#label-gelas) · [Tutup Kasir](#tutup-kasir--cash-closing-admin) · [Beban Operasional](#beban-operasional-admin)
 - [Pengaturan Toko](#pengaturan-toko-admin) · [Audit Log](#audit-log-admin) · [Backup Data](#backup-data-admin)
 - [Demo Data](#demo-data)
 - [Peran & Hak Akses](#peran--hak-akses)
@@ -47,9 +47,9 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 
 | Grup | Menu |
 |---|---|
-| **Menu** | Dashboard, Kasir, Dapur, Reservasi, Transaksi, Pelanggan, Shift Kasir, Kasbon, Produk |
+| **Menu** | Dashboard, Kasir, Dapur, Reservasi, Transaksi, Pelanggan, Shift Kasir, Absensi, Kasbon, Produk |
 | **Keuangan** | Laporan, Arus Kas, Beban, Tutup Kasir |
-| **Inventori** | Kategori, Varian & Tambahan, Stok, Kirim Stok, Kedaluwarsa, Pembelian, Supplier |
+| **Inventori** | Kategori, Varian & Tambahan, Stok, Stok Opname (kasir: di grup Menu), Kirim Stok, Kedaluwarsa, Pembelian, Supplier |
 | **Outlet & Promo** | Meja, Promo, Voucher |
 | **Sistem** | Cabang, Pengguna, Backup, Audit Log, Pengaturan |
 
@@ -75,6 +75,7 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 - Bilah keranjang di kasir menampilkan jumlah barang dan total.
 
 ## Dashboard
+- Khusus admin. Kasir diarahkan ke halaman kasir.
 - Kartu statistik hari ini: penjualan, jumlah transaksi, item terjual, dan produk stok menipis.
 - **Langkah awal** untuk admin toko baru: data toko, produk, akun kasir, dan penjualan pertama. Hilang setelah ada penjualan.
 - Tren penjualan dibandingkan hari kemarin.
@@ -94,15 +95,17 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 - Keranjang dengan tambah/kurang qty, batas stok, hitung total dan kembalian otomatis.
 - Transaksi disimpan dalam satu transaksi database dengan `lockForUpdate` pada baris produk.
 - Item dengan produk sama digabung otomatis sebelum cek stok agar tidak bisa oversell.
-- Nomor struk berurutan per hari (`TRX-YYYYMMDD-0001`) dengan retry saat bentrok.
+- Nomor struk berurutan per hari (`TRX-YYYYMMDD-0001`; cabang lain `TRX-2-YYYYMMDD-0001`) dengan retry saat bentrok.
 - **Diskon** per transaksi dalam mode nominal (Rp) atau persen (%), **diskon per item** (nominal Rp atau % pada tiap baris keranjang), serta **PPN** (%) yang bisa diubah per transaksi (default dari `POS_TAX_RATE`).
+- **Batas diskon manual kasir** (persen dari subtotal, diatur di Pengaturan). Admin tidak dibatasi, dan setiap diskon manual tercatat di Audit Log.
+- **Pembulatan tunai**: total yang dibayar tunai dibulatkan ke bawah sesuai Pengaturan. Pembayaran non-tunai tetap memakai total pas.
 - Perhitungan server: diskon item dibatasi maksimal subtotal baris, diskon transaksi dibatasi sisa subtotal setelah diskon item, lalu `total = subtotal - (diskon item + diskon transaksi) + PPN`, dengan tarif pajak 0–100%.
 - Metode pembayaran: **Tunai**, **QRIS**, **Transfer**, **Kartu**, dan **Kasbon** (wajib memilih pelanggan). Non-tunai otomatis uang pas (kembalian Rp 0).
 - **Pembayaran gabungan (split payment)**: tambah beberapa baris pembayaran dalam satu transaksi (mis. Tunai + QRIS). Total pembayaran harus menutup total belanja, non-tunai tidak boleh melebihi total, dan kelebihan hanya bisa berasal dari tunai (menjadi kembalian).
 - Modal sukses menampilkan ringkasan struk (subtotal, diskon, PPN, total, rincian pembayaran, kembalian), tombol **Kirim struk lewat WhatsApp**, **Cetak Struk**, dan **Transaksi Baru**.
 - **Varian & tambahan**: produk yang punya grup varian/tambahan membuka jendela pilihan saat diklik (mis. Ukuran Regular/Large, topping berbayar). Harga baris = harga dasar + harga tambahan; produk sama dengan pilihan berbeda menjadi baris terpisah, dan tombol tambah baru aktif bila grup wajib sudah dipilih.
 - **Member & poin**: kolom **Cari member** (nama/no. HP) dengan tombol tambah pelanggan baru langsung dari kasir; saldo poin tampil dan bisa **ditukar jadi potongan** (dibatasi saldo & sisa belanja).
-- **Penjualan offline**: bila server tidak menjawab, penjualan disimpan di perangkat dengan nomor sementara `OFF-…` dan struknya bisa dicetak. Penjualan terkirim sendiri setelah tersambung, memakai jam jualnya (paling lama 7 hari ke belakang), dan tidak tercatat dua kali. Bila ditolak, misalnya karena harga berubah atau stok habis, penjualan tetap ada di daftar tunggu beserta alasannya dengan tombol **Perbaiki** dan **Hapus**. Hanya tunai, transfer, kartu, dan QRIS statis; kasbon, voucher, poin, pesanan terbuka, dan QRIS Midtrans butuh server.
+- **Penjualan offline**: bila server tidak menjawab, penjualan disimpan di perangkat dengan nomor sementara `OFF-…` dan struknya bisa dicetak. Penjualan terkirim sendiri setelah tersambung, memakai jam jualnya (paling lama 7 hari ke belakang), dan tidak tercatat dua kali. Bila stok, harga, atau diskonnya tidak cocok, penjualan tetap disimpan dan ditandai di Audit Log untuk diperiksa admin. Bila ditolak karena sebab lain, penjualan tetap ada di daftar tunggu beserta alasannya dengan tombol **Perbaiki** dan **Hapus**. Hanya tunai, transfer, kartu, dan QRIS statis; kasbon, voucher, poin, pesanan terbuka, dan QRIS Midtrans butuh server.
 - **Voucher promo**: masukkan kode voucher untuk potongan nominal/persen; syarat minimal belanja, periode, dan kuota dicek di server.
 - Tampilan kasir responsif (desktop dan mobile).
 
@@ -222,6 +225,7 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 - Menu **Kasbon** (admin & kasir): daftar pelanggan yang masih berutang, total utang, dan pembayaran terakhir. Pembayaran dicatat di halaman pelanggan, boleh dicicil, dan tidak bisa melebihi sisa utang.
 - **Pengingat WhatsApp** dengan pesan yang sudah terisi untuk pelanggan yang punya no. HP.
 - Kasbon baru **tidak** dihitung sebagai kas masuk. Arus kas dan tutup kasir menghitungnya saat dibayar.
+- **Batas kasbon** per pelanggan diatur admin di data pelanggan; kosong berarti tanpa batas. Penjualan yang melewatinya ditolak.
 - Retur memotong kasbon lebih dulu; sisanya dihitung sebagai uang tunai yang dikembalikan.
 - Void menghapus kasbonnya. Bila kasbon itu sudah dibayar, void ditolak dan barang harus diretur.
 - Pelanggan yang masih punya kasbon tidak bisa dihapus.
@@ -255,6 +259,8 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 
 ## Backup Data (Admin)
 - Backup otomatis setiap hari (default pukul 23:30 jam toko, `POS_BACKUP_TIME`) ke `storage/app/backups` dalam format `.json.gz`, menyimpan 14 file terbaru (`POS_BACKUP_KEEP`).
+- Isi `POS_BACKUP_COPY_PATH` untuk menyalin setiap backup ke folder kedua, misalnya di disk lain. Salinan lama tidak dihapus otomatis.
+- Semua tabel dibaca dari satu waktu yang sama, jadi backup saat toko ramai tetap cocok satu sama lain.
 - Menu **Backup**: tombol **Backup Sekarang** dan unduh file backup.
 - Backup manual: `php artisan pos:backup`; restore: `php artisan pos:restore nama-file.json.gz` (mengganti seluruh data, didahului backup pengaman otomatis).
 - Backup tidak bergantung pada `pg_dump`, sehingga jalan di PostgreSQL maupun SQLite.
@@ -299,6 +305,16 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 - Validasi: pengurangan tidak boleh melebihi stok, penyesuaian tanpa perubahan ditolak.
 - Produk yang punya riwayat penyesuaian stok tidak dapat dihapus (nonaktifkan saja).
 
+## Resep & Bahan Baku (Admin)
+- Tandai produk sebagai **Bahan baku** dan beri satuan stok (gram, ml, pcs). Bahan baku tidak dijual di kasir.
+- Isi resep di halaman edit produk: bahan dan jumlahnya untuk satu porsi. Stok yang tampil di kasir adalah porsi yang masih bisa dibuat, dan modal dihitung dari harga bahan.
+- Penjualan memotong stok bahan; void dan retur mengembalikannya. Penjualan yang bahannya kurang ditolak, kecuali penjualan offline yang tetap disimpan dan ditandai di Audit Log.
+
+## Stok Opname
+- Kasir atau admin memulai hitungan di menu **Stok Opname**, memindai atau mencari barang, lalu mengisi jumlah di rak tanpa melihat angka sistem.
+- Setelah dikirim, admin melihat selisih dan nilainya, lalu menyetujui atau membatalkan. Selisih ditambahkan ke stok saat disetujui, jadi penjualan selama penghitungan tetap terhitung.
+- Satu cabang menjalankan satu hitungan pada satu waktu. Menu yang memakai resep tidak dihitung; bahannya yang dihitung.
+
 ## Kedaluwarsa (Admin)
 - Tanggal kedaluwarsa diisi per barang saat membuat pembelian, bisa dikoreksi saat barang diterima, atau diberikan untuk stok yang sudah ada di menu **Kedaluwarsa**.
 - Daftar menampilkan barang yang sudah lewat dan yang akan lewat dalam 30 hari beserta sisa dan nilai modalnya. Dashboard admin menampilkan peringatan, dan layar Kasir menandai produk yang punya stok lewat tanggal.
@@ -307,11 +323,21 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 - Penjualan barang yang lewat tanggal tidak diblokir, hanya ditandai.
 
 ## Shift Kasir
-- Setiap kasir membuka shift dengan uang awal, lalu menutupnya dengan uang yang dihitung di laci. Satu kasir hanya punya satu shift berjalan.
+- Setiap kasir membuka shift dengan uang awal, lalu menutupnya dengan uang yang dihitung di laci. Satu cabang hanya punya satu shift berjalan, dan shift itu ditutup pemiliknya atau admin sebelum kasir lain membuka shift.
+- Selama shift berjalan, kasir hanya melihat uang awal; rincian dan selisihnya muncul setelah ditutup.
+- Shift dari hari sebelumnya harus ditutup sebelum bisa mengasir lagi. Admin yang punya shift berjalan menutupnya dulu sebelum membuka dashboard atau halaman pengelolaan.
 - `kas seharusnya = uang awal + penjualan tunai + kasbon dibayar tunai + uang masuk - retur tunai - beban dan supplier tunai - uang keluar`, dihitung hanya dari catatan kasir itu selama shift.
 - **Uang masuk/keluar laci** untuk hal lain, mis. setor ke pemilik, atau retur dan beban yang diinput admin tetapi uangnya diambil dari laci kasir. Catatan ini hanya memengaruhi shift, tidak masuk Tutup Kasir harian atau Arus Kas.
 - Kasir hanya melihat shift miliknya. Admin melihat semuanya dan bisa menutup shift yang lupa ditutup. Shift yang sudah ditutup tidak bisa diubah.
 - Opsi **Kasir wajib buka shift** di Pengaturan (bawaan: mati) menolak penjualan bila shift belum dibuka.
+
+## Absensi
+- Petugas absen masuk dan pulang di menu **Absensi**. Membuka shift juga mencatat absen masuk.
+- Kasir melihat catatannya sendiri. Admin melihat semua orang di cabangnya beserta total jam untuk tanggal yang dipilih, dan bisa mencatat absen pulang untuk yang lupa.
+
+## Label Gelas
+- Satu label untuk tiap barang, dicetak dari struk setelah bayar, detail transaksi, atau tiket dapur. Isinya nama barang, varian, catatan, dan urutan seperti 2/3.
+- Ukuran 58×40, 50×30, atau 40×30 mm, dicetak lewat browser.
 
 ## Tutup Kasir / Cash Closing (Admin)
 - Halaman **Tutup Kasir** untuk mencocokkan uang fisik di laci dengan penjualan tunai, retur, dan beban tunai pada tanggal terpilih.
@@ -343,7 +369,7 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 | Aksi | Admin | Kasir |
 |---|---|---|
 | Login / logout | ✅ | ✅ |
-| Lihat dashboard | ✅ | ✅ |
+| Lihat dashboard | ✅ | ❌ (diarahkan ke kasir) |
 | Transaksi di kasir, pesanan terbuka (simpan/buka/pindah meja/hapus) | ✅ | ✅ |
 | Kelola meja (tambah/edit/hapus) | ✅ | ❌ (403) |
 | Reservasi meja (tambah/ubah/dudukkan/selesai/batalkan) | ✅ | ✅ |
@@ -365,6 +391,9 @@ Sidebar dikelompokkan menjadi lima grup (menu di luar grup **Menu** hanya tampil
 | Kirim stok, harga per cabang | ✅ | ❌ (403) |
 | Terima kiriman stok | ✅ | ✅ (cabangnya sendiri) |
 | Shift kasir: buka, catat uang laci, tutup | semua | miliknya sendiri |
+| Absensi | semua | miliknya sendiri |
+| Stok opname | hitung, setujui, batalkan | hitung & kirim |
+| Resep & batas kasbon pelanggan | ✅ | ❌ (403) |
 | Tanggal kedaluwarsa & buang barang | ✅ | ❌ (403) |
 | Tutup kasir (cash closing) | ✅ | ❌ (403) |
 | Laporan penjualan, arus kas, neraca & ekspor CSV | ✅ | ❌ (403) |
@@ -386,7 +415,7 @@ Catatan: halaman pesan mandiri pelanggan `/order/{token}` bersifat **publik** (t
 - HPP tidak ikut naik untuk tambahan berbayar.
 - Real-time membutuhkan service Reverb yang terjangkau browser; tanpa itu layar dapur & status QR kembali ke polling. Cetak thermal baru mendukung printer jaringan ESC/POS (TCP, umumnya port 9100) — printer USB/Bluetooth tetap lewat dialog cetak browser.
 - Penjualan offline memakai harga dan promo saat halaman terakhir dimuat, dan antreannya tersimpan di browser perangkat itu; jangan hapus data browser sebelum terkirim. Tiket dapur tidak dibuat untuk penjualan yang terkirim lebih dari 15 menit kemudian.
-- File backup tersimpan di server yang sama; unduh dan simpan salinan di tempat lain secara berkala.
+- File backup tersimpan di server yang sama; isi `POS_BACKUP_COPY_PATH` atau unduh salinannya secara berkala.
 - Belum ada reservasi meja berulang atau editor denah tata letak bebas; denah meja saat ini berupa grid otomatis yang diurutkan menurut nomor meja.
 - Pelanggan baru bisa membatalkan pesanan QR selama tiket dapur masih Antri, dan belum bisa mengubah item setelah dikirim. Pembayaran dari meja yang ditolak karena pesanannya sudah ditutup dikembalikan manual (tercatat di audit log).
 - Tautan QR mengikuti host yang dipakai saat membuka halaman cetak; bila server diakses lewat `localhost`, QR harus dicetak ulang lewat alamat IP LAN agar bisa dibuka HP pelanggan.

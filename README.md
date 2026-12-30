@@ -7,7 +7,7 @@ English | [Bahasa Indonesia](README.id.md)
 A self-hosted point of sale for small and medium shops, cafes and restaurants, built with **Laravel 13**. It covers fast counter sales, table orders, **QR self-ordering**, a **live kitchen board**, **thermal printing**, stock and purchasing, members and vouchers, and profit and cash flow reports. It runs on your own network with Docker. The interface is in Indonesian.
 
 [![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg?branch=php-laravel)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml?query=branch%3Aphp-laravel)
-![Tests](https://img.shields.io/badge/tests-355_passed-16a34a)
+![Tests](https://img.shields.io/badge/tests-375_passed-16a34a)
 [![Version](https://img.shields.io/badge/version-0.17.0-0891b2)](CHANGELOG.md)
 ![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
 ![PHP](https://img.shields.io/badge/PHP-8.4-777BB4?logo=php&logoColor=white)
@@ -32,7 +32,9 @@ A self-hosted point of sale for small and medium shops, cafes and restaurants, b
 - Barcode scanning and wholesale prices that apply by themselves
 - Packs and boxes with their own price and barcode, and a customer-facing display
 - Several branches, each a restaurant or a shop, with its own stock, cash, tables, local time and, where needed, prices; stock sent to another branch enters once it is counted there
-- Cashier shifts with a cash count and difference per person
+- Cashier shifts with a blind cash count and difference per person, one open shift per branch
+- Limits on cashiers' manual discounts, rounding of cash totals, and a kasbon limit per customer
+- Cup labels for every item, from a sale or a kitchen ticket
 - Expiry dates per delivery, with warnings and write-offs
 - QRIS codes through Midtrans that close the sale once paid
 - Cash, QRIS, transfer, card, store credit (kasbon) or split payments
@@ -58,7 +60,9 @@ A self-hosted point of sale for small and medium shops, cafes and restaurants, b
 
 - Products, categories, and paid options and extras
 - Barcode label printing
-- Stock adjustments, stock counts, and CSV import and export
+- Recipes: a sale takes the ingredients from stock, and the cost follows their prices
+- Stock counts where staff don't see the system's number and an admin approves the difference
+- Stock adjustments, and CSV import and export
 - Suppliers and purchase orders: restock suggestions, deliveries in parts, returns, refunds, printing and WhatsApp, with weighted average cost and balances owed
 
 **Money and reports**
@@ -69,6 +73,7 @@ A self-hosted point of sale for small and medium shops, cafes and restaurants, b
 
 **System and security**
 
+- Staff attendance with hours per person
 - Superadmin, administrator and cashier roles, rate limits and closed public registration
 - Audit log, automatic daily backups with restore, and home-screen install (PWA)
 
@@ -202,6 +207,7 @@ This starts `app` (PHP-FPM), `scheduler` (daily backup), `reverb` (WebSocket, po
 | `POS_TIMEZONE` | `Asia/Makassar` | Store time zone until one is chosen in Pengaturan |
 | `POS_BACKUP_TIME` | `23:30` | Daily backup time, in store time |
 | `POS_BACKUP_KEEP` | `14` | Number of backups to keep |
+| `POS_BACKUP_COPY_PATH` | empty | A second folder that gets a copy of every backup |
 | `POS_REPORT_TIME`, `POS_REPORT_EMAILS`, `POS_TELEGRAM_*` | `21:00`, empty | Daily report by email or Telegram |
 | `POS_MIDTRANS_SERVER_KEY`, `POS_MIDTRANS_PRODUCTION` | empty, `false` | QRIS codes through Midtrans; empty records QRIS by hand |
 | `REVERB_APP_ID`, `_KEY`, `_SECRET` | `pos-local…` | Reverb credentials; change them in production |
@@ -214,17 +220,20 @@ Store details, receipt footer, points and the thermal printer are set in the app
 
 | Area | Administrator | Cashier |
 | --- | --- | --- |
-| Dashboard, cashier, open bills, reservations, kitchen | Yes | Yes |
+| Dashboard | Yes | No, sent to the cashier page |
+| Cashier, open bills, reservations, kitchen | Yes | Yes |
 | Branches | Their own; superadmin all | Their own |
 | Managing branches and superadmins | Superadmin only | No |
 | Sending stock, branch prices | Yes | No |
 | Receive stock sent to the branch | Yes | Yes |
-| Cashier shifts | All | Own only |
+| Cashier shifts | All | Own only, blind count while open |
+| Attendance | All, with hours per person | Own only |
+| Stock counts | Count and approve | Count only, without the system's numbers |
 | Expiry dates | Yes | No |
 | View products; view and add customers; record kasbon payments | Yes | Yes |
 | Sales history and receipts | All | Their own |
 | Voids, returns and exchanges | Yes | No |
-| Products, stock, suppliers and purchases | Yes | No |
+| Products, recipes, stock, suppliers and purchases | Yes | No |
 | Tables, promotions, vouchers, editing customers | Yes | No |
 | Reports, balance sheet, cash flow, expenses and cash closing | Yes | No |
 | Users, settings, audit log and backups | Yes | No |
@@ -246,7 +255,7 @@ These documents are in Indonesian.
 ## Tests and quality
 
 ```bash
-php artisan test --compact                      # 355 tests, in-memory SQLite
+php artisan test --compact                      # 375 tests, in-memory SQLite
 vendor/bin/pint                                 # code format
 vendor/bin/phpstan analyse --memory-limit=1G    # Larastan level 5
 ```
@@ -260,7 +269,7 @@ vendor/bin/phpstan analyse --memory-limit=1G    # Larastan level 5
 - Offline sales take cash, transfer, card or static QRIS. Store credit, vouchers, points, open bills and Midtrans codes need the server. Reopening the cashier page while offline needs HTTPS (or `localhost`); without it, keep the page open.
 - The balance sheet shows today's position. Opening balances, equipment and loans are typed in, and equity is what remains.
 - Direct thermal printing works with network ESC/POS printers. USB and Bluetooth printers use the browser's print dialog.
-- Backups stay on the same server, so keep copies elsewhere.
+- Backups stay on the same server unless `POS_BACKUP_COPY_PATH` points to another disk.
 
 ## Support
 

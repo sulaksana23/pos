@@ -13,7 +13,7 @@
 php artisan test --compact
 ```
 
-Saat ini: **355 test lulus (2.591 assertion)**, memakai SQLite in-memory (`phpunit.xml`) sehingga tidak butuh PostgreSQL.
+Saat ini: **375 test lulus (2.752 assertion)**, memakai SQLite in-memory (`phpunit.xml`) sehingga tidak butuh PostgreSQL.
 
 Menjalankan sebagian test:
 
@@ -94,6 +94,11 @@ Pastikan perubahan lolos Pint, Larastan, dan seluruh test sebelum membuka pull r
 - `tests/Feature/ThermalPrinterTest.php` — cetak struk (nama toko, item, total) dan tiket dapur (nomor tiket, item, varian) lewat konektor palsu, printer nonaktif/tidak terjangkau → 422 atau redirect dengan error, kasir tidak bisa mencetak transaksi kasir lain, cetak otomatis tiket dapur setelah penjualan (kegagalan printer tidak menggagalkan penjualan, tidak cetak bila nonaktif), tombol cetak hanya tampil bila printer aktif, dan penyimpanan pengaturan printer.
 - `tests/Feature/PwaTest.php` — tag head PWA di layout tamu & aplikasi, manifest valid beserta ikonnya, service worker dan halaman offline tersedia.
 - `tests/Feature/ExampleTest.php` & `tests/Unit/ExampleTest.php` — test bawaan Laravel (smoke test).
+- `tests/Feature/SaleControlsTest.php` — batas diskon kasir (termasuk offline), pembulatan tunai, batas kasbon, dan nomor struk per cabang.
+- `tests/Feature/RecipeTest.php` — bahan terpotong dan kembali saat void, modal dari resep, penjualan offline, dan stok bahan menipis.
+- `tests/Feature/StockCountTest.php` — hitung tanpa angka sistem, persetujuan, pembatalan, dan satu hitungan per cabang.
+- `tests/Feature/AttendanceTest.php` — absen masuk sekali, pulang, dan absen dari buka shift.
+- `tests/Feature/OrderLabelTest.php` — label bernomor untuk tiap barang.
 - `tests/Feature/CashierShiftTest.php` — isi laci per kasir dan rentang shift, kasbon/retur/beban tunai, akses shift milik kasir lain, opsi wajib buka shift.
 - `tests/Feature/ProductBatchTest.php` — sisa per tanggal, peringatan dashboard & kasir, buang barang, tanggal dari pembelian, dan pemberian tanggal untuk stok yang ada.
 - `tests/Feature/ProductImportTest.php` — impor dan ekspor produk, penolakan baris yang salah tanpa mengubah apa pun, CSV dari Excel berbahasa Indonesia, dan langkah awal di Dashboard.

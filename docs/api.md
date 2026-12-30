@@ -26,7 +26,7 @@ Keterangan akses: **publik** = tanpa login, **guest** = hanya belum login, **aut
 | GET | `/register` | `register` | guest |
 | POST | `/register` | `register.store` | guest |
 | POST | `/logout` | `logout` | auth |
-| GET | `/dashboard` | `dashboard` | auth |
+| GET | `/dashboard` | `dashboard` | admin (kasir diarahkan ke `/kasir`) |
 | GET | `/kasir` | `kasir` | auth |
 | POST | `/kasir` | `kasir.store` | auth |
 | POST | `/kasir/open-bills` | `kasir.open-bills.store` | auth |
@@ -97,6 +97,17 @@ Keterangan akses: **publik** = tanpa login, **guest** = hanya belum login, **aut
 | GET | `/shifts/{shift}` | `shifts.show` | auth (kasir: milik sendiri) |
 | POST | `/shifts/{shift}/movements` | `shifts.movements.store` | auth (kasir: milik sendiri) |
 | POST | `/shifts/{shift}/close` | `shifts.close` | auth (kasir: milik sendiri) |
+| GET/POST | `/attendances` | `attendances.index` / `store` | auth (kasir: milik sendiri) |
+| PUT | `/attendances/{attendance}` | `attendances.update` (absen pulang) | auth (kasir: milik sendiri) |
+| GET/POST | `/stock-counts` | `stock-counts.index` / `store` | auth |
+| GET | `/stock-counts/{stockCount}` | `stock-counts.show` | auth |
+| POST | `/stock-counts/{stockCount}/items` | `stock-counts.items.store` | auth |
+| POST | `/stock-counts/{stockCount}/submission` | `stock-counts.submit` | auth |
+| POST | `/stock-counts/{stockCount}/approval` | `stock-counts.approve` (stok disesuaikan) | admin |
+| DELETE | `/stock-counts/{stockCount}` | `stock-counts.destroy` (batalkan) | admin |
+| GET | `/transactions/{transaction}/labels` | `transactions.labels` | auth |
+| GET | `/kitchen/tickets/{kitchenTicket}/labels` | `kitchen.labels` | auth |
+| POST/DELETE | `/products/{product}/recipe-items[/{recipeItem}]` | `products.recipe-items.store` / `destroy` | admin |
 | GET/POST | `/expiry` | `expiry.index` / `store` | admin |
 | POST | `/expiry/{batch}/discard` | `expiry.discard` | admin |
 | DELETE | `/expiry/{batch}` | `expiry.destroy` | admin |

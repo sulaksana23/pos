@@ -129,6 +129,9 @@ pos/
 | `cash_closings` | `date` (unik), `user_id`, `opening_cash`, `cash_sales`, `cash_refunds`, `cash_expenses`, `expected_cash`, `counted_cash`, `difference`, `note` | Hasil tutup kasir per tanggal (termasuk beban tunai) |
 | `cashier_shifts` | `user_id`, `opened_at`, `closed_at`, `closed_by`, `opening_cash`, ringkasan kas, `expected_cash`, `counted_cash`, `difference`, `note` | Shift per kasir; ringkasan diisi saat ditutup |
 | `cashier_shift_movements` | `cashier_shift_id`, `user_id`, `direction` (`in`/`out`), `amount`, `note` | Uang masuk/keluar laci di luar penjualan |
+| `recipe_items` | `product_id`, `ingredient_id` (unik bersama), `qty` | Bahan untuk satu porsi; bahannya produk dengan `is_ingredient` |
+| `stock_counts`, `stock_count_items` | `branch_id`, `user_id`, `status`, `note`, `decided_by`, `decided_at`; `product_id`, `expected`, `counted` | Stok opname; satu yang belum selesai per cabang |
+| `attendances` | `branch_id`, `user_id`, `clock_in_at`, `clock_out_at` | Absensi; satu yang berjalan per orang |
 | `expenses` | `date` (index), `category`, `description`, `amount`, `payment_method`, `note`, `user_id` | Beban operasional toko (listrik, sewa, gaji, bahan, dll.) beserta metode pembayarannya |
 | `balance_entries` | `branch_id`, `user_id`, `kind` (`cash`/`asset`/`liability`/`tax_paid`), `name`, `amount`, `date` | Isian manual neraca |
 | `product_photos` | `product_id` (unik), `mime`, `data` | Foto produk (base64); `products.image` berisi alamatnya |
@@ -175,6 +178,8 @@ Selain migrasi pembuatan tabel dasar (`users`, `products`, `transactions`, `tran
 - `create_product_batches_table` — `purchase_items.expires_at` dan tabel `product_batches`.
 - `create_branches_tables` — cabang, `branch_id` di tabel milik cabang (data lama menjadi cabang pertama), stok per cabang, dan kiriman stok.
 - `add_transfer_receiving_and_branch_prices` — status dan jumlah diterima di kiriman stok (kiriman lama dianggap diterima), tanggal barang di jalan, dan harga per cabang.
+- `add_sale_adjustment_and_credit_limit` — pembulatan di transaksi dan batas kasbon pelanggan.
+- `create_recipe_items_table`, `create_stock_counts_table`, `create_attendances_table` — resep, stok opname, dan absensi.
 - `create_suppliers_table` & `create_purchases_table` — supplier, pembelian, item pembelian, dan pembayaran hutang.
 - `add_uuid_to_dining_tables` — UUID meja untuk halaman QR.
 - `add_commission_and_target_to_users` — komisi dan target kasir.
