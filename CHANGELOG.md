@@ -7,6 +7,8 @@ Nomor versi mengikuti [Semantic Versioning](https://semver.org/).
 ### Diperbaiki
 
 - Admin bisa mencatat absen pulang orang lain dari halaman Absensi. Sebelumnya tombolnya tidak ada.
+- Kolom uang menampilkan titik ribuan saat diketik. Sebelumnya `15.000` di sebagian kolom terbaca sebagai Rp 15.
+- Nilai minus ditulis `- Rp 5.000` di semua halaman, dan grafik memakai satuan `rb`.
 
 ## 0.17.0 - 2026-12-30
 

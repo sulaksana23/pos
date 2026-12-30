@@ -1,5 +1,6 @@
 import { Link, useForm } from '@inertiajs/react';
 
+import MoneyInput from './MoneyInput';
 import Icon from './Icon';
 import { rupiah } from '../lib/format';
 
@@ -115,37 +116,30 @@ export default function VoucherForm({ voucher, action, method, onDone }: Props) 
                 </div>
                 <div>
                     <label className="field-label">{data.type === 'percent' ? 'Nilai (%)' : 'Nilai (Rp)'}</label>
-                    <input
-                        type="number"
+                    <MoneyInput
                         required
-                        min={1}
-                        max={data.type === 'percent' ? 100 : undefined}
                         value={data.value}
-                        onChange={(event) => setData('value', Number(event.target.value || 0))}
+                        onChange={(digits) => setData('value', Number(digits))}
                         className="field"
                     />
                     {errors.value && <p className="field-error">{errors.value}</p>}
                 </div>
                 <div>
                     <label className="field-label">Minimal belanja (Rp)</label>
-                    <input
-                        type="number"
-                        min={0}
+                    <MoneyInput
                         value={data.min_spend}
-                        onChange={(event) => setData('min_spend', Number(event.target.value || 0))}
+                        onChange={(digits) => setData('min_spend', Number(digits))}
                         className="field"
                     />
                     {errors.min_spend && <p className="field-error">{errors.min_spend}</p>}
                 </div>
                 <div>
                     <label className="field-label">Batas potongan (Rp)</label>
-                    <input
-                        type="number"
-                        min={1}
+                    <MoneyInput
                         disabled={data.type !== 'percent'}
                         placeholder="Tanpa batas"
                         value={data.max_discount}
-                        onChange={(event) => setData('max_discount', event.target.value)}
+                        onChange={(digits) => setData('max_discount', digits)}
                         className={`field disabled:bg-slate-50 disabled:text-slate-400`}
                     />
                     {errors.max_discount && <p className="field-error">{errors.max_discount}</p>}

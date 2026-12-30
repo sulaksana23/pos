@@ -1,5 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 
+import MoneyInput from '../../components/MoneyInput';
 import Icon from '../../components/Icon';
 import AppLayout from '../../layouts/AppLayout';
 
@@ -107,14 +108,11 @@ export default function Edit({ customer }: { customer: Customer }) {
                         <label htmlFor="credit_limit" className="field-label">
                             Batas kasbon (Rp)
                         </label>
-                        <input
+                        <MoneyInput
                             id="credit_limit"
-                            type="number"
-                            min={0}
-                            step={1000}
                             placeholder="Kosongkan bila tanpa batas"
                             value={data.credit_limit}
-                            onChange={(event) => setData('credit_limit', event.target.value)}
+                            onChange={(digits) => setData('credit_limit', digits)}
                             className="field"
                         />
                         {errors.credit_limit && <p className="field-error">{errors.credit_limit}</p>}

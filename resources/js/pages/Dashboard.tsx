@@ -283,8 +283,8 @@ export default function Dashboard({
                     <div className="p-4">
                         <div className="flex gap-2">
                             <div className="flex h-[136px] w-8 shrink-0 flex-col justify-between pb-5 text-right text-[10px] font-medium text-slate-400 tabular-nums">
-                                <span>{number(maxWeekly / 1000)}k</span>
-                                <span>{number(maxWeekly / 2000)}k</span>
+                                <span>{number(maxWeekly / 1000)} rb</span>
+                                <span>{number(maxWeekly / 2000)} rb</span>
                                 <span>0</span>
                             </div>
 
@@ -326,7 +326,7 @@ export default function Dashboard({
                                                                 day.is_today ? 'text-cyan-700' : 'text-slate-400'
                                                             }`}
                                                         >
-                                                            {day.total > 0 ? `${number(day.total / 1000)}k` : '0'}
+                                                            {day.total > 0 ? `${number(day.total / 1000)} rb` : '0'}
                                                         </span>
                                                     )}
                                                     <div

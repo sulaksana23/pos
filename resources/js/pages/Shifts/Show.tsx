@@ -1,5 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 
+import MoneyInput from '../../components/MoneyInput';
 import Icon from '../../components/Icon';
 import ShiftDifference from '../../components/ShiftDifference';
 import AppLayout from '../../layouts/AppLayout';
@@ -174,13 +175,11 @@ function MovementForm({ shiftId }: { shiftId: number }) {
                     <option value="out">Keluar</option>
                     <option value="in">Masuk</option>
                 </select>
-                <input
-                    type="text"
-                    inputMode="numeric"
+                <MoneyInput
                     aria-label="Jumlah uang"
                     placeholder="Jumlah (Rp)"
                     value={data.amount || ''}
-                    onChange={(event) => setData('amount', parseNumber(event.target.value))}
+                    onChange={(digits) => setData('amount', Number(digits))}
                     className={`field tabular-nums`}
                 />
                 <input
@@ -234,13 +233,11 @@ function CloseForm({ shiftId, expected }: { shiftId: number; expected: number | 
                 <label htmlFor="counted_cash" className="field-label">
                     Uang yang dihitung di laci (Rp)
                 </label>
-                <input
+                <MoneyInput
                     id="counted_cash"
-                    type="text"
-                    inputMode="numeric"
                     required
                     value={form.data.counted_cash}
-                    onChange={(event) => form.setData('counted_cash', event.target.value.replace(/\D/g, ''))}
+                    onChange={(digits) => form.setData('counted_cash', digits)}
                     className={`field tabular-nums`}
                 />
                 {Object.values(form.errors).map((message) => (

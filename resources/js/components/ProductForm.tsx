@@ -1,6 +1,8 @@
 import { Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
+import { number } from '../lib/format';
+import MoneyInput from './MoneyInput';
 import { shrinkPhoto } from '../lib/photo';
 import Icon from './Icon';
 
@@ -229,13 +231,11 @@ export default function ProductForm({ product, categoryOptions, branchPrices = [
                     <label htmlFor="price" className="field-label">
                         Harga jual (Rp) <span className="text-rose-500">*</span>
                     </label>
-                    <input
+                    <MoneyInput
                         id="price"
-                        type="number"
-                        min={0}
                         required
                         value={data.price}
-                        onChange={(event) => setData('price', Number(event.target.value || 0))}
+                        onChange={(digits) => setData('price', Number(digits))}
                         className="field"
                     />
                     {errors.price && <p className="field-error">{errors.price}</p>}
@@ -245,12 +245,10 @@ export default function ProductForm({ product, categoryOptions, branchPrices = [
                     <label htmlFor="cost" className="field-label">
                         Harga modal (Rp)
                     </label>
-                    <input
+                    <MoneyInput
                         id="cost"
-                        type="number"
-                        min={0}
                         value={data.cost}
-                        onChange={(event) => setData('cost', Number(event.target.value || 0))}
+                        onChange={(digits) => setData('cost', Number(digits))}
                         className="field"
                     />
                     {errors.cost && <p className="field-error">{errors.cost}</p>}
@@ -277,13 +275,11 @@ export default function ProductForm({ product, categoryOptions, branchPrices = [
                     <label htmlFor="wholesale_price" className="field-label">
                         Harga grosir per barang (Rp)
                     </label>
-                    <input
+                    <MoneyInput
                         id="wholesale_price"
-                        type="number"
-                        min={0}
                         value={data.wholesale_price}
                         placeholder="Kosongkan bila tidak ada"
-                        onChange={(event) => setData('wholesale_price', event.target.value)}
+                        onChange={(digits) => setData('wholesale_price', digits)}
                         className="field"
                     />
                     {errors.wholesale_price && <p className="field-error">{errors.wholesale_price}</p>}
@@ -302,16 +298,14 @@ export default function ProductForm({ product, categoryOptions, branchPrices = [
                                     <label htmlFor={`branch_price_${branch.id}`} className="field-label">
                                         {branch.name} (Rp)
                                     </label>
-                                    <input
+                                    <MoneyInput
                                         id={`branch_price_${branch.id}`}
-                                        type="number"
-                                        min={0}
                                         value={data.branch_prices[branch.id]}
-                                        placeholder={data.price.toString()}
-                                        onChange={(event) =>
+                                        placeholder={number(data.price)}
+                                        onChange={(digits) =>
                                             setData('branch_prices', {
                                                 ...data.branch_prices,
-                                                [branch.id]: event.target.value,
+                                                [branch.id]: digits,
                                             })
                                         }
                                         className="field"

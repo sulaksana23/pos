@@ -1,10 +1,11 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
+import MoneyInput from '../../components/MoneyInput';
 import Icon from '../../components/Icon';
 import PackQtyInput from '../../components/PackQtyInput';
 import AppLayout from '../../layouts/AppLayout';
-import { parseNumber, rupiah } from '../../lib/format';
+import { rupiah } from '../../lib/format';
 import { purchaseOrderMessage, whatsappUrl } from '../../lib/whatsapp';
 import type { SharedProps } from '../../types';
 
@@ -562,7 +563,7 @@ export default function Show({
                                                 {sent.code}
                                             </span>
                                             <span className="font-semibold tabular-nums text-slate-800">
-                                                -{rupiah(sent.total)}
+                                                - {rupiah(sent.total)}
                                             </span>
                                         </div>
                                         <p className="mt-0.5 text-slate-600">
@@ -630,7 +631,7 @@ export default function Show({
                                 <div className="flex justify-between">
                                     <dt className="text-slate-500">Retur ke supplier</dt>
                                     <dd className="tabular-nums font-medium text-amber-700">
-                                        -{rupiah(purchase.returned_total)}
+                                        - {rupiah(purchase.returned_total)}
                                     </dd>
                                 </div>
                             )}
@@ -678,12 +679,10 @@ export default function Show({
                                     <label htmlFor="amount" className="field-label">
                                         Jumlah
                                     </label>
-                                    <input
+                                    <MoneyInput
                                         id="amount"
-                                        type="text"
-                                        inputMode="numeric"
                                         value={amount}
-                                        onChange={(event) => setAmount(parseNumber(event.target.value))}
+                                        onChange={(digits) => setAmount(Number(digits))}
                                         className={`field tabular-nums`}
                                         required
                                     />

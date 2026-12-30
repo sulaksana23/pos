@@ -1,10 +1,11 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 
+import MoneyInput from '../../components/MoneyInput';
 import Icon from '../../components/Icon';
 import Pagination from '../../components/Pagination';
 import ShiftDifference from '../../components/ShiftDifference';
 import AppLayout from '../../layouts/AppLayout';
-import { parseNumber, rupiah } from '../../lib/format';
+import { rupiah } from '../../lib/format';
 import type { Paginator } from '../../types';
 
 type ShiftRow = {
@@ -66,13 +67,11 @@ export default function Index({
                             <label htmlFor="opening_cash" className="field-label">
                                 Uang awal di laci (Rp)
                             </label>
-                            <input
+                            <MoneyInput
                                 id="opening_cash"
-                                type="text"
-                                inputMode="numeric"
                                 value={form.data.opening_cash || ''}
                                 placeholder="0"
-                                onChange={(event) => form.setData('opening_cash', parseNumber(event.target.value))}
+                                onChange={(digits) => form.setData('opening_cash', Number(digits))}
                                 className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-800 tabular-nums outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15"
                             />
                         </div>

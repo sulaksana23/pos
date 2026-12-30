@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 
+import MoneyInput from '../../components/MoneyInput';
 import Icon from '../../components/Icon';
 import ProductForm, { type BranchPrice, type ProductValues } from '../../components/ProductForm';
 import AppLayout from '../../layouts/AppLayout';
@@ -132,12 +133,11 @@ function Units({ productId, units }: { productId: number; units: Unit[] }) {
                     onChange={(event) => setForm({ ...form, qty: event.target.value })}
                     className="field"
                 />
-                <input
+                <MoneyInput
                     aria-label="Harga"
                     placeholder="Harga"
-                    inputMode="numeric"
                     value={form.price}
-                    onChange={(event) => setForm({ ...form, price: event.target.value })}
+                    onChange={(digits) => setForm({ ...form, price: digits })}
                     className="field"
                 />
                 <input

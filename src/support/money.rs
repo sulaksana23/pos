@@ -13,9 +13,11 @@ pub fn number(value: i64) -> String {
     if value < 0 { format!("-{grouped}") } else { grouped }
 }
 
-/// Formats rupiah, like `Rp 15.000`.
+/// Formats rupiah, like `Rp 15.000` or `- Rp 2.500`.
 pub fn rupiah(value: i64) -> String {
-    format!("Rp {}", number(value))
+    let sign = if value < 0 { "- " } else { "" };
+
+    format!("{sign}Rp {}", number(value.saturating_abs()))
 }
 
 #[cfg(test)]
@@ -29,5 +31,6 @@ mod tests {
         assert_eq!(rupiah(15_000), "Rp 15.000");
         assert_eq!(rupiah(1_234_567), "Rp 1.234.567");
         assert_eq!(number(-2_500), "-2.500");
+        assert_eq!(rupiah(-2_500), "- Rp 2.500");
     }
 }

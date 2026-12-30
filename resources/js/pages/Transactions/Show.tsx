@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
+import MoneyInput from '../../components/MoneyInput';
 import Icon from '../../components/Icon';
 import AppLayout from '../../layouts/AppLayout';
 import { rupiah } from '../../lib/format';
@@ -597,11 +598,9 @@ export default function Show({
                                             <option value="card">Kartu</option>
                                         </select>
                                         {paymentMethod === 'cash' && (
-                                            <input
-                                                type="number"
-                                                min={0}
+                                            <MoneyInput
                                                 value={cash}
-                                                onChange={(event) => setCash(event.target.value)}
+                                                onChange={(digits) => setCash(digits)}
                                                 placeholder="Uang tunai"
                                                 required
                                                 className={input}

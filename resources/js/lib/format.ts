@@ -5,7 +5,7 @@ export function number(value: number): string {
 }
 
 export function rupiah(value: number): string {
-    return `Rp ${number(value)}`;
+    return Math.round(value) < 0 ? `- Rp ${number(-value)}` : `Rp ${number(value)}`;
 }
 
 /** Reads a number typed in an Indonesian money input, like "15.000" or "15000". */

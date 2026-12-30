@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 
+import MoneyInput from '../../components/MoneyInput';
 import Icon from '../../components/Icon';
 import Pagination from '../../components/Pagination';
 import AppLayout from '../../layouts/AppLayout';
@@ -310,14 +311,11 @@ export default function Index({
                                 <label htmlFor="opening_cash" className="field-label">
                                     Kas awal di laci (Rp) <span className="text-rose-500">*</span>
                                 </label>
-                                <input
+                                <MoneyInput
                                     id="opening_cash"
-                                    type="number"
-                                    min={0}
-                                    step={1}
                                     required
                                     value={form.data.opening_cash}
-                                    onChange={(event) => form.setData('opening_cash', event.target.value)}
+                                    onChange={(digits) => form.setData('opening_cash', digits)}
                                     className={`field tabular-nums`}
                                 />
                                 {form.errors.opening_cash && <p className="field-error">{form.errors.opening_cash}</p>}
@@ -327,14 +325,11 @@ export default function Index({
                                 <label htmlFor="counted_cash" className="field-label">
                                     Kas dihitung fisik (Rp) <span className="text-rose-500">*</span>
                                 </label>
-                                <input
+                                <MoneyInput
                                     id="counted_cash"
-                                    type="number"
-                                    min={0}
-                                    step={1}
                                     required
                                     value={form.data.counted_cash}
-                                    onChange={(event) => form.setData('counted_cash', event.target.value)}
+                                    onChange={(digits) => form.setData('counted_cash', digits)}
                                     className={`field tabular-nums`}
                                 />
                                 {form.errors.counted_cash && <p className="field-error">{form.errors.counted_cash}</p>}
@@ -464,7 +459,7 @@ export default function Index({
                                                 ? 'Sesuai'
                                                 : item.difference > 0
                                                   ? `+${rupiah(item.difference)}`
-                                                  : `-${rupiah(Math.abs(item.difference))}`}
+                                                  : `- ${rupiah(Math.abs(item.difference))}`}
                                         </span>
                                     </td>
                                     <td

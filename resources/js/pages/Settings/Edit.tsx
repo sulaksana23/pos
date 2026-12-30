@@ -1,6 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
+import MoneyInput from '../../components/MoneyInput';
 import Icon from '../../components/Icon';
 import AppLayout from '../../layouts/AppLayout';
 import type { SharedProps } from '../../types';
@@ -245,12 +246,10 @@ export default function Edit({
                                 <label htmlFor="loyalty_earn_per" className="field-label">
                                     Belanja per 1 poin (Rp)
                                 </label>
-                                <input
+                                <MoneyInput
                                     id="loyalty_earn_per"
-                                    type="number"
-                                    min={0}
                                     value={form.loyalty_earn_per}
-                                    onChange={(event) => setForm({ ...form, loyalty_earn_per: event.target.value })}
+                                    onChange={(digits) => setForm({ ...form, loyalty_earn_per: digits })}
                                     className={`field tabular-nums`}
                                 />
                                 {errors.loyalty_earn_per && <p className="field-error">{errors.loyalty_earn_per}</p>}
@@ -259,12 +258,10 @@ export default function Edit({
                                 <label htmlFor="loyalty_point_value" className="field-label">
                                     Nilai 1 poin (Rp)
                                 </label>
-                                <input
+                                <MoneyInput
                                     id="loyalty_point_value"
-                                    type="number"
-                                    min={0}
                                     value={form.loyalty_point_value}
-                                    onChange={(event) => setForm({ ...form, loyalty_point_value: event.target.value })}
+                                    onChange={(digits) => setForm({ ...form, loyalty_point_value: digits })}
                                     className={`field tabular-nums`}
                                 />
                                 {errors.loyalty_point_value && (

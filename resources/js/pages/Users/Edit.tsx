@@ -1,9 +1,9 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 
+import MoneyInput from '../../components/MoneyInput';
 import Icon from '../../components/Icon';
 import AppLayout from '../../layouts/AppLayout';
-import { number, parseNumber } from '../../lib/format';
 
 type RoleOption = { value: string; label: string };
 type EditableUser = {
@@ -195,14 +195,11 @@ export default function Edit({
                             <label htmlFor="monthly_target" className="field-label">
                                 Target penjualan per bulan
                             </label>
-                            <input
+                            <MoneyInput
                                 id="monthly_target"
-                                inputMode="numeric"
-                                value={form.monthly_target === 0 ? '' : number(form.monthly_target)}
+                                value={form.monthly_target || ''}
                                 placeholder="Tanpa target"
-                                onChange={(event) =>
-                                    setForm({ ...form, monthly_target: parseNumber(event.target.value) })
-                                }
+                                onChange={(digits) => setForm({ ...form, monthly_target: Number(digits) })}
                                 className="field"
                             />
                             {errors.monthly_target && <p className="field-error">{errors.monthly_target}</p>}

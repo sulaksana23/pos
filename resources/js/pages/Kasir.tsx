@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import MoneyInput from '../components/MoneyInput';
 import { SheetHandle } from '../components/BottomSheet';
 import Icon from '../components/Icon';
 import ModifierSheet from '../components/kasir/ModifierSheet';
@@ -1373,19 +1374,12 @@ export default function Kasir({
                                                     </span>
                                                     <div className="flex items-center gap-1">
                                                         <span className="text-[10px] text-slate-400">Diskon</span>
-                                                        <input
-                                                            type="text"
-                                                            inputMode="numeric"
+                                                        <MoneyInput
                                                             placeholder="0"
                                                             value={item.discountValue || ''}
-                                                            onChange={(event) =>
+                                                            onChange={(digits) =>
                                                                 updateItem(item.lineId, {
-                                                                    discountValue: Math.max(
-                                                                        Number(
-                                                                            event.target.value.replace(/[^0-9]/g, ''),
-                                                                        ) || 0,
-                                                                        0,
-                                                                    ),
+                                                                    discountValue: Math.max(Number(digits), 0),
                                                                 })
                                                             }
                                                             className={currencyInput}
@@ -1454,16 +1448,10 @@ export default function Kasir({
                                             Diskon transaksi
                                         </label>
                                         <div className="flex gap-1">
-                                            <input
-                                                type="text"
-                                                inputMode="numeric"
+                                            <MoneyInput
                                                 placeholder="0"
                                                 value={discountValue || ''}
-                                                onChange={(event) =>
-                                                    setDiscountValue(
-                                                        Number(event.target.value.replace(/[^0-9]/g, '')) || 0,
-                                                    )
-                                                }
+                                                onChange={(digits) => setDiscountValue(Number(digits))}
                                                 className="h-7 w-full rounded-md border border-slate-200 bg-white px-1.5 text-right text-[11px] font-medium text-slate-800 tabular-nums outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15"
                                             />
                                             <button
@@ -1645,19 +1633,16 @@ export default function Kasir({
                                             </select>
                                             <div className="flex items-center gap-1">
                                                 <span className="text-[10px] font-medium text-slate-400">Rp</span>
-                                                <input
-                                                    type="text"
-                                                    inputMode="numeric"
+                                                <MoneyInput
                                                     placeholder="0"
                                                     disabled={
                                                         payment.chargeId !== undefined ||
                                                         (payments.length === 1 && payment.method !== 'cash')
                                                     }
                                                     value={paymentAmount(payment) || ''}
-                                                    onChange={(event) =>
+                                                    onChange={(digits) =>
                                                         updatePayment(index, {
-                                                            amount:
-                                                                Number(event.target.value.replace(/[^0-9]/g, '')) || 0,
+                                                            amount: Number(digits),
                                                         })
                                                     }
                                                     className="h-7 w-24 rounded-md border border-slate-200 bg-white px-2 text-right text-[12px] font-semibold text-slate-900 tabular-nums outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15 disabled:bg-slate-50 disabled:text-slate-500"

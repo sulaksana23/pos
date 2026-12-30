@@ -1,9 +1,10 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
+import MoneyInput from '../../components/MoneyInput';
 import Icon from '../../components/Icon';
 import AppLayout from '../../layouts/AppLayout';
-import { rupiah, parseNumber } from '../../lib/format';
+import { rupiah } from '../../lib/format';
 import type { SharedProps } from '../../types';
 
 type SupplierOption = { id: number; name: string; payment_terms: number };
@@ -334,14 +335,10 @@ export default function Create({
                                         <label htmlFor={`cost-${index}`} className="field-label">
                                             {item.unit_id ? 'Harga per satuan' : 'Harga beli'}
                                         </label>
-                                        <input
+                                        <MoneyInput
                                             id={`cost-${index}`}
-                                            type="text"
-                                            inputMode="numeric"
                                             value={item.cost}
-                                            onChange={(event) =>
-                                                updateItem(index, { cost: parseNumber(event.target.value) })
-                                            }
+                                            onChange={(digits) => updateItem(index, { cost: Number(digits) })}
                                             className={`field tabular-nums`}
                                             required
                                         />
