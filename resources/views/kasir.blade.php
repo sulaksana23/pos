@@ -813,9 +813,12 @@
                    class="mx-4 mb-2 flex h-9 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100">
                     Kirim struk lewat WhatsApp
                 </a>
+                <a x-show="!receipt?.offline" :href="receipt?.labels_url || '#'" target="_blank" rel="noopener"
+                   class="mx-4 mb-2 flex h-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700">
+                    Cetak label gelas
+                </a>
                 <div class="flex gap-2 p-4 pt-0">
                     <button type="button" x-show="receipt?.offline" @click="printOfflineReceipt()" class="btn btn-ghost h-9 flex-1">Cetak Struk</button>
-                    <a x-show="!receipt?.offline" :href="receipt?.labels_url || '#'" target="_blank" rel="noopener" class="btn btn-ghost h-9">Label</a>
                     <a x-show="!receipt?.offline" :href="receipt?.receipt_url || '#'" target="_blank" rel="noopener" class="btn btn-ghost h-9 flex-1">
                         Cetak Struk
                     </a>
