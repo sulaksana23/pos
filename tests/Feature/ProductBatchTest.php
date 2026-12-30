@@ -49,7 +49,7 @@ class ProductBatchTest extends TestCase
         $this->actingAs($admin)->get(route('expiry.index'))->assertOk()->assertSee('Lewat 6 hari')->assertSee('15 hari lagi');
         $this->get(route('dashboard'))->assertSee('1 stok sudah kedaluwarsa, 1 stok akan kedaluwarsa dalam 30 hari');
         $this->assertTrue($this->get(route('kasir'))->viewData('products')[0]['has_expired']);
-        $this->actingAs(User::factory()->create())->get(route('dashboard'))->assertDontSee('sudah kedaluwarsa');
+        $this->actingAs(User::factory()->create())->get(route('dashboard'))->assertRedirect(route('kasir'));
 
         $product->update(['stock' => 8]);
         $this->assertSame([[8, 15]], $left());

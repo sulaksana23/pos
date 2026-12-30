@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BranchScope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -22,6 +23,8 @@ class Product extends Model
         'stock',
         'stock_alert',
         'is_active',
+        'is_ingredient',
+        'unit_name',
     ];
 
     protected function casts(): array
@@ -34,6 +37,7 @@ class Product extends Model
             'stock' => 'integer',
             'stock_alert' => 'integer',
             'is_active' => 'boolean',
+            'is_ingredient' => 'boolean',
         ];
     }
 
@@ -55,6 +59,26 @@ class Product extends Model
     public function units(): HasMany
     {
         return $this->hasMany(ProductUnit::class)->orderBy('qty');
+    }
+
+    /**
+     * Bahan yang dipakai satu porsi produk ini.
+     *
+     * @return HasMany<RecipeItem, $this>
+     */
+    public function recipeItems(): HasMany
+    {
+        return $this->hasMany(RecipeItem::class)->orderBy('id');
+    }
+
+    /**
+     * Yang bisa dipesan pelanggan: aktif dan bukan bahan baku.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeForSale(Builder $query): void
+    {
+        $query->where('is_active', true)->where('is_ingredient', false);
     }
 
     /**

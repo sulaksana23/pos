@@ -15,6 +15,11 @@ class Setting extends Model
         'Asia/Jayapura' => 'WIT (Jayapura)',
     ];
 
+    /**
+     * Kelipatan pembulatan total tunai yang bisa dipilih. 0 = tidak dibulatkan.
+     */
+    public const CASH_ROUNDINGS = [0, 100, 500, 1000];
+
     protected $fillable = [
         'key',
         'value',
@@ -63,6 +68,24 @@ class Setting extends Model
     public static function requireShift(): bool
     {
         return static::get('require_shift', '0') === '1';
+    }
+
+    /**
+     * Diskon manual terbanyak dari kasir, dalam persen subtotal. Admin tidak dibatasi.
+     */
+    public static function maxCashierDiscount(): int
+    {
+        return max(0, min(100, (int) static::get('max_cashier_discount', '100')));
+    }
+
+    /**
+     * Total tunai dibulatkan ke bawah ke kelipatan ini. 0 = tidak dibulatkan.
+     */
+    public static function cashRounding(): int
+    {
+        $unit = (int) static::get('cash_rounding', '0');
+
+        return in_array($unit, self::CASH_ROUNDINGS, true) ? $unit : 0;
     }
 
     /**

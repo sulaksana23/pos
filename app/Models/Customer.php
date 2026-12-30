@@ -20,6 +20,7 @@ class Customer extends Model
         'note',
         'points',
         'debt',
+        'credit_limit',
     ];
 
     protected function casts(): array
@@ -27,6 +28,7 @@ class Customer extends Model
         return [
             'points' => 'integer',
             'debt' => 'integer',
+            'credit_limit' => 'integer',
         ];
     }
 
@@ -49,7 +51,7 @@ class Customer extends Model
     /**
      * Data ringkas untuk layar kasir.
      *
-     * @return array{id: int, name: string, phone: ?string, points: int, debt: int}
+     * @return array{id: int, name: string, phone: ?string, points: int, debt: int, credit_limit: ?int}
      */
     public function toPayload(): array
     {
@@ -59,6 +61,7 @@ class Customer extends Model
             'phone' => $this->phone,
             'points' => (int) $this->points,
             'debt' => (int) $this->debt,
+            'credit_limit' => $this->credit_limit,
         ];
     }
 }

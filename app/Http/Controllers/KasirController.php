@@ -12,16 +12,19 @@ use App\Models\Product;
 use App\Models\ProductUnit;
 use App\Models\Promotion;
 use App\Models\Setting;
+use App\Models\StockTransfer;
 use App\Models\Transaction;
 use App\Services\ExpiryService;
 use App\Services\KitchenTicketService;
 use App\Services\QrisService;
+use App\Services\RecipeService;
 use App\Services\SaleService;
 use App\Services\SelfOrderPaymentService;
 use App\Services\StockService;
 use App\Support\StoreClock;
 use App\Support\WhatsApp;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -31,14 +34,19 @@ class KasirController extends Controller
     /**
      * Display the cashier screen.
      */
-    public function index(Request $request, ExpiryService $expiry, StockService $stock): View
+    public function index(Request $request, ExpiryService $expiry, StockService $stock, RecipeService $recipes): View|RedirectResponse
     {
+        if ($stale = CashierShift::staleFor((int) $request->user()->id)) {
+            return redirect()->route('shifts.show', $stale)
+                ->with('error', 'Shift sebelumnya belum ditutup. Hitung uang laci dan tutup shift dulu sebelum mengasir lagi.');
+        }
+
         $expired = $expiry->remaining()->where('days_left', '<', 0)->pluck('product_id')->flip();
 
-        $products = $stock->localize(Product::where('is_active', true)
+        $products = $recipes->portions($stock->localize(Product::query()->forSale()
             ->with(['units', 'modifierGroups' => fn ($query) => $query->where('is_active', true)->with('modifiers')])
             ->orderBy('name')
-            ->get(['id', 'sku', 'barcode', 'name', 'category', 'image', 'price', 'wholesale_min_qty', 'wholesale_price', 'stock']))
+            ->get(['id', 'sku', 'barcode', 'name', 'category', 'image', 'price', 'wholesale_min_qty', 'wholesale_price', 'stock'])))
             ->map(fn (Product $product) => [
                 'id' => $product->id,
                 'sku' => $product->sku,
@@ -95,6 +103,9 @@ class KasirController extends Controller
             'orderTypes' => Transaction::ORDER_TYPES,
             'tables' => $tables,
             'prefill' => $prefill,
+            'cashRounding' => Setting::cashRounding(),
+            'maxDiscount' => $request->user()->isAdmin() ? 100 : Setting::maxCashierDiscount(),
+            'incomingTransfers' => StockTransfer::query()->onTheWay()->where('to_branch_id', Branch::currentId())->count(),
             'needsShift' => $this->needsShift($request),
             'sessionKey' => StoreSaleRequest::sessionKey((int) $request->user()->id),
             'loyalty' => [
@@ -121,6 +132,11 @@ class KasirController extends Controller
 
         if ($this->needsShift($request)) {
             throw ValidationException::withMessages(['shift' => 'Buka shift dulu sebelum mencatat penjualan.']);
+        }
+
+        // Penjualan offline terjadi sebelum ini, jadi hanya penjualan baru yang menunggu shift ditutup.
+        if ($request->soldAt() === null && CashierShift::staleFor((int) $request->user()->id)) {
+            throw ValidationException::withMessages(['shift' => 'Shift sebelumnya belum ditutup. Tutup shift dulu sebelum mencatat penjualan.']);
         }
 
         $validated = $request->validated();
@@ -194,6 +210,7 @@ class KasirController extends Controller
         return response()->json([
             'id' => $transaction->id,
             'receipt_no' => $transaction->receipt_no,
+            'labels_url' => route('transactions.labels', $transaction),
             'receipt_url' => route('transactions.receipt', $transaction),
             'whatsapp_url' => WhatsApp::receipt($transaction),
             'date' => StoreClock::format($transaction->created_at),
@@ -214,7 +231,8 @@ class KasirController extends Controller
                 'net_subtotal' => $item->netSubtotal(),
             ]),
             'subtotal' => $transaction->subtotal,
-            'discount' => $transaction->discount,
+            'discount' => $transaction->shownDiscount(),
+            'adjustment' => $transaction->rounding(),
             'tax_rate' => $transaction->tax_rate,
             'tax' => $transaction->tax,
             'total' => $transaction->total,

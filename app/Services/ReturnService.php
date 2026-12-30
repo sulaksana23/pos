@@ -10,7 +10,7 @@ use Illuminate\Validation\ValidationException;
 
 class ReturnService
 {
-    public function __construct(private DebtService $debts, private StockService $stock) {}
+    public function __construct(private DebtService $debts, private RecipeService $recipes) {}
 
     /**
      * Catat retur barang untuk transaksi yang sudah dikunci dengan lockForUpdate
@@ -156,7 +156,7 @@ class ReturnService
 
         foreach ($rows as $row) {
             $return->items()->create($row);
-            $this->stock->change($row['product_id'], $row['qty'] * $items->get($row['transaction_item_id'])->unit_qty);
+            $this->recipes->change($row['product_id'], $row['qty'] * $items->get($row['transaction_item_id'])->unit_qty);
         }
 
         return $return;

@@ -127,3 +127,17 @@
            class="h-3.5 w-3.5 rounded border-slate-300 accent-cyan-600" />
     <span class="text-xs text-slate-700">Produk aktif <span class="text-slate-400">(tampil di kasir)</span></span>
 </label>
+
+<div class="grid gap-3 sm:grid-cols-2 sm:items-end">
+    <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50/60 px-2.5 py-2">
+        <input type="hidden" name="is_ingredient" value="0" />
+        <input type="checkbox" name="is_ingredient" value="1" @checked(old('is_ingredient', $product?->is_ingredient)) class="h-3.5 w-3.5 rounded border-slate-300 accent-cyan-600" />
+        <span class="text-xs text-slate-700">Bahan baku <span class="text-slate-400">(tidak dijual di kasir)</span></span>
+    </label>
+    <div>
+        <label for="base_unit" class="label">Satuan stok</label>
+        <input id="base_unit" type="text" name="unit_name" value="{{ old('unit_name', $product?->unit_name) }}" maxlength="20" placeholder="mis. gram, ml, pcs" class="input" />
+        @error('unit_name')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+    </div>
+</div>
+@error('is_ingredient')<p class="text-[11px] text-rose-600">{{ $message }}</p>@enderror

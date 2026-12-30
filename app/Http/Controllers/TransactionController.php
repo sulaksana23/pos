@@ -15,6 +15,7 @@ use App\Models\Product;
 use App\Models\Transaction;
 use App\Models\Voucher;
 use App\Services\DebtService;
+use App\Services\RecipeService;
 use App\Services\ReturnService;
 use App\Services\StockService;
 use App\Services\ThermalPrinter;
@@ -92,10 +93,10 @@ class TransactionController extends Controller
         $isFullyReturned = $originalQtyTotal > 0 && $returnedQtyTotal >= $originalQtyTotal;
 
         $exchangeProducts = auth()->user()->isAdmin()
-            ? app(StockService::class)->localize(Product::where('is_active', true)
+            ? app(RecipeService::class)->portions(app(StockService::class)->localize(Product::query()->forSale()
                 ->with(['modifierGroups' => fn ($query) => $query->where('is_active', true)->with('modifiers')])
                 ->orderBy('name')
-                ->get(['id', 'sku', 'name', 'price', 'stock']))
+                ->get(['id', 'sku', 'name', 'price', 'stock'])))
                 ->where('stock', '>', 0)
                 ->map(fn (Product $product) => [
                     ...$product->only(['id', 'name', 'price', 'stock']),
@@ -133,11 +134,11 @@ class TransactionController extends Controller
     /**
      * Batalkan transaksi (khusus admin) dan kembalikan stok produk.
      */
-    public function void(VoidTransactionRequest $request, Transaction $transaction, DebtService $debts, StockService $stock): RedirectResponse
+    public function void(VoidTransactionRequest $request, Transaction $transaction, DebtService $debts, RecipeService $recipes): RedirectResponse
     {
         $validated = $request->validated();
 
-        $result = DB::transaction(function () use ($request, $transaction, $validated, $debts, $stock) {
+        $result = DB::transaction(function () use ($request, $transaction, $validated, $debts, $recipes) {
             $locked = Transaction::query()->whereKey($transaction->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->isVoided()) {
@@ -153,7 +154,7 @@ class TransactionController extends Controller
             }
 
             foreach ($locked->items as $item) {
-                $stock->change((int) $item->product_id, $item->qty * $item->unit_qty);
+                $recipes->change((int) $item->product_id, $item->qty * $item->unit_qty);
             }
 
             // Kuota voucher yang terpakai dikembalikan.

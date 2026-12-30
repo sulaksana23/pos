@@ -40,6 +40,7 @@
                 <button type="submit" class="btn btn-ghost"><x-icon name="printer" class="h-3.5 w-3.5" /> Cetak ke Printer</button>
             </form>
         @endif
+        <a href="{{ route('transactions.labels', $transaction) }}" target="_blank" rel="noopener" class="btn btn-ghost"><x-icon name="tag" class="h-3.5 w-3.5" /> Label</a>
         @unless ($transaction->isVoided())
             <a href="{{ \App\Support\WhatsApp::receipt($transaction) }}" target="_blank" rel="noopener" class="btn btn-ghost text-emerald-700">Kirim WA</a>
         @endunless
@@ -191,10 +192,16 @@
                         <dt class="text-slate-500">Subtotal</dt>
                         <dd class="font-medium text-slate-800 tabular-nums">@rupiah($transaction->subtotal)</dd>
                     </div>
-                    @if ($transaction->discount > 0)
+                    @if ($transaction->shownDiscount() > 0)
                         <div class="flex justify-between">
                             <dt class="text-slate-500">Diskon</dt>
-                            <dd class="font-medium text-rose-600 tabular-nums">- @rupiah($transaction->discount)</dd>
+                            <dd class="font-medium text-rose-600 tabular-nums">- @rupiah($transaction->shownDiscount())</dd>
+                        </div>
+                    @endif
+                    @if ($transaction->rounding() > 0)
+                        <div class="flex justify-between">
+                            <dt class="text-slate-500">Pembulatan</dt>
+                            <dd class="font-medium text-slate-800 tabular-nums">- @rupiah($transaction->rounding())</dd>
                         </div>
                     @endif
                     @if ($transaction->tax > 0)

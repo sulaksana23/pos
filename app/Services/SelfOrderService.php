@@ -20,6 +20,7 @@ class SelfOrderService
         private KitchenTicketService $kitchen,
         private ModifierResolver $modifierResolver,
         private StockService $stock,
+        private RecipeService $recipes,
         private SelfOrderPaymentService $payments,
     ) {}
 
@@ -37,12 +38,12 @@ class SelfOrderService
             ->with(['modifierGroups' => fn ($query) => $query->where('is_active', true)->with('modifiers')])
             ->get()
             ->keyBy('id');
-        $this->stock->localize($products);
+        $this->recipes->portions($this->stock->localize($products));
 
         foreach ($lines as $index => $line) {
             $product = $products->get($line['product_id']);
 
-            if (! $product || ! $product->is_active) {
+            if (! $product || ! $product->is_active || $product->is_ingredient) {
                 throw ValidationException::withMessages([
                     'items' => 'Ada produk yang sudah tidak tersedia. Muat ulang halaman lalu coba lagi.',
                 ]);

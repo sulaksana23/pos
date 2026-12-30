@@ -76,7 +76,7 @@ class UserManagementTest extends TestCase
     {
         $user = User::factory()->create(['active' => true]);
 
-        $this->actingAs($user)->get(route('dashboard'))->assertOk();
+        $this->actingAs($user)->get(route('kasir'))->assertOk();
 
         $user->update(['active' => false]);
 

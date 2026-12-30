@@ -18,3 +18,10 @@
     <input id="note" type="text" name="note" value="{{ old('note', $customer?->note) }}" maxlength="255" placeholder="mis. alergi kacang" class="input" />
     @error('note')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
 </div>
+@if (auth()->user()->isAdmin())
+    <div>
+        <label for="credit_limit" class="label">Batas kasbon (Rp)</label>
+        <input id="credit_limit" type="number" name="credit_limit" value="{{ old('credit_limit', $customer?->credit_limit) }}" min="0" max="1000000000" step="1" placeholder="Kosongkan bila tidak dibatasi" class="input tabular-nums" />
+        @error('credit_limit')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+    </div>
+@endif

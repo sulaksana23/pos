@@ -50,12 +50,26 @@ class Transaction extends Model
         'delivery' => 'Delivery',
     ];
 
+    /**
+     * Diskon untuk ditampilkan; pembulatan tunai punya barisnya sendiri.
+     */
+    public function shownDiscount(): int
+    {
+        return $this->discount - $this->rounding();
+    }
+
+    public function rounding(): int
+    {
+        return max(0, (int) $this->adjustment);
+    }
+
     protected $fillable = [
         'branch_id',
         'receipt_no',
         'user_id',
         'subtotal',
         'discount',
+        'adjustment',
         'tax_rate',
         'tax',
         'total',
@@ -86,6 +100,7 @@ class Transaction extends Model
         return [
             'subtotal' => 'integer',
             'discount' => 'integer',
+            'adjustment' => 'integer',
             'points_earned' => 'integer',
             'points_redeemed' => 'integer',
             'points_discount' => 'integer',

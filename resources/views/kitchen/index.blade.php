@@ -67,6 +67,10 @@
                                         @endif
                                     </p>
                                 </div>
+                                <a href="{{ route('kitchen.labels', $ticket) }}" target="_blank" rel="noopener" title="Cetak label"
+                                   class="ml-auto flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-slate-200 text-slate-500 transition hover:border-cyan-300 hover:text-cyan-700">
+                                    <x-icon name="tag" class="h-3.5 w-3.5" />
+                                </a>
                                 <a href="{{ route('kitchen.print', $ticket) }}" target="_blank" rel="noopener" title="Cetak tiket dapur"
                                    class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-slate-200 text-slate-500 transition hover:border-cyan-300 hover:text-cyan-700">
                                     <x-icon name="printer" class="h-3.5 w-3.5" />

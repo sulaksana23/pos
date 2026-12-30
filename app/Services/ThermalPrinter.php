@@ -160,8 +160,11 @@ class ThermalPrinter
         $printer->text($this->separator($width));
 
         $printer->text($this->row('Subtotal', Money::rupiah($transaction->subtotal), $width));
-        if ($transaction->discount > 0) {
-            $printer->text($this->row('Diskon', '- '.Money::rupiah($transaction->discount), $width));
+        if ($transaction->shownDiscount() > 0) {
+            $printer->text($this->row('Diskon', '- '.Money::rupiah($transaction->shownDiscount()), $width));
+        }
+        if ($transaction->rounding() > 0) {
+            $printer->text($this->row('Pembulatan', '- '.Money::rupiah($transaction->rounding()), $width));
         }
         if ($transaction->voucher_code) {
             $printer->text($this->row('Voucher '.$transaction->voucher_code, '- '.Money::rupiah($transaction->voucher_discount), $width));

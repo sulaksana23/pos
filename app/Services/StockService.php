@@ -73,13 +73,14 @@ class StockService
     }
 
     /**
-     * Produk aktif yang stoknya di cabang ini sudah mencapai batas minimum.
+     * Produk aktif yang stoknya di cabang ini sudah mencapai batas minimum. Produk beresep tidak ikut,
+     * karena yang dibeli adalah bahannya.
      *
      * @return Collection<int, Product>
      */
     public function low(): Collection
     {
-        return $this->localize(Product::query()->where('is_active', true)->get())
+        return $this->localize(Product::query()->where('is_active', true)->whereDoesntHave('recipeItems')->get())
             ->filter(fn (Product $product) => $product->isLowStock())
             ->sortBy('stock')
             ->values();

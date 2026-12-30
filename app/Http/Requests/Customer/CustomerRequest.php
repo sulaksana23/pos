@@ -40,6 +40,7 @@ class CustomerRequest extends FormRequest
             'phone' => ['nullable', 'string', 'max:30', Rule::unique('customers', 'phone')->ignore($this->customer()?->id)],
             'email' => ['nullable', 'email', 'max:255'],
             'note' => ['nullable', 'string', 'max:255'],
+            'credit_limit' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
         ];
     }
 
@@ -54,7 +55,7 @@ class CustomerRequest extends FormRequest
     /**
      * Data pelanggan siap simpan.
      *
-     * @return array{name: string, phone: ?string, email: ?string, note: ?string}
+     * @return array{name: string, phone: ?string, email: ?string, note: ?string, credit_limit?: ?int}
      */
     public function customerData(): array
     {
@@ -65,7 +66,10 @@ class CustomerRequest extends FormRequest
             'phone' => $validated['phone'] ?? null,
             'email' => filled($validated['email'] ?? null) ? trim($validated['email']) : null,
             'note' => filled($validated['note'] ?? null) ? trim($validated['note']) : null,
-        ];
+        ] + ($this->user()->isAdmin() && array_key_exists('credit_limit', $validated)
+            // Kasir bisa menambah pelanggan, tetapi batas kasbon diatur admin.
+            ? ['credit_limit' => filled($validated['credit_limit']) ? (int) $validated['credit_limit'] : null]
+            : []);
     }
 
     private function customer(): ?Customer

@@ -2,6 +2,38 @@
 
 Nomor versi mengikuti [Semantic Versioning](https://semver.org/) dan disamakan dengan versi Rust.
 
+## Belum dirilis
+
+Menyusul versi Rust: resep, stok opname, absensi, label, dan pengaman kasir.
+
+### Baru
+
+- **Resep dan bahan baku**: penjualan memotong stok bahan, modal mengikuti harga bahannya, dan kasir menampilkan porsi yang masih bisa dibuat.
+- **Stok opname**: petugas menghitung tanpa melihat angka sistem, admin memeriksa selisih lalu menyetujui. Penjualan selama penghitungan tetap terhitung.
+- **Absensi** masuk dan pulang dengan rekap jam per orang. Membuka shift juga mencatat absen masuk.
+- **Label gelas** per barang dari transaksi dan tiket dapur, ukuran 58×40, 50×30, atau 40×30 mm.
+- Batas **diskon manual kasir**, **pembulatan total tunai**, dan **batas kasbon** per pelanggan.
+- Salinan backup otomatis ke folder lain lewat `POS_BACKUP_COPY_PATH`.
+
+### Diubah
+
+- Satu cabang hanya punya satu shift berjalan. Shift dari hari sebelumnya harus ditutup sebelum mengasir lagi, dan admin menutup shiftnya sebelum membuka dashboard atau menu pengelolaan.
+- Kasir menutup shift tanpa melihat angka sistem, dan tidak lagi membuka dashboard.
+- Penjualan offline yang stok, harga, atau diskonnya tidak cocok tetap tersimpan dan ditandai di Audit Log, bukan ditolak.
+- Nomor struk cabang selain yang pertama memuat nomor cabangnya, mis. `TRX-2-20261224-0001`.
+
+### Diperbaiki
+
+- Backup yang dibuat saat ada penjualan bisa berisi data yang tidak cocok satu sama lain. Sekarang semua tabel dibaca dari satu waktu yang sama.
+
+### Keamanan
+
+- Paket PHP diperbarui; empat celah yang dilaporkan `composer audit` tertutup.
+
+### Saat memperbarui
+
+- Buat backup dulu, tutup semua shift, lalu jalankan `php artisan migrate` dan `npm run build`. Muat ulang halaman kasir di setiap perangkat.
+
 ## 0.16.0 - 2026-12-28
 
 ### Baru

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Branch;
 use App\Models\Product;
+use App\Models\RecipeItem;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Support\StoreClock;
@@ -40,6 +41,11 @@ class RestockService
             ->selectRaw('transaction_items.product_id, SUM(transaction_items.qty * transaction_items.unit_qty) as total')
             ->toBase()
             ->pluck('total', 'product_id');
+
+        // Produk beresep menghabiskan bahannya, dan bahan itulah yang dibeli.
+        foreach (RecipeItem::query()->whereIn('product_id', $sold->keys())->get() as $item) {
+            $sold[$item->ingredient_id] = (int) ($sold[$item->ingredient_id] ?? 0) + (int) $sold[$item->product_id] * $item->qty;
+        }
 
         return $this->stock->low()->sortBy('name')->values()->toBase()->map(function (Product $product) use ($sold): array {
             $pace = (int) ($sold[$product->id] ?? 0);

@@ -1,8 +1,9 @@
 @php
     // Isian satuan yang gagal memakai nama kolom yang sama dengan produk, jadi jangan sampai mengisi form produk.
     $unitInput = $errors->unit->any() ? old() : [];
+    $recipeInput = $errors->recipe->any() ? old() : [];
 
-    if ($unitInput !== []) {
+    if ($unitInput !== [] || $recipeInput !== []) {
         session()->forget('_old_input');
     }
 @endphp
@@ -85,5 +86,58 @@
                 @endforeach
             </form>
         </div>
+
+        @unless ($product->is_ingredient)
+            <div class="card mt-2.5">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title flex items-center gap-1.5"><x-icon name="book-open" class="h-4 w-4 shrink-0 text-slate-400" /> Resep</h2>
+                        <p class="mt-0.5 text-[11px] text-slate-400">Bahan untuk satu porsi. Setelah diisi, stok dan modal produk ini mengikuti bahannya.</p>
+                    </div>
+                    @if ($recipe->isNotEmpty())
+                        <span class="text-xs font-semibold text-slate-700 tabular-nums">Modal @rupiah($recipe->sum(fn ($item) => $item->qty * $item->ingredient->cost))</span>
+                    @endif
+                </div>
+                <ul class="divide-y divide-slate-100 text-xs">
+                    @foreach ($recipe as $item)
+                        <li class="flex items-center justify-between gap-2 px-4 py-2.5">
+                            <span>
+                                <span class="font-medium text-slate-800">{{ $item->ingredient->name }}</span>
+                                <span class="text-slate-500">@angka($item->qty) {{ $item->ingredient->unit_name }}</span>
+                            </span>
+                            <form method="POST" action="{{ route('products.recipe-items.destroy', [$product, $item]) }}" data-question="Hapus {{ $item->ingredient->name }} dari resep?" onsubmit="return confirm(this.dataset.question)">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" title="Hapus {{ $item->ingredient->name }}" class="btn btn-sm btn-danger"><x-icon name="trash" /></button>
+                            </form>
+                        </li>
+                    @endforeach
+                </ul>
+                @if ($ingredients->isEmpty())
+                    <p class="border-t border-slate-100 p-4 text-xs text-slate-500">Belum ada bahan baku. Tambahkan produk dan centang "Bahan baku" dulu.</p>
+                @else
+                    <form method="POST" action="{{ route('products.recipe-items.store', $product) }}" class="grid grid-cols-[1fr_110px] gap-2 border-t border-slate-100 p-4 sm:grid-cols-[1fr_110px_auto] sm:items-end">
+                        @csrf
+                        <div>
+                            <label for="ingredient_id" class="label">Bahan</label>
+                            <select id="ingredient_id" name="ingredient_id" required class="input">
+                                <option value="">Pilih bahan</option>
+                                @foreach ($ingredients as $ingredient)
+                                    <option value="{{ $ingredient->id }}" @selected((int) ($recipeInput['ingredient_id'] ?? 0) === $ingredient->id)>{{ $ingredient->name }}{{ $ingredient->unit_name ? " ({$ingredient->unit_name})" : '' }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label for="recipe_qty" class="label">Jumlah</label>
+                            <input id="recipe_qty" type="number" name="qty" required min="1" step="1" value="{{ $recipeInput['qty'] ?? '' }}" class="input tabular-nums" />
+                        </div>
+                        <button type="submit" class="btn btn-primary max-sm:col-span-2"><x-icon name="plus" /> Tambah</button>
+                        @foreach ($errors->recipe->all() as $message)
+                            <p class="col-span-full text-[11px] text-rose-600">{{ $message }}</p>
+                        @endforeach
+                    </form>
+                @endif
+            </div>
+        @endunless
     </div>
 </x-app-layout>

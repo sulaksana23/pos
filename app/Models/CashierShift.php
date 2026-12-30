@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToBranch;
+use App\Support\StoreClock;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -65,6 +66,16 @@ class CashierShift extends Model
     public function movements(): HasMany
     {
         return $this->hasMany(CashierShiftMovement::class);
+    }
+
+    /**
+     * Shift dari hari sebelumnya yang belum ditutup.
+     */
+    public static function staleFor(int $userId): ?self
+    {
+        $shift = static::openFor($userId);
+
+        return $shift?->opened_at->lt(StoreClock::startOf(StoreClock::today())) ? $shift : null;
     }
 
     public static function openFor(int $userId): ?self

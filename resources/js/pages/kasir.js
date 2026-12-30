@@ -720,8 +720,27 @@ export default function kasir(config) {
             return Math.round((this.netSubtotalPrice() - this.discountAmount() - this.voucherDiscount() - this.pointsDiscount()) * rate / 100);
         },
 
-        grandTotal() {
+        totalBeforeRounding() {
             return this.netSubtotalPrice() - this.discountAmount() - this.voucherDiscount() - this.pointsDiscount() + this.taxAmount();
+        },
+
+        // Total yang seluruhnya dibayar tunai dibulatkan ke bawah, sama seperti di server.
+        rounding() {
+            const total = this.totalBeforeRounding();
+            return config.cashRounding > 0 && total > 0 && this.payments.every(p => p.method === 'cash') ? total % config.cashRounding : 0;
+        },
+
+        grandTotal() {
+            return this.totalBeforeRounding() - this.rounding();
+        },
+
+        discountOverLimit() {
+            return (this.itemDiscountTotal() + this.discountAmount()) * 100 > this.subtotalPrice() * config.maxDiscount;
+        },
+
+        creditOverLimit() {
+            const limit = this.customer?.credit_limit ?? null;
+            return limit !== null && this.creditTotal() > 0 && this.customer.debt + this.creditTotal() > limit;
         },
 
         async searchCustomers() {
@@ -831,6 +850,8 @@ export default function kasir(config) {
                 && (!this.usesQrisCode() || this.qrisReady())
                 && this.payments.length > 0
                 && !this.needsCustomer()
+                && !this.discountOverLimit()
+                && !this.creditOverLimit()
                 && this.payments.every(p => Number(p.amount) > 0)
                 && this.paidTotal() >= this.grandTotal()
                 && this.nonCashTotal() <= this.grandTotal();
@@ -1087,6 +1108,7 @@ export default function kasir(config) {
             const subtotal = this.subtotalPrice();
             const tax = this.taxAmount();
             const total = this.grandTotal();
+            const rounding = this.rounding();
             const type = this.orderTypeList.find(option => option.value === this.orderType)?.label || '';
 
             return {
@@ -1110,7 +1132,8 @@ export default function kasir(config) {
                     };
                 }),
                 subtotal,
-                discount: subtotal + tax - total,
+                discount: subtotal + tax - total - rounding,
+                adjustment: rounding,
                 tax_rate: Number(this.taxRate) || 0,
                 tax,
                 total,

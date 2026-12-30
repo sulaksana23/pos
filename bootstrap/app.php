@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\AdminOrKasirPage;
+use App\Http\Middleware\CloseShiftFirst;
 use App\Http\Middleware\EnsureActive;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureServesTables;
@@ -30,6 +32,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'admin' => EnsureAdmin::class,
+            'admin-or-kasir' => AdminOrKasirPage::class,
+            'close-shift-first' => CloseShiftFirst::class,
             'superadmin' => EnsureSuperadmin::class,
             'serves-tables' => EnsureServesTables::class,
         ]);

@@ -52,6 +52,23 @@
                                @checked(old('require_shift', $settings['require_shift'])) />
                         Kasir wajib buka shift sebelum mencatat penjualan
                     </label>
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <div>
+                            <label for="max_cashier_discount" class="label">Diskon manual kasir paling banyak (%)</label>
+                            <input id="max_cashier_discount" type="number" name="max_cashier_discount" min="0" max="100" step="1" required value="{{ old('max_cashier_discount', $settings['max_cashier_discount']) }}" class="input tabular-nums" />
+                            <p class="mt-1 text-[11px] text-slate-400">Dari subtotal. Admin tidak dibatasi.</p>
+                            @error('max_cashier_discount')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+                        </div>
+                        <div>
+                            <label for="cash_rounding" class="label">Bulatkan total tunai ke bawah</label>
+                            <select id="cash_rounding" name="cash_rounding" class="input">
+                                @foreach (\App\Models\Setting::CASH_ROUNDINGS as $unit)
+                                    <option value="{{ $unit }}" @selected((int) old('cash_rounding', $settings['cash_rounding']) === $unit)>{{ $unit === 0 ? 'Tidak dibulatkan' : 'Kelipatan Rp '.number_format($unit, 0, ',', '.') }}</option>
+                                @endforeach
+                            </select>
+                            @error('cash_rounding')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+                        </div>
+                    </div>
                 </div>
             </div>
 

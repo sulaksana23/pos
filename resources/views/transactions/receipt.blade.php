@@ -175,8 +175,11 @@
 
         <div class="totals">
             <div class="row"><span>Subtotal</span><span>@rupiah($transaction->subtotal)</span></div>
-            @if ($transaction->discount > 0)
-                <div class="row"><span>Diskon</span><span>- @rupiah($transaction->discount)</span></div>
+            @if ($transaction->shownDiscount() > 0)
+                <div class="row"><span>Diskon</span><span>- @rupiah($transaction->shownDiscount())</span></div>
+            @endif
+            @if ($transaction->rounding() > 0)
+                <div class="row"><span>Pembulatan</span><span>- @rupiah($transaction->rounding())</span></div>
             @endif
             @if ($transaction->tax > 0)
                 <div class="row"><span>PPN {{ rtrim(rtrim(number_format($transaction->tax_rate, 2, ',', '.'), '0'), ',') }}%</span><span>@rupiah($transaction->tax)</span></div>

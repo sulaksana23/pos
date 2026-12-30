@@ -9,7 +9,10 @@ use App\Models\BranchPrice;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductPhoto;
+use App\Models\RecipeItem;
 use App\Models\StockAdjustment;
+use App\Models\StockCountItem;
+use App\Services\RecipeService;
 use App\Services\StockService;
 use App\Support\Barcode;
 use App\Support\Money;
@@ -21,7 +24,7 @@ use Illuminate\View\View;
 
 class ProductController extends Controller
 {
-    public function __construct(private readonly StockService $stock) {}
+    public function __construct(private readonly StockService $stock, private readonly RecipeService $recipes) {}
 
     /**
      * Display a listing of products.
@@ -41,7 +44,7 @@ class ProductController extends Controller
             ->orderBy('name')
             ->paginate(10)
             ->withQueryString();
-        $this->stock->localize($products->getCollection());
+        $this->recipes->portions($this->stock->localize($products->getCollection()));
 
         $summary = [
             'total' => Product::count(),
@@ -109,6 +112,8 @@ class ProductController extends Controller
             'branches' => Branch::query()->active()->orderBy('id')->get(),
             'branchPrices' => BranchPrice::where('product_id', $product->id)->pluck('price', 'branch_id'),
             'categoryOptions' => $this->categoryOptions($product->category),
+            'recipe' => $product->recipeItems()->with('ingredient')->get(),
+            'ingredients' => Product::query()->where('is_ingredient', true)->where('is_active', true)->orderBy('name')->get(['id', 'name', 'unit_name', 'cost']),
         ]);
     }
 
@@ -167,6 +172,14 @@ class ProductController extends Controller
                 'error',
                 "Produk {$product->name} sudah punya riwayat transaksi atau penyesuaian stok. Nonaktifkan saja agar tidak tampil di kasir."
             );
+        }
+
+        $uses = RecipeItem::query()->where('ingredient_id', $product->id)->with('product')->first();
+
+        if ($uses !== null || StockCountItem::query()->where('product_id', $product->id)->exists()) {
+            return redirect()->route('products.index')->with('error', $uses !== null
+                ? "{$product->name} masih dipakai di resep {$uses->product->name}. Hapus dulu dari resepnya."
+                : "{$product->name} sudah pernah dihitung di stok opname. Nonaktifkan saja.");
         }
 
         ActivityLog::record('product.delete', "Hapus produk {$product->name} ({$product->sku})", null, [

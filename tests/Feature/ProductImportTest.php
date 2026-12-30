@@ -148,7 +148,7 @@ class ProductImportTest extends TestCase
         $kasir = User::factory()->create();
         $this->get(route('dashboard'))->assertViewHas('setup', ['store' => true, 'products' => true, 'cashier' => true]);
 
-        $this->actingAs($kasir)->get(route('dashboard'))->assertDontSee('Langkah awal');
+        $this->actingAs($kasir)->get(route('dashboard'))->assertRedirect(route('kasir'));
         $this->postJson(route('kasir.store'), ['items' => [['product_id' => $product->id, 'qty' => 1]], 'cash' => 15000, 'payment_method' => 'cash'])->assertOk();
         $this->actingAs($this->admin)->get(route('dashboard'))->assertDontSee('Langkah awal');
     }

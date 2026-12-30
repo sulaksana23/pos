@@ -32,6 +32,8 @@ class UpdateSettingRequest extends FormRequest
             'receipt_footer' => ['nullable', 'string', 'max:255'],
             'timezone' => ['sometimes', 'required', Rule::in(array_keys(Setting::TIMEZONES))],
             'require_shift' => ['nullable', 'boolean'],
+            'max_cashier_discount' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'cash_rounding' => ['nullable', 'integer', Rule::in(Setting::CASH_ROUNDINGS)],
             'default_tax_rate' => ['required', 'numeric', 'min:0', 'max:100'],
             'loyalty_earn_per' => ['nullable', 'integer', 'min:0', 'max:100000000'],
             'loyalty_point_value' => ['nullable', 'integer', 'min:0', 'max:100000000'],
@@ -57,7 +59,7 @@ class UpdateSettingRequest extends FormRequest
     /**
      * Nilai pengaturan siap simpan (semua berupa string, sudah dirapikan).
      *
-     * @return array{store_name: string, store_address: string, store_phone: string, receipt_footer: string, timezone?: string, require_shift: string, default_tax_rate: string, loyalty_earn_per: string, loyalty_point_value: string, printer_enabled: string, printer_host: string, printer_port: string, printer_paper_width: string, printer_auto_kitchen: string}
+     * @return array{store_name: string, store_address: string, store_phone: string, receipt_footer: string, timezone?: string, require_shift: string, max_cashier_discount: string, cash_rounding: string, default_tax_rate: string, loyalty_earn_per: string, loyalty_point_value: string, printer_enabled: string, printer_host: string, printer_port: string, printer_paper_width: string, printer_auto_kitchen: string}
      */
     public function settings(): array
     {
@@ -69,6 +71,8 @@ class UpdateSettingRequest extends FormRequest
             'store_phone' => trim((string) ($validated['store_phone'] ?? '')),
             'receipt_footer' => trim((string) ($validated['receipt_footer'] ?? '')),
             'require_shift' => $this->boolean('require_shift') ? '1' : '0',
+            'max_cashier_discount' => (string) (int) ($validated['max_cashier_discount'] ?? 100),
+            'cash_rounding' => (string) (int) ($validated['cash_rounding'] ?? 0),
             'default_tax_rate' => (string) round((float) $validated['default_tax_rate'], 2),
             'loyalty_earn_per' => (string) (int) ($validated['loyalty_earn_per'] ?? 0),
             'loyalty_point_value' => (string) (int) ($validated['loyalty_point_value'] ?? 0),
