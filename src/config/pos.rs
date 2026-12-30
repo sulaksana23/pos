@@ -27,6 +27,10 @@ pub struct Pos {
     #[env("POS_BACKUP_PATH")]
     pub backup_path: Option<String>,
 
+    /// A second folder, such as a mounted cloud drive, that gets a copy of every backup.
+    #[env("POS_BACKUP_COPY_PATH")]
+    pub backup_copy_path: Option<String>,
+
     /// Shop time (HH:MM) when the end-of-day report goes out.
     #[env("POS_REPORT_TIME", default = "21:00".to_owned())]
     pub report_time: String,

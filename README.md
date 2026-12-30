@@ -3,7 +3,7 @@
 English | [Bahasa Indonesia](README.id.md)
 
 [![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-0.16.0-0891b2)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.17.0-0891b2)](CHANGELOG.md)
 
 A point of sale for cafes and restaurants: cashier, table QR ordering, kitchen board, stock, purchasing and reports. Built with Laravel for Rust, React and PostgreSQL. The interface is in Indonesian.
 
@@ -337,6 +337,7 @@ Sign in with `admin@pos.test` and the password `password`.
 | `SERVER_PORT` | Port the app listens on | `8000` |
 | `POS_TIMEZONE` | Shop time zone until one is chosen in Pengaturan | `Asia/Makassar` |
 | `POS_BACKUP_TIME`, `POS_BACKUP_KEEP` | When the nightly backup runs, and how many to keep | `23:30`, `14` |
+| `POS_BACKUP_COPY_PATH` | A second folder that gets a copy of every backup, such as another disk or a mounted cloud drive | empty |
 | `POS_REPORT_TIME` | When the daily report goes out, shop time | `21:00` |
 | `POS_REPORT_EMAILS` | Comma-separated addresses for the daily report (uses the `MAIL_*` settings) | empty |
 | `POS_TELEGRAM_BOT_TOKEN`, `POS_TELEGRAM_CHAT_ID` | Telegram bot and chat for the daily report | empty |

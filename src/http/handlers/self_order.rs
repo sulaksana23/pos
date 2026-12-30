@@ -5,7 +5,8 @@ use serde_json::{Value, json};
 
 use crate::actions::self_order::{self, SelfOrderLine};
 use crate::actions::{qris, recipes, stock, table_payments};
-use crate::models::{Branch, DiningTable, Modifier, ModifierGroup, Product};
+use crate::http::handlers::kasir::active_modifier_groups;
+use crate::models::{Branch, DiningTable, Product};
 
 async fn resolve_table(token: &str) -> laravel::Result<DiningTable> {
     let table = DiningTable::query()
@@ -23,20 +24,6 @@ async fn resolve_table(token: &str) -> laravel::Result<DiningTable> {
     }
 }
 
-struct ModifierGroupPayload {
-    id: u64,
-    name: String,
-    is_multiple: bool,
-    is_required: bool,
-    options: Vec<ModifierOptionPayload>,
-}
-
-struct ModifierOptionPayload {
-    id: u64,
-    name: String,
-    price: i64,
-}
-
 pub async fn show(Params(token): Params<String>) -> laravel::Result<Page> {
     let table = resolve_table(&token).await?;
     let token = table.public_token.clone().unwrap_or_default();
@@ -50,47 +37,9 @@ pub async fn show(Params(token): Params<String>) -> laravel::Result<Page> {
         .await?;
     let recipe_book = recipes::of(&menu.iter().map(|product| product.id).collect::<Vec<_>>()).await?;
 
+    let modifier_groups = active_modifier_groups(&menu).await?;
+
     for product in menu {
-        let groups: Vec<ModifierGroup> = product
-            .modifier_groups()
-            .query()
-            .filter(ModifierGroup::is_active.eq(true))
-            .order_by(ModifierGroup::id)
-            .get()
-            .await?;
-        let group_ids: Vec<u64> = groups.iter().map(|group| group.id).collect();
-
-        let modifiers: Vec<Modifier> = if group_ids.is_empty() {
-            Vec::new()
-        } else {
-            Modifier::query()
-                .filter(Modifier::modifier_group_id.is_in(&group_ids) & Modifier::is_active.eq(true))
-                .order_by(Modifier::sort_order)
-                .order_by(Modifier::id)
-                .get()
-                .await?
-        };
-
-        let modifier_groups: Vec<ModifierGroupPayload> = groups
-            .into_iter()
-            .map(|group| ModifierGroupPayload {
-                options: modifiers
-                    .iter()
-                    .filter(|modifier| modifier.modifier_group_id == group.id)
-                    .map(|modifier| ModifierOptionPayload {
-                        id: modifier.id,
-                        name: modifier.name.clone(),
-                        price: modifier.price,
-                    })
-                    .collect(),
-                id: group.id,
-                name: group.name,
-                is_multiple: group.is_multiple,
-                is_required: group.is_required,
-            })
-            .filter(|group| !group.options.is_empty())
-            .collect();
-
         products.push(json!({
             "id": product.id,
             "name": product.name,
@@ -98,17 +47,7 @@ pub async fn show(Params(token): Params<String>) -> laravel::Result<Page> {
             "image": product.image,
             "price": levels.price(&product),
             "stock": recipes::available(&levels.apply(product.clone()), &recipe_book, &levels),
-            "modifier_groups": modifier_groups.iter().map(|group| json!({
-                "id": group.id,
-                "name": group.name,
-                "is_multiple": group.is_multiple,
-                "is_required": group.is_required,
-                "options": group.options.iter().map(|option| json!({
-                    "id": option.id,
-                    "name": option.name,
-                    "price": option.price,
-                })).collect::<Vec<_>>(),
-            })).collect::<Vec<_>>(),
+            "modifier_groups": modifier_groups.get(&product.id),
         }));
     }
 

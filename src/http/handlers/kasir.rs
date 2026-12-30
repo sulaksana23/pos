@@ -216,8 +216,10 @@ pub async fn index(
         .await?;
     let recipe_book = recipes::of(&menu.iter().map(|product| product.id).collect::<Vec<_>>()).await?;
 
+    let mut modifier_groups = active_modifier_groups(&menu).await?;
+
     for product in menu {
-        let modifier_groups = active_modifier_groups(&product).await?;
+        let modifier_groups = modifier_groups.remove(&product.id).unwrap_or_default();
         let product = levels.apply(product);
         let stock = recipes::available(&product, &recipe_book, &levels);
 
@@ -318,46 +320,55 @@ pub async fn index(
     ))
 }
 
-/// Active modifier groups with their active options, in the shape the cashier and exchange screens need.
-pub async fn active_modifier_groups(product: &Product) -> laravel::Result<Vec<ModifierGroupPayload>> {
-    let groups: Vec<ModifierGroup> = product
-        .modifier_groups()
-        .query()
-        .filter(ModifierGroup::is_active.eq(true))
-        .order_by(ModifierGroup::id)
+/// Active modifier groups with their active options for many products at once, in the shape the
+/// cashier, exchange, and self-order screens need.
+pub async fn active_modifier_groups(products: &[Product]) -> laravel::Result<HashMap<u64, Vec<ModifierGroupPayload>>> {
+    let ids: Vec<u64> = products.iter().map(|product| product.id).collect();
+    let loaded = Product::query()
+        .filter(Product::id.is_in(&ids))
+        .with(
+            Product::modifier_groups
+                .query(|groups| {
+                    groups
+                        .filter(ModifierGroup::is_active.eq(true))
+                        .order_by(ModifierGroup::id)
+                })
+                .with(ModifierGroup::modifiers.query(|modifiers| {
+                    modifiers
+                        .filter(Modifier::is_active.eq(true))
+                        .order_by(Modifier::sort_order)
+                        .order_by(Modifier::id)
+                })),
+        )
         .get()
         .await?;
 
-    let group_ids: Vec<u64> = groups.iter().map(|group| group.id).collect();
-    let modifiers: Vec<Modifier> = if group_ids.is_empty() {
-        Vec::new()
-    } else {
-        Modifier::query()
-            .filter(Modifier::modifier_group_id.is_in(&group_ids) & Modifier::is_active.eq(true))
-            .order_by(Modifier::sort_order)
-            .order_by(Modifier::id)
-            .get()
-            .await?
-    };
-
-    Ok(groups
-        .into_iter()
-        .map(|group| ModifierGroupPayload {
-            options: modifiers
+    Ok(loaded
+        .iter()
+        .map(|product| {
+            let groups = product
+                .modifier_groups
                 .iter()
-                .filter(|modifier| modifier.modifier_group_id == group.id)
-                .map(|modifier| ModifierOptionPayload {
-                    id: modifier.id,
-                    name: modifier.name.clone(),
-                    price: modifier.price,
+                .filter(|group| !group.modifiers.is_empty())
+                .map(|group| ModifierGroupPayload {
+                    id: group.id,
+                    name: group.name.clone(),
+                    is_multiple: group.is_multiple,
+                    is_required: group.is_required,
+                    options: group
+                        .modifiers
+                        .iter()
+                        .map(|modifier| ModifierOptionPayload {
+                            id: modifier.id,
+                            name: modifier.name.clone(),
+                            price: modifier.price,
+                        })
+                        .collect(),
                 })
-                .collect(),
-            id: group.id,
-            name: group.name,
-            is_multiple: group.is_multiple,
-            is_required: group.is_required,
+                .collect::<Vec<_>>();
+
+            (product.id, groups)
         })
-        .filter(|group| !group.options.is_empty())
         .collect())
 }
 

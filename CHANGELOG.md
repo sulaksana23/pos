@@ -2,7 +2,7 @@
 
 Nomor versi mengikuti [Semantic Versioning](https://semver.org/).
 
-## Belum dirilis
+## 0.17.0 - 2026-12-30
 
 ### Baru
 
@@ -11,11 +11,24 @@ Nomor versi mengikuti [Semantic Versioning](https://semver.org/).
 - Geser barang di keranjang ke kiri untuk menghapusnya, dengan tombol **Urungkan**.
 - Tarik halaman ke bawah untuk memuat ulang datanya.
 - Tombol melayang untuk aksi utama tiap halaman, dan kerangka halaman saat memuat.
+- Salinan backup otomatis ke folder lain lewat `POS_BACKUP_COPY_PATH`.
 
 ### Diubah
 
 - Jalan pintas di ponsel menjadi bilah melayang; hanya halaman yang dibuka yang menampilkan namanya.
 - Kotak cari dan kategori di kasir tetap di atas saat daftar produk digulir.
+- Diskon manual kasir pada penjualan offline yang melewati batas ditandai di Audit Log. Sebelumnya batasnya tidak diperiksa.
+- Layar kasir, tukar barang, dan QR meja memuat varian semua produk sekaligus, jadi lebih ringan untuk toko dengan banyak produk.
+- laravel-rust naik ke 0.7.
+
+### Diperbaiki
+
+- Backup yang dibuat saat ada penjualan bisa berisi data yang tidak cocok satu sama lain. Sekarang semua tabel dibaca dari satu waktu yang sama.
+- Menekan tombol dua kali bersamaan tidak lagi bisa membuat dua stok opname atau dua absensi yang berjalan.
+
+### Saat memperbarui
+
+- Jalankan migrasi. Stok opname atau absensi ganda yang masih berjalan ditutup, dan yang pertama dibuat dipertahankan.
 
 ## 0.16.0 - 2026-12-28
 
