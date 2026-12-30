@@ -1,6 +1,8 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
+import { number } from '../../lib/format';
+import NumberInput from '../../components/NumberInput';
 import Icon from '../../components/Icon';
 import Pagination from '../../components/Pagination';
 import AppLayout from '../../layouts/AppLayout';
@@ -114,8 +116,6 @@ export default function Index({
                         </div>
                         <div className="space-y-2">
                             {rows.map((row, index) => {
-                                const stock = products.find((product) => String(product.id) === row.product_id)?.stock;
-
                                 return (
                                     <div key={index} className="flex items-center gap-2">
                                         <select
@@ -128,19 +128,16 @@ export default function Index({
                                             <option value="">Pilih produk</option>
                                             {products.map((product) => (
                                                 <option key={product.id} value={product.id}>
-                                                    {product.label}, stok {product.stock}
+                                                    {product.label}, stok {number(product.stock)}
                                                 </option>
                                             ))}
                                         </select>
-                                        <input
-                                            type="number"
+                                        <NumberInput
                                             aria-label="Jumlah"
                                             placeholder="Jumlah"
                                             required
-                                            min={1}
-                                            max={stock}
                                             value={row.qty}
-                                            onChange={(event) => update(index, { qty: event.target.value })}
+                                            onChange={(digits) => update(index, { qty: digits })}
                                             className={`field !w-20 shrink-0 tabular-nums`}
                                         />
                                         <button
@@ -203,8 +200,8 @@ function itemLabel(item: Transfer['items'][number]): string {
     const short = item.qty_received !== null ? item.qty - item.qty_received : 0;
 
     return short > 0
-        ? `${item.name} (${item.qty_received} dari ${item.qty}, kurang ${short})`
-        : `${item.name} (${item.qty})`;
+        ? `${item.name} (${number(item.qty_received ?? 0)} dari ${number(item.qty)}, kurang ${number(short)})`
+        : `${item.name} (${number(item.qty)})`;
 }
 
 function TransferRow({ transfer, canSend }: { transfer: Transfer; canSend: boolean }) {
@@ -260,18 +257,15 @@ function TransferRow({ transfer, canSend }: { transfer: Transfer; canSend: boole
                         {transfer.items.map((item) => (
                             <label key={item.id} className="flex items-center justify-between gap-3 text-slate-700">
                                 <span className="min-w-0">
-                                    {item.name} <span className="text-slate-500">(dikirim {item.qty})</span>
+                                    {item.name} <span className="text-slate-500">(dikirim {number(item.qty)})</span>
                                 </span>
-                                <input
-                                    type="number"
-                                    min={0}
-                                    max={item.qty}
+                                <NumberInput
                                     required
                                     value={form.data.received[item.id]}
-                                    onChange={(event) =>
+                                    onChange={(digits) =>
                                         form.setData('received', {
                                             ...form.data.received,
-                                            [item.id]: Number(event.target.value),
+                                            [item.id]: Number(digits),
                                         })
                                     }
                                     className="h-8 w-20 shrink-0 rounded-lg border border-slate-200 bg-white px-2 tabular-nums"

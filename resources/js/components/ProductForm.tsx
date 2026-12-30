@@ -2,7 +2,7 @@ import { Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { number } from '../lib/format';
-import MoneyInput from './MoneyInput';
+import NumberInput from './NumberInput';
 import { shrinkPhoto } from '../lib/photo';
 import Icon from './Icon';
 
@@ -231,7 +231,7 @@ export default function ProductForm({ product, categoryOptions, branchPrices = [
                     <label htmlFor="price" className="field-label">
                         Harga jual (Rp) <span className="text-rose-500">*</span>
                     </label>
-                    <MoneyInput
+                    <NumberInput
                         id="price"
                         required
                         value={data.price}
@@ -245,7 +245,7 @@ export default function ProductForm({ product, categoryOptions, branchPrices = [
                     <label htmlFor="cost" className="field-label">
                         Harga modal (Rp)
                     </label>
-                    <MoneyInput
+                    <NumberInput
                         id="cost"
                         value={data.cost}
                         onChange={(digits) => setData('cost', Number(digits))}
@@ -275,7 +275,7 @@ export default function ProductForm({ product, categoryOptions, branchPrices = [
                     <label htmlFor="wholesale_price" className="field-label">
                         Harga grosir per barang (Rp)
                     </label>
-                    <MoneyInput
+                    <NumberInput
                         id="wholesale_price"
                         value={data.wholesale_price}
                         placeholder="Kosongkan bila tidak ada"
@@ -298,7 +298,7 @@ export default function ProductForm({ product, categoryOptions, branchPrices = [
                                     <label htmlFor={`branch_price_${branch.id}`} className="field-label">
                                         {branch.name} (Rp)
                                     </label>
-                                    <MoneyInput
+                                    <NumberInput
                                         id={`branch_price_${branch.id}`}
                                         value={data.branch_prices[branch.id]}
                                         placeholder={number(data.price)}
@@ -321,13 +321,11 @@ export default function ProductForm({ product, categoryOptions, branchPrices = [
                     <label htmlFor="stock" className="field-label">
                         Stok <span className="text-rose-500">*</span>
                     </label>
-                    <input
+                    <NumberInput
                         id="stock"
-                        type="number"
-                        min={0}
                         required
                         value={data.stock}
-                        onChange={(event) => setData('stock', Number(event.target.value || 0))}
+                        onChange={(digits) => setData('stock', Number(digits))}
                         className="field"
                     />
                     {errors.stock && <p className="field-error">{errors.stock}</p>}
@@ -337,12 +335,10 @@ export default function ProductForm({ product, categoryOptions, branchPrices = [
                     <label htmlFor="stock_alert" className="field-label">
                         Batas stok menipis
                     </label>
-                    <input
+                    <NumberInput
                         id="stock_alert"
-                        type="number"
-                        min={0}
                         value={data.stock_alert}
-                        onChange={(event) => setData('stock_alert', Number(event.target.value || 0))}
+                        onChange={(digits) => setData('stock_alert', Number(digits))}
                         className="field"
                     />
                     {errors.stock_alert && <p className="field-error">{errors.stock_alert}</p>}

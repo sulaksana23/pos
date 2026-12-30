@@ -1,7 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import MoneyInput from '../components/MoneyInput';
+import NumberInput from '../components/NumberInput';
 import { SheetHandle } from '../components/BottomSheet';
 import Icon from '../components/Icon';
 import ModifierSheet from '../components/kasir/ModifierSheet';
@@ -425,7 +425,7 @@ export default function Kasir({
             return;
         }
         if (cartQty(product.id) >= product.stock) {
-            setScanError(`Stok ${product.name} tidak cukup (tersisa ${product.stock}).`);
+            setScanError(`Stok ${product.name} tidak cukup (tersisa ${number(product.stock)}).`);
         } else {
             setScanError('');
             pickProduct(product);
@@ -1374,7 +1374,7 @@ export default function Kasir({
                                                     </span>
                                                     <div className="flex items-center gap-1">
                                                         <span className="text-[10px] text-slate-400">Diskon</span>
-                                                        <MoneyInput
+                                                        <NumberInput
                                                             placeholder="0"
                                                             value={item.discountValue || ''}
                                                             onChange={(digits) =>
@@ -1448,7 +1448,7 @@ export default function Kasir({
                                             Diskon transaksi
                                         </label>
                                         <div className="flex gap-1">
-                                            <MoneyInput
+                                            <NumberInput
                                                 placeholder="0"
                                                 value={discountValue || ''}
                                                 onChange={(digits) => setDiscountValue(Number(digits))}
@@ -1633,7 +1633,7 @@ export default function Kasir({
                                             </select>
                                             <div className="flex items-center gap-1">
                                                 <span className="text-[10px] font-medium text-slate-400">Rp</span>
-                                                <MoneyInput
+                                                <NumberInput
                                                     placeholder="0"
                                                     disabled={
                                                         payment.chargeId !== undefined ||

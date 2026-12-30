@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 
+import NumberInput from '../../components/NumberInput';
 import Icon from '../../components/Icon';
 import AppLayout from '../../layouts/AppLayout';
 import { number, parseNumber, rupiah } from '../../lib/format';
@@ -169,13 +170,12 @@ export default function Show({
                                 <label htmlFor="counted" className="field-label">
                                     Jumlah di rak{picked.unit_name ? ` (${picked.unit_name})` : ''}
                                 </label>
-                                <input
+                                <NumberInput
                                     id="counted"
                                     autoFocus
-                                    inputMode="numeric"
                                     required
                                     value={qty}
-                                    onChange={(event) => setQty(event.target.value.replace(/\D/g, ''))}
+                                    onChange={(digits) => setQty(digits)}
                                     className="field tabular-nums"
                                 />
                             </div>

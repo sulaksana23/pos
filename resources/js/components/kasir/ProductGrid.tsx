@@ -1,4 +1,4 @@
-import { rupiah } from '../../lib/format';
+import { number, rupiah } from '../../lib/format';
 import type { KasirProduct, ProductUnit } from '../../lib/kasir';
 import Icon from '../Icon';
 import ProductImage from '../ProductImage';
@@ -51,7 +51,7 @@ export default function ProductGrid({
                             <span
                                 className={`absolute top-2.5 right-2.5 rounded-full px-1.5 py-0.5 text-[10px] leading-none font-semibold ${soldOut ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200' : product.stock <= 5 ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200' : 'bg-slate-100 text-slate-500'}`}
                             >
-                                {soldOut ? 'Habis' : `Stok ${product.stock}`}
+                                {soldOut ? 'Habis' : `Stok ${number(product.stock)}`}
                             </span>
                             {product.image ? (
                                 <div className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-slate-100">

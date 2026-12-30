@@ -1,6 +1,6 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 
-import MoneyInput from './MoneyInput';
+import NumberInput from './NumberInput';
 import type { SharedProps } from '../types';
 import Icon from './Icon';
 
@@ -117,7 +117,7 @@ export default function ExpenseForm({ expense, categories, methods, action, meth
                         <label htmlFor="amount" className="field-label">
                             Jumlah (Rp) <span className="text-rose-500">*</span>
                         </label>
-                        <MoneyInput
+                        <NumberInput
                             id="amount"
                             value={data.amount}
                             onChange={(digits) => setData('amount', digits)}

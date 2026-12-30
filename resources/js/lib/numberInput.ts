@@ -1,5 +1,5 @@
 /** The plain digits of a typed or pasted amount: "Rp 15.000,00" gives "15000". */
-export function moneyDigits(text: string, allowNegative = false): string {
+export function plainDigits(text: string, allowNegative = false): string {
     const digits = text
         .trim()
         .replace(/,\d{1,2}$/, '')
@@ -15,9 +15,9 @@ export function formatDigits(digits: string): string {
 }
 
 /** Groups what was just typed, keeps the cursor beside the same digit, and returns the plain digits. */
-export function typeMoney(input: HTMLInputElement, allowNegative = false): string {
+export function typeNumber(input: HTMLInputElement, allowNegative = false): string {
     const after = input.value.slice(input.selectionEnd ?? input.value.length).replace(/\D/g, '').length;
-    const digits = moneyDigits(input.value, allowNegative);
+    const digits = plainDigits(input.value, allowNegative);
     const text = formatDigits(digits);
 
     let cursor = text.length;

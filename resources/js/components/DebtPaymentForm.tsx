@@ -1,6 +1,6 @@
 import { useForm } from '@inertiajs/react';
 
-import MoneyInput from './MoneyInput';
+import NumberInput from './NumberInput';
 import { rupiah } from '../lib/format';
 
 const methods = [
@@ -23,7 +23,7 @@ export default function DebtPaymentForm({ customerId, debt }: { customerId: numb
         <form onSubmit={submit} className="grid gap-2 sm:grid-cols-[1fr_120px_1fr_auto] sm:items-start">
             <div>
                 <div className="flex gap-1.5">
-                    <MoneyInput
+                    <NumberInput
                         aria-label="Jumlah bayar"
                         placeholder="Jumlah bayar (Rp)"
                         value={data.amount || ''}

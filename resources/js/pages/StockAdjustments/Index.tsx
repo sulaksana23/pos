@@ -136,7 +136,7 @@ export default function Index({
                                     <p className="text-[11px] text-slate-400">{row.product_sku}</p>
                                 </td>
                                 <td data-label="Sebelum" className="px-3 py-2 text-right tabular-nums text-slate-500">
-                                    {row.qty_before}
+                                    {number(row.qty_before)}
                                 </td>
                                 <td
                                     data-label="Perubahan"
@@ -145,13 +145,13 @@ export default function Index({
                                     }`}
                                 >
                                     {row.qty_change > 0 ? '+' : ''}
-                                    {row.qty_change}
+                                    {number(row.qty_change)}
                                 </td>
                                 <td
                                     data-label="Sesudah"
                                     className="px-3 py-2 text-right font-medium tabular-nums text-slate-800"
                                 >
-                                    {row.qty_after}
+                                    {number(row.qty_after)}
                                 </td>
                                 <td data-label="Alasan" className="px-3 py-2 text-slate-600">
                                     {row.reason_label}

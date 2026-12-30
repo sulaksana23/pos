@@ -1,7 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 
-import MoneyInput from '../../components/MoneyInput';
+import NumberInput from '../../components/NumberInput';
 import Icon from '../../components/Icon';
 import AppLayout from '../../layouts/AppLayout';
 
@@ -195,7 +195,7 @@ export default function Edit({
                             <label htmlFor="monthly_target" className="field-label">
                                 Target penjualan per bulan
                             </label>
-                            <MoneyInput
+                            <NumberInput
                                 id="monthly_target"
                                 value={form.monthly_target || ''}
                                 placeholder="Tanpa target"

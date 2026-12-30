@@ -1,6 +1,6 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 
-import MoneyInput from '../../components/MoneyInput';
+import NumberInput from '../../components/NumberInput';
 import Icon from '../../components/Icon';
 import AppLayout from '../../layouts/AppLayout';
 import { rupiah } from '../../lib/format';
@@ -140,7 +140,7 @@ export default function BalanceSheet({
                         <label htmlFor="amount" className="field-label">
                             Jumlah (Rp)
                         </label>
-                        <MoneyInput
+                        <NumberInput
                             allowNegative
                             id="amount"
                             required

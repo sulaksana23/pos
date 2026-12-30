@@ -1,6 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 
-import MoneyInput from '../../components/MoneyInput';
+import NumberInput from '../../components/NumberInput';
 import Icon from '../../components/Icon';
 import Pagination from '../../components/Pagination';
 import AppLayout from '../../layouts/AppLayout';
@@ -311,7 +311,7 @@ export default function Index({
                                 <label htmlFor="opening_cash" className="field-label">
                                     Kas awal di laci (Rp) <span className="text-rose-500">*</span>
                                 </label>
-                                <MoneyInput
+                                <NumberInput
                                     id="opening_cash"
                                     required
                                     value={form.data.opening_cash}
@@ -325,7 +325,7 @@ export default function Index({
                                 <label htmlFor="counted_cash" className="field-label">
                                     Kas dihitung fisik (Rp) <span className="text-rose-500">*</span>
                                 </label>
-                                <MoneyInput
+                                <NumberInput
                                     id="counted_cash"
                                     required
                                     value={form.data.counted_cash}

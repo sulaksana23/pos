@@ -1,6 +1,6 @@
 import { Link, useForm } from '@inertiajs/react';
 
-import MoneyInput from './MoneyInput';
+import NumberInput from './NumberInput';
 import Icon from './Icon';
 import { rupiah } from '../lib/format';
 
@@ -116,7 +116,7 @@ export default function VoucherForm({ voucher, action, method, onDone }: Props) 
                 </div>
                 <div>
                     <label className="field-label">{data.type === 'percent' ? 'Nilai (%)' : 'Nilai (Rp)'}</label>
-                    <MoneyInput
+                    <NumberInput
                         required
                         value={data.value}
                         onChange={(digits) => setData('value', Number(digits))}
@@ -126,7 +126,7 @@ export default function VoucherForm({ voucher, action, method, onDone }: Props) 
                 </div>
                 <div>
                     <label className="field-label">Minimal belanja (Rp)</label>
-                    <MoneyInput
+                    <NumberInput
                         value={data.min_spend}
                         onChange={(digits) => setData('min_spend', Number(digits))}
                         className="field"
@@ -135,7 +135,7 @@ export default function VoucherForm({ voucher, action, method, onDone }: Props) 
                 </div>
                 <div>
                     <label className="field-label">Batas potongan (Rp)</label>
-                    <MoneyInput
+                    <NumberInput
                         disabled={data.type !== 'percent'}
                         placeholder="Tanpa batas"
                         value={data.max_discount}

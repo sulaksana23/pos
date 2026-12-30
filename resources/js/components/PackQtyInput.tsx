@@ -1,5 +1,7 @@
 import { useState } from 'react';
 
+import NumberInput from './NumberInput';
+
 /** A quantity in pieces that can also be typed in the pack the goods were ordered in. */
 export default function PackQtyInput({
     value,
@@ -24,13 +26,10 @@ export default function PackQtyInput({
 
     return (
         <div className="flex items-center gap-1.5">
-            <input
-                type="number"
+            <NumberInput
                 aria-label={label}
-                min={0}
-                max={Math.floor(max / size)}
                 value={value / size}
-                onChange={(event) => onChange((Math.floor(Number(event.target.value)) || 0) * size)}
+                onChange={(digits) => onChange(Math.min(Number(digits), Math.floor(max / size)) * size)}
                 className="field w-20 tabular-nums"
             />
             {packed && (

@@ -1,7 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 
-import MoneyInput from '../../components/MoneyInput';
+import NumberInput from '../../components/NumberInput';
 import Icon from '../../components/Icon';
 import ProductForm, { type BranchPrice, type ProductValues } from '../../components/ProductForm';
 import AppLayout from '../../layouts/AppLayout';
@@ -125,15 +125,14 @@ function Units({ productId, units }: { productId: number; units: Unit[] }) {
                     onChange={(event) => setForm({ ...form, name: event.target.value })}
                     className="field"
                 />
-                <input
+                <NumberInput
                     aria-label="Isi"
                     placeholder="Isi, mis. 24"
-                    inputMode="numeric"
                     value={form.qty}
-                    onChange={(event) => setForm({ ...form, qty: event.target.value })}
+                    onChange={(digits) => setForm({ ...form, qty: digits })}
                     className="field"
                 />
-                <MoneyInput
+                <NumberInput
                     aria-label="Harga"
                     placeholder="Harga"
                     value={form.price}
@@ -259,12 +258,11 @@ function Recipe({
                             </option>
                         ))}
                     </select>
-                    <input
+                    <NumberInput
                         aria-label="Jumlah per porsi"
                         placeholder={`Jumlah${chosen?.unit_name ? ` (${chosen.unit_name})` : ''}`}
-                        inputMode="numeric"
                         value={form.qty}
-                        onChange={(event) => setForm({ ...form, qty: event.target.value })}
+                        onChange={(digits) => setForm({ ...form, qty: digits })}
                         className="field"
                         required
                     />

@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::models::{PaymentMethod, Product, Supplier, User};
 use crate::support::clock::StoreClock;
+use crate::support::money;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -185,8 +186,10 @@ impl PurchaseItem {
     /// A quantity as people read it, like `2 Dus (80)`.
     pub fn qty_label(&self, qty: i64) -> String {
         match &self.unit_name {
-            Some(name) if qty > 0 && qty % self.unit_qty == 0 => format!("{} {name} ({qty})", qty / self.unit_qty),
-            _ => qty.to_string(),
+            Some(name) if qty > 0 && qty % self.unit_qty == 0 => {
+                format!("{} {name} ({})", qty / self.unit_qty, money::number(qty))
+            }
+            _ => money::number(qty),
         }
     }
 

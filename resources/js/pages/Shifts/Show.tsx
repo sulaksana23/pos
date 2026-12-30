@@ -1,6 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 
-import MoneyInput from '../../components/MoneyInput';
+import NumberInput from '../../components/NumberInput';
 import Icon from '../../components/Icon';
 import ShiftDifference from '../../components/ShiftDifference';
 import AppLayout from '../../layouts/AppLayout';
@@ -175,7 +175,7 @@ function MovementForm({ shiftId }: { shiftId: number }) {
                     <option value="out">Keluar</option>
                     <option value="in">Masuk</option>
                 </select>
-                <MoneyInput
+                <NumberInput
                     aria-label="Jumlah uang"
                     placeholder="Jumlah (Rp)"
                     value={data.amount || ''}
@@ -233,7 +233,7 @@ function CloseForm({ shiftId, expected }: { shiftId: number; expected: number | 
                 <label htmlFor="counted_cash" className="field-label">
                     Uang yang dihitung di laci (Rp)
                 </label>
-                <MoneyInput
+                <NumberInput
                     id="counted_cash"
                     required
                     value={form.data.counted_cash}

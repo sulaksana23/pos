@@ -1,7 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
-import MoneyInput from '../../components/MoneyInput';
+import NumberInput from '../../components/NumberInput';
 import Icon from '../../components/Icon';
 import AppLayout from '../../layouts/AppLayout';
 import type { SharedProps } from '../../types';
@@ -246,7 +246,7 @@ export default function Edit({
                                 <label htmlFor="loyalty_earn_per" className="field-label">
                                     Belanja per 1 poin (Rp)
                                 </label>
-                                <MoneyInput
+                                <NumberInput
                                     id="loyalty_earn_per"
                                     value={form.loyalty_earn_per}
                                     onChange={(digits) => setForm({ ...form, loyalty_earn_per: digits })}
@@ -258,7 +258,7 @@ export default function Edit({
                                 <label htmlFor="loyalty_point_value" className="field-label">
                                     Nilai 1 poin (Rp)
                                 </label>
-                                <MoneyInput
+                                <NumberInput
                                     id="loyalty_point_value"
                                     value={form.loyalty_point_value}
                                     onChange={(digits) => setForm({ ...form, loyalty_point_value: digits })}

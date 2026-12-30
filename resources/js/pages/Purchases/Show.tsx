@@ -1,11 +1,11 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
-import MoneyInput from '../../components/MoneyInput';
+import NumberInput from '../../components/NumberInput';
 import Icon from '../../components/Icon';
 import PackQtyInput from '../../components/PackQtyInput';
 import AppLayout from '../../layouts/AppLayout';
-import { rupiah } from '../../lib/format';
+import { number, rupiah } from '../../lib/format';
 import { purchaseOrderMessage, whatsappUrl } from '../../lib/whatsapp';
 import type { SharedProps } from '../../types';
 
@@ -324,7 +324,7 @@ export default function Show({
                                                 {item.product_name}
                                             </td>
                                             <td className="px-3 py-1.5 text-right tabular-nums text-slate-500">
-                                                {item.outstanding_qty}
+                                                {number(item.outstanding_qty)}
                                             </td>
                                             <td className="px-3 py-1.5">
                                                 <PackQtyInput
@@ -392,7 +392,7 @@ export default function Show({
                                                 {item.product_name}
                                             </td>
                                             <td className="px-3 py-1.5 text-right tabular-nums text-slate-500">
-                                                {item.returnable_qty}
+                                                {number(item.returnable_qty)}
                                             </td>
                                             <td className="px-3 py-1.5">
                                                 <PackQtyInput
@@ -472,10 +472,10 @@ export default function Show({
                                         <td
                                             className={`px-3 py-2 text-right tabular-nums ${item.received_qty >= item.qty ? 'text-emerald-700' : 'text-amber-700'}`}
                                         >
-                                            {item.received_qty}
+                                            {number(item.received_qty)}
                                         </td>
                                         <td className="px-3 py-2 text-right tabular-nums text-slate-500">
-                                            {item.returned_qty || '-'}
+                                            {item.returned_qty ? number(item.returned_qty) : '-'}
                                         </td>
                                         <td className="px-3 py-2 text-right tabular-nums text-slate-600">
                                             {rupiah(item.unit_cost)}
@@ -679,7 +679,7 @@ export default function Show({
                                     <label htmlFor="amount" className="field-label">
                                         Jumlah
                                     </label>
-                                    <MoneyInput
+                                    <NumberInput
                                         id="amount"
                                         value={amount}
                                         onChange={(digits) => setAmount(Number(digits))}

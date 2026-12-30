@@ -471,7 +471,7 @@ export default function Dashboard({
                                                 : 'bg-amber-50 text-amber-700'
                                         }`}
                                     >
-                                        {product.stock <= 0 ? 'habis' : `sisa ${product.stock}`}
+                                        {product.stock <= 0 ? 'habis' : `sisa ${number(product.stock)}`}
                                     </span>
                                 </Link>
                             </li>

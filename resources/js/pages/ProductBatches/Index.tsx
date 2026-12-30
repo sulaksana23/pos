@@ -1,9 +1,10 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
+import NumberInput from '../../components/NumberInput';
 import Icon from '../../components/Icon';
 import AppLayout from '../../layouts/AppLayout';
-import { rupiah } from '../../lib/format';
+import { number, rupiah } from '../../lib/format';
 
 type Batch = {
     id: number;
@@ -127,7 +128,7 @@ function BatchRow({ batch, warningDays }: { batch: Batch; warningDays: number })
                 <div className="min-w-40 flex-1">
                     <p className="text-[13px] font-medium text-slate-800">{batch.product_name}</p>
                     <p className="text-[11px] text-slate-500 tabular-nums">
-                        {batch.expires_at.split('-').reverse().join('/')}, sisa {batch.qty}
+                        {batch.expires_at.split('-').reverse().join('/')}, sisa {number(batch.qty)}
                     </p>
                 </div>
                 <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${tone}`}>
@@ -153,14 +154,11 @@ function BatchRow({ batch, warningDays }: { batch: Batch; warningDays: number })
             {discarding && (
                 <form onSubmit={discard} className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600">
                     <label htmlFor={`discard-${batch.id}`}>Jumlah dibuang</label>
-                    <input
+                    <NumberInput
                         id={`discard-${batch.id}`}
-                        type="number"
-                        min={1}
-                        max={batch.qty}
                         required
                         value={form.data.qty}
-                        onChange={(event) => form.setData('qty', Number(event.target.value))}
+                        onChange={(digits) => form.setData('qty', Number(digits))}
                         className="h-8 w-20 rounded-lg border border-slate-200 px-2 tabular-nums"
                     />
                     <button
@@ -216,13 +214,11 @@ function DateForm({ products }: { products: { id: number; label: string }[] }) {
                     <label htmlFor="batch_qty" className="field-label">
                         Jumlah
                     </label>
-                    <input
+                    <NumberInput
                         id="batch_qty"
-                        type="number"
-                        min={1}
                         required
                         value={data.qty}
-                        onChange={(event) => setData('qty', event.target.value)}
+                        onChange={(digits) => setData('qty', digits)}
                         className={`field tabular-nums`}
                     />
                 </div>

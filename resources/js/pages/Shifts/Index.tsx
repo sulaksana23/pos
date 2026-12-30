@@ -1,6 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 
-import MoneyInput from '../../components/MoneyInput';
+import NumberInput from '../../components/NumberInput';
 import Icon from '../../components/Icon';
 import Pagination from '../../components/Pagination';
 import ShiftDifference from '../../components/ShiftDifference';
@@ -67,7 +67,7 @@ export default function Index({
                             <label htmlFor="opening_cash" className="field-label">
                                 Uang awal di laci (Rp)
                             </label>
-                            <MoneyInput
+                            <NumberInput
                                 id="opening_cash"
                                 value={form.data.opening_cash || ''}
                                 placeholder="0"

@@ -5,7 +5,7 @@ import Fab from '../../components/Fab';
 import Icon from '../../components/Icon';
 import Pagination from '../../components/Pagination';
 import AppLayout from '../../layouts/AppLayout';
-import { rupiah } from '../../lib/format';
+import { number, rupiah } from '../../lib/format';
 import type { Paginator, SharedProps } from '../../types';
 
 type ProductRow = {
@@ -214,11 +214,11 @@ export default function Index({
                                             </span>
                                         ) : product.is_low_stock ? (
                                             <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
-                                                {product.stock}
+                                                {number(product.stock)}
                                             </span>
                                         ) : (
                                             <span className={product.is_active ? 'text-slate-700' : 'text-slate-400'}>
-                                                {product.stock}
+                                                {number(product.stock)}
                                             </span>
                                         )}
                                         {product.has_recipe && (
@@ -226,7 +226,7 @@ export default function Index({
                                         )}
                                         {product.stock_total !== product.stock && (
                                             <span className="block text-[10px] text-slate-500">
-                                                Semua cabang {product.stock_total}
+                                                Semua cabang {number(product.stock_total)}
                                             </span>
                                         )}
                                     </td>

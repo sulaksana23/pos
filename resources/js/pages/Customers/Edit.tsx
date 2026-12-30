@@ -1,6 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 
-import MoneyInput from '../../components/MoneyInput';
+import NumberInput from '../../components/NumberInput';
 import Icon from '../../components/Icon';
 import AppLayout from '../../layouts/AppLayout';
 
@@ -108,7 +108,7 @@ export default function Edit({ customer }: { customer: Customer }) {
                         <label htmlFor="credit_limit" className="field-label">
                             Batas kasbon (Rp)
                         </label>
-                        <MoneyInput
+                        <NumberInput
                             id="credit_limit"
                             placeholder="Kosongkan bila tanpa batas"
                             value={data.credit_limit}

@@ -2,13 +2,15 @@
 
 Nomor versi mengikuti [Semantic Versioning](https://semver.org/).
 
-## Belum dirilis
+## 0.17.1 - 2026-12-30
 
 ### Diperbaiki
 
 - Admin bisa mencatat absen pulang orang lain dari halaman Absensi. Sebelumnya tombolnya tidak ada.
 - Kolom uang menampilkan titik ribuan saat diketik. Sebelumnya `15.000` di sebagian kolom terbaca sebagai Rp 15.
 - Nilai minus ditulis `- Rp 5.000` di semua halaman, dan grafik memakai satuan `rb`.
+- Kolom jumlah barang, seperti stok, opname, dan pembelian, juga menampilkan titik ribuan. Sebelumnya stok `1.000` bisa terbaca 1.
+- Angka stok ditulis dengan titik ribuan di semua halaman.
 
 ## 0.17.0 - 2026-12-30
 

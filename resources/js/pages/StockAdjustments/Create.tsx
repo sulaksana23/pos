@@ -1,6 +1,8 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 
+import { number } from '../../lib/format';
+import NumberInput from '../../components/NumberInput';
 import Icon from '../../components/Icon';
 import AppLayout from '../../layouts/AppLayout';
 
@@ -108,7 +110,7 @@ export default function Create({ products, reasons }: { products: ProductOption[
                                 <option value="">Pilih produk</option>
                                 {products.map((product) => (
                                     <option key={product.id} value={product.id}>
-                                        {product.name} ({product.sku}) — stok {product.stock}
+                                        {product.name} ({product.sku}) — stok {number(product.stock)}
                                     </option>
                                 ))}
                             </select>
@@ -136,13 +138,10 @@ export default function Create({ products, reasons }: { products: ProductOption[
                                 <label htmlFor="qty" className="field-label">
                                     Jumlah
                                 </label>
-                                <input
+                                <NumberInput
                                     id="qty"
-                                    type="number"
-                                    min={0}
-                                    max={1000000}
                                     value={qty}
-                                    onChange={(event) => setQty(event.target.value)}
+                                    onChange={(digits) => setQty(digits)}
                                     className={`field tabular-nums`}
                                     required
                                 />
@@ -185,7 +184,7 @@ export default function Create({ products, reasons }: { products: ProductOption[
                         {selected && preview !== null && (
                             <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
                                 Stok {selected.name}:{' '}
-                                <span className="font-semibold tabular-nums">{selected.stock}</span> →{' '}
+                                <span className="font-semibold tabular-nums">{number(selected.stock)}</span> →{' '}
                                 <span
                                     className={`font-semibold tabular-nums ${preview < 0 ? 'text-rose-600' : 'text-slate-900'}`}
                                 >

@@ -1,7 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
-import MoneyInput from '../../components/MoneyInput';
+import NumberInput from '../../components/NumberInput';
 import Icon from '../../components/Icon';
 import AppLayout from '../../layouts/AppLayout';
 import { rupiah } from '../../lib/format';
@@ -301,12 +301,10 @@ export default function Create({
                                         <label htmlFor={`qty-${index}`} className="field-label">
                                             Qty
                                         </label>
-                                        <input
+                                        <NumberInput
                                             id={`qty-${index}`}
-                                            type="number"
-                                            min={1}
                                             value={item.qty}
-                                            onChange={(event) => updateItem(index, { qty: Number(event.target.value) })}
+                                            onChange={(digits) => updateItem(index, { qty: Number(digits) })}
                                             className={`field tabular-nums`}
                                             required
                                         />
@@ -335,7 +333,7 @@ export default function Create({
                                         <label htmlFor={`cost-${index}`} className="field-label">
                                             {item.unit_id ? 'Harga per satuan' : 'Harga beli'}
                                         </label>
-                                        <MoneyInput
+                                        <NumberInput
                                             id={`cost-${index}`}
                                             value={item.cost}
                                             onChange={(digits) => updateItem(index, { cost: Number(digits) })}

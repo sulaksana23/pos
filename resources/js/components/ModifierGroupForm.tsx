@@ -1,6 +1,6 @@
 import { Link, useForm } from '@inertiajs/react';
 
-import MoneyInput from './MoneyInput';
+import NumberInput from './NumberInput';
 import Icon from './Icon';
 
 export type ProductOption = { id: number; name: string; category: string | null; is_active: boolean };
@@ -147,7 +147,7 @@ export default function ModifierGroupForm({ group, products, selectedProductIds,
                                 />
                                 <div className="flex items-center gap-1">
                                     <span className="text-[10px] font-medium text-slate-400">+Rp</span>
-                                    <MoneyInput
+                                    <NumberInput
                                         value={option.price}
                                         onChange={(digits) => setOption(index, { price: Number(digits) })}
                                         className={`field h-8 w-28 text-right`}
