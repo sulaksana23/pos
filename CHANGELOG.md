@@ -2,7 +2,7 @@
 
 Nomor versi mengikuti [Semantic Versioning](https://semver.org/).
 
-## Belum dirilis
+## 0.17.0 - 2026-12-30
 
 ### Baru
 
