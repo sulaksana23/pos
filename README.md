@@ -44,7 +44,7 @@ Set in Pengaturan (Settings) and on each customer:
 
 ### Offline sales
 
-When the server can't be reached, the cashier page keeps selling and prints a temporary receipt. The sales wait on that device, are sent by themselves once it is back, and are never recorded twice. A sale the server refuses stays in the list to be corrected or deleted. Offline sales keep the total printed for the customer and the day they were made, even when stock ran out meanwhile; the shortfall is logged for review.
+When the server can't be reached, the cashier page keeps selling and prints a temporary receipt. The sales wait on that device, are sent by themselves once it is back, and are never recorded twice. A sale the server refuses stays in the list to be corrected or deleted. Offline sales keep the total printed for the customer and the day they were made, even when stock ran out meanwhile or a cashier's discount was over the limit; both are logged for review.
 
 ### Phones and tablets
 
@@ -166,7 +166,7 @@ See which tables are occupied or reserved, and record bookings.
 
 Sales, profit, best sellers, cash flow and CSV export. Each cashier can have a commission rate and a monthly sales target (set on the user); the report shows the commission earned and progress against the target for the chosen dates.
 
-Every evening, `pos:daily-report` sends each branch's sales, profit, expenses, low stock and expiring batches by email, Telegram, or both. The backup runs on its own every night too.
+Every evening, `pos:daily-report` sends each branch's sales, profit, expenses, low stock and expiring batches by email, Telegram, or both. The backup runs on its own every night too, and can be copied to a second folder (`POS_BACKUP_COPY_PATH`).
 
 ![Dashboard](docs/images/dashboard.png)
 
@@ -322,7 +322,7 @@ Sign in with `admin@pos.test` and the password `password`.
 | `cargo run -- reverb:start` | Run live updates for the kitchen board |
 | `cargo run -- schedule:work` | Run the daily backup and daily report on schedule |
 | `cargo run -- pos:daily-report` | Send today's report now (`--date 2026-12-24` for another day) |
-| `cargo test` | Run the 267 tests; needs PostgreSQL |
+| `cargo test` | Run the 292 tests; needs PostgreSQL |
 | `cargo clippy --all-targets` | Check the Rust code |
 | `npm run check` | Check frontend formatting and types |
 | `npm run build` | Build the frontend for production |
@@ -350,7 +350,7 @@ For QRIS, set the Midtrans payment notification URL to `https://your-domain/api/
 
 | Part | Uses |
 | --- | --- |
-| Server | Rust, Laravel for Rust 0.5 |
+| Server | Rust, Laravel for Rust 0.7 |
 | Interface | React, Inertia, TypeScript, Tailwind CSS |
 | Database | PostgreSQL |
 | Live updates | Reverb (WebSocket) |
