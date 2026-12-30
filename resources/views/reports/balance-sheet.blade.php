@@ -1,6 +1,6 @@
 <x-app-layout title="Neraca">
     @php
-        $rupiah = fn (int $value): string => ($value < 0 ? '- Rp ' : 'Rp ').number_format(abs($value), 0, ',', '.');
+        $rupiah = fn (int $value): string => \App\Support\Money::rupiah($value);
         $sections = [
             ['title' => 'Aset', 'rows' => $sheet['assets'], 'total' => $sheet['total_assets']],
             ['title' => 'Kewajiban', 'rows' => $sheet['liabilities'], 'total' => $sheet['total_liabilities']],
@@ -58,7 +58,7 @@
             </div>
             <div>
                 <label for="amount" class="label">Jumlah (Rp)</label>
-                <input id="amount" type="number" name="amount" value="{{ old('amount') }}" required step="1" class="input tabular-nums" />
+                <input id="amount" type="text" x-money.negative name="amount" value="{{ old('amount') }}" required class="input tabular-nums" />
             </div>
             <div>
                 <label for="date" class="label">Tanggal</label>

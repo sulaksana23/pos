@@ -2,6 +2,13 @@
 
 Nomor versi mengikuti [Semantic Versioning](https://semver.org/) dan disamakan dengan versi Rust.
 
+## Belum dirilis
+
+### Diperbaiki
+
+- Kolom uang menampilkan titik ribuan saat diketik. Sebelumnya `15.000` di sebagian kolom ditolak atau terbaca sebagai Rp 15.
+- Nilai minus ditulis `- Rp 5.000` di semua halaman, dan grafik memakai satuan `rb`.
+
 ## 0.17.0 - 2026-12-30
 
 Menyusul versi Rust: resep, stok opname, absensi, label, dan pengaman kasir.

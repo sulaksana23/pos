@@ -32,7 +32,7 @@
 <div class="grid gap-3 sm:grid-cols-2">
     <div>
         <label for="amount" class="label">Jumlah (Rp) <span class="text-rose-500">*</span></label>
-        <input id="amount" type="number" name="amount" value="{{ old('amount', $expense?->amount) }}" required min="1" max="1000000000" step="1"
+        <input id="amount" type="text" inputmode="numeric" x-money name="amount" value="{{ old('amount', $expense?->amount) }}" required
                placeholder="0" class="input tabular-nums" />
         @error('amount')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
     </div>

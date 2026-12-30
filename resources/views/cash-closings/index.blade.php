@@ -111,24 +111,24 @@
 
                     <div>
                         <label for="opening_cash" class="label">Kas awal di laci (Rp) <span class="text-rose-500">*</span></label>
-                        <input id="opening_cash" type="number" name="opening_cash" min="0" step="1" required x-model.number="opening"
+                        <input id="opening_cash" type="text" inputmode="numeric" x-money name="opening_cash" required x-model.number="opening"
                                class="input tabular-nums" />
                         @error('opening_cash')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
                     </div>
 
                     <div>
                         <label for="counted_cash" class="label">Kas dihitung fisik (Rp) <span class="text-rose-500">*</span></label>
-                        <input id="counted_cash" type="number" name="counted_cash" min="0" step="1" required x-model.number="counted"
+                        <input id="counted_cash" type="text" inputmode="numeric" x-money name="counted_cash" required x-model.number="counted"
                                class="input tabular-nums" />
                         @error('counted_cash')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
                     </div>
 
                     <div class="rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 text-xs">
-                        <div class="flex justify-between py-0.5"><span class="text-slate-500">Kas seharusnya</span><span class="font-semibold text-slate-900 tabular-nums" x-text="'Rp ' + Number(expected || 0).toLocaleString('id-ID')"></span></div>
+                        <div class="flex justify-between py-0.5"><span class="text-slate-500">Kas seharusnya</span><span class="font-semibold text-slate-900 tabular-nums" x-text="(expected < 0 ? '- ' : '') + 'Rp ' + Math.abs(expected || 0).toLocaleString('id-ID')"></span></div>
                         <div class="flex justify-between py-0.5">
                             <span class="text-slate-500">Selisih</span>
                             <span class="font-semibold tabular-nums" :class="diff === 0 ? 'text-emerald-700' : (diff > 0 ? 'text-amber-700' : 'text-rose-700')"
-                                  x-text="(diff > 0 ? '+' : '') + 'Rp ' + Number(diff || 0).toLocaleString('id-ID')"></span>
+                                  x-text="(diff > 0 ? '+' : (diff < 0 ? '- ' : '')) + 'Rp ' + Math.abs(diff || 0).toLocaleString('id-ID')"></span>
                         </div>
                     </div>
 
@@ -188,7 +188,7 @@
                                 @elseif ($item->difference > 0)
                                     <span class="badge badge-amber">+@rupiah($item->difference)</span>
                                 @else
-                                    <span class="badge badge-rose">-@rupiah(abs($item->difference))</span>
+                                    <span class="badge badge-rose">- @rupiah(abs($item->difference))</span>
                                 @endif
                             </td>
                             <td data-label="Catatan" class="td max-w-[200px] truncate text-slate-500" title="{{ $item->note }}">{{ $item->note ?: '—' }}</td>

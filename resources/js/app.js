@@ -1,5 +1,6 @@
 import './echo';
 import Alpine from 'alpinejs';
+import money from './money-input';
 import customerDisplay from './pages/customer-display';
 import dashboard from './pages/dashboard';
 import kasir from './pages/kasir';
@@ -9,6 +10,8 @@ import purchaseGoods from './pages/purchase-goods';
 import selfOrder from './pages/self-order';
 
 window.Alpine = Alpine;
+
+Alpine.directive('money', money).before('model');
 
 Alpine.data('customerDisplay', customerDisplay);
 Alpine.data('dashboard', dashboard);

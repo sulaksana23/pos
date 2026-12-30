@@ -118,7 +118,7 @@
                                 </label>
                                 <label class="text-[11px] text-slate-500">
                                     <span x-text="item.unit_id ? 'Harga per satuan' : 'Harga beli'"></span>
-                                    <input type="number" :name="'items[' + index + '][cost]'" x-model="item.cost" min="0" step="1" required class="input h-8 w-28 tabular-nums" />
+                                    <input type="text" inputmode="numeric" x-money :name="'items[' + index + '][cost]'" x-model="item.cost" required class="input h-8 w-28 tabular-nums" />
                                 </label>
                                 <label class="text-[11px] text-slate-500">
                                     Kedaluwarsa

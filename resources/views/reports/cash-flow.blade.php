@@ -8,7 +8,7 @@
         ];
         $totalRefund = $summary['cash_refund'] + $summary['non_cash_refund'];
         $maxMethod = max(1, (int) ($byMethod->max('total') ?? 0));
-        $rupiah = fn (int $value): string => ($value < 0 ? '- Rp ' : 'Rp ').number_format(abs($value), 0, ',', '.');
+        $rupiah = fn (int $value): string => \App\Support\Money::rupiah($value);
     @endphp
 
     <div class="flex flex-wrap items-center justify-between gap-2.5">

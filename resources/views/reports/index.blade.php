@@ -192,8 +192,8 @@
                     @php($chartHeight = 110)
                     <div class="flex min-w-[560px] gap-2">
                         <div class="flex h-[138px] w-9 shrink-0 flex-col justify-between pb-5 text-right text-[10px] font-medium text-slate-400 tabular-nums">
-                            <span>{{ number_format($maxDaily / 1000, 0) }} rb</span>
-                            <span>{{ number_format($maxDaily / 2000, 0) }} rb</span>
+                            <span>@angka($maxDaily / 1000) rb</span>
+                            <span>@angka($maxDaily / 2000) rb</span>
                             <span>0</span>
                         </div>
                         <div class="min-w-0 flex-1">

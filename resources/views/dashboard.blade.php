@@ -125,8 +125,8 @@
             <div class="flex flex-1 flex-col p-4 pt-9">
                 <div class="flex flex-1 gap-2">
                     <div class="-my-1.5 flex w-8 shrink-0 flex-col justify-between pb-6 text-right text-[10px] font-medium text-slate-400 tabular-nums">
-                        <span>{{ number_format($maxWeekly / 1000, 0) }}k</span>
-                        <span>{{ number_format($maxWeekly / 2000, 0) }}k</span>
+                        <span>@angka($maxWeekly / 1000) rb</span>
+                        <span>@angka($maxWeekly / 2000) rb</span>
                         <span>0</span>
                     </div>
 
@@ -150,7 +150,7 @@
                                         </span>
                                         @if ($days === 7)
                                         <span class="mb-1.5 text-[10px] font-semibold tabular-nums {{ $day['is_today'] ? 'text-cyan-700' : 'text-slate-400' }}">
-                                            {{ $day['total'] > 0 ? number_format($day['total'] / 1000, 0) . 'k' : '0' }}
+                                            {{ $day['total'] > 0 ? \App\Support\Money::number($day['total'] / 1000).' rb' : '0' }}
                                         </span>
                                         @endif
                                         <div class="animate-grow-up w-full max-w-10 shrink-0 origin-bottom rounded-t-md transition-all duration-300 {{ $day['total'] === 0

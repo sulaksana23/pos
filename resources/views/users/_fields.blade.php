@@ -48,7 +48,7 @@
     </div>
     <div>
         <label for="monthly_target" class="label">Target omzet per bulan (Rp)</label>
-        <input id="monthly_target" type="number" name="monthly_target" value="{{ old('monthly_target', $user?->monthly_target ?? 0) }}" min="0" step="1" class="input tabular-nums" />
+        <input id="monthly_target" type="text" inputmode="numeric" x-money name="monthly_target" value="{{ old('monthly_target', $user?->monthly_target ?? 0) }}" class="input tabular-nums" />
         @error('monthly_target')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
     </div>
 </div>

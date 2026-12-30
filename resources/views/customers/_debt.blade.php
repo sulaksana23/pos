@@ -22,7 +22,7 @@
                 @csrf
                 <div>
                     <div class="flex gap-1.5">
-                        <input type="number" name="amount" x-model="amount" min="1" max="{{ $customer->debt }}" required
+                        <input type="text" inputmode="numeric" x-money name="amount" x-model="amount" required
                                aria-label="Jumlah bayar" placeholder="Jumlah bayar (Rp)" class="input tabular-nums" />
                         <button type="button" @click="amount = {{ $customer->debt }}" class="btn btn-ghost shrink-0">Lunasi</button>
                     </div>

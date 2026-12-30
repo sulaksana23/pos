@@ -74,7 +74,7 @@
                 </div>
                 <div>
                     <label for="unit_price" class="label">Harga jual (Rp)</label>
-                    <input id="unit_price" type="number" name="price" required min="1" step="1" value="{{ $unitInput['price'] ?? '' }}" class="input tabular-nums" />
+                    <input id="unit_price" type="text" inputmode="numeric" x-money name="price" required value="{{ $unitInput['price'] ?? '' }}" class="input tabular-nums" />
                 </div>
                 <div>
                     <label for="unit_barcode" class="label">Barcode</label>

@@ -443,7 +443,7 @@
                 <div class="mt-2 flex flex-wrap items-end gap-2" x-show="paymentMethod === 'cash'">
                     <div class="w-56">
                         <label for="exchange-cash" class="label">Uang tunai diterima (Rp)</label>
-                        <input id="exchange-cash" type="number" name="cash" min="0" step="1" x-model.number="cashInput"
+                        <input id="exchange-cash" type="text" inputmode="numeric" x-money name="cash" x-model.number="cashInput"
                                class="input tabular-nums" />
                     </div>
                     <button type="button" @click="cashInput = total()" class="btn btn-ghost btn-sm"><x-icon name="banknotes" /> Isi pas</button>

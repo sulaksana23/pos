@@ -216,7 +216,7 @@
                         <li class="px-3.5 py-2">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <span class="font-mono text-[11px] font-semibold text-amber-700">{{ $return->code }}</span>
-                                <span class="font-semibold text-slate-800 tabular-nums">-@rupiah($return->total)</span>
+                                <span class="font-semibold text-slate-800 tabular-nums">- @rupiah($return->total)</span>
                             </div>
                             <p class="mt-0.5 text-slate-600">{{ $return->items->map(fn ($line) => $line->product_name.' ×'.$line->purchaseItem->qtyLabel($line->qty))->implode(', ') }}</p>
                             <p class="text-[11px] text-slate-400">
@@ -234,7 +234,7 @@
             <div class="card p-3.5 text-xs">
                 <div class="flex justify-between"><span class="text-slate-500">Total</span><span class="font-semibold tabular-nums">@rupiah($purchase->total)</span></div>
                 @if ($purchase->returned_total > 0)
-                    <div class="mt-1 flex justify-between"><span class="text-slate-500">Retur ke supplier</span><span class="font-semibold text-amber-700 tabular-nums">-@rupiah($purchase->returned_total)</span></div>
+                    <div class="mt-1 flex justify-between"><span class="text-slate-500">Retur ke supplier</span><span class="font-semibold text-amber-700 tabular-nums">- @rupiah($purchase->returned_total)</span></div>
                 @endif
                 <div class="mt-1 flex justify-between"><span class="text-slate-500">Dibayar</span><span class="font-semibold text-emerald-700 tabular-nums">@rupiah($purchase->paid_amount)</span></div>
                 <div class="mt-1 flex justify-between border-t border-dashed border-slate-200 pt-1">
@@ -259,7 +259,7 @@
                         <div class="grid grid-cols-2 gap-2">
                             <div>
                                 <label for="amount" class="label">Jumlah (Rp)</label>
-                                <input id="amount" type="number" name="amount" value="{{ old('amount', $due) }}" min="1" max="{{ $due }}" required class="input tabular-nums" />
+                                <input id="amount" type="text" inputmode="numeric" x-money name="amount" value="{{ old('amount', $due) }}" required class="input tabular-nums" />
                             </div>
                             <div>
                                 <label for="paid_at" class="label">Tanggal</label>
