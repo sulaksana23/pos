@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\ActivityLog;
 use App\Models\KitchenTicket;
 use App\Models\Product;
 use App\Models\Promotion;
@@ -67,15 +68,24 @@ class OfflineSaleTest extends TestCase
         $this->assertTrue($old->created_at->equalTo(now()->subDays(7)));
     }
 
-    public function test_promotions_follow_the_time_of_sale_and_changed_prices_are_refused(): void
+    public function test_promotions_follow_the_time_of_sale_and_changed_prices_follow_the_receipt(): void
     {
         $this->travelTo('2027-03-01 08:00:00');
         Promotion::create(['name' => 'Pagi', 'kind' => 'percent', 'percent' => 50, 'is_active' => true, 'ends_on' => '2027-02-28']);
 
         $yesterday = ['sold_at' => '2027-02-28T08:00:00Z'];
-        $this->postJson(route('kasir.store'), $this->sale($yesterday))->assertStatus(422);
-        $this->assertSame(0, Transaction::count());
         $this->postJson(route('kasir.store'), $this->sale([...$yesterday, 'expected_total' => 10000]))->assertOk()->assertJsonPath('total', 10000);
+        $this->assertDatabaseMissing('activity_logs', ['action' => 'transaction.offline_review']);
+
+        // Struk mencetak harga penuh dan stoknya sudah habis: tetap tercatat, lalu diperiksa admin.
+        $this->postJson(route('kasir.store'), $this->sale([...$yesterday, 'client_id' => 'dua']))->assertOk()->assertJsonPath('total', 20000);
+        $this->assertSame(-2, $this->coffee->refresh()->stock);
+        $review = ActivityLog::where('action', 'transaction.offline_review')->sole()->description;
+        $this->assertStringContainsString('stok minus: Kopi', $review);
+        $this->assertStringContainsString('mengikuti struk', $review);
+
+        // Total di atas harga normal tidak mungkin berasal dari struk.
+        $this->postJson(route('kasir.store'), $this->sale([...$yesterday, 'client_id' => 'tiga', 'expected_total' => 20001, 'payments' => [['method' => 'cash', 'amount' => 30000]]]))->assertStatus(422);
     }
 
     public function test_a_sale_of_another_user_or_branch_is_refused(): void

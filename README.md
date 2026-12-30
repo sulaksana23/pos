@@ -8,7 +8,7 @@ A self-hosted point of sale for small and medium shops, cafes and restaurants, b
 
 [![CI](https://github.com/sulaksana23/pos/actions/workflows/ci.yml/badge.svg?branch=php-laravel)](https://github.com/sulaksana23/pos/actions/workflows/ci.yml?query=branch%3Aphp-laravel)
 ![Tests](https://img.shields.io/badge/tests-355_passed-16a34a)
-[![Version](https://img.shields.io/badge/version-0.16.0-0891b2)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.17.0-0891b2)](CHANGELOG.md)
 ![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
 ![PHP](https://img.shields.io/badge/PHP-8.4-777BB4?logo=php&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)

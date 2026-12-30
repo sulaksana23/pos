@@ -157,7 +157,7 @@ class BranchTest extends TestCase
         $received = fn (int $qty) => ['received' => [$transfer->items[0]->id => $qty]];
 
         $this->actingAs($this->ani)->post(route('stock-transfers.receive', $transfer), $received(15))->assertNotFound();
-        $this->actingAs($this->budi)->get(route('dashboard'))->assertSee('1 kiriman stok menunggu diterima');
+        $this->actingAs($this->budi)->get(route('kasir'))->assertSee('1 kiriman stok menunggu diterima');
         $this->get(route('stock-transfers.index'))->assertOk()->assertSee('Terima kiriman')->assertDontSee('Cabang tujuan');
         $this->post(route('stock-transfers.receive', $transfer), $received(16))->assertSessionHasErrors('received');
         $this->post(route('stock-transfers.receive', $transfer), $received(13))->assertRedirect(route('stock-transfers.index'));
@@ -245,7 +245,7 @@ class BranchTest extends TestCase
         $this->travelTo(Carbon::parse('2026-12-26 16:30:00'));
 
         $this->actingAs($this->budi)->postJson(route('kasir.store'), $this->cart(1))->assertOk();
-        $this->assertStringStartsWith('TRX-20261226-', $this->latestSale()->receipt_no);
+        $this->assertStringStartsWith("TRX-{$this->ubud->id}-20261226-", $this->latestSale()->receipt_no);
 
         $this->actingAs($this->ani)->postJson(route('kasir.store'), $this->cart(1))->assertOk();
         $this->assertStringStartsWith('TRX-20261227-', $this->latestSale()->receipt_no);

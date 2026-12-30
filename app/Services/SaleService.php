@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\ActivityLog;
 use App\Models\Branch;
 use App\Models\Concerns\BranchScope;
 use App\Models\Customer;
@@ -11,6 +12,7 @@ use App\Models\Promotion;
 use App\Models\QrisCharge;
 use App\Models\Setting;
 use App\Models\Transaction;
+use App\Models\User;
 use App\Models\Voucher;
 use App\Support\Money;
 use App\Support\RetryOnDuplicate;
@@ -20,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 
 class SaleService
 {
-    public function __construct(private ModifierResolver $modifiers, private StockService $stock) {}
+    public function __construct(private ModifierResolver $modifiers, private StockService $stock, private RecipeService $recipes) {}
 
     /**
      * Buat transaksi penjualan dalam transaksi database baru, dengan retry
@@ -78,6 +80,10 @@ class SaleService
         }
 
         $soldAt = $order['sold_at'] ?? null;
+        // Barang penjualan offline sudah keluar dari toko, jadi stok kurang atau harga yang berubah
+        // dicatat untuk diperiksa admin, bukan ditolak.
+        $offline = $soldAt !== null;
+        $review = [];
         $lines = array_values($lines);
 
         $units = ProductUnit::forLines($lines);
@@ -91,8 +97,18 @@ class SaleService
                 + (int) $line['qty'] * ($units->get((int) ($line['unit_id'] ?? 0))->qty ?? 1);
         }
 
-        // Kunci baris produk agar stok aman dari transaksi bersamaan.
-        $products = Product::whereIn('id', array_keys($qtyByProduct))
+        $recipes = $this->recipes->of(array_keys($qtyByProduct));
+        $needs = [];
+
+        foreach ($recipes as $productId => $recipe) {
+            foreach ($recipe as $item) {
+                $needs[$item->ingredient_id] = ($needs[$item->ingredient_id] ?? 0) + $qtyByProduct[$productId] * $item->qty;
+            }
+        }
+
+        // Kunci baris produk dan bahannya, urut id, agar stok aman dari transaksi bersamaan.
+        $products = Product::whereIn('id', [...array_keys($qtyByProduct), ...array_keys($needs)])
+            ->orderBy('id')
             ->lockForUpdate()
             ->get()
             ->load(['modifierGroups' => fn ($query) => $query->where('is_active', true)->with('modifiers')])
@@ -110,8 +126,28 @@ class SaleService
                 abort(422, "Produk {$product->name} tidak aktif.");
             }
 
-            if ($product->stock < $qty) {
-                abort(422, "Stok {$product->name} tidak cukup (tersisa {$product->stock}).");
+            if ($product->is_ingredient) {
+                abort(422, "{$product->name} adalah bahan baku dan tidak dijual di kasir.");
+            }
+
+            if (! $recipes->has($productId) && $product->stock < $qty) {
+                if (! $offline) {
+                    abort(422, "Stok {$product->name} tidak cukup (tersisa {$product->stock}).");
+                }
+
+                $review[] = "stok minus: {$product->name}";
+            }
+        }
+
+        foreach ($needs as $ingredientId => $qty) {
+            $ingredient = $products[$ingredientId];
+
+            if ($ingredient->stock < $qty) {
+                if (! $offline) {
+                    abort(422, "Bahan {$ingredient->name} tidak cukup (perlu {$qty}, tersisa {$ingredient->stock}).");
+                }
+
+                $review[] = "stok minus: {$ingredient->name}";
             }
         }
 
@@ -159,6 +195,19 @@ class SaleService
 
         if ($discount > $subtotal - $itemDiscountTotal) {
             abort(422, 'Diskon transaksi tidak boleh melebihi subtotal setelah diskon item.');
+        }
+
+        $manualDiscount = $discount + array_sum(array_map(fn (array $line): int => (int) $line['discount'], $lines));
+        $limit = Setting::maxCashierDiscount();
+
+        if ($manualDiscount * 100 > $subtotal * $limit && ! User::query()->findOrFail($userId)->isAdmin()) {
+            $allowed = Money::rupiah(intdiv($subtotal * $limit, 100));
+
+            if (! $offline) {
+                abort(422, "Diskon manual kasir paling banyak {$limit}% dari subtotal ({$allowed}). Minta admin untuk diskon lebih besar.");
+            }
+
+            $review[] = 'diskon manual '.Money::rupiah($manualDiscount)." melewati batas {$limit}% ({$allowed})";
         }
 
         // Voucher promo dihitung dari belanja setelah diskon item & transaksi.
@@ -225,11 +274,22 @@ class SaleService
         // agar rumus total = subtotal - discount + tax tetap konsisten.
         $totalDiscount = $itemDiscountTotal + $discount + $voucherDiscount + $pointsDiscount;
         $tax = (int) round(($subtotal - $totalDiscount) * $taxRate / 100);
-        $total = $subtotal - $totalDiscount + $tax;
+        $adjustment = $this->cashRounding($payments, $paymentMethod, $subtotal - $totalDiscount + $tax);
+        $total = $subtotal - $totalDiscount + $tax - $adjustment;
+        $gap = isset($order['expected_total']) ? $total - $order['expected_total'] : 0;
 
-        if (isset($order['expected_total']) && $order['expected_total'] !== $total) {
+        if ($gap !== 0 && ! ($offline && $totalDiscount + $adjustment + $gap >= 0)) {
             abort(422, 'Harga atau promo sudah berubah: totalnya sekarang '.Money::rupiah($total).', di struk '.Money::rupiah($order['expected_total']).'. Muat ulang kasir, lalu tekan Perbaiki.');
         }
+
+        if ($gap !== 0) {
+            // Struknya sudah di tangan pelanggan, jadi totalnya mengikuti struk.
+            $review[] = 'selisih harga '.Money::rupiah($gap).' mengikuti struk';
+            $adjustment += $gap;
+            $total -= $gap;
+        }
+
+        $totalDiscount += $adjustment;
 
         if ($payments !== null) {
             $nonCash = 0;
@@ -281,7 +341,11 @@ class SaleService
             abort(422, 'Pilih pelanggan dulu untuk mencatat kasbon.');
         }
 
-        $prefix = 'TRX-'.StoreClock::today()->format('Ymd').'-';
+        if ($credit > 0 && $customer->credit_limit !== null && $customer->debt + $credit > $customer->credit_limit) {
+            abort(422, "Kasbon {$customer->name} melewati batas ".Money::rupiah($customer->credit_limit).' (utang sekarang '.Money::rupiah($customer->debt).').');
+        }
+
+        $prefix = $this->receiptPrefix($soldAt ?? now());
 
         $lastSequence = Transaction::withoutGlobalScope(BranchScope::class)->where('receipt_no', 'like', $prefix.'%')
             ->pluck('receipt_no')
@@ -293,6 +357,7 @@ class SaleService
             'user_id' => $userId,
             'subtotal' => $subtotal,
             'discount' => $totalDiscount,
+            'adjustment' => $adjustment,
             'tax_rate' => $taxRate,
             'tax' => $tax,
             'total' => $total,
@@ -346,7 +411,7 @@ class SaleService
                 'product_name' => $row['name'],
                 'product_category' => $product->category,
                 'price' => $row['price'],
-                'cost' => $product->cost * $row['unit_qty'],
+                'cost' => $this->recipes->unitCost($product, $recipes) * $row['unit_qty'],
                 'qty' => $row['qty'],
                 'subtotal' => $row['subtotal'],
                 'discount' => $row['discount'],
@@ -356,10 +421,48 @@ class SaleService
                 'unit_qty' => $row['unit_qty'],
             ]);
 
-            $this->stock->change($product->id, -$row['qty'] * $row['unit_qty']);
+            $this->recipes->change($product->id, -$row['qty'] * $row['unit_qty']);
+        }
+
+        if ($manualDiscount > 0) {
+            ActivityLog::record('transaction.discount', 'Diskon manual '.Money::rupiah($manualDiscount)." pada {$transaction->receipt_no}", $transaction, [
+                'discount' => $manualDiscount,
+                'subtotal' => $subtotal,
+            ]);
+        }
+
+        if ($review !== []) {
+            ActivityLog::record('transaction.offline_review', "Penjualan offline {$transaction->receipt_no}: ".implode('; ', $review), $transaction, [
+                'receipt_gap' => $gap,
+            ]);
         }
 
         return $transaction->load(['items', 'payments']);
+    }
+
+    /**
+     * Potongan agar total yang seluruhnya dibayar tunai turun ke kelipatan pembulatan toko.
+     *
+     * @param  array<int, array{method: string, amount: int, qris_charge_id?: ?int}>|null  $payments
+     */
+    private function cashRounding(?array $payments, string $paymentMethod, int $total): int
+    {
+        $methods = $payments === null ? [$paymentMethod] : array_unique(array_column($payments, 'method'));
+        $unit = Setting::cashRounding();
+
+        return $methods === ['cash'] && $unit > 0 && $total > 0 ? $total % $unit : 0;
+    }
+
+    /**
+     * Nomor struk mengikuti hari penjualannya. Cabang selain yang pertama memakai nomornya sendiri,
+     * mis. TRX-2-20261224-0001, agar urutannya tidak bercampur.
+     */
+    private function receiptPrefix(Carbon $soldAt): string
+    {
+        $day = StoreClock::format($soldAt, 'Ymd');
+        $branch = Branch::currentId();
+
+        return $branch === Branch::MAIN ? "TRX-{$day}-" : "TRX-{$branch}-{$day}-";
     }
 
     /**

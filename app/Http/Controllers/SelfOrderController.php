@@ -9,6 +9,7 @@ use App\Models\DiningTable;
 use App\Models\ModifierGroup;
 use App\Models\Product;
 use App\Services\QrisService;
+use App\Services\RecipeService;
 use App\Services\SelfOrderPaymentService;
 use App\Services\SelfOrderService;
 use App\Services\StockService;
@@ -17,7 +18,7 @@ use Illuminate\View\View;
 
 class SelfOrderController extends Controller
 {
-    public function __construct(private SelfOrderService $selfOrders, private StockService $stock) {}
+    public function __construct(private SelfOrderService $selfOrders, private StockService $stock, private RecipeService $recipes) {}
 
     /**
      * Halaman pesan mandiri pelanggan untuk satu meja (akses lewat token QR).
@@ -26,11 +27,11 @@ class SelfOrderController extends Controller
     {
         $table = $this->resolveTable($token);
 
-        $products = $this->stock->localize(Product::query()
-            ->where('is_active', true)
+        $products = $this->recipes->portions($this->stock->localize(Product::query()
+            ->forSale()
             ->with(['modifierGroups' => fn ($query) => $query->where('is_active', true)->with('modifiers')])
             ->orderBy('name')
-            ->get(['id', 'sku', 'name', 'category', 'image', 'price', 'stock']));
+            ->get(['id', 'sku', 'name', 'category', 'image', 'price', 'stock'])));
 
         $existingBill = $this->selfOrders->latestQrBill($table);
 

@@ -12,6 +12,8 @@
             'prefill' => $prefill,
             'openBills' => $openBills,
             'loyalty' => $loyalty,
+            'cashRounding' => $cashRounding,
+            'maxDiscount' => $maxDiscount,
             'routes' => [
                 'store' => route('kasir.store'),
                 'openBillsStore' => route('kasir.open-bills.store'),
@@ -32,6 +34,9 @@
          @keydown.escape.window="mobileCartOpen = false">
         {{-- Katalog produk --}}
         <div class="flex min-h-0 flex-col">
+            @if ($incomingTransfers > 0)
+                <a href="{{ route('stock-transfers.index') }}" class="mb-2 block rounded-lg border border-cyan-200 bg-cyan-50 px-3 py-2 text-xs font-medium text-cyan-800 transition hover:bg-cyan-100">{{ $incomingTransfers }} kiriman stok menunggu diterima</a>
+            @endif
             @if ($needsShift)
                 <a href="{{ route('shifts.index') }}" class="mb-2 block rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 transition hover:bg-amber-100">
                     Shift Anda belum dibuka. <span class="font-semibold underline">Buka shift</span> dulu agar bisa mencatat penjualan.
@@ -437,6 +442,10 @@
                             <span>PPN <span x-text="taxRate"></span>%</span>
                             <span class="tabular-nums" x-text="priceFormat(taxAmount())"></span>
                         </div>
+                        <div x-show="rounding() > 0" x-cloak class="flex justify-between text-[11px] font-medium text-slate-500">
+                            <span>Pembulatan</span>
+                            <span class="tabular-nums" x-text="'- ' + priceFormat(rounding())"></span>
+                        </div>
                     </div>
 
                     <div class="mt-2 flex items-center justify-between">
@@ -500,6 +509,9 @@
                         <span class="text-[11px] font-semibold uppercase tracking-wide text-emerald-700" x-text="change() > 0 ? 'Kembalian' : (creditTotal() > 0 ? 'Jadi kasbon' : 'Uang pas')"></span>
                         <span class="text-[13px] font-semibold text-emerald-700 tabular-nums" x-text="priceFormat(change() > 0 ? change() : creditTotal())"></span>
                     </div>
+                    <p x-show="cart.length > 0 && discountOverLimit()" x-cloak class="text-[11px] font-semibold text-rose-700">Diskon manual kasir paling banyak {{ $maxDiscount }}% dari subtotal. Minta admin untuk diskon lebih besar.</p>
+                    <p x-show="cart.length > 0 && creditOverLimit()" x-cloak class="text-[11px] font-semibold text-rose-700"
+                       x-text="'Kasbon ' + customer?.name + ' melewati batas ' + priceFormat(customer?.credit_limit) + ' (utang sekarang ' + priceFormat(customer?.debt) + ')'"></p>
                     <div x-show="cart.length > 0 && needsCustomer()" x-cloak
                          class="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-center text-[11px] font-semibold text-amber-800">
                         Pilih pelanggan di atas dulu untuk mencatat kasbon.
@@ -773,7 +785,8 @@
                     <div class="space-y-1 text-[11px] font-medium text-slate-600">
                         <div class="flex justify-between"><span>Subtotal</span><span class="tabular-nums" x-text="priceFormat(receipt?.subtotal || 0)"></span></div>
                         <div x-show="(receipt?.discount || 0) > 0" class="flex justify-between text-rose-600"><span>Total diskon</span><span class="tabular-nums" x-text="'- ' + priceFormat(receipt?.discount || 0)"></span></div>
- <div x-show="(receipt?.voucher_discount || 0) > 0" class="flex justify-between text-[10px] text-violet-700"><span x-text="'termasuk voucher ' + (receipt?.voucher_code || '')"></span><span class="tabular-nums" x-text="priceFormat(receipt?.voucher_discount || 0)"></span></div>
+ <div x-show="(receipt?.adjustment || 0) > 0" class="flex justify-between"><span>Pembulatan</span><span class="tabular-nums" x-text="'- ' + priceFormat(receipt?.adjustment || 0)"></span></div>
+<div x-show="(receipt?.voucher_discount || 0) > 0" class="flex justify-between text-[10px] text-violet-700"><span x-text="'termasuk voucher ' + (receipt?.voucher_code || '')"></span><span class="tabular-nums" x-text="priceFormat(receipt?.voucher_discount || 0)"></span></div>
                         <div x-show="(receipt?.points_discount || 0) > 0" class="flex justify-between text-[10px] text-cyan-700"><span x-text="'termasuk tukar ' + (receipt?.points_redeemed || 0) + ' poin'"></span><span class="tabular-nums" x-text="priceFormat(receipt?.points_discount || 0)"></span></div>
                         <div x-show="(receipt?.tax || 0) > 0" class="flex justify-between"><span>PPN <span x-text="receipt?.tax_rate || 0"></span>%</span><span class="tabular-nums" x-text="priceFormat(receipt?.tax || 0)"></span></div>
                         <div class="flex justify-between border-t border-dashed border-slate-200 pt-1"><span>Total</span><span class="tabular-nums" x-text="priceFormat(receipt?.total || 0)"></span></div>
@@ -799,6 +812,10 @@
                 <a x-show="!receipt?.offline" :href="receipt?.whatsapp_url || '#'" target="_blank" rel="noopener"
                    class="mx-4 mb-2 flex h-9 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100">
                     Kirim struk lewat WhatsApp
+                </a>
+                <a x-show="!receipt?.offline" :href="receipt?.labels_url || '#'" target="_blank" rel="noopener"
+                   class="mx-4 mb-2 flex h-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700">
+                    Cetak label gelas
                 </a>
                 <div class="flex gap-2 p-4 pt-0">
                     <button type="button" x-show="receipt?.offline" @click="printOfflineReceipt()" class="btn btn-ghost h-9 flex-1">Cetak Struk</button>

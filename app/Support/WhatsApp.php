@@ -43,8 +43,12 @@ final class WhatsApp
 
         $lines[] = '';
 
-        if ($transaction->discount > 0) {
-            $lines[] = 'Diskon: -'.Money::rupiah($transaction->discount);
+        if ($transaction->shownDiscount() > 0) {
+            $lines[] = 'Diskon: -'.Money::rupiah($transaction->shownDiscount());
+        }
+
+        if ($transaction->rounding() > 0) {
+            $lines[] = 'Pembulatan: -'.Money::rupiah($transaction->rounding());
         }
 
         if ($transaction->tax > 0) {

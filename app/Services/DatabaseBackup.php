@@ -7,9 +7,11 @@ use App\Support\StoreClock;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use RuntimeException;
+use Throwable;
 
 /**
  * Backup & restore seluruh data aplikasi ke file JSON terkompresi (.json.gz),
@@ -40,8 +42,51 @@ class DatabaseBackup
 
     /**
      * Buat file backup baru dan kembalikan path lengkapnya.
+     *
+     * Semua tabel dibaca dari satu snapshot, supaya penjualan yang masuk saat backup berjalan tidak
+     * tersimpan setengah (item tanpa transaksinya) dan membuat restore ditolak.
      */
     public function create(): string
+    {
+        $outermost = DB::transactionLevel() === 0;
+
+        $path = DB::transaction(function () use ($outermost): string {
+            if ($outermost && DB::connection()->getDriverName() === 'pgsql') {
+                DB::statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
+            }
+
+            return $this->write();
+        });
+
+        $this->copyElsewhere($path);
+
+        return $path;
+    }
+
+    /**
+     * Salin backup ke folder kedua (POS_BACKUP_COPY_PATH), misalnya disk lain atau folder yang disinkronkan.
+     * Backup utamanya tetap berhasil walau salinannya gagal; kegagalannya dicatat di log.
+     */
+    private function copyElsewhere(string $path): void
+    {
+        $directory = trim((string) config('pos.backup_copy_path'));
+
+        if ($directory === '') {
+            return;
+        }
+
+        try {
+            File::ensureDirectoryExists($directory);
+
+            if (! File::copy($path, $directory.'/'.basename($path))) {
+                throw new RuntimeException('File tidak bisa disalin.');
+            }
+        } catch (Throwable $error) {
+            Log::error("Salinan backup ke {$directory} gagal: {$error->getMessage()}");
+        }
+    }
+
+    private function write(): string
     {
         File::ensureDirectoryExists($this->directory());
 

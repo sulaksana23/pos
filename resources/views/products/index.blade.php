@@ -89,6 +89,7 @@
                                         </span>
                                     @endif
                                     <span class="font-medium text-slate-800">{{ $product->name }}</span>
+                                    @if ($product->is_ingredient)<span class="badge badge-slate">Bahan baku</span>@endif
                                 </div>
                             </td>
                             <td data-label="Kategori" class="td text-slate-500">{{ $product->category ?? '—' }}</td>
@@ -101,10 +102,15 @@
                             <td data-label="Stok" class="td text-center">
                                 @if ($product->is_active && $product->stock <= 0)
                                     <span class="badge badge-rose tabular-nums">Habis</span>
-                                @elseif ($product->isLowStock())
+                                @elseif (! $product->has_recipe && $product->isLowStock())
                                     <span class="badge badge-amber tabular-nums">{{ $product->stock }}</span>
                                 @else
                                     <span class="tabular-nums {{ $product->is_active ? 'text-slate-700' : 'text-slate-400' }}">{{ $product->stock }}</span>
+                                @endif
+                                @if ($product->has_recipe)
+                                    <span class="block text-[10px] text-slate-500">porsi dari bahan</span>
+                                @elseif ($product->unit_name)
+                                    <span class="block text-[10px] text-slate-500">{{ $product->unit_name }}</span>
                                 @endif
                                 @if ($product->stock_total !== $product->stock)
                                     <span class="block text-[10px] text-slate-500">Semua cabang {{ $product->stock_total }}</span>

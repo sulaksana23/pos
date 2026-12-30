@@ -21,7 +21,7 @@ class PwaTest extends TestCase
 
     public function test_app_layout_includes_pwa_head_tags(): void
     {
-        $this->actingAs(User::factory()->create())
+        $this->actingAs(User::factory()->admin()->create())
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('<link rel="manifest" href="/manifest.webmanifest">', false)

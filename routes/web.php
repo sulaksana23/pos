@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\BackupController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\KasirController;
 use App\Http\Controllers\KitchenController;
 use App\Http\Controllers\ModifierGroupController;
 use App\Http\Controllers\OpenBillController;
+use App\Http\Controllers\OrderLabelController;
 use App\Http\Controllers\ProductBatchController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductImportController;
@@ -29,11 +31,13 @@ use App\Http\Controllers\PurchaseReceiptController;
 use App\Http\Controllers\PurchaseRefundController;
 use App\Http\Controllers\PurchaseReturnController;
 use App\Http\Controllers\QrisChargeController;
+use App\Http\Controllers\RecipeItemController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\SelfOrderController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\StockAdjustmentController;
+use App\Http\Controllers\StockCountController;
 use App\Http\Controllers\StockTransferController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\TableController;
@@ -49,7 +53,7 @@ Route::get('/', function () {
 })->name('home');
 
 Route::middleware('auth')->group(function () {
-    Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/dashboard', DashboardController::class)->middleware(['admin-or-kasir', 'close-shift-first'])->name('dashboard');
 
     Route::get('/kasir', [KasirController::class, 'index'])->name('kasir');
     Route::post('/kasir', [KasirController::class, 'store'])->name('kasir.store');
@@ -68,6 +72,20 @@ Route::middleware('auth')->group(function () {
     Route::get('/transactions/{transaction}', [TransactionController::class, 'show'])
         ->whereNumber('transaction')
         ->name('transactions.show');
+
+    Route::get('/transactions/{transaction}/labels', [OrderLabelController::class, 'transaction'])
+        ->whereNumber('transaction')
+        ->name('transactions.labels');
+
+    Route::get('/attendances', [AttendanceController::class, 'index'])->name('attendances.index');
+    Route::post('/attendances', [AttendanceController::class, 'store'])->name('attendances.store');
+    Route::put('/attendances/{attendance}', [AttendanceController::class, 'update'])->whereNumber('attendance')->name('attendances.update');
+
+    Route::get('/stock-counts', [StockCountController::class, 'index'])->name('stock-counts.index');
+    Route::post('/stock-counts', [StockCountController::class, 'store'])->name('stock-counts.store');
+    Route::get('/stock-counts/{stockCount}', [StockCountController::class, 'show'])->whereNumber('stockCount')->name('stock-counts.show');
+    Route::post('/stock-counts/{stockCount}/items', [StockCountController::class, 'record'])->whereNumber('stockCount')->name('stock-counts.items.store');
+    Route::post('/stock-counts/{stockCount}/submission', [StockCountController::class, 'submit'])->whereNumber('stockCount')->name('stock-counts.submit');
 
     Route::get('/vouchers/check', [VoucherController::class, 'check'])->name('vouchers.check');
     Route::get('/customers/search', [CustomerController::class, 'search'])->name('customers.search');
@@ -123,6 +141,10 @@ Route::middleware('auth')->group(function () {
             ->whereNumber('kitchenTicket')
             ->name('kitchen.print-thermal');
 
+        Route::get('/kitchen/tickets/{kitchenTicket}/labels', [OrderLabelController::class, 'kitchenTicket'])
+            ->whereNumber('kitchenTicket')
+            ->name('kitchen.labels');
+
         Route::get('/reservations', [ReservationController::class, 'index'])->name('reservations.index');
         Route::post('/reservations', [ReservationController::class, 'store'])->name('reservations.store');
         Route::put('/reservations/{reservation}', [ReservationController::class, 'update'])
@@ -139,7 +161,7 @@ Route::middleware('auth')->group(function () {
             ->name('reservations.cancel');
     });
 
-    Route::middleware('admin')->group(function () {
+    Route::middleware(['admin', 'close-shift-first'])->group(function () {
         Route::get('/products/import', [ProductImportController::class, 'create'])->name('products.import');
         Route::post('/products/import', [ProductImportController::class, 'store'])->name('products.import.store');
         Route::get('/products/export', [ProductImportController::class, 'export'])->name('products.export');
@@ -150,6 +172,13 @@ Route::middleware('auth')->group(function () {
             ->whereNumber(['product', 'unit'])
             ->scopeBindings()
             ->name('products.units.destroy');
+        Route::post('/products/{product}/recipe-items', [RecipeItemController::class, 'store'])
+            ->whereNumber('product')
+            ->name('products.recipe-items.store');
+        Route::delete('/products/{product}/recipe-items/{recipeItem}', [RecipeItemController::class, 'destroy'])
+            ->whereNumber(['product', 'recipeItem'])
+            ->scopeBindings()
+            ->name('products.recipe-items.destroy');
         Route::get('/products/labels', [ProductController::class, 'labels'])->name('products.labels');
 
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
@@ -186,6 +215,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/stock-adjustments', [StockAdjustmentController::class, 'store'])->name('stock-adjustments.store');
         Route::get('/stock-adjustments/export', [StockAdjustmentController::class, 'export'])->name('stock-adjustments.export');
         Route::post('/stock-adjustments/import', [StockAdjustmentController::class, 'import'])->name('stock-adjustments.import');
+
+        Route::post('/stock-counts/{stockCount}/approval', [StockCountController::class, 'approve'])->whereNumber('stockCount')->name('stock-counts.approve');
+        Route::delete('/stock-counts/{stockCount}', [StockCountController::class, 'destroy'])->whereNumber('stockCount')->name('stock-counts.destroy');
 
         Route::middleware('superadmin')->group(function () {
             Route::get('/branches', [BranchController::class, 'index'])->name('branches.index');
@@ -290,7 +322,7 @@ Route::middleware('auth')->group(function () {
 
     Route::resource('products', ProductController::class)
         ->except(['index', 'show'])
-        ->middleware('admin')
+        ->middleware(['admin', 'close-shift-first'])
         ->whereNumber('product');
 });
 

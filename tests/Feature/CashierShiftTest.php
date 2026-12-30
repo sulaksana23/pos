@@ -64,7 +64,10 @@ class CashierShiftTest extends TestCase
                 ->assertRedirect(route('shifts.show', $shift));
         }
 
-        $this->get(route('shifts.show', $shift))->assertOk()->assertSee('Rp 160.000');
+        // Kasir menghitung tanpa melihat angka sistem; admin melihatnya.
+        $this->get(route('shifts.show', $shift))->assertOk()->assertDontSee('160.000')->assertDontSee('160000');
+        $this->actingAs($admin)->get(route('shifts.show', $shift))->assertOk()->assertSee('Rp 160.000');
+        $this->actingAs($ani);
 
         $this->travelTo(Carbon::parse('2026-12-26 04:00:00'));
         $this->post(route('shifts.close', $shift), ['counted_cash' => 155000])->assertRedirect(route('shifts.show', $shift));
@@ -142,5 +145,49 @@ class CashierShiftTest extends TestCase
         $this->open($ani);
         $this->sell($ani, $product, 1);
         $this->get(route('kasir'))->assertDontSee('Shift Anda belum dibuka');
+    }
+
+    public function test_the_next_cashier_waits_until_the_previous_shift_is_closed(): void
+    {
+        [$ani, $budi] = User::factory()->count(2)->create();
+        $shift = $this->open($ani);
+
+        $this->actingAs($budi)->post(route('shifts.store'), ['opening_cash' => 0])->assertSessionHasErrors('opening_cash');
+        $this->actingAs($ani)->post(route('shifts.close', $shift), ['counted_cash' => 0]);
+        $this->open($budi);
+        $this->assertSame(2, CashierShift::count());
+    }
+
+    public function test_a_shift_left_open_from_yesterday_locks_the_till(): void
+    {
+        $ani = User::factory()->create();
+        $product = $this->coffee();
+        $this->travelTo(Carbon::parse('2026-12-26 02:00:00'));
+        $shift = $this->open($ani);
+        $this->get(route('kasir'))->assertOk();
+
+        $this->travelTo(Carbon::parse('2026-12-27 02:00:00'));
+        $sale = ['items' => [['product_id' => $product->id, 'qty' => 1]], 'cash' => 10000];
+        $this->get(route('kasir'))->assertRedirect(route('shifts.show', $shift));
+        $this->postJson(route('kasir.store'), $sale)->assertJsonValidationErrors('shift');
+        $this->postJson(route('kasir.store'), [...$sale, 'sold_at' => '2026-12-26T05:00:00Z'])->assertOk();
+
+        $this->post(route('shifts.close', $shift), ['counted_cash' => 0]);
+        $this->postJson(route('kasir.store'), $sale)->assertOk();
+    }
+
+    public function test_admins_close_their_shift_before_managing_the_shop(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $shift = $this->open($admin);
+
+        foreach (['dashboard', 'settings.edit', 'products.create'] as $page) {
+            $this->get(route($page))->assertRedirect(route('shifts.show', $shift));
+        }
+
+        $this->get(route('kasir'))->assertOk();
+        $this->post(route('shifts.close', $shift), ['counted_cash' => 0]);
+        $this->get(route('dashboard'))->assertOk();
+        $this->actingAs(User::factory()->create())->get(route('dashboard'))->assertRedirect(route('kasir'));
     }
 }

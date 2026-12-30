@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Product;
 
 use App\Models\Product;
+use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Arr;
@@ -49,6 +50,12 @@ class ProductRequest extends FormRequest
             'stock' => ['required', 'integer', 'min:0'],
             'stock_alert' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['nullable', 'boolean'],
+            'is_ingredient' => ['nullable', 'boolean', function (string $attribute, mixed $value, Closure $fail) use ($product): void {
+                if ($value && $product?->recipeItems()->exists()) {
+                    $fail('Bahan baku tidak bisa punya resep. Hapus dulu resepnya.');
+                }
+            }],
+            'unit_name' => ['nullable', 'string', 'max:20'],
             'photo' => ['nullable', 'mimetypes:image/jpeg,image/png,image/webp', 'max:1024'],
             'remove_photo' => ['nullable', 'boolean'],
             'branch_prices' => ['nullable', 'array'],
@@ -77,7 +84,7 @@ class ProductRequest extends FormRequest
     /**
      * Data produk siap simpan dengan nilai default. Produk baru aktif bila checkbox tidak dikirim.
      *
-     * @return array{sku: string, barcode: ?string, name: string, category: ?string, price: int, wholesale_min_qty: ?int, wholesale_price: ?int, cost: int, stock: int, stock_alert: int, is_active: bool}
+     * @return array{sku: string, barcode: ?string, name: string, category: ?string, price: int, wholesale_min_qty: ?int, wholesale_price: ?int, cost: int, stock: int, stock_alert: int, is_active: bool, is_ingredient: bool, unit_name: ?string}
      */
     public function productData(): array
     {
@@ -92,6 +99,8 @@ class ProductRequest extends FormRequest
             'cost' => (int) ($validated['cost'] ?? 0),
             'stock_alert' => (int) ($validated['stock_alert'] ?? 5),
             'is_active' => $this->boolean('is_active', $this->product() === null),
+            'is_ingredient' => $this->boolean('is_ingredient', (bool) $this->product()?->is_ingredient),
+            'unit_name' => array_key_exists('unit_name', $validated) ? $validated['unit_name'] : $this->product()?->unit_name,
         ];
     }
 

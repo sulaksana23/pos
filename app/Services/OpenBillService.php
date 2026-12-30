@@ -21,6 +21,7 @@ class OpenBillService
         private KitchenTicketService $kitchen,
         private ModifierResolver $modifierResolver,
         private StockService $stock,
+        private RecipeService $recipes,
         private SelfOrderPaymentService $payments,
     ) {}
 
@@ -36,7 +37,7 @@ class OpenBillService
             ->with(['modifierGroups' => fn ($query) => $query->where('is_active', true)->with('modifiers')])
             ->get()
             ->keyBy('id');
-        $this->stock->localize($products);
+        $this->recipes->portions($this->stock->localize($products));
 
         $units = ProductUnit::forLines($validated['items']);
 
@@ -53,7 +54,7 @@ class OpenBillService
             $product = $products->get((int) $row['product_id']);
             $unit = $units->get((int) ($row['unit_id'] ?? 0));
 
-            if (! $product->is_active) {
+            if (! $product->is_active || $product->is_ingredient) {
                 throw ValidationException::withMessages(['items' => "{$product->name} sudah tidak dijual."]);
             }
 

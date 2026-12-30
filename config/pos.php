@@ -52,6 +52,9 @@ return [
 
     'backup_path' => env('POS_BACKUP_PATH', storage_path('app/backups')),
 
+    // Folder kedua untuk salinan setiap backup, misalnya disk lain. Kosong = tidak disalin.
+    'backup_copy_path' => env('POS_BACKUP_COPY_PATH'),
+
     /*
     |--------------------------------------------------------------------------
     | Laporan harian

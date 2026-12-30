@@ -74,6 +74,27 @@ class DatabaseBackupTest extends TestCase
         $this->assertCount(2, app(DatabaseBackup::class)->list(), 'Backup pengaman dibuat sebelum restore.');
     }
 
+    public function test_each_backup_is_copied_to_the_second_folder(): void
+    {
+        config(['pos.backup_copy_path' => $this->directory.'/salinan']);
+
+        $this->artisan('pos:backup')->assertSuccessful();
+        $name = app(DatabaseBackup::class)->list()[0]['name'];
+
+        $this->assertFileEquals("{$this->directory}/{$name}", "{$this->directory}/salinan/{$name}");
+    }
+
+    public function test_a_failed_copy_does_not_fail_the_backup(): void
+    {
+        File::ensureDirectoryExists($this->directory);
+        File::put($this->directory.'/bukan-folder', '');
+        config(['pos.backup_copy_path' => $this->directory.'/bukan-folder/salinan']);
+
+        $this->artisan('pos:backup')->assertSuccessful();
+
+        $this->assertCount(1, app(DatabaseBackup::class)->list());
+    }
+
     public function test_prune_keeps_latest_files(): void
     {
         File::ensureDirectoryExists($this->directory);

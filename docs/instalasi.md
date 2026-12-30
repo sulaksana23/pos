@@ -151,6 +151,7 @@ Isi tiap seeder dijelaskan di [fitur.md → Demo Data](fitur.md#demo-data).
 | `POS_TIMEZONE` | `Asia/Makassar` | Zona waktu toko sebelum dipilih di Pengaturan |
 | `POS_BACKUP_TIME` | `23:30` | Jam backup harian otomatis (jam toko) |
 | `POS_BACKUP_KEEP` | `14` | Jumlah file backup terbaru yang disimpan |
+| `POS_BACKUP_COPY_PATH` | – | Folder kedua untuk salinan setiap backup, misalnya disk lain. Salinan lama tidak dihapus otomatis |
 | `POS_REPORT_TIME` | `21:00` | Jam kirim laporan harian (jam toko cabang) |
 | `POS_REPORT_EMAILS` | – | Penerima laporan harian, dipisah koma. Butuh `MAIL_*` |
 | `POS_TELEGRAM_BOT_TOKEN` / `POS_TELEGRAM_CHAT_ID` | – | Kirim laporan harian ke Telegram |

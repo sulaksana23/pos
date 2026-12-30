@@ -20,7 +20,7 @@ class PromotionController extends Controller
         return view('promotions.index', [
             'promotions' => Promotion::query()->with('product:id,name')->latest('id')->get(),
             'editing' => Promotion::find($request->integer('edit')),
-            'products' => Product::query()->where('is_active', true)->orderBy('name')->get(['id', 'sku', 'name']),
+            'products' => Product::query()->forSale()->orderBy('name')->get(['id', 'sku', 'name']),
             'categories' => Category::query()->orderBy('name')->pluck('name'),
         ]);
     }

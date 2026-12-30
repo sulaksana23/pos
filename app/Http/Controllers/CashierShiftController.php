@@ -6,6 +6,8 @@ use App\Http\Requests\Shift\CloseShiftRequest;
 use App\Http\Requests\Shift\OpenShiftRequest;
 use App\Http\Requests\Shift\StoreMovementRequest;
 use App\Models\ActivityLog;
+use App\Models\Attendance;
+use App\Models\Branch;
 use App\Models\CashierShift;
 use App\Models\User;
 use App\Services\DrawerService;
@@ -46,6 +48,15 @@ class CashierShiftController extends Controller
                 throw ValidationException::withMessages(['opening_cash' => 'Anda masih punya shift yang belum ditutup.']);
             }
 
+            // Ganti shift wajib closing. Baris cabang dikunci agar dua kasir tidak membuka shift bersamaan.
+            Branch::query()->lockForUpdate()->findOrFail(Branch::currentId());
+
+            if ($previous = CashierShift::with('user:id,name')->whereNull('closed_at')->first()) {
+                throw ValidationException::withMessages(['opening_cash' => "Shift {$previous->user->name} belum ditutup. Ganti shift harus closing dulu: hitung uang laci dan tutup shift itu (atau minta admin menutupnya)."]);
+            }
+
+            Attendance::clockIn($userId);
+
             return CashierShift::create([
                 'user_id' => $userId,
                 'opened_at' => now(),
@@ -62,7 +73,12 @@ class CashierShiftController extends Controller
 
         return view('shifts.show', [
             'shift' => $shift->load(['user:id,name', 'movements']),
-            'totals' => $shift->closed_at ? $shift->toArray() : $drawer->shiftTotals($shift, now()),
+            // Tutup buta: kasir menghitung uang laci tanpa melihat angka sistem sampai shift ditutup.
+            'totals' => match (true) {
+                $shift->closed_at !== null => $shift->toArray(),
+                $request->user()->isAdmin() => $drawer->shiftTotals($shift, now()),
+                default => null,
+            },
         ]);
     }
 
