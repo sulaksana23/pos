@@ -2,7 +2,7 @@
 
 Nomor versi mengikuti [Semantic Versioning](https://semver.org/) dan disamakan dengan versi Rust.
 
-## Belum dirilis
+## 0.17.0 - 2026-12-30
 
 Menyusul versi Rust: resep, stok opname, absensi, label, dan pengaman kasir.
 
