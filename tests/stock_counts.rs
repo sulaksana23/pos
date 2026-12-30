@@ -128,3 +128,19 @@ async fn a_branch_runs_one_count_at_a_time_and_a_submitted_count_is_locked(app: 
 
     Ok(())
 }
+
+#[laravel::test]
+async fn the_database_refuses_a_second_unfinished_count(app: Application) -> laravel::Result<()> {
+    let cashier = User::factory().create().await?;
+    let count = start(&app, &cashier).await?;
+
+    let second = create!(StockCount {
+        branch_id: count.branch_id,
+        user_id: cashier.id,
+        status: StockCountStatus::Submitted,
+    })
+    .await;
+    assert!(second.is_err_and(|error| laravel::db::is_unique_violation(&error)));
+
+    Ok(())
+}

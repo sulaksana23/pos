@@ -293,6 +293,7 @@ Masuk dengan `admin@pos.test` dan kata sandi `password`.
 | `SERVER_PORT` | Port aplikasi | `8000` |
 | `POS_TIMEZONE` | Zona waktu toko sebelum dipilih di Pengaturan | `Asia/Makassar` |
 | `POS_BACKUP_TIME`, `POS_BACKUP_KEEP` | Jam backup malam, dan jumlah backup yang disimpan | `23:30`, `14` |
+| `POS_BACKUP_COPY_PATH` | Folder kedua untuk salinan setiap backup, mis. disk lain atau cloud drive yang ter-mount | kosong |
 | `POS_REPORT_TIME` | Jam laporan harian dikirim, waktu toko | `21:00` |
 | `POS_REPORT_EMAILS` | Alamat email penerima laporan harian, dipisah koma (memakai pengaturan `MAIL_*`) | kosong |
 | `POS_TELEGRAM_BOT_TOKEN`, `POS_TELEGRAM_CHAT_ID` | Bot dan chat Telegram penerima laporan harian | kosong |

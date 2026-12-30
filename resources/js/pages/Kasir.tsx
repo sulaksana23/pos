@@ -1,8 +1,12 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import BottomSheet, { SheetHandle } from '../components/BottomSheet';
+import { SheetHandle } from '../components/BottomSheet';
 import Icon from '../components/Icon';
+import ModifierSheet from '../components/kasir/ModifierSheet';
+import OfflineQueue from '../components/kasir/OfflineQueue';
+import ProductGrid from '../components/kasir/ProductGrid';
+import ReceiptSheet from '../components/kasir/ReceiptSheet';
 import OpenBillsPanel, { type OpenBill } from '../components/OpenBillsPanel';
 import ProductImage from '../components/ProductImage';
 import PullToRefresh from '../components/PullToRefresh';
@@ -11,242 +15,35 @@ import AppLayout from '../layouts/AppLayout';
 import { DISPLAY_CHANNEL, type DisplayState } from '../lib/customerDisplay';
 import { number, rupiah } from '../lib/format';
 import { errorMessage, getJson, postJson } from '../lib/http';
-import { keepKasirPage, newClientId, type QueuedSale, readQueue, writeQueue } from '../lib/offlineSales';
+import {
+    type KasirProduct,
+    type ProductUnit,
+    type OrderTypeOption,
+    type LoyaltyConfig,
+    type Customer,
+    type VoucherInfo,
+    type Receipt,
+    type CartItem,
+    type Payment,
+    type SalePayload,
+    type Queued,
+    type SaleAnswer,
+    type QrisCharge,
+    type RunningPromotion,
+    paymentMethods,
+    SALE_TIMEOUT,
+    quickCash,
+    wholesaleTerms,
+    withWholesale,
+    lineTotal,
+    promotionOn,
+    lineDiscount,
+    voucherDiscountOn,
+    stockAfter,
+} from '../lib/kasir';
+import { keepKasirPage, newClientId, readQueue, writeQueue } from '../lib/offlineSales';
 import { useSwipeDown } from '../lib/useSwipeDown';
-import { receiptMessage, whatsappUrl } from '../lib/whatsapp';
 import type { SharedProps } from '../types';
-
-type ModifierOption = { id: number; name: string; price: number };
-type ModifierGroup = {
-    id: number;
-    name: string;
-    is_multiple: boolean;
-    is_required: boolean;
-    options: ModifierOption[];
-};
-type KasirProduct = {
-    id: number;
-    sku: string;
-    name: string;
-    category: string | null;
-    image: string | null;
-    barcode: string | null;
-    price: number;
-    wholesale_min_qty: number | null;
-    wholesale_price: number | null;
-    stock: number;
-    has_expired: boolean;
-    modifier_groups: ModifierGroup[];
-    units: ProductUnit[];
-};
-type ProductUnit = { id: number; name: string; qty: number; price: number; barcode: string | null };
-type OrderTypeOption = { value: string; label: string };
-type LoyaltyConfig = { earn_per: number; point_value: number };
-type Customer = {
-    id: number;
-    name: string;
-    phone: string | null;
-    points: number;
-    debt: number;
-    credit_limit?: number | null;
-};
-type VoucherInfo = {
-    code: string;
-    name: string;
-    type: 'nominal' | 'percent';
-    value: number;
-    min_spend: number;
-    max_discount: number | null;
-    discount: number;
-};
-type ReceiptItem = {
-    name: string;
-    price: number;
-    qty: number;
-    subtotal: number;
-    discount: number;
-    note: string | null;
-    modifiers: string | null;
-    net_subtotal: number;
-};
-type Receipt = {
-    /** Printed from this device; the server hasn't numbered the sale yet. */
-    offline?: boolean;
-    id?: number;
-    receipt_no: string;
-    receipt_url: string;
-    date: string;
-    order_label: string;
-    order_note: string | null;
-    items: ReceiptItem[];
-    subtotal: number;
-    discount: number;
-    tax_rate: number;
-    tax: number;
-    total: number;
-    cash: number;
-    change: number;
-    payment_method: string;
-    payment_method_label: string;
-    customer: Customer | null;
-    points_earned: number;
-    points_redeemed: number;
-    points_discount: number;
-    voucher_code: string | null;
-    voucher_discount: number;
-    adjustment?: number;
-    payments: { method: string; method_label: string; amount: number }[];
-};
-type CartItem = {
-    lineId: string;
-    productId: number;
-    name: string;
-    price: number;
-    /** What each unit costs less once the product reaches its wholesale quantity. */
-    wholesaleOff: number;
-    wholesaleMinQty: number | null;
-    stock: number;
-    qty: number;
-    discountValue: number;
-    discountMode: 'nominal' | 'percent';
-    modifierIds: number[];
-    modifierLabel: string | null;
-    note: string;
-    /** A pack size sold instead of single units, and how many base units it holds. */
-    unitId: number | null;
-    unitSize: number;
-};
-type Payment = {
-    method: string;
-    amount: number;
-    /** QRIS the customer already paid from the table. */
-    chargeId?: number;
-};
-type SalePayload = {
-    client_id: string;
-    session_key: string;
-    expected_total: number;
-    sold_at?: string;
-    items: {
-        product_id: number;
-        qty: number;
-        discount: number;
-        note: string | null;
-        modifier_ids: number[];
-        unit_id: number | null;
-    }[];
-    payments: { method: string; amount: number; qris_charge_id: number | null }[];
-    discount: number;
-    tax_rate: number;
-    order_type: string;
-    table_number: string | null;
-    customer_name: string | null;
-    order_note: string | null;
-    customer_id: number | null;
-    redeem_points: number;
-    voucher_code: string | null;
-    open_bill_id: number | null;
-};
-type Queued = QueuedSale<SalePayload, { customer: Customer | null; items: CartItem[] }>;
-type SaleAnswer = Receipt & { message?: string; errors?: Record<string, string[]> };
-type QrisCharge = { id: number; amount: number; status: 'pending' | 'paid' | 'failed'; qr_svg: string };
-type RunningPromotion = {
-    name: string;
-    kind: 'free_items' | 'percent';
-    product_id: number | null;
-    category: string | null;
-    buy_qty: number;
-    free_qty: number;
-    percent: number;
-};
-
-const paymentMethods = [
-    { value: 'cash', label: 'Tunai' },
-    { value: 'qris', label: 'QRIS' },
-    { value: 'transfer', label: 'Transfer' },
-    { value: 'card', label: 'Kartu' },
-    { value: 'credit', label: 'Kasbon' },
-];
-/** After this long without an answer the server counts as out of reach. */
-const SALE_TIMEOUT = 20_000;
-const quickCash = [5_000, 10_000, 20_000, 50_000];
-
-function wholesaleTerms(product: KasirProduct | undefined): Pick<CartItem, 'wholesaleOff' | 'wholesaleMinQty'> {
-    return {
-        wholesaleOff: product?.wholesale_price != null ? product.price - product.wholesale_price : 0,
-        wholesaleMinQty: product?.wholesale_min_qty ?? null,
-    };
-}
-
-/** Reprices every line, since a product's lines count together towards its wholesale quantity. */
-function withWholesale(cart: CartItem[]): CartItem[] {
-    return cart.map((item) => {
-        const qty = cart
-            .filter((other) => other.productId === item.productId)
-            .reduce((sum, other) => sum + other.qty * other.unitSize, 0);
-        const applies = item.wholesaleMinQty !== null && qty >= item.wholesaleMinQty;
-
-        return applies ? { ...item, price: item.price - item.wholesaleOff } : item;
-    });
-}
-
-function lineTotal(item: CartItem): number {
-    return item.price * item.qty;
-}
-
-/** The same pick checkout makes: the running promotion that takes the most off what is left. */
-function promotionOn(
-    item: CartItem,
-    category: string | null,
-    promotions: RunningPromotion[],
-): { name: string; amount: number } | null {
-    const left = lineTotal(item) - lineDiscount(item);
-    let best: { name: string; amount: number } | null = null;
-
-    for (const promotion of promotions) {
-        const covers =
-            promotion.product_id !== null
-                ? promotion.product_id === item.productId
-                : promotion.category === null || promotion.category === category;
-        if (!covers) continue;
-
-        const raw =
-            promotion.kind === 'free_items'
-                ? promotion.buy_qty > 0 && promotion.free_qty > 0
-                    ? Math.floor(item.qty / (promotion.buy_qty + promotion.free_qty)) * promotion.free_qty * item.price
-                    : 0
-                : Math.floor((item.price * item.qty * promotion.percent) / 100);
-        const amount = Math.min(raw, left);
-
-        if (amount > 0 && (best === null || amount > best.amount)) best = { name: promotion.name, amount };
-    }
-
-    return best;
-}
-
-function lineDiscount(item: CartItem): number {
-    const gross = lineTotal(item);
-    return item.discountMode === 'percent'
-        ? Math.min(Math.floor((gross * item.discountValue) / 100), gross)
-        : Math.min(item.discountValue, gross);
-}
-
-function voucherDiscountOn(voucher: VoucherInfo | null, base: number): number {
-    if (!voucher) return 0;
-    let amount = voucher.type === 'percent' ? Math.round((base * Math.min(voucher.value, 100)) / 100) : voucher.value;
-    if (voucher.type === 'percent' && voucher.max_discount) amount = Math.min(amount, voucher.max_discount);
-    return Math.max(0, Math.min(base, amount));
-}
-
-/** What is left once the sales still waiting on this device are counted. */
-function stockAfter(products: KasirProduct[], queue: Queued[]): KasirProduct[] {
-    const taken = new Map<number, number>();
-    for (const item of queue.flatMap((entry) => entry.cart.items)) {
-        taken.set(item.productId, (taken.get(item.productId) ?? 0) + item.qty * item.unitSize);
-    }
-
-    return products.map((product) => ({ ...product, stock: product.stock - (taken.get(product.id) ?? 0) }));
-}
 
 export default function Kasir({
     products: serverProducts,
@@ -288,7 +85,6 @@ export default function Kasir({
     const [notice, setNotice] = useState('');
     /** Kept while the same sale is tried again, so it is never recorded twice. */
     const clientId = useRef<string | null>(null);
-    const receiptRef = useRef<HTMLDivElement>(null);
     const products = useMemo(() => stockAfter(serverProducts, queued), [serverProducts, queued]);
     const [keyword, setKeyword] = useState('');
     const [activeCategory, setActiveCategory] = useState('all');
@@ -313,7 +109,6 @@ export default function Kasir({
     const [voucherError, setVoucherError] = useState('');
     const [redeemPoints, setRedeemPoints] = useState(0);
     const [modifierTarget, setModifierTarget] = useState<KasirProduct | null>(null);
-    const [modifierSelection, setModifierSelection] = useState<Record<number, number[]>>({});
     const [submitting, setSubmitting] = useState(false);
     const [errors, setErrors] = useState<string[]>([]);
     const [receipt, setReceipt] = useState<Receipt | null>(null);
@@ -601,7 +396,6 @@ export default function Kasir({
         if (product.stock <= 0) return;
         if (product.modifier_groups.length > 0) {
             setModifierTarget(product);
-            setModifierSelection({});
             return;
         }
         addLine(product, [], null, 0);
@@ -636,56 +430,6 @@ export default function Kasir({
             pickProduct(product);
         }
         setKeyword('');
-    }
-
-    function toggleModifier(group: ModifierGroup, option: ModifierOption) {
-        setModifierSelection((current) => {
-            const selected = current[group.id] ?? [];
-            if (group.is_multiple) {
-                return {
-                    ...current,
-                    [group.id]: selected.includes(option.id)
-                        ? selected.filter((id) => id !== option.id)
-                        : [...selected, option.id],
-                };
-            }
-            return { ...current, [group.id]: selected.includes(option.id) ? [] : [option.id] };
-        });
-    }
-
-    function modifierExtra(product: KasirProduct): number {
-        let extra = 0;
-        for (const group of product.modifier_groups) {
-            for (const id of modifierSelection[group.id] ?? []) {
-                extra += group.options.find((option) => option.id === id)?.price ?? 0;
-            }
-        }
-        return extra;
-    }
-
-    function modifierSelectionValid(product: KasirProduct): boolean {
-        return product.modifier_groups.every(
-            (group) =>
-                !group.is_required || group.options.length === 0 || (modifierSelection[group.id] ?? []).length > 0,
-        );
-    }
-
-    function confirmModifiers() {
-        if (!modifierTarget || !modifierSelectionValid(modifierTarget)) return;
-        const ids: number[] = [];
-        const names: string[] = [];
-        for (const group of modifierTarget.modifier_groups) {
-            for (const id of modifierSelection[group.id] ?? []) {
-                const option = group.options.find((candidate) => candidate.id === id);
-                if (option) {
-                    ids.push(option.id);
-                    names.push(option.name);
-                }
-            }
-        }
-        addLine(modifierTarget, ids, names.length > 0 ? names.join(', ') : null, modifierExtra(modifierTarget));
-        setModifierTarget(null);
-        setModifierSelection({});
     }
 
     function changeQty(item: CartItem, delta: number) {
@@ -1071,16 +815,6 @@ export default function Kasir({
         setMobileCartOpen(true);
     }
 
-    function printOfflineReceipt() {
-        const page = window.open('', '_blank', 'width=360,height=640');
-        if (!page || !receiptRef.current) return;
-        page.document.title = receipt?.receipt_no ?? 'Struk';
-        page.document.body.innerHTML =
-            '<style>body{font:12px monospace;max-width:72mm;margin:0 auto}svg{display:none}.flex{display:flex;justify-content:space-between}table{width:100%}td:last-child{text-align:right}</style>';
-        page.document.body.append(page.document.importNode(receiptRef.current, true));
-        page.print();
-    }
-
     async function submit() {
         if (!canSubmit || submitting) return;
         setSubmitting(true);
@@ -1248,79 +982,16 @@ export default function Kasir({
                         </p>
                     )}
                     {(!online || queued.length > 0) && (
-                        <div
-                            role="status"
-                            className="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
-                        >
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                <p className="font-medium">
-                                    {!online && 'Tidak ada jaringan. '}
-                                    {queued.length > 0
-                                        ? `${queued.length} penjualan menunggu dikirim.`
-                                        : 'Penjualan akan disimpan di perangkat ini dulu.'}
-                                </p>
-                                {queued.length > 0 && (
-                                    <div className="flex gap-1.5">
-                                        <button
-                                            type="button"
-                                            onClick={() => setQueueOpen(!queueOpen)}
-                                            className="h-7 rounded-md border border-amber-300 bg-white px-2.5 text-[11px] font-semibold text-amber-900 hover:bg-amber-100"
-                                        >
-                                            {queueOpen ? 'Tutup' : 'Lihat'}
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => void syncQueue(true)}
-                                            disabled={syncing}
-                                            className="h-7 rounded-md bg-cyan-600 px-2.5 text-[11px] font-semibold text-white hover:bg-cyan-700 disabled:opacity-50"
-                                        >
-                                            {syncing ? 'Mengirim...' : 'Kirim sekarang'}
-                                        </button>
-                                    </div>
-                                )}
-                            </div>
-                            {queueOpen && queued.length > 0 && (
-                                <ul className="mt-2 max-h-48 divide-y divide-amber-200/70 overflow-y-auto border-t border-amber-200/70">
-                                    {queued.map((entry) => (
-                                        <li
-                                            key={entry.sale.client_id}
-                                            className="flex flex-wrap items-center justify-between gap-2 py-2"
-                                        >
-                                            <div className="min-w-0">
-                                                <p>
-                                                    <span className="font-mono">{entry.receiptNo}</span> · {entry.date}{' '}
-                                                    ·{' '}
-                                                    <span className="font-semibold tabular-nums">
-                                                        {rupiah(entry.sale.expected_total)}
-                                                    </span>
-                                                </p>
-                                                {entry.error && (
-                                                    <p className="text-[11px] text-rose-700">{entry.error}</p>
-                                                )}
-                                            </div>
-                                            <div className="flex gap-1.5">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => reopenQueued(entry)}
-                                                    disabled={syncing}
-                                                    className="h-7 rounded-md border border-amber-300 bg-white px-2.5 text-[11px] font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50"
-                                                >
-                                                    Perbaiki
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => deleteQueued(entry)}
-                                                    disabled={syncing}
-                                                    className="h-7 rounded-md border border-rose-200 bg-white px-2.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
-                                                >
-                                                    Hapus
-                                                </button>
-                                            </div>
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
-                        </div>
+                        <OfflineQueue
+                            online={online}
+                            queued={queued}
+                            open={queueOpen}
+                            syncing={syncing}
+                            onToggle={() => setQueueOpen(!queueOpen)}
+                            onSync={() => void syncQueue(true)}
+                            onReopen={reopenQueued}
+                            onDelete={deleteQueued}
+                        />
                     )}
                     <div className="mb-2 hidden justify-end lg:flex">
                         <button
@@ -1424,102 +1095,14 @@ export default function Kasir({
                     )}
 
                     <div className="mt-2.5 min-h-0 flex-1 pr-0.5 max-lg:mt-1 max-lg:pr-0 lg:overflow-y-auto">
-                        {products.length === 0 ? (
-                            <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white/60 p-8">
-                                <div className="text-center">
-                                    <Icon name="box" className="mx-auto block size-7 text-slate-300" />
-                                    <p className="mt-2 text-xs font-medium text-slate-600">Belum ada produk aktif</p>
-                                </div>
-                            </div>
-                        ) : filtered.length === 0 ? (
-                            <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white/60 p-8">
-                                <div className="text-center">
-                                    <Icon name="search" className="mx-auto block size-7 text-slate-300" />
-                                    <p className="mt-2 text-xs font-medium text-slate-600">
-                                        Tidak ada produk yang cocok
-                                    </p>
-                                    <p className="mt-0.5 text-[11px] text-slate-400">
-                                        Coba kata kunci lain, mis. "{keyword}"
-                                    </p>
-                                </div>
-                            </div>
-                        ) : (
-                            <div className="grid grid-cols-2 gap-2.5 pb-1 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-                                {filtered.map((product) => {
-                                    const qty = cartQty(product.id);
-                                    const soldOut = product.stock <= 0;
-                                    return (
-                                        <div key={product.id} className="flex flex-col gap-1">
-                                            <button
-                                                type="button"
-                                                disabled={soldOut}
-                                                onClick={() => pickProduct(product)}
-                                                className={`group relative flex flex-col rounded-xl border p-3 text-left transition duration-150 active:scale-[0.98] max-lg:rounded-2xl ${soldOut ? 'cursor-not-allowed border-dashed border-slate-200 bg-slate-50/70 opacity-70' : 'border-slate-200 bg-white hover:-translate-y-0.5 hover:border-cyan-300 hover:shadow-[0_2px_4px_rgba(15,23,42,0.04),0_16px_30px_-18px_rgba(8,145,178,0.35)]'}`}
-                                            >
-                                                <span
-                                                    className={`absolute top-2.5 right-2.5 rounded-full px-1.5 py-0.5 text-[10px] leading-none font-semibold ${soldOut ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200' : product.stock <= 5 ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200' : 'bg-slate-100 text-slate-500'}`}
-                                                >
-                                                    {soldOut ? 'Habis' : `Stok ${product.stock}`}
-                                                </span>
-                                                {product.image ? (
-                                                    <div className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-slate-100">
-                                                        <ProductImage src={product.image} alt={product.name} />
-                                                    </div>
-                                                ) : (
-                                                    <div className="flex size-9 items-center justify-center rounded-xl bg-cyan-50 text-sm font-semibold text-cyan-700">
-                                                        {product.name.slice(0, 1).toUpperCase()}
-                                                    </div>
-                                                )}
-                                                <p
-                                                    className="mt-2.5 truncate text-[13px] font-medium text-slate-800"
-                                                    title={product.name}
-                                                >
-                                                    {product.name}
-                                                </p>
-                                                <p className="truncate text-[10px] text-slate-400">
-                                                    {product.category ?? product.sku}
-                                                </p>
-                                                {product.has_expired && (
-                                                    <p className="truncate text-[10px] font-semibold text-rose-700">
-                                                        Cek tanggal: ada yang lewat
-                                                    </p>
-                                                )}
-                                                <div className="mt-1.5 flex items-center justify-between gap-2">
-                                                    <p className="text-sm font-semibold text-slate-900 tabular-nums">
-                                                        {rupiah(product.price)}
-                                                    </p>
-                                                    <span
-                                                        className={`flex h-6 min-w-6 items-center justify-center rounded-lg px-1 text-[11px] font-bold transition ${qty > 0 ? 'bg-cyan-600 text-white shadow-[0_4px_10px_-4px_rgba(8,145,178,0.8)]' : soldOut ? 'border border-slate-200 bg-white text-slate-300' : 'border border-slate-200 bg-white text-slate-400 group-hover:border-cyan-400 group-hover:text-cyan-600'}`}
-                                                    >
-                                                        {qty > 0 ? qty : '+'}
-                                                    </span>
-                                                </div>
-                                                {product.modifier_groups.length > 0 && (
-                                                    <p className="mt-1 text-[10px] font-medium text-cyan-600">
-                                                        Punya varian/tambahan
-                                                    </p>
-                                                )}
-                                            </button>
-                                            {product.units.length > 0 && (
-                                                <div className="flex flex-wrap gap-1">
-                                                    {product.units.map((unit) => (
-                                                        <button
-                                                            key={unit.id}
-                                                            type="button"
-                                                            disabled={product.stock - qty < unit.qty}
-                                                            onClick={() => addUnit(product, unit)}
-                                                            className="rounded-md border border-cyan-200 bg-cyan-50 px-1.5 py-0.5 text-[10px] font-medium text-cyan-700 transition hover:bg-cyan-100 disabled:opacity-40"
-                                                        >
-                                                            + {unit.name} ({unit.qty}) {rupiah(unit.price)}
-                                                        </button>
-                                                    ))}
-                                                </div>
-                                            )}
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        )}
+                        <ProductGrid
+                            products={filtered}
+                            catalogEmpty={products.length === 0}
+                            keyword={keyword}
+                            cartQty={cartQty}
+                            onPick={pickProduct}
+                            onPickUnit={addUnit}
+                        />
                     </div>
                 </div>
 
@@ -2302,291 +1885,26 @@ export default function Kasir({
             )}
 
             {modifierTarget && (
-                <BottomSheet label={modifierTarget.name} onClose={() => setModifierTarget(null)}>
-                    {(close) => (
-                        <>
-                            <div className="border-b border-slate-100 px-4 py-3">
-                                <h2 className="text-[13px] font-semibold tracking-tight text-slate-900">
-                                    {modifierTarget.name}
-                                </h2>
-                                <p className="text-[11px] text-slate-400">Harga dasar {rupiah(modifierTarget.price)}</p>
-                            </div>
-                            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
-                                {modifierTarget.modifier_groups.map((group) => {
-                                    const selected = modifierSelection[group.id] ?? [];
-                                    return (
-                                        <div key={group.id}>
-                                            <div className="mb-1 flex items-center justify-between">
-                                                <p className="text-xs font-semibold text-slate-700">{group.name}</p>
-                                                <span
-                                                    className={`text-[10px] font-medium ${group.is_required && selected.length === 0 ? 'text-rose-600' : 'text-slate-400'}`}
-                                                >
-                                                    {(group.is_multiple ? 'Pilih beberapa' : 'Pilih satu') +
-                                                        (group.is_required ? ' · wajib' : ' · opsional')}
-                                                </span>
-                                            </div>
-                                            <div className="space-y-1">
-                                                {group.options.map((option) => (
-                                                    <button
-                                                        key={option.id}
-                                                        type="button"
-                                                        onClick={() => toggleModifier(group, option)}
-                                                        className={`flex w-full items-center justify-between rounded-lg border px-2.5 py-2 text-left text-xs transition ${selected.includes(option.id) ? 'border-cyan-500 bg-cyan-50 text-cyan-800' : 'border-slate-200 text-slate-700 hover:border-cyan-300'}`}
-                                                    >
-                                                        <span className="font-medium">{option.name}</span>
-                                                        <span className="text-slate-500 tabular-nums">
-                                                            {option.price > 0 ? `+${rupiah(option.price)}` : 'Gratis'}
-                                                        </span>
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                            <div className="flex items-center gap-2 border-t border-slate-100 px-4 py-3">
-                                <button
-                                    type="button"
-                                    onClick={close}
-                                    className="inline-flex h-9 flex-1 items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 transition hover:border-cyan-300"
-                                >
-                                    Batal
-                                </button>
-                                <button
-                                    type="button"
-                                    disabled={!modifierSelectionValid(modifierTarget)}
-                                    onClick={confirmModifiers}
-                                    className="inline-flex h-9 flex-1 items-center justify-center rounded-lg bg-cyan-600 text-xs font-semibold text-white transition hover:bg-cyan-700 disabled:cursor-not-allowed disabled:opacity-40"
-                                >
-                                    Tambah · {rupiah(modifierTarget.price + modifierExtra(modifierTarget))}
-                                </button>
-                            </div>
-                        </>
-                    )}
-                </BottomSheet>
+                <ModifierSheet
+                    key={modifierTarget.id}
+                    product={modifierTarget}
+                    onClose={() => setModifierTarget(null)}
+                    onConfirm={(ids, label, extra) => {
+                        addLine(modifierTarget, ids, label, extra);
+                        setModifierTarget(null);
+                    }}
+                />
             )}
 
             {receipt && (
-                <BottomSheet
-                    label="Transaksi berhasil"
+                <ReceiptSheet
+                    receipt={receipt}
+                    storeName={storeName}
                     onClose={() => {
                         setReceipt(null);
                         setMobileCartOpen(false);
                     }}
-                    className="lg:max-w-[340px]"
-                    closeOnBackdrop={false}
-                >
-                    {(close) => (
-                        <div className="overflow-y-auto">
-                            <div ref={receiptRef} className="p-4">
-                                <div className="text-center">
-                                    <span className="mx-auto flex size-9 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-                                        <Icon name="check" className="size-4" />
-                                    </span>
-                                    <h2 className="mt-2 text-[13px] font-semibold tracking-tight text-slate-900">
-                                        Transaksi Berhasil
-                                    </h2>
-                                    <p className="mt-0.5 text-[11px] text-slate-400">Struk pembayaran</p>
-                                    {receipt.offline && (
-                                        <p className="mt-1 rounded-md bg-amber-50 px-2 py-1 text-[10px] text-amber-800">
-                                            Tersimpan di perangkat ini. Nomor resminya keluar setelah terkirim ke
-                                            server.
-                                        </p>
-                                    )}
-                                </div>
-                                <div className="mt-3 flex justify-between font-mono text-[10px] text-slate-400">
-                                    <span>No: {receipt.receipt_no}</span>
-                                    <span>{receipt.date}</span>
-                                </div>
-                                <div className="mt-1 font-mono text-[10px] text-slate-500">{receipt.order_label}</div>
-                                {receipt.order_note && (
-                                    <div className="mt-0.5 font-mono text-[10px] text-slate-400">
-                                        Catatan: {receipt.order_note}
-                                    </div>
-                                )}
-                                <hr className="my-2 border-dashed border-slate-200" />
-                                <table className="w-full text-[11px]">
-                                    <tbody className="text-slate-600">
-                                        {receipt.items.map((item, index) => (
-                                            <tr key={index} className="align-top">
-                                                <td className="py-1">
-                                                    <span className="font-medium text-slate-800">{item.name}</span>
-                                                    <br />
-                                                    <small className="text-slate-400 tabular-nums">
-                                                        {rupiah(item.price)} x {item.qty}
-                                                    </small>
-                                                    {item.modifiers && (
-                                                        <div>
-                                                            <small className="text-cyan-700">+ {item.modifiers}</small>
-                                                        </div>
-                                                    )}
-                                                    {item.note && (
-                                                        <div>
-                                                            <small className="text-slate-400">
-                                                                Catatan: {item.note}
-                                                            </small>
-                                                        </div>
-                                                    )}
-                                                    {item.discount > 0 && (
-                                                        <div>
-                                                            <small className="text-rose-500 tabular-nums">
-                                                                Diskon - {rupiah(item.discount)}
-                                                            </small>
-                                                        </div>
-                                                    )}
-                                                </td>
-                                                <td className="py-1 text-right whitespace-nowrap tabular-nums">
-                                                    {rupiah(item.net_subtotal)}
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                                <hr className="my-2 border-dashed border-slate-200" />
-                                <div className="space-y-1 text-[11px] font-medium text-slate-600">
-                                    <div className="flex justify-between">
-                                        <span>Subtotal</span>
-                                        <span className="tabular-nums">{rupiah(receipt.subtotal)}</span>
-                                    </div>
-                                    {receipt.discount > 0 && (
-                                        <div className="flex justify-between text-rose-600">
-                                            <span>Total diskon</span>
-                                            <span className="tabular-nums">- {rupiah(receipt.discount)}</span>
-                                        </div>
-                                    )}
-                                    {receipt.voucher_discount > 0 && (
-                                        <div className="flex justify-between text-[10px] text-violet-700">
-                                            <span>termasuk voucher {receipt.voucher_code}</span>
-                                            <span className="tabular-nums">{rupiah(receipt.voucher_discount)}</span>
-                                        </div>
-                                    )}
-                                    {receipt.points_discount > 0 && (
-                                        <div className="flex justify-between text-[10px] text-cyan-700">
-                                            <span>termasuk tukar {receipt.points_redeemed} poin</span>
-                                            <span className="tabular-nums">{rupiah(receipt.points_discount)}</span>
-                                        </div>
-                                    )}
-                                    {(receipt.adjustment ?? 0) > 0 && (
-                                        <div className="flex justify-between text-[10px] text-slate-500">
-                                            <span>termasuk pembulatan</span>
-                                            <span className="tabular-nums">{rupiah(receipt.adjustment ?? 0)}</span>
-                                        </div>
-                                    )}
-                                    {receipt.tax > 0 && (
-                                        <div className="flex justify-between">
-                                            <span>PPN {receipt.tax_rate}%</span>
-                                            <span className="tabular-nums">{rupiah(receipt.tax)}</span>
-                                        </div>
-                                    )}
-                                    <div className="flex justify-between border-t border-dashed border-slate-200 pt-1">
-                                        <span>Total</span>
-                                        <span className="tabular-nums">{rupiah(receipt.total)}</span>
-                                    </div>
-                                    {receipt.payments.length > 1 ? (
-                                        receipt.payments.map((payment, index) => (
-                                            <div key={index} className="flex justify-between">
-                                                <span>{payment.method_label}</span>
-                                                <span className="tabular-nums">{rupiah(payment.amount)}</span>
-                                            </div>
-                                        ))
-                                    ) : (
-                                        <div className="flex justify-between">
-                                            <span>{receipt.payment_method_label}</span>
-                                            <span className="tabular-nums">{rupiah(receipt.cash)}</span>
-                                        </div>
-                                    )}
-                                    {receipt.change > 0 && (
-                                        <div className="flex justify-between text-xs font-semibold text-emerald-700">
-                                            <span>Kembalian</span>
-                                            <span className="tabular-nums">{rupiah(receipt.change)}</span>
-                                        </div>
-                                    )}
-                                    {receipt.customer && (
-                                        <div className="mt-1 rounded-md bg-cyan-50 px-2 py-1 text-[10px] text-cyan-800">
-                                            <span>
-                                                {receipt.customer.name}
-                                                {receipt.points_earned > 0 && ` · +${receipt.points_earned} poin`}
-                                            </span>
-                                            <span className="block">Saldo poin: {receipt.customer.points}</span>
-                                            {receipt.customer.debt > 0 && (
-                                                <span className="block font-semibold">
-                                                    Sisa kasbon: {rupiah(receipt.customer.debt)}
-                                                </span>
-                                            )}
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-                            {!receipt.offline && (
-                                <a
-                                    href={whatsappUrl(
-                                        receipt.customer?.phone ?? null,
-                                        receiptMessage({
-                                            storeName,
-                                            receiptNo: receipt.receipt_no,
-                                            date: receipt.date,
-                                            items: receipt.items.map((item) => ({
-                                                name: item.name,
-                                                qty: item.qty,
-                                                total: item.subtotal,
-                                            })),
-                                            discount: receipt.discount,
-                                            tax: receipt.tax,
-                                            total: receipt.total,
-                                            payments: receipt.payments.map((payment) => ({
-                                                label: payment.method_label,
-                                                amount: payment.amount,
-                                            })),
-                                            change: receipt.change,
-                                        }),
-                                    )}
-                                    target="_blank"
-                                    rel="noopener"
-                                    className="mx-4 mb-2 flex h-9 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
-                                >
-                                    Kirim struk lewat WhatsApp
-                                </a>
-                            )}
-                            {!receipt.offline && receipt.id !== undefined && (
-                                <a
-                                    href={`/transactions/${receipt.id}/labels`}
-                                    target="_blank"
-                                    rel="noopener"
-                                    className="mx-4 mb-2 flex h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700"
-                                >
-                                    <Icon name="tag" className="size-3.5" /> Cetak label gelas
-                                </a>
-                            )}
-                            <div className="flex gap-2 p-4 pt-0">
-                                {receipt.offline ? (
-                                    <button
-                                        type="button"
-                                        onClick={printOfflineReceipt}
-                                        className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700"
-                                    >
-                                        <Icon name="printer" className="size-3.5" /> Cetak Struk
-                                    </button>
-                                ) : (
-                                    <a
-                                        href={receipt.receipt_url}
-                                        target="_blank"
-                                        rel="noopener"
-                                        className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700"
-                                    >
-                                        <Icon name="printer" className="size-3.5" /> Cetak Struk
-                                    </a>
-                                )}
-                                <button
-                                    type="button"
-                                    onClick={close}
-                                    className="inline-flex h-9 flex-1 items-center justify-center rounded-lg bg-cyan-600 text-xs font-semibold text-white transition hover:bg-cyan-700"
-                                >
-                                    Transaksi Baru
-                                </button>
-                            </div>
-                        </div>
-                    )}
-                </BottomSheet>
+                />
             )}
 
             {billsOpen && (

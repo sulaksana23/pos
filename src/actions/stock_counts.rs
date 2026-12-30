@@ -28,78 +28,102 @@ pub async fn start(user: &User, note: Option<&str>) -> laravel::Result<StockCoun
         invalid!(note => format!("Stok opname #{} belum selesai. Lanjutkan atau minta admin membatalkannya.", count.id));
     }
 
-    create!(StockCount {
-        branch_id: Branch::current_id(),
-        user_id: user.id,
-        status: StockCountStatus::Counting,
-        note,
+    let created = db::transaction(async |_| {
+        create!(StockCount {
+            branch_id: Branch::current_id(),
+            user_id: user.id,
+            status: StockCountStatus::Counting,
+            note,
+        })
+        .await
     })
-    .await
+    .await;
+
+    match created {
+        Err(error) if db::is_unique_violation(&error) => {
+            invalid!(note => "Stok opname lain baru saja dimulai. Muat ulang halaman ini.")
+        }
+        created => created,
+    }
+}
+
+/// The count as it is now, held until the transaction ends so its status can't change meanwhile.
+async fn lock(id: u64) -> laravel::Result<StockCount> {
+    StockCount::query()
+        .filter(StockCount::id.eq(id))
+        .lock_for_update()
+        .first_or_fail()
+        .await
 }
 
 /// Records what is on the shelf now. Counting a product again replaces its number.
 pub async fn record(count: &StockCount, product_id: u64, counted: i64) -> laravel::Result<()> {
-    if count.status != StockCountStatus::Counting {
-        invalid!(counted => "Stok opname ini sudah dikirim dan tidak bisa diubah lagi.");
-    }
+    db::transaction(async |_| {
+        let count = lock(count.id).await?;
 
-    let Some(product) = Product::query().filter(Product::id.eq(product_id)).first().await? else {
-        invalid!(product_id => "Produk tidak ditemukan.");
-    };
+        if count.status != StockCountStatus::Counting {
+            invalid!(counted => "Stok opname ini sudah dikirim dan tidak bisa diubah lagi.");
+        }
 
-    if recipes::of(&[product.id]).await?.contains_key(&product.id) {
-        invalid!(product_id => format!("{} dibuat dari resep; hitung bahan bakunya.", product.name));
-    }
+        let Some(product) = Product::query().filter(Product::id.eq(product_id)).first().await? else {
+            invalid!(product_id => "Produk tidak ditemukan.");
+        };
 
-    let expected = stock::here(&product).await?;
-    let existing = || {
-        StockCountItem::query()
-            .filter(StockCountItem::stock_count_id.eq(count.id) & StockCountItem::product_id.eq(product.id))
-    };
+        if recipes::of(&[product.id]).await?.contains_key(&product.id) {
+            invalid!(product_id => format!("{} dibuat dari resep; hitung bahan bakunya.", product.name));
+        }
 
-    if existing().exists().await? {
-        update!(existing() { expected, counted }).await?;
-    } else {
-        create!(StockCountItem {
-            stock_count_id: count.id,
-            product_id: product.id,
-            expected,
-            counted,
-        })
-        .await?;
-    }
+        let expected = stock::here(&product).await?;
+        let existing = || {
+            StockCountItem::query()
+                .filter(StockCountItem::stock_count_id.eq(count.id) & StockCountItem::product_id.eq(product.id))
+        };
 
-    Ok(())
+        if existing().exists().await? {
+            update!(existing() { expected, counted }).await?;
+        } else {
+            create!(StockCountItem {
+                stock_count_id: count.id,
+                product_id: product.id,
+                expected,
+                counted,
+            })
+            .await?;
+        }
+
+        Ok(())
+    })
+    .await
 }
 
 pub async fn submit(count: &StockCount) -> laravel::Result<()> {
-    if count.status != StockCountStatus::Counting {
-        invalid!(count => "Stok opname ini sudah dikirim.");
-    }
+    db::transaction(async |_| {
+        let count = lock(count.id).await?;
 
-    if !StockCountItem::query()
-        .filter(StockCountItem::stock_count_id.eq(count.id))
-        .exists()
-        .await?
-    {
-        invalid!(count => "Hitung minimal satu barang sebelum dikirim.");
-    }
+        if count.status != StockCountStatus::Counting {
+            invalid!(count => "Stok opname ini sudah dikirim.");
+        }
 
-    update!(StockCount::query().filter(StockCount::id.eq(count.id)) { status: StockCountStatus::Submitted }).await?;
+        if !StockCountItem::query()
+            .filter(StockCountItem::stock_count_id.eq(count.id))
+            .exists()
+            .await?
+        {
+            invalid!(count => "Hitung minimal satu barang sebelum dikirim.");
+        }
 
-    Ok(())
+        update!(StockCount::query().filter(StockCount::id.eq(count.id)) { status: StockCountStatus::Submitted })
+            .await?;
+
+        Ok(())
+    })
+    .await
 }
 
 /// Applies each difference to today's stock and logs it as a stock-opname adjustment.
 pub async fn approve(count: &StockCount, admin: &User, ip: &str) -> laravel::Result<()> {
     db::transaction(async |_| {
-        let locked = StockCount::query()
-            .filter(StockCount::id.eq(count.id))
-            .lock_for_update()
-            .first_or_fail()
-            .await?;
-
-        if locked.status != StockCountStatus::Submitted {
+        if lock(count.id).await?.status != StockCountStatus::Submitted {
             invalid!(count => "Hanya stok opname yang sudah dikirim yang bisa disetujui.");
         }
 
@@ -161,16 +185,22 @@ pub async fn approve(count: &StockCount, admin: &User, ip: &str) -> laravel::Res
 }
 
 pub async fn cancel(count: &StockCount, admin: &User) -> laravel::Result<()> {
-    if !matches!(count.status, StockCountStatus::Counting | StockCountStatus::Submitted) {
-        invalid!(count => "Stok opname ini sudah selesai.");
-    }
+    db::transaction(async |_| {
+        if !matches!(
+            lock(count.id).await?.status,
+            StockCountStatus::Counting | StockCountStatus::Submitted
+        ) {
+            invalid!(count => "Stok opname ini sudah selesai.");
+        }
 
-    update!(StockCount::query().filter(StockCount::id.eq(count.id)) {
-        status: StockCountStatus::Cancelled,
-        decided_by: Some(admin.id),
-        decided_at: Some(laravel::now().timestamp()),
+        update!(StockCount::query().filter(StockCount::id.eq(count.id)) {
+            status: StockCountStatus::Cancelled,
+            decided_by: Some(admin.id),
+            decided_at: Some(laravel::now().timestamp()),
+        })
+        .await?;
+
+        Ok(())
     })
-    .await?;
-
-    Ok(())
+    .await
 }

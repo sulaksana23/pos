@@ -234,10 +234,19 @@ async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
 
     let manual_discount = sale.lines.iter().map(|line| line.discount).sum::<i64>() + sale.discount;
 
-    if manual_discount > 0 && !offline && !cashier.is_admin() {
+    let mut discount_over_limit = None;
+
+    if manual_discount > 0 && !cashier.is_admin() {
         let limit = Setting::max_cashier_discount().await?;
 
-        if manual_discount * 100 > subtotal * limit {
+        // The device says when a sale was made offline, so an excess is flagged for the admin.
+        if manual_discount * 100 > subtotal * limit && offline {
+            discount_over_limit = Some(format!(
+                "diskon manual {} melewati batas {limit}% ({})",
+                money::rupiah(manual_discount),
+                money::rupiah(subtotal * limit / 100),
+            ));
+        } else if manual_discount * 100 > subtotal * limit {
             invalid!(discount => format!(
                 "Diskon manual kasir paling banyak {limit}% dari subtotal ({}). Minta admin untuk diskon lebih besar.",
                 money::rupiah(subtotal * limit / 100),
@@ -454,7 +463,15 @@ async fn record(sale: &Sale, cashier: &User) -> laravel::Result<Transaction> {
         recipes::change_stock(row.product.id, -row.qty * row.unit_qty).await?;
     }
 
-    log_for_review(&transaction, cashier, manual_discount, receipt_gap, &oversold).await?;
+    log_for_review(
+        &transaction,
+        cashier,
+        manual_discount,
+        discount_over_limit,
+        receipt_gap,
+        &oversold,
+    )
+    .await?;
 
     with_details().find_or_fail(transaction.id).await
 }
@@ -480,6 +497,7 @@ async fn log_for_review(
     transaction: &Transaction,
     cashier: &User,
     manual_discount: i64,
+    discount_over_limit: Option<String>,
     receipt_gap: i64,
     oversold: &[String],
 ) -> laravel::Result<()> {
@@ -501,8 +519,8 @@ async fn log_for_review(
         .await?;
     }
 
-    if receipt_gap != 0 || !oversold.is_empty() {
-        let mut notes = Vec::new();
+    if receipt_gap != 0 || !oversold.is_empty() || discount_over_limit.is_some() {
+        let mut notes: Vec<String> = discount_over_limit.into_iter().collect();
 
         if receipt_gap != 0 {
             notes.push(format!("selisih harga {} mengikuti struk", money::rupiah(receipt_gap)));

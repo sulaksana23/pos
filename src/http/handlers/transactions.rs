@@ -165,21 +165,21 @@ pub async fn show(Authenticated(user): Authenticated<User>, transaction: Transac
     let mut exchange_products: Vec<Value> = Vec::new();
 
     if user.is_admin() {
-        for product in Product::query()
+        let menu = Product::query()
             .filter(Product::active() & Product::is_ingredient.eq(false))
             .order_by(Product::name)
             .get()
-            .await?
-            .iter()
-            .filter(|product| levels.of(product) > 0)
-        {
+            .await?;
+        let modifier_groups = active_modifier_groups(&menu).await?;
+
+        for product in menu.iter().filter(|product| levels.of(product) > 0) {
             exchange_products.push(json!({
                 "id": product.id,
                 "sku": product.sku,
                 "name": product.name,
                 "price": levels.price(product),
                 "stock": levels.of(product),
-                "modifier_groups": active_modifier_groups(product).await?,
+                "modifier_groups": modifier_groups.get(&product.id),
             }));
         }
     }

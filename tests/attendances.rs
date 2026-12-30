@@ -1,4 +1,5 @@
 use app::models::{Attendance, User};
+use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
@@ -65,6 +66,23 @@ async fn opening_a_shift_clocks_the_cashier_in(app: Application) -> laravel::Res
     let entry = Attendance::query().first_or_fail().await?;
     assert_eq!(entry.user_id, cashier.id);
     assert!(entry.clock_out_at.is_none());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_database_refuses_a_second_running_attendance(app: Application) -> laravel::Result<()> {
+    let cashier = User::factory().create().await?;
+    app.post("/attendances").acting_as(&cashier).await;
+    let running = Attendance::query().first_or_fail().await?;
+
+    let second = create!(Attendance {
+        branch_id: running.branch_id,
+        user_id: cashier.id,
+        clock_in_at: running.clock_in_at,
+    })
+    .await;
+    assert!(second.is_err_and(|error| laravel::db::is_unique_violation(&error)));
 
     Ok(())
 }

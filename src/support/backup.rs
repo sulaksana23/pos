@@ -190,6 +190,66 @@ pub async fn tables() -> laravel::Result<Vec<String>> {
     Ok(sorted)
 }
 
+/// Every row of the given tables, read by one SQL statement. PostgreSQL shows a single statement
+/// one moment in time, so a sale made meanwhile can't end up in the file without its items.
+async fn snapshot(tables: &[String]) -> laravel::Result<Map<String, Value>> {
+    let mut contents: Vec<Vec<Value>> = vec![Vec::new(); tables.len()];
+    let mut parts: Vec<String> = Vec::with_capacity(tables.len());
+
+    for (index, table) in tables.iter().enumerate() {
+        let ident = quote_ident(table);
+        // Rows may refer to earlier rows of their own table, so they are restored in id order.
+        let order = if columns(table).await?.iter().any(|column| column == "id") {
+            "ORDER BY id"
+        } else {
+            ""
+        };
+
+        parts.push(format!(
+            "SELECT {index}::bigint AS part, row_number() OVER ({order}) AS position, row_to_json(t) AS row FROM {ident} t"
+        ));
+    }
+
+    if !parts.is_empty() {
+        let sql = format!("{} ORDER BY part, position", parts.join(" UNION ALL "));
+
+        for row in db::default_connection()?.query(AssertSqlSafe(sql)).select().await? {
+            let part: i64 = row.try_get("part")?;
+            contents[part as usize].push(row.try_get("row")?);
+        }
+    }
+
+    Ok(tables
+        .iter()
+        .cloned()
+        .zip(contents.into_iter().map(Value::Array))
+        .collect())
+}
+
+/// Copies a finished backup to the second folder, so losing this disk doesn't lose the backups.
+/// A failed copy is logged; the backup itself still stands.
+fn copy_elsewhere(path: &Path) {
+    let configured = laravel::config().section::<Pos>().backup_copy_path.clone();
+
+    if let Some(dir) = configured
+        .as_deref()
+        .map(str::trim)
+        .filter(|dir| !dir.is_empty())
+        .map(Path::new)
+        && let Some(name) = path.file_name()
+        && let Err(error) = copy_into(path, dir, name)
+    {
+        tracing::error!("Salinan backup ke {} gagal: {error}", dir.display());
+    }
+}
+
+fn copy_into(path: &Path, dir: &Path, name: &std::ffi::OsStr) -> std::io::Result<()> {
+    fs::create_dir_all(dir)?;
+    fs::copy(path, dir.join(name))?;
+
+    Ok(())
+}
+
 /// Writes a new backup file and returns its full path.
 pub async fn create() -> laravel::Result<String> {
     let dir = directory();
@@ -206,29 +266,7 @@ pub async fn create() -> laravel::Result<String> {
         path = dir.join(format!("backup-{}.json.gz", candidate.format("%Y%m%d-%H%M%S")));
     }
 
-    let mut tables_value = Map::new();
-    let connection = db::default_connection()?;
-
-    for table in tables().await? {
-        let table_columns = columns(&table).await?;
-        let ident = quote_ident(&table);
-        let sql = if table_columns.iter().any(|column| column == "id") {
-            format!("SELECT row_to_json(t) AS row FROM (SELECT * FROM {ident} ORDER BY id) t")
-        } else {
-            format!("SELECT row_to_json(t) AS row FROM (SELECT * FROM {ident}) t")
-        };
-
-        let rows = connection.query(AssertSqlSafe(sql)).select().await?;
-        let mut values: Vec<Value> = Vec::with_capacity(rows.len());
-
-        for row in rows {
-            let value: Value = row.try_get("row")?;
-            values.push(value);
-        }
-
-        tables_value.insert(table, Value::Array(values));
-    }
-
+    let tables_value = snapshot(&tables().await?).await?;
     let migration: Option<String> = db::query!("SELECT MAX(migration) AS migration FROM migrations")
         .scalar::<String>()
         .await?;
@@ -251,6 +289,8 @@ pub async fn create() -> laravel::Result<String> {
     encoder
         .finish()
         .map_err(|error| laravel::Error::msg(error.to_string()))?;
+
+    copy_elsewhere(&path);
 
     Ok(path.to_string_lossy().to_string())
 }

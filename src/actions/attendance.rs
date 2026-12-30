@@ -1,5 +1,6 @@
 //! Clocking in and out. Opening a cashier shift clocks the cashier in as well.
 
+use laravel::db;
 use laravel::model::{create, update};
 use laravel::validation::invalid;
 
@@ -19,12 +20,21 @@ pub async fn clock_in(user: &User) -> laravel::Result<Attendance> {
         return Ok(open);
     }
 
-    create!(Attendance {
-        branch_id: Branch::current_id(),
-        user_id: user.id,
-        clock_in_at: laravel::now().timestamp(),
+    let created = db::transaction(async |_| {
+        create!(Attendance {
+            branch_id: Branch::current_id(),
+            user_id: user.id,
+            clock_in_at: laravel::now().timestamp(),
+        })
+        .await
     })
-    .await
+    .await;
+
+    match created {
+        // Clocked in twice at the same moment: the first one counts.
+        Err(error) if db::is_unique_violation(&error) => open_of(user.id).await?.ok_or(error),
+        created => created,
+    }
 }
 
 pub async fn clock_out(attendance: &Attendance) -> laravel::Result<()> {
@@ -32,7 +42,7 @@ pub async fn clock_out(attendance: &Attendance) -> laravel::Result<()> {
         invalid!(attendance => "Anda sudah absen pulang.");
     }
 
-    update!(Attendance::query().filter(Attendance::id.eq(attendance.id)) {
+    update!(Attendance::query().filter(Attendance::id.eq(attendance.id) & Attendance::clock_out_at.is_null()) {
         clock_out_at: Some(laravel::now().timestamp()),
     })
     .await?;

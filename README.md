@@ -337,6 +337,7 @@ Sign in with `admin@pos.test` and the password `password`.
 | `SERVER_PORT` | Port the app listens on | `8000` |
 | `POS_TIMEZONE` | Shop time zone until one is chosen in Pengaturan | `Asia/Makassar` |
 | `POS_BACKUP_TIME`, `POS_BACKUP_KEEP` | When the nightly backup runs, and how many to keep | `23:30`, `14` |
+| `POS_BACKUP_COPY_PATH` | A second folder that gets a copy of every backup, such as another disk or a mounted cloud drive | empty |
 | `POS_REPORT_TIME` | When the daily report goes out, shop time | `21:00` |
 | `POS_REPORT_EMAILS` | Comma-separated addresses for the daily report (uses the `MAIL_*` settings) | empty |
 | `POS_TELEGRAM_BOT_TOKEN`, `POS_TELEGRAM_CHAT_ID` | Telegram bot and chat for the daily report | empty |

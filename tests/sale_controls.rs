@@ -156,3 +156,30 @@ async fn an_offline_sale_keeps_its_receipt_and_day_even_when_stock_ran_out(app: 
 
     Ok(())
 }
+
+#[laravel::test]
+async fn an_offline_discount_over_the_cap_is_kept_and_flagged(app: Application) -> laravel::Result<()> {
+    Setting::set("max_cashier_discount", "10").await?;
+    let cashier = User::factory().create().await?;
+    let coffee = coffee(10_000, 10).await?;
+
+    app.post("/kasir")
+        .acting_as(&cashier)
+        .json(json!({
+            "items": [{ "product_id": coffee.id, "qty": 2 }],
+            "discount": 5_000,
+            "cash": 20_000,
+            "sold_at": laravel::now().timestamp().to_string(),
+        }))
+        .await
+        .assert_ok()
+        .assert_json_path("total", 15_000);
+
+    let review = ActivityLog::query()
+        .filter(ActivityLog::action.eq("transaction.offline_review"))
+        .first_or_fail()
+        .await?;
+    assert!(review.description.contains("diskon manual Rp 5.000 melewati batas 10%"));
+
+    Ok(())
+}
