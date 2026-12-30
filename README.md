@@ -77,11 +77,15 @@ Mark a product as **Bahan baku** (ingredient) and give it a unit, like gram or m
 
 A void or return uses the recipe as it is now, so change a recipe rather than delete it while its sales may still come back.
 
+![Recipe with its cost per portion](docs/images/resep.png)
+
 ### Stock counts (stok opname)
 
 Anyone at the branch starts a count under **Stok Opname**, scans or searches each product and types what is on the shelf. Staff never see the system's number while counting. Once sent, an admin sees the system stock, the difference per product and what it is worth, then approves or cancels.
 
 Approval adds each difference to the stock as it is then, so sales made while counting are kept, and logs it as a *Stok opname* adjustment. A branch runs one count at a time. Recipe items aren't counted; their ingredients are.
+
+![Stock count waiting for approval](docs/images/stok-opname.png)
 
 ### Barcodes and wholesale prices
 
@@ -140,6 +144,8 @@ Each cashier opens a shift with a starting float and closes it with the cash the
 
 Staff clock in and out under **Absensi**; opening a cashier shift clocks the cashier in too. Each person sees their own days. Admins see everyone at the branch, with the times and total hours per person for the dates they choose, ready for payroll. Anyone can clock themselves out, and an admin can clock out someone who forgot.
 
+![Attendance with hours per person](docs/images/absensi.png)
+
 ### Expiry dates
 
 Record dates as goods arrive, see what has expired or soon will, and take it out of stock. The quantity left per date is an estimate that assumes the oldest goods sell first.
@@ -149,6 +155,8 @@ Record dates as goods arrive, see what has expired or soon will, and take it out
 ### Cup labels
 
 Print a sticker for every cup or package from the receipt after payment (**Cetak label gelas**), from a sale's page (**Label**), or from a ticket on the kitchen board before it is paid. Each label shows the item, its options without prices, the note, the order (table or customer), the last digits of its number and the time, numbered like 2/3. Choose 58 × 40, 50 × 30 or 40 × 30 mm; the choice is kept on that device. Labels print through the browser on any label printer it can use.
+
+![Cup labels ready to print](docs/images/label-gelas.png)
 
 ### Kitchen
 
@@ -322,7 +330,7 @@ Sign in with `admin@pos.test` and the password `password`.
 | `cargo run -- reverb:start` | Run live updates for the kitchen board |
 | `cargo run -- schedule:work` | Run the daily backup and daily report on schedule |
 | `cargo run -- pos:daily-report` | Send today's report now (`--date 2026-12-24` for another day) |
-| `cargo test` | Run the 292 tests; needs PostgreSQL |
+| `cargo test` | Run the 293 tests; needs PostgreSQL |
 | `cargo clippy --all-targets` | Check the Rust code |
 | `npm run check` | Check frontend formatting and types |
 | `npm run build` | Build the frontend for production |

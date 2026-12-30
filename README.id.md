@@ -77,11 +77,15 @@ Tandai produk sebagai **Bahan baku** dan beri satuan, mis. gram atau ml: barangn
 
 Void dan retur memakai resep yang berlaku saat itu, jadi ubah resepnya, jangan dihapus, selama penjualannya masih mungkin kembali.
 
+![Resep dengan modal per porsi](docs/images/resep.png)
+
 ### Stok opname
 
 Siapa pun di cabang bisa memulai hitungan di **Stok Opname**, lalu memindai atau mencari barang dan mengisi jumlah di rak tanpa melihat angka sistem. Setelah dikirim, admin memeriksa selisih dan nilainya, lalu menyetujui atau membatalkan.
 
 Selisihnya ditambahkan ke stok saat disetujui, jadi penjualan selama penghitungan tetap terhitung. Satu cabang menjalankan satu hitungan pada satu waktu. Menu yang memakai resep tidak dihitung; bahannya yang dihitung.
+
+![Stok opname menunggu persetujuan](docs/images/stok-opname.png)
 
 ### Barcode dan harga grosir
 
@@ -140,6 +144,8 @@ Setiap kasir membuka shift dengan uang awal dan menutupnya dengan uang yang dihi
 
 Petugas absen masuk dan pulang di **Absensi**; membuka shift juga mencatat absen masuk. Setiap orang melihat catatannya sendiri, sedangkan admin melihat semua orang di cabangnya beserta total jam untuk tanggal yang dipilih. Admin bisa mencatat absen pulang untuk yang lupa.
 
+![Absensi dengan jam per orang](docs/images/absensi.png)
+
 ### Kedaluwarsa
 
 Catat tanggal saat barang datang, lihat yang sudah atau hampir lewat, dan keluarkan dari stok. Sisa per tanggal adalah perkiraan dengan anggapan barang terlama terjual lebih dulu.
@@ -149,6 +155,8 @@ Catat tanggal saat barang datang, lihat yang sudah atau hampir lewat, dan keluar
 ### Label gelas
 
 Cetak stiker untuk tiap gelas atau kemasan dari struk setelah bayar (**Cetak label gelas**), detail transaksi (**Label**), atau tiket di layar dapur. Isinya nama barang, varian, catatan, meja atau nama pelanggan, nomor, jam, dan urutan seperti 2/3. Ukurannya 58 × 40, 50 × 30, atau 40 × 30 mm, dicetak lewat browser.
+
+![Label gelas siap cetak](docs/images/label-gelas.png)
 
 ### Dapur
 
@@ -322,7 +330,7 @@ Masuk dengan `admin@pos.test` dan kata sandi `password`.
 | `cargo run -- reverb:start` | Menjalankan kabar langsung untuk layar dapur |
 | `cargo run -- schedule:work` | Menjalankan backup dan laporan harian sesuai jadwal |
 | `cargo run -- pos:daily-report` | Mengirim laporan hari ini sekarang (`--date 2026-12-24` untuk hari lain) |
-| `cargo test` | Menjalankan 292 tes; perlu PostgreSQL |
+| `cargo test` | Menjalankan 293 tes; perlu PostgreSQL |
 | `cargo clippy --all-targets` | Memeriksa kode Rust |
 | `npm run check` | Memeriksa format dan tipe tampilan |
 | `npm run build` | Membangun tampilan untuk produksi |

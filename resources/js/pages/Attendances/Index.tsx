@@ -28,11 +28,10 @@ export default function Index({
 
     const clockIn = () =>
         router.post('/attendances', {}, { onStart: () => setProcessing(true), onFinish: () => setProcessing(false) });
-    const clockOut = () =>
-        current &&
-        window.confirm('Absen pulang sekarang?') &&
+    const clockOut = (id: number, question: string) =>
+        window.confirm(question) &&
         router.put(
-            `/attendances/${current.id}`,
+            `/attendances/${id}`,
             {},
             { onStart: () => setProcessing(true), onFinish: () => setProcessing(false) },
         );
@@ -65,7 +64,7 @@ export default function Index({
                     <button
                         type="button"
                         disabled={processing}
-                        onClick={clockOut}
+                        onClick={() => clockOut(current.id, 'Absen pulang sekarang?')}
                         className="h-11 rounded-xl bg-rose-600 px-6 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
                     >
                         Absen pulang
@@ -154,7 +153,19 @@ export default function Index({
                                 {entry.clock_in_at} → {entry.clock_out_at ?? 'masih bekerja'}
                             </span>
                         </span>
-                        <span className="font-semibold text-slate-700 tabular-nums">{hours(entry.minutes)}</span>
+                        <span className="flex shrink-0 items-center gap-2">
+                            <span className="font-semibold text-slate-700 tabular-nums">{hours(entry.minutes)}</span>
+                            {isAdmin && !entry.clock_out_at && entry.id !== current?.id && (
+                                <button
+                                    type="button"
+                                    disabled={processing}
+                                    onClick={() => clockOut(entry.id, `Catat absen pulang ${entry.user} sekarang?`)}
+                                    className="h-8 rounded-lg border border-slate-200 bg-white px-3 font-semibold text-slate-600 hover:border-cyan-300 disabled:opacity-60"
+                                >
+                                    Absen pulang
+                                </button>
+                            )}
+                        </span>
                     </div>
                 ))}
                 {entries.length === 0 && <p className="px-3 py-4 text-xs text-slate-400">Belum ada absensi.</p>}

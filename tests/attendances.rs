@@ -86,3 +86,19 @@ async fn the_database_refuses_a_second_running_attendance(app: Application) -> l
 
     Ok(())
 }
+
+#[laravel::test]
+async fn an_admin_clocks_out_someone_who_forgot_but_a_colleague_cannot(app: Application) -> laravel::Result<()> {
+    let cashier = User::factory().create().await?;
+    let colleague = User::factory().create().await?;
+    let admin = User::factory().admin().create().await?;
+    app.post("/attendances").acting_as(&cashier).await;
+    let running = Attendance::query().first_or_fail().await?;
+    let url = format!("/attendances/{}", running.id);
+
+    app.put(&url).acting_as(&colleague).await.assert_forbidden();
+    app.put(&url).acting_as(&admin).await.assert_redirect();
+    assert!(Attendance::find_or_fail(running.id).await?.clock_out_at.is_some());
+
+    Ok(())
+}
