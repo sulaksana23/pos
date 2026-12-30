@@ -114,6 +114,18 @@ Seluruh tangkapan layar aplikasi, dikelompokkan per area. Deskripsi fitur ada di
 | ![Tutup kasir](screenshots/13-tutup-kasir.png) | ![Shift kasir](screenshots/33-shift-kasir.png) |
 | Pencocokan uang laci dengan kas seharusnya. | Isi laci satu kasir dari buka sampai tutup shift. |
 
+## Resep, Stok Opname, Absensi & Label
+
+| Resep | Stok Opname |
+|---|---|
+| ![Resep](screenshots/42-resep.png) | ![Stok opname](screenshots/43-stok-opname.png) |
+| Bahan untuk satu porsi beserta modalnya. | Admin memeriksa selisih sebelum stok disesuaikan. |
+
+| Absensi | Label Gelas |
+|---|---|
+| ![Absensi](screenshots/44-absensi.png) | ![Label gelas](screenshots/45-label-gelas.png) |
+| Jam masuk, pulang, dan total jam per orang. | Satu label untuk tiap barang. |
+
 ## Sistem & Keamanan
 
 | Pengguna (Admin) | Pengaturan Toko |

@@ -127,6 +127,14 @@ Rincian lengkap setiap fitur ada di **[docs/fitur.md](docs/fitur.md)**.
 |---|---|
 | ![Laporan](docs/screenshots/08-laporan.png) | ![Arus kas](docs/screenshots/30-arus-kas.png) |
 
+| Resep | Stok Opname |
+|---|---|
+| ![Resep](docs/screenshots/42-resep.png) | ![Stok opname](docs/screenshots/43-stok-opname.png) |
+
+| Absensi | Label Gelas |
+|---|---|
+| ![Absensi](docs/screenshots/44-absensi.png) | ![Label gelas](docs/screenshots/45-label-gelas.png) |
+
 ![Kasir, keranjang, menu, dan transaksi di ponsel](docs/screenshots/39-ponsel.png)
 
 | Pelanggan & Poin | Voucher Promo |

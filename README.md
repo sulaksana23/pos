@@ -131,6 +131,14 @@ A self-hosted point of sale for small and medium shops, cafes and restaurants, b
 | --- | --- |
 | ![Store and printer settings](docs/screenshots/12-pengaturan.png) | ![Audit log](docs/screenshots/28-audit-log.png) |
 
+| Recipe | Stock count |
+| --- | --- |
+| ![Recipe](docs/screenshots/42-resep.png) | ![Stock count](docs/screenshots/43-stok-opname.png) |
+
+| Attendance | Cup labels |
+| --- | --- |
+| ![Attendance](docs/screenshots/44-absensi.png) | ![Cup labels](docs/screenshots/45-label-gelas.png) |
+
 ![Cashier, basket, menu and transactions on a phone](docs/screenshots/39-ponsel.png)
 
 All screenshots are in the [gallery](docs/galeri.md).
