@@ -9,7 +9,7 @@ A point of sale for cafes and restaurants: cashier, table QR ordering, kitchen b
 
 The PHP version is on the [`php-laravel` branch of pos](https://github.com/sulaksana23/pos/tree/php-laravel).
 
-![Cashier screen with menu and basket](docs/images/kasir.png)
+![A sale from start to finish: pick items, choose options, take payment, print the receipt, and the order reaches the kitchen](docs/images/demo.gif)
 
 [Features](#features) | [Flow](#flow) | [Quick start](#quick-start) | [Technology](#technology) | [Current limits](#current-limits)
 
@@ -330,7 +330,7 @@ Sign in with `admin@pos.test` and the password `password`.
 | `cargo run -- reverb:start` | Run live updates for the kitchen board |
 | `cargo run -- schedule:work` | Run the daily backup and daily report on schedule |
 | `cargo run -- pos:daily-report` | Send today's report now (`--date 2026-12-24` for another day) |
-| `cargo test` | Run the 293 tests; needs PostgreSQL |
+| `cargo test` | Run the 351 tests; needs PostgreSQL |
 | `cargo clippy --all-targets` | Check the Rust code |
 | `npm run check` | Check frontend formatting and types |
 | `npm run build` | Build the frontend for production |
@@ -381,6 +381,17 @@ cloudflared tunnel --url http://127.0.0.1:8003
 ```
 
 It prints a random `https://….trycloudflare.com` address that changes on every restart, and works only while the computer is on. The app trusts the `X-Forwarded-*` headers only from `127.0.0.1`, so redirects stay on https behind the tunnel and nobody else on the network can fake them. Change the default `admin@pos.test` password before sharing the address. For a real shop, use a server with your own domain.
+
+## Phone API
+
+A cashier app on a phone can use these endpoints. Sign in with a cashier's email and password at `POST /api/tokens`, then send the token as `Authorization: Bearer ...`. A token lasts 90 days and stops working when the account is deactivated or its password changes.
+
+| Endpoint | What it does |
+| --- | --- |
+| `POST /api/tokens`, `DELETE /api/tokens/current` | Sign in and out |
+| `GET /api/catalog` | Products, prices, options, stock, promotions and shop settings |
+| `POST /api/sales` | Record a sale; one sent twice is saved once |
+| `GET /api/shifts/current`, `POST /api/shifts`, `POST /api/shifts/{id}/close` | See, open and close the cashier's shift |
 
 ## Current limits
 

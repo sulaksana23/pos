@@ -9,7 +9,7 @@ Aplikasi kasir untuk kafe dan restoran: kasir, pesan mandiri lewat QR meja, laya
 
 Versi PHP ada di [cabang `php-laravel` pada repositori pos](https://github.com/sulaksana23/pos/tree/php-laravel).
 
-![Layar kasir dengan menu dan keranjang](docs/images/kasir.png)
+![Satu penjualan dari awal sampai akhir: pilih menu, pilih varian, bayar, cetak struk, lalu pesanan masuk dapur](docs/images/demo.gif)
 
 [Fitur](#fitur) | [Alur](#alur) | [Mulai cepat](#mulai-cepat) | [Teknologi](#teknologi) | [Batas saat ini](#batas-saat-ini)
 
@@ -330,7 +330,7 @@ Masuk dengan `admin@pos.test` dan kata sandi `password`.
 | `cargo run -- reverb:start` | Menjalankan kabar langsung untuk layar dapur |
 | `cargo run -- schedule:work` | Menjalankan backup dan laporan harian sesuai jadwal |
 | `cargo run -- pos:daily-report` | Mengirim laporan hari ini sekarang (`--date 2026-12-24` untuk hari lain) |
-| `cargo test` | Menjalankan 293 tes; perlu PostgreSQL |
+| `cargo test` | Menjalankan 351 tes; perlu PostgreSQL |
 | `cargo clippy --all-targets` | Memeriksa kode Rust |
 | `npm run check` | Memeriksa format dan tipe tampilan |
 | `npm run build` | Membangun tampilan untuk produksi |
@@ -370,6 +370,17 @@ Untuk QRIS, isi URL notifikasi pembayaran di Midtrans dengan `https://domain-and
 | `resources/js/pages/` | Halaman React |
 | `database/` | Migrasi dan data contoh |
 | `tests/` | Tes tiap fitur |
+
+## API ponsel
+
+Aplikasi kasir di ponsel bisa memakai alamat berikut. Masuk dengan email dan password kasir lewat `POST /api/tokens`, lalu kirim tokennya sebagai `Authorization: Bearer ...`. Token berlaku 90 hari, dan berhenti berlaku saat akunnya dinonaktifkan atau passwordnya diganti.
+
+| Alamat | Fungsi |
+| --- | --- |
+| `POST /api/tokens`, `DELETE /api/tokens/current` | Masuk dan keluar |
+| `GET /api/catalog` | Produk, harga, varian, stok, promo, dan pengaturan toko |
+| `POST /api/sales` | Mencatat penjualan; yang terkirim dua kali tetap tersimpan sekali |
+| `GET /api/shifts/current`, `POST /api/shifts`, `POST /api/shifts/{id}/close` | Melihat, membuka, dan menutup shift kasir |
 
 ## Batas saat ini
 

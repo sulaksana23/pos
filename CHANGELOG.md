@@ -2,6 +2,18 @@
 
 Nomor versi mengikuti [Semantic Versioning](https://semver.org/).
 
+## Belum dirilis
+
+### Baru
+
+- **API untuk aplikasi kasir di ponsel**: masuk dengan token, ambil katalog, kirim penjualan, serta buka dan tutup shift. Penjualan yang terkirim dua kali tetap tersimpan sekali.
+- Mengganti password atau menonaktifkan akun langsung mengeluarkan akun itu dari semua ponsel.
+- Percobaan masuk dari ponsel dibatasi, dan dihitung bersama percobaan di halaman masuk.
+
+### Saat memperbarui
+
+- Jalankan migrasi.
+
 ## 0.17.1 - 2026-12-30
 
 ### Diperbaiki
