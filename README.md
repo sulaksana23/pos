@@ -384,7 +384,7 @@ It prints a random `https://….trycloudflare.com` address that changes on every
 
 ## Phone API
 
-A cashier app on a phone can use these endpoints. Sign in with a cashier's email and password at `POST /api/tokens`, then send the token as `Authorization: Bearer ...`. A token lasts 90 days and stops working when the account is deactivated or its password changes.
+[POS Kasir](https://github.com/sulaksana23/pos-kasir), the Android cashier app, uses these endpoints. Sign in with a cashier's email and password at `POST /api/tokens`, then send the token as `Authorization: Bearer ...`. A token lasts 90 days and stops working when the account is deactivated or its password changes.
 
 | Endpoint | What it does |
 | --- | --- |
