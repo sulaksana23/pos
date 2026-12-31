@@ -373,7 +373,7 @@ Untuk QRIS, isi URL notifikasi pembayaran di Midtrans dengan `https://domain-and
 
 ## API ponsel
 
-[POS Kasir](https://github.com/sulaksana23/pos-kasir), aplikasi kasir Android, memakai alamat berikut. Masuk dengan email dan password kasir lewat `POST /api/tokens`, lalu kirim tokennya sebagai `Authorization: Bearer ...`. Token berlaku 90 hari, dan berhenti berlaku saat akunnya dinonaktifkan atau passwordnya diganti.
+[POS Cashier](https://github.com/sulaksana23/pos-cashier), aplikasi kasir Android, memakai alamat berikut. Masuk dengan email dan password kasir lewat `POST /api/tokens`, lalu kirim tokennya sebagai `Authorization: Bearer ...`. Token berlaku 90 hari, dan berhenti berlaku saat akunnya dinonaktifkan atau passwordnya diganti.
 
 | Alamat | Fungsi |
 | --- | --- |
