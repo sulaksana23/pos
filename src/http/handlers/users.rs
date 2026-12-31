@@ -1,3 +1,4 @@
+use laravel::auth::PersonalAccessToken;
 use laravel::hash::Password;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
@@ -284,6 +285,8 @@ pub async fn update(
             password,
         })
         .await?;
+        // Phones signed in with the old password have to sign in again.
+        PersonalAccessToken::revoke_all(&user).await?;
     } else {
         update!(User::query().filter(User::id.eq(user.id)) {
             name: form.name.trim(),

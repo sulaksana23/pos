@@ -14,6 +14,7 @@ pub fn configure() -> ApplicationBuilder {
         .with_schema(laravel::db::schema!("database/schema"))
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
+            auth.tokens().prefix("pos_");
         })
         .with_routing(|routing, _| {
             routing
@@ -28,6 +29,9 @@ pub fn configure() -> ApplicationBuilder {
             middleware.web(|web| {
                 web.append(use_branch);
                 web.append(inertia::middleware(HandleInertiaRequests));
+            });
+            middleware.api(|api| {
+                api.append(use_branch);
             });
         })
         .with_views(|views, _| {

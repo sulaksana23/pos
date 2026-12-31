@@ -15,6 +15,7 @@ pub mod kasir;
 pub mod kitchen;
 pub mod login;
 pub mod logout;
+pub mod mobile;
 pub mod modifier_groups;
 pub mod open_bills;
 pub mod order_labels;

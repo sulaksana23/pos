@@ -16,7 +16,7 @@ use crate::config::pos::Pos;
 use crate::support::clock::StoreClock;
 
 /// System tables that are left out of backups.
-pub const EXCLUDED_TABLES: [&str; 8] = [
+pub const EXCLUDED_TABLES: [&str; 9] = [
     "migrations",
     "cache",
     "cache_locks",
@@ -25,6 +25,7 @@ pub const EXCLUDED_TABLES: [&str; 8] = [
     "failed_jobs",
     "sessions",
     "password_reset_tokens",
+    "personal_access_tokens",
 ];
 
 /// One backup file on disk.

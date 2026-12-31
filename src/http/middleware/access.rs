@@ -19,6 +19,16 @@ pub async fn ensure_active(auth: Auth<User>, request: Request, next: Next) -> la
     Ok(next.run(request).await)
 }
 
+/// The mobile app's `ensure_active`: a deactivated account's token stops working.
+#[middleware]
+pub async fn ensure_active_device(auth: Auth<User>, request: Request, next: Next) -> laravel::Result<Response> {
+    if auth.user().await?.is_some_and(|user| !user.active) {
+        laravel::abort!(401, "Akun Anda sudah dinonaktifkan. Hubungi admin toko.");
+    }
+
+    Ok(next.run(request).await)
+}
+
 /// Table service (dine-in, kitchen, reservations, open bills, self-order) only exists for restaurants.
 #[middleware]
 pub async fn serves_tables(request: Request, next: Next) -> laravel::Result<Response> {

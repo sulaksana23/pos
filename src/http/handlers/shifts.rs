@@ -87,11 +87,9 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
     Ok(inertia::render("Shifts/Index", props! { shifts, current }))
 }
 
-pub async fn store(
-    Authenticated(user): Authenticated<User>,
-    Valid(form): Valid<OpenShiftForm>,
-) -> laravel::Result<Redirect> {
-    let shift = db::transaction(async |_| {
+/// Starts a drawer session for the cashier and clocks them in.
+pub async fn open(user: &User, opening_cash: i64) -> laravel::Result<CashierShift> {
+    db::transaction(async |_| {
         User::query()
             .filter(User::id.eq(user.id))
             .lock_for_update()
@@ -115,17 +113,24 @@ pub async fn store(
             ));
         }
 
-        attendance::clock_in(&user).await?;
+        attendance::clock_in(user).await?;
 
         create!(CashierShift {
             branch_id: Branch::current_id(),
             user_id: user.id,
             opened_at: laravel::now().timestamp(),
-            opening_cash: form.opening_cash,
+            opening_cash: opening_cash,
         })
         .await
     })
-    .await?;
+    .await
+}
+
+pub async fn store(
+    Authenticated(user): Authenticated<User>,
+    Valid(form): Valid<OpenShiftForm>,
+) -> laravel::Result<Redirect> {
+    let shift = open(&user, form.opening_cash).await?;
 
     inertia::flash("success", "Shift dibuka. Selamat bekerja!")?;
 
@@ -217,18 +222,13 @@ pub async fn store_movement(
     Ok(Redirect::to(format!("/shifts/{}", shift.id)))
 }
 
-pub async fn close(
-    Authenticated(user): Authenticated<User>,
-    shift: CashierShift,
-    input: ValidRequest<CloseShiftForm>,
-) -> laravel::Result<Redirect> {
-    authorize(&user, &shift)?;
+/// Closes the drawer against the counted cash and returns how much it is over (or short, below zero).
+pub async fn settle(user: &User, shift: &CashierShift, form: &CloseShiftForm, ip: &str) -> laravel::Result<i64> {
+    authorize(user, shift)?;
 
-    let (form, request) = input.into_parts();
-    let ip = request.ip().to_string();
     let note = form.note.as_deref().map(str::trim).filter(|note| !note.is_empty());
 
-    let difference = db::transaction(async |_| {
+    db::transaction(async |_| {
         let locked = lock_open(shift.id).await?;
         let closed_at = laravel::now().timestamp();
         let totals = drawer::shift_totals(&locked, closed_at).await?;
@@ -252,7 +252,7 @@ pub async fn close(
 
         ActivityLog::record(
             Some(user.id),
-            Some(&ip),
+            Some(ip),
             "shift.close",
             format!("Tutup shift #{} (selisih {})", locked.id, money::rupiah(difference)),
             Some(("cashier_shifts", locked.id)),
@@ -266,7 +266,16 @@ pub async fn close(
 
         Ok(difference)
     })
-    .await?;
+    .await
+}
+
+pub async fn close(
+    Authenticated(user): Authenticated<User>,
+    shift: CashierShift,
+    input: ValidRequest<CloseShiftForm>,
+) -> laravel::Result<Redirect> {
+    let (form, request) = input.into_parts();
+    let difference = settle(&user, &shift, &form, &request.ip().to_string()).await?;
 
     let result = match difference {
         0 => "Uang di laci sesuai.".to_owned(),

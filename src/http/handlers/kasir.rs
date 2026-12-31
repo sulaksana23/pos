@@ -29,7 +29,7 @@ const POPULAR_PRODUCTS: u64 = 8;
 /// After this long an offline order has been served, so the kitchen needn't hear of it.
 const KITCHEN_MINUTES: i64 = 15;
 
-fn session_key(cashier: &User) -> String {
+pub fn session_key(cashier: &User) -> String {
     format!("{}-{}", cashier.id, Branch::current_id())
 }
 
@@ -145,7 +145,7 @@ impl NewSale {
 }
 
 #[derive(Serialize)]
-struct KasirProduct {
+pub struct KasirProduct {
     id: u64,
     sku: String,
     name: String,
@@ -194,54 +194,8 @@ pub async fn index(
     Authenticated(cashier): Authenticated<User>,
     Query(filters): Query<KasirFilters>,
 ) -> laravel::Result<Page> {
-    let today = StoreClock::load().await?.today();
-    let expired: HashSet<u64> = expiry::remaining()
-        .await?
-        .iter()
-        .filter(|(batch, _)| batch.expires_at < today)
-        .map(|(batch, _)| batch.product_id)
-        .collect();
-    let levels = stock::levels().await?;
-    let mut products: Vec<KasirProduct> = Vec::new();
-    let mut units: HashMap<u64, Vec<ProductUnit>> = HashMap::new();
-
-    for unit in ProductUnit::query().order_by(ProductUnit::qty).get().await? {
-        units.entry(unit.product_id).or_default().push(unit);
-    }
-
-    let menu = Product::query()
-        .filter(Product::active() & Product::is_ingredient.eq(false))
-        .order_by(Product::name)
-        .get()
-        .await?;
-    let recipe_book = recipes::of(&menu.iter().map(|product| product.id).collect::<Vec<_>>()).await?;
-
-    let mut modifier_groups = active_modifier_groups(&menu).await?;
-
-    for product in menu {
-        let modifier_groups = modifier_groups.remove(&product.id).unwrap_or_default();
-        let product = levels.apply(product);
-        let stock = recipes::available(&product, &recipe_book, &levels);
-
-        products.push(KasirProduct {
-            id: product.id,
-            sku: product.sku,
-            name: product.name,
-            category: product.category,
-            image: product.image,
-            barcode: product.barcode,
-            price: product.price,
-            wholesale_min_qty: product.wholesale_min_qty,
-            wholesale_price: product.wholesale_price,
-            stock,
-            has_expired: expired.contains(&product.id),
-            modifier_groups,
-            units: units.remove(&product.id).unwrap_or_default(),
-        });
-    }
-
-    let configured_tax_rate = laravel::config().section::<Pos>().tax_rate.clone();
-    let default_tax_rate = Setting::default_tax_rate().await.unwrap_or(configured_tax_rate);
+    let products = menu().await?;
+    let default_tax_rate = default_tax_rate().await;
     let order_types: Vec<OrderTypePayload> = OrderType::CHOICES
         .into_iter()
         .map(|order_type| OrderTypePayload {
@@ -288,7 +242,7 @@ pub async fn index(
         "Kasir",
         props! {
             products,
-            defaultTaxRate => default_tax_rate.to_f64().unwrap_or(0.0),
+            defaultTaxRate => default_tax_rate,
             orderTypes => order_types,
             openBills => open_bills,
             tables,
@@ -296,18 +250,9 @@ pub async fn index(
             sessionKey => session_key(&cashier),
             popularIds => restock::best_sellers(POPULAR_PRODUCTS).await?,
             cashRounding => Setting::cash_rounding().await?,
-            // A percent of the subtotal; admins aren't limited.
-            maxDiscount => if cashier.is_admin() { 100 } else { Setting::max_cashier_discount().await? },
+            maxDiscount => max_discount_for(&cashier).await?,
             qrisEnabled => crate::actions::qris::enabled(),
-            promotions => promotions::running(laravel::now().timestamp()).await?.iter().map(|promotion| serde_json::json!({
-                "name": promotion.name,
-                "kind": promotion.kind,
-                "product_id": promotion.product_id,
-                "category": promotion.category,
-                "buy_qty": promotion.buy_qty,
-                "free_qty": promotion.free_qty,
-                "percent": promotion.percent,
-            })).collect::<Vec<_>>(),
+            promotions => running_promotions().await?,
             prefill => serde_json::json!({
                 "table_number": prefill_table,
                 "customer_name": prefill_customer,
@@ -318,6 +263,94 @@ pub async fn index(
             }),
         },
     ))
+}
+
+/// Everything on sale in this branch, with its prices, options, packs and stock.
+pub async fn menu() -> laravel::Result<Vec<KasirProduct>> {
+    let today = StoreClock::load().await?.today();
+    let expired: HashSet<u64> = expiry::remaining()
+        .await?
+        .iter()
+        .filter(|(batch, _)| batch.expires_at < today)
+        .map(|(batch, _)| batch.product_id)
+        .collect();
+    let levels = stock::levels().await?;
+    let mut products: Vec<KasirProduct> = Vec::new();
+    let mut units: HashMap<u64, Vec<ProductUnit>> = HashMap::new();
+
+    for unit in ProductUnit::query().order_by(ProductUnit::qty).get().await? {
+        units.entry(unit.product_id).or_default().push(unit);
+    }
+
+    let menu = Product::query()
+        .filter(Product::active() & Product::is_ingredient.eq(false))
+        .order_by(Product::name)
+        .get()
+        .await?;
+    let recipe_book = recipes::of(&menu.iter().map(|product| product.id).collect::<Vec<_>>()).await?;
+
+    let mut modifier_groups = active_modifier_groups(&menu).await?;
+
+    for product in menu {
+        let modifier_groups = modifier_groups.remove(&product.id).unwrap_or_default();
+        let product = levels.apply(product);
+        let stock = recipes::available(&product, &recipe_book, &levels);
+
+        products.push(KasirProduct {
+            id: product.id,
+            sku: product.sku,
+            name: product.name,
+            category: product.category,
+            image: product.image,
+            barcode: product.barcode,
+            price: product.price,
+            wholesale_min_qty: product.wholesale_min_qty,
+            wholesale_price: product.wholesale_price,
+            stock,
+            has_expired: expired.contains(&product.id),
+            modifier_groups,
+            units: units.remove(&product.id).unwrap_or_default(),
+        });
+    }
+
+    Ok(products)
+}
+
+pub async fn default_tax_rate() -> f64 {
+    let configured = laravel::config().section::<Pos>().tax_rate.clone();
+
+    Setting::default_tax_rate()
+        .await
+        .unwrap_or(configured)
+        .to_f64()
+        .unwrap_or(0.0)
+}
+
+/// The most a cashier may take off by hand, in percent of the subtotal; admins aren't limited.
+pub async fn max_discount_for(cashier: &User) -> laravel::Result<i64> {
+    if cashier.is_admin() {
+        return Ok(100);
+    }
+
+    Setting::max_cashier_discount().await
+}
+
+pub async fn running_promotions() -> laravel::Result<Vec<serde_json::Value>> {
+    Ok(promotions::running(laravel::now().timestamp())
+        .await?
+        .iter()
+        .map(|promotion| {
+            serde_json::json!({
+                "name": promotion.name,
+                "kind": promotion.kind,
+                "product_id": promotion.product_id,
+                "category": promotion.category,
+                "buy_qty": promotion.buy_qty,
+                "free_qty": promotion.free_qty,
+                "percent": promotion.percent,
+            })
+        })
+        .collect())
 }
 
 /// Active modifier groups with their active options for many products at once, in the shape the

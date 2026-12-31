@@ -11,6 +11,7 @@ use crate::support::clock::StoreClock;
 #[schedule::tasks]
 fn schedule(schedule: &mut Schedule, config: &Config) {
     schedule.command("inspire").hourly();
+    schedule.command("auth:prune-tokens").daily();
 
     let pos = config.section::<Pos>();
     let backup_time = format!("{:0>5}", pos.backup_time.trim());
