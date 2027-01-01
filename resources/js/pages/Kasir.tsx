@@ -959,7 +959,7 @@ export default function Kasir({
         <AppLayout title="Kasir" padded={false}>
             <Head title="Kasir" />
 
-            <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[minmax(0,1fr)_352px]">
+            <div className="grid min-h-0 flex-1 gap-2 lg:grid-cols-[minmax(0,1fr)_330px] xl:grid-cols-[minmax(0,1fr)_380px]">
                 <div
                     data-page-scroll
                     className="flex min-h-0 flex-col max-lg:-mx-3 max-lg:-mt-3 max-lg:block max-lg:overflow-y-auto max-lg:overscroll-y-contain max-lg:px-3 max-lg:pt-3 max-lg:pb-40 md:max-lg:-mx-5 md:max-lg:-mt-5 md:max-lg:px-5 md:max-lg:pb-24"
@@ -994,38 +994,38 @@ export default function Kasir({
                             onDelete={deleteQueued}
                         />
                     )}
-                    <div className="mb-2 hidden justify-end lg:flex">
-                        <button
-                            type="button"
-                            onClick={() => window.open('/customer-display', 'customer-display', 'popup')}
-                            className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-medium text-slate-600 transition hover:bg-slate-50"
-                        >
-                            Buka layar pelanggan
-                        </button>
-                    </div>
                     <div className="max-lg:sticky max-lg:-top-3 max-lg:z-10 max-lg:-mx-3 max-lg:bg-slate-50/90 max-lg:px-3 max-lg:py-2 max-lg:backdrop-blur-md md:max-lg:-mx-5 md:max-lg:px-5">
-                        <div className="relative">
-                            <Icon
-                                name="search"
-                                className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-slate-400 max-lg:left-3.5 max-lg:size-4"
-                            />
-                            <input
-                                ref={searchRef}
-                                type="text"
-                                value={keyword}
-                                onChange={(event) => setKeyword(event.target.value)}
-                                onKeyDown={(event) => {
-                                    if (event.key === 'Enter') {
-                                        event.preventDefault();
-                                        submitSearch();
-                                    }
-                                }}
-                                placeholder="Pindai barcode atau cari produk..."
-                                className="h-9 w-full rounded-lg border border-slate-200 bg-white pr-10 pl-8 text-xs text-slate-800 outline-none max-lg:h-11 max-lg:rounded-full max-lg:pl-10 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15"
-                            />
-                            <kbd className="pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-400 sm:block">
-                                /
-                            </kbd>
+                        <div className="flex gap-2">
+                            <div className="relative min-w-0 flex-1">
+                                <Icon
+                                    name="search"
+                                    className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-slate-400 max-lg:left-3.5 max-lg:size-4"
+                                />
+                                <input
+                                    ref={searchRef}
+                                    type="text"
+                                    value={keyword}
+                                    onChange={(event) => setKeyword(event.target.value)}
+                                    onKeyDown={(event) => {
+                                        if (event.key === 'Enter') {
+                                            event.preventDefault();
+                                            submitSearch();
+                                        }
+                                    }}
+                                    placeholder="Pindai barcode atau cari produk..."
+                                    className="h-9 w-full rounded-lg border border-slate-200 bg-white pr-10 pl-8 text-xs text-slate-800 outline-none max-lg:h-11 max-lg:rounded-full max-lg:pl-10 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15"
+                                />
+                                <kbd className="pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-400 sm:block">
+                                    /
+                                </kbd>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => window.open('/customer-display', 'customer-display', 'popup')}
+                                className="btn-secondary h-9 shrink-0 max-lg:hidden"
+                            >
+                                Buka layar pelanggan
+                            </button>
                         </div>
 
                         {scanError && (
@@ -1120,7 +1120,7 @@ export default function Kasir({
                 >
                     <SheetHandle />
                     <div className="flex min-h-0 w-full flex-1 flex-col max-lg:overflow-y-auto max-lg:overscroll-contain lg:card lg:h-full lg:overflow-hidden">
-                        <div className="sticky top-0 z-10 flex shrink-0 items-center justify-between border-b border-slate-100 bg-white px-3.5 py-2.5">
+                        <div className="sticky top-0 z-10 flex shrink-0 items-center justify-between border-b border-slate-100 bg-white px-3 py-1.5">
                             <div className="flex items-center gap-3">
                                 <span className="relative text-slate-600">
                                     <Icon name="cart" className="size-4" />
@@ -1170,9 +1170,9 @@ export default function Kasir({
                         </div>
 
                         <div className="grow lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
-                            <div className="space-y-1.5 border-b border-slate-100 px-3.5 py-2.5">
+                            <div className="space-y-1.5 border-b border-slate-100 px-3 py-2">
                                 {servesTables && (
-                                    <div className="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1">
+                                    <div className="grid grid-cols-3 gap-0.5 rounded-md bg-slate-100 p-0.5">
                                         {orderTypes.map((type) => (
                                             <button
                                                 key={type.value}
@@ -1420,8 +1420,8 @@ export default function Kasir({
                             )}
                         </div>
 
-                        <div className="border-t border-slate-100 px-3.5 py-3">
-                            <div className="space-y-1 border-b border-slate-100 pb-2.5">
+                        <div className="border-t border-slate-200 bg-slate-50/60 px-3 py-2">
+                            <div className="space-y-0.5 border-b border-slate-200 pb-2">
                                 <div className="flex items-center justify-between">
                                     <span className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
                                         Subtotal
@@ -1602,11 +1602,11 @@ export default function Kasir({
                                 )}
                             </div>
 
-                            <div className="mt-2 flex items-center justify-between">
+                            <div className="mt-1.5 flex items-center justify-between">
                                 <span className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
                                     Total
                                 </span>
-                                <span className="text-base font-semibold text-slate-900 tabular-nums">
+                                <span className="text-xl font-semibold tracking-tight text-slate-900 tabular-nums">
                                     {rupiah(total)}
                                 </span>
                             </div>
@@ -1615,7 +1615,7 @@ export default function Kasir({
                                 className={`mt-2 space-y-1.5 ${cart.length === 0 ? 'pointer-events-none opacity-50' : ''}`}
                             >
                                 {payments.map((payment, index) => (
-                                    <div key={index} className="rounded-lg border border-slate-200 bg-slate-50/70 p-2">
+                                    <div key={index} className="rounded-md border border-slate-200 bg-white p-1.5">
                                         <div className="flex items-center gap-1.5">
                                             <select
                                                 value={payment.method}
@@ -1707,9 +1707,9 @@ export default function Kasir({
                                 <button
                                     type="button"
                                     onClick={addPayment}
-                                    className="h-7 w-full rounded-md border border-dashed border-slate-300 bg-white text-[10px] font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700"
+                                    className="h-6 w-full text-right text-[11px] font-semibold text-cyan-700 hover:underline"
                                 >
-                                    + Tambah pembayaran (split)
+                                    + Pisah pembayaran
                                 </button>
                             </div>
 
@@ -1760,23 +1760,8 @@ export default function Kasir({
                                 </ul>
                             )}
 
-                            {servesTables && cart.length > 0 && (
-                                <button
-                                    type="button"
-                                    onClick={saveBill}
-                                    disabled={savingBill}
-                                    className="mt-2.5 flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-cyan-300 bg-white text-xs font-semibold text-cyan-700 transition hover:bg-cyan-50 disabled:opacity-50"
-                                >
-                                    {savingBill
-                                        ? 'Menyimpan...'
-                                        : activeBill
-                                          ? `Perbarui Pesanan ${activeBill.code}`
-                                          : 'Simpan Pesanan (belum bayar)'}
-                                </button>
-                            )}
-
                             {usesQrisCode && (
-                                <div className="mt-2.5 rounded-xl border border-slate-200 p-2.5 text-center">
+                                <div className="mt-2 rounded-md border border-slate-200 p-2.5 text-center">
                                     {qris && qris.amount === total ? (
                                         <>
                                             <div
@@ -1812,14 +1797,31 @@ export default function Kasir({
                                 </div>
                             )}
 
-                            <button
-                                type="button"
-                                onClick={submit}
-                                disabled={!canSubmit || submitting || (usesQrisCode && !qrisReady)}
-                                className={`mt-2.5 flex h-10 w-full items-center justify-center gap-2 rounded-md text-[13px] font-semibold transition ${canSubmit && !submitting ? 'bg-cyan-600 text-white hover:bg-cyan-700' : 'cursor-not-allowed bg-slate-200 text-slate-400'}`}
-                            >
-                                {submitting ? 'Memproses...' : activeBill ? 'Bayar Pesanan' : 'Bayar'}
-                            </button>
+                            <div className="mt-2 flex gap-2">
+                                {servesTables && cart.length > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={saveBill}
+                                        disabled={savingBill}
+                                        className="flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md px-2 text-center leading-tight border border-cyan-300 bg-white text-xs font-semibold text-cyan-700 transition hover:bg-cyan-50 disabled:opacity-50"
+                                    >
+                                        {savingBill
+                                            ? 'Menyimpan...'
+                                            : activeBill
+                                              ? `Perbarui Pesanan ${activeBill.code}`
+                                              : 'Simpan Pesanan'}
+                                    </button>
+                                )}
+
+                                <button
+                                    type="button"
+                                    onClick={submit}
+                                    disabled={!canSubmit || submitting || (usesQrisCode && !qrisReady)}
+                                    className={`flex h-10 min-w-0 flex-[1.4] items-center justify-center gap-2 rounded-md text-[13px] font-semibold transition ${canSubmit && !submitting ? 'bg-cyan-600 text-white hover:bg-cyan-700' : 'cursor-not-allowed bg-slate-200 text-slate-400'}`}
+                                >
+                                    {submitting ? 'Memproses...' : activeBill ? 'Bayar Pesanan' : 'Bayar'}
+                                </button>
+                            </div>
 
                             {activeBill && (
                                 <button
