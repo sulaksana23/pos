@@ -243,7 +243,7 @@ export default function Dashboard({
                         </div>
                         <div className="p-3">
                             <div className="flex gap-2">
-                                <div className="flex h-[136px] w-8 shrink-0 flex-col justify-between pb-5 text-right text-[10px] font-medium text-slate-400 tabular-nums">
+                                <div className="flex h-[136px] w-10 shrink-0 flex-col justify-between pb-5 text-right whitespace-nowrap text-[10px] font-medium text-slate-400 tabular-nums">
                                     <span>{number(maxWeekly / 1000)} rb</span>
                                     <span>{number(maxWeekly / 2000)} rb</span>
                                     <span>0</span>

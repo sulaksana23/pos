@@ -134,7 +134,7 @@ export default function AppLayout({
     }, [menuOpen]);
 
     return (
-        <div className="flex h-dvh overflow-hidden bg-slate-50 text-[13px] text-slate-900 print:block print:h-auto print:overflow-visible print:bg-white">
+        <div className="flex h-dvh overflow-hidden bg-slate-50 text-xs text-slate-900 print:block print:h-auto print:overflow-visible print:bg-white">
             {menuOpen && (
                 <div
                     className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[2px] lg:hidden print:hidden"

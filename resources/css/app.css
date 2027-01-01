@@ -334,3 +334,15 @@ tbody tr:hover {
         transform: scaleX(0);
     }
 }
+
+/* Denser type and spacing with a mouse; touch screens keep full-size targets. */
+@media (min-width: 1024px) and (pointer: fine) {
+    html {
+        font-size: 14.5px;
+    }
+}
+
+body {
+    letter-spacing: -0.006em;
+    font-feature-settings: 'tnum';
+}
