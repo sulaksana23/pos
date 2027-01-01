@@ -962,7 +962,7 @@ export default function Kasir({
             <div className="grid min-h-0 flex-1 gap-2 lg:grid-cols-[minmax(0,1fr)_330px] xl:grid-cols-[minmax(0,1fr)_380px]">
                 <div
                     data-page-scroll
-                    className="flex min-h-0 flex-col max-lg:-mx-3 max-lg:-mt-3 max-lg:block max-lg:overflow-y-auto max-lg:overscroll-y-contain max-lg:px-3 max-lg:pt-3 max-lg:pb-40 md:max-lg:-mx-5 md:max-lg:-mt-5 md:max-lg:px-5 md:max-lg:pb-24"
+                    className="flex min-h-0 flex-col max-lg:-mx-3 max-lg:-mt-3 max-lg:block max-lg:overflow-y-auto max-lg:overscroll-y-contain max-lg:px-3 max-lg:pt-3 max-lg:pb-40 md:max-lg:-mx-3 md:max-lg:-mt-3 md:max-lg:px-3 md:max-lg:pb-24"
                 >
                     <PullToRefresh />
                     {needsShift && (
@@ -994,7 +994,7 @@ export default function Kasir({
                             onDelete={deleteQueued}
                         />
                     )}
-                    <div className="max-lg:sticky max-lg:-top-3 max-lg:z-10 max-lg:-mx-3 max-lg:bg-slate-50/90 max-lg:px-3 max-lg:py-2 max-lg:backdrop-blur-md md:max-lg:-mx-5 md:max-lg:px-5">
+                    <div className="max-lg:sticky max-lg:-top-3 max-lg:z-10 max-lg:-mx-3 max-lg:bg-slate-50/90 max-lg:px-3 max-lg:py-2 max-lg:backdrop-blur-md md:max-lg:-mx-3 md:max-lg:px-3">
                         <div className="flex gap-2">
                             <div className="relative min-w-0 flex-1">
                                 <Icon
@@ -1034,7 +1034,7 @@ export default function Kasir({
                             </p>
                         )}
 
-                        <div className="snap-row mt-2 items-center gap-1.5 pb-0.5 max-lg:-mx-3 max-lg:scroll-px-3 max-lg:px-3 md:max-lg:-mx-5 md:max-lg:scroll-px-5 md:max-lg:px-5">
+                        <div className="snap-row mt-2 items-center gap-1.5 pb-0.5 max-lg:-mx-3 max-lg:scroll-px-3 max-lg:px-3 md:max-lg:-mx-3 md:max-lg:scroll-px-3 md:max-lg:px-3">
                             <button
                                 type="button"
                                 onClick={() => setActiveCategory('all')}
@@ -1058,7 +1058,7 @@ export default function Kasir({
                     {showPopular && (
                         <section aria-label="Paling laku" className="mt-2 lg:hidden">
                             <h2 className="text-[15px] font-semibold tracking-tight text-slate-900">Paling laku</h2>
-                            <div className="snap-row -mx-3 mt-2 scroll-px-3 gap-3 px-3 pb-3 md:-mx-5 md:scroll-px-5 md:px-5">
+                            <div className="snap-row -mx-3 mt-2 scroll-px-3 gap-3 px-3 pb-3 md:-mx-3 md:scroll-px-3 md:px-3">
                                 {popular.map((product) => (
                                     <button
                                         key={product.id}

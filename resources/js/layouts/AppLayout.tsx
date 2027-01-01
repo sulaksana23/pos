@@ -337,7 +337,7 @@ export default function AppLayout({
                             setScrolled(scroller.scrollTop > 4);
                         }
                     }}
-                    className={`flex-1 overscroll-y-contain p-2.5 md:p-3 print:overflow-visible print:p-0 ${
+                    className={`flex-1 overscroll-y-contain p-3 print:overflow-visible print:p-0 ${
                         padded
                             ? `overflow-y-auto md:pb-3 ${fab ? 'pb-40 md:max-lg:pb-24' : 'pb-24'}`
                             : 'flex min-h-0 flex-col overflow-hidden max-lg:pb-0'

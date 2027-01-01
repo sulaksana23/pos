@@ -195,6 +195,7 @@ pub async fn labels(Query(filters): Query<LabelFilters>) -> laravel::Result<Page
     let products: Vec<serde_json::Value> = Product::query()
         .filter(Product::active())
         .order_by(Product::name)
+        .order_by(Product::id)
         .get()
         .await?
         .iter()
