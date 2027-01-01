@@ -110,19 +110,14 @@
                     @endphp
 
                     @foreach (collect($menu)->groupBy('group') as $group => $items)
-                        <div x-data="{ open: @js($items->contains('active', true)) }" :class="rail && 'lg:border-t lg:border-slate-100 lg:py-1'">
-                            <button type="button" @click="open = !open" :aria-expanded="open || query !== ''"
-                                    class="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-[11px] font-semibold text-slate-500 hover:bg-slate-50 hover:text-slate-800"
-                                    :class="rail && 'lg:hidden'">
-                                {{ $group }}
-                                <span class="transition-transform" :class="(open || query !== '') && 'rotate-90'"><x-icon name="arrow-right" class="size-3 text-slate-400" /></span>
-                            </button>
-                            <div class="flex-col gap-px" :class="[open || query !== '' ? 'flex' : 'hidden', rail && 'lg:!flex']">
+                        <div :class="rail && 'lg:border-t lg:border-slate-100 lg:py-1'">
+                            <p class="px-2 pb-1 pt-2.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400" :class="rail && 'lg:hidden'">{{ $group }}</p>
+                            <div class="flex flex-col gap-px">
                                 @foreach ($items as $item)
                                     <a href="{{ route($item['route']) }}" title="{{ $item['label'] }}"
                                        @if ($item['active']) aria-current="page" @endif
                                        x-show="@js(mb_strtolower($item['label'])).includes(query.trim().toLowerCase())"
-                                       class="flex items-center gap-2.5 rounded-md px-2 py-2.5 text-sm font-medium lg:py-1.5 lg:text-xs {{ $item['active'] ? 'bg-cyan-600 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}"
+                                       class="flex items-center gap-2.5 rounded-md px-2 py-2.5 text-sm font-medium lg:py-1 lg:text-xs {{ $item['active'] ? 'bg-cyan-600 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}"
                                        :class="rail && 'lg:justify-center lg:!px-0'">
                                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="size-[18px] shrink-0 lg:size-4 {{ $item['active'] ? 'text-white' : 'text-slate-400' }}">
                                             {!! $item['icon'] !!}
