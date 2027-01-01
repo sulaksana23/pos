@@ -4,11 +4,17 @@ Nomor versi mengikuti [Semantic Versioning](https://semver.org/).
 
 ## Belum dirilis
 
+## 0.18.0 - 2027-01-02
+
 ### Baru
 
 - **API untuk aplikasi kasir di ponsel**: masuk dengan token, ambil katalog, kirim penjualan, serta buka dan tutup shift. Penjualan yang terkirim dua kali tetap tersimpan sekali.
 - Mengganti password atau menonaktifkan akun langsung mengeluarkan akun itu dari semua ponsel.
 - Percobaan masuk dari ponsel dibatasi, dan dihitung bersama percobaan di halaman masuk.
+
+### Diubah
+
+- Tampilan baru yang lebih ringkas dan responsif: dashboard, kasir, dan sidebar dengan pencarian menu. Semua menu selalu terlihat.
 
 ### Saat memperbarui
 
