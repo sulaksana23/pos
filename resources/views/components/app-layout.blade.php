@@ -20,8 +20,8 @@
         @fonts
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="bg-slate-50 font-sans text-[13px] text-slate-900 antialiased">
-        <div x-data="{ menuOpen: false }"
+    <body class="bg-slate-50 font-sans text-xs text-slate-900 antialiased">
+        <div x-data="{ menuOpen: false, query: '', rail: localStorage.getItem('menu-rail') === '1' }"
              x-effect="if (menuOpen) { $nextTick(() => $refs.closeMenu.focus()) }"
              @keydown.escape.window="if (menuOpen) { menuOpen = false; $refs.openMenu.focus() }"
              class="flex h-dvh overflow-hidden print:block print:h-auto print:overflow-visible">
@@ -29,25 +29,30 @@
 
             {{-- Sidebar --}}
             <aside id="main-menu" aria-label="Menu utama"
-                   class="invisible fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] shrink-0 -translate-x-full flex-col border-r border-slate-800 bg-slate-900 pb-[env(safe-area-inset-bottom)] duration-200 motion-reduce:transition-none lg:visible lg:static lg:w-52 lg:translate-x-0 print:hidden"
-                   :class="menuOpen ? '!visible !translate-x-0 transition-transform' : 'transition-[transform,visibility]'">
+                   class="invisible fixed inset-y-0 left-0 z-50 flex w-64 max-w-[85vw] shrink-0 -translate-x-full flex-col border-r border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] duration-200 motion-reduce:transition-none lg:visible lg:static lg:translate-x-0 print:hidden"
+                   :class="[menuOpen ? '!visible !translate-x-0 transition-transform' : 'transition-[transform,visibility]', rail ? 'lg:w-14' : 'lg:w-52']">
                 <button type="button" x-ref="closeMenu" @click="menuOpen = false" aria-label="Tutup menu"
-                        class="absolute right-1 top-1 flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white lg:hidden">
+                        class="absolute right-1 top-1 flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 lg:hidden">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="h-5 w-5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
                 </button>
-                <a href="{{ route('dashboard') }}" class="flex h-12 items-center gap-2.5 border-b border-white/5 px-3.5 pr-12 lg:pr-3.5">
-                    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-cyan-400 text-slate-900">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-3.5 w-3.5">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.526-1.417M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z" />
-                        </svg>
-                    </span>
-                    <span class="min-w-0 leading-tight">
-                        <span class="block truncate text-[13px] font-semibold tracking-tight text-white">{{ \App\Models\Setting::storeName() }}</span>
-                        <span class="block text-[9px] font-medium uppercase tracking-[0.16em] text-slate-500">Point of Sale v{{ config('app.version') }}</span>
-                    </span>
-                </a>
+                <div class="flex h-11 shrink-0 items-center gap-2 px-3 pr-12 lg:pr-3" :class="rail && 'lg:justify-center lg:!px-0'">
+                    <a href="{{ route('dashboard') }}" class="flex min-w-0 flex-1 items-center gap-2" :class="rail && 'lg:hidden'">
+                        <span class="flex size-7 shrink-0 items-center justify-center rounded-md bg-cyan-600 text-white">
+                            <x-icon name="receipt" class="size-3.5" />
+                        </span>
+                        <span class="truncate font-semibold tracking-tight">{{ \App\Models\Setting::storeName() }}</span>
+                        <span class="text-[10px] text-slate-400">v{{ config('app.version') }}</span>
+                    </a>
+                    <button type="button" @click="rail = !rail; localStorage.setItem('menu-rail', rail ? '1' : '0')" title="Ciutkan atau lebarkan menu" aria-label="Ciutkan atau lebarkan menu"
+                            class="hidden size-7 shrink-0 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 lg:flex">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="size-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" /></svg>
+                    </button>
+                </div>
+                <div class="px-2 pb-1.5" :class="rail && 'lg:hidden'">
+                    <input type="search" x-model="query" placeholder="Cari menu" aria-label="Cari menu" class="input">
+                </div>
 
-                <nav class="min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain px-2 py-3">
+                <nav class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2">
                     @php
                         $menu = [
                             ['route' => 'dashboard', 'label' => 'Dashboard', 'group' => 'Menu', 'active' => request()->routeIs('dashboard'), 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />'],
@@ -104,35 +109,41 @@
                         }));
                     @endphp
 
-                    @foreach ($menu as $item)
-                        @if ($loop->first || $item['group'] !== $menu[$loop->index - 1]['group'])
-                            <p class="px-2.5 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500 first:pt-1">{{ $item['group'] }}</p>
-                        @endif
-                        <a href="{{ route($item['route']) }}"
-                           @if ($item['active']) aria-current="page" @endif
-                           class="relative flex items-center gap-3 rounded-lg px-2.5 py-2.5 text-sm font-medium transition lg:gap-2.5 lg:py-2 lg:text-[13px] {{ $item['active'] ? 'bg-white/[0.08] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]' : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200' }}">
-                            @if ($item['active'])
-                                <span class="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-cyan-400"></span>
-                            @endif
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="h-[18px] w-[18px] shrink-0 lg:h-4 lg:w-4 {{ $item['active'] ? 'text-cyan-400' : '' }}">
-                                {!! $item['icon'] !!}
-                            </svg>
-                            {{ $item['label'] }}
-                        </a>
+                    @foreach (collect($menu)->groupBy('group') as $group => $items)
+                        <div x-data="{ open: @js($items->contains('active', true)) }" :class="rail && 'lg:border-t lg:border-slate-100 lg:py-1'">
+                            <button type="button" @click="open = !open" :aria-expanded="open || query !== ''"
+                                    class="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-[11px] font-semibold text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+                                    :class="rail && 'lg:hidden'">
+                                {{ $group }}
+                                <span class="transition-transform" :class="(open || query !== '') && 'rotate-90'"><x-icon name="arrow-right" class="size-3 text-slate-400" /></span>
+                            </button>
+                            <div class="flex-col gap-px" :class="[open || query !== '' ? 'flex' : 'hidden', rail && 'lg:!flex']">
+                                @foreach ($items as $item)
+                                    <a href="{{ route($item['route']) }}" title="{{ $item['label'] }}"
+                                       @if ($item['active']) aria-current="page" @endif
+                                       x-show="@js(mb_strtolower($item['label'])).includes(query.trim().toLowerCase())"
+                                       class="flex items-center gap-2.5 rounded-md px-2 py-2.5 text-sm font-medium lg:py-1.5 lg:text-xs {{ $item['active'] ? 'bg-cyan-600 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}"
+                                       :class="rail && 'lg:justify-center lg:!px-0'">
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="size-[18px] shrink-0 lg:size-4 {{ $item['active'] ? 'text-white' : 'text-slate-400' }}">
+                                            {!! $item['icon'] !!}
+                                        </svg>
+                                        <span class="truncate" :class="rail && 'lg:hidden'">{{ $item['label'] }}</span>
+                                    </a>
+                                @endforeach
+                            </div>
+                        </div>
                     @endforeach
-
-
                 </nav>
 
-                <div class="border-t border-white/5 p-3">
-                    <div class="flex items-center gap-2">
-                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-white/10 text-[11px] font-semibold text-cyan-300 ring-1 ring-white/10">
+                <div class="border-t border-slate-200 p-2">
+                    <div class="flex items-center gap-2" :class="rail && 'lg:flex-col'">
+                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-cyan-50 text-[11px] font-semibold text-cyan-700">
                             {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
                         </span>
-                        <div class="min-w-0 flex-1 leading-tight">
-                            <p class="truncate text-xs font-medium text-white">{{ auth()->user()->name }}</p>
+                        <div class="min-w-0 flex-1 leading-tight" :class="rail && 'lg:hidden'">
+                            <p class="truncate text-xs font-medium text-slate-900">{{ auth()->user()->name }}</p>
                             <p class="my-0.5">
-                                <span class="rounded bg-cyan-400/10 px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-cyan-300">
+                                <span class="rounded bg-cyan-50 px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-cyan-700">
                                     {{ auth()->user()->roleLabel() }}
                                 </span>
                             </p>
@@ -141,7 +152,7 @@
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
                             <button type="submit" title="Keluar"
-                                    class="flex h-7 w-7 items-center justify-center rounded-md text-slate-500 transition hover:bg-white/10 hover:text-rose-400">
+                                    class="flex h-7 w-7 items-center justify-center rounded-md text-slate-500 transition hover:bg-rose-50 hover:text-rose-600">
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="h-3.5 w-3.5">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6.75A2.25 2.25 0 0 0 4.5 5.25v13.5A2.25 2.25 0 0 0 6.75 21h6.75a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
                                 </svg>
@@ -150,8 +161,8 @@
                     </div>
 
                     <a href="https://trakteer.id/bali_techsolution" target="_blank" rel="noopener noreferrer"
-                       class="mt-2 flex items-center justify-center gap-1.5 rounded-md border border-white/5 bg-white/[0.02] py-1.5 text-[10px] font-medium text-slate-400 transition hover:border-rose-400/30 hover:text-rose-300"
-                       title="Dukung pengembangan aplikasi ini">
+                       class="mt-2 flex items-center justify-center gap-1.5 rounded-md border border-slate-200 py-1.5 text-[10px] font-medium text-slate-400 transition hover:border-rose-400/30 hover:text-rose-300"
+                       title="Dukung pengembangan aplikasi ini" :class="rail && 'lg:hidden'">
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="h-3 w-3 text-rose-400">
                             <path d="m11.645 20.91-.007-.003-.022-.012a15.247 15.247 0 0 1-.383-.218 25.18 25.18 0 0 1-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0 1 12 5.052 5.5 5.5 0 0 1 16.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 0 1-4.244 3.17 15.247 15.247 0 0 1-.383.219l-.022.012-.007.004-.003.001a.752.752 0 0 1-.704 0l-.003-.001Z" />
                         </svg>
@@ -162,7 +173,7 @@
 
             {{-- Area konten --}}
             <div class="flex min-w-0 flex-1 flex-col">
-                <header class="print:hidden sticky top-0 z-20 flex h-12 items-center justify-between gap-3 border-b border-slate-200 bg-white/90 px-3 backdrop-blur-lg md:px-5">
+                <header class="print:hidden sticky top-0 z-20 flex h-11 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-3 md:px-4">
                     <div class="flex min-w-0 items-center gap-2">
                         <button type="button" x-ref="openMenu" @click="menuOpen = true" aria-label="Buka menu" aria-controls="main-menu" :aria-expanded="menuOpen"
                                 class="-ml-1.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 lg:hidden">
@@ -196,8 +207,8 @@
                     </div>
                 </header>
 
-                <main class="print:overflow-visible print:p-0 animate-fade-in flex-1 overflow-y-auto p-3 pb-20 md:p-5 md:pb-5">
-                    <div class="mx-auto w-full max-w-[1500px]">
+                <main class="print:overflow-visible print:p-0 animate-fade-in flex-1 overflow-y-auto p-2.5 pb-20 md:p-3 md:pb-3">
+                    <div class="mx-auto w-full max-w-[1600px]">
                         <x-flash />
                         {{ $slot }}
                     </div>
