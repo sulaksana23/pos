@@ -1064,9 +1064,9 @@ export default function Kasir({
                                         key={product.id}
                                         type="button"
                                         onClick={() => pickProduct(product)}
-                                        className="relative flex h-36 w-[72%] max-w-72 items-stretch overflow-hidden rounded-3xl bg-white text-left shadow-md ring-1 shadow-slate-900/5 ring-slate-200/70 transition-transform active:scale-[0.98]"
+                                        className="relative flex h-28 w-[66%] max-w-64 items-stretch overflow-hidden rounded-lg bg-white text-left ring-1 ring-slate-200 transition-transform active:scale-[0.98]"
                                     >
-                                        <span className="flex min-w-0 flex-1 flex-col p-4">
+                                        <span className="flex min-w-0 flex-1 flex-col p-2.5">
                                             <span className="line-clamp-2 text-sm leading-snug font-semibold text-slate-900">
                                                 {product.name}
                                             </span>
@@ -1816,7 +1816,7 @@ export default function Kasir({
                                 type="button"
                                 onClick={submit}
                                 disabled={!canSubmit || submitting || (usesQrisCode && !qrisReady)}
-                                className={`mt-2.5 flex h-10 w-full items-center justify-center gap-2 rounded-xl text-[13px] font-semibold transition ${canSubmit && !submitting ? 'bg-cyan-600 text-white shadow-[0_2px_4px_rgba(8,145,178,0.25),0_12px_20px_-12px_rgba(8,145,178,0.6)] hover:bg-cyan-700' : 'cursor-not-allowed bg-slate-200 text-slate-400'}`}
+                                className={`mt-2.5 flex h-10 w-full items-center justify-center gap-2 rounded-md text-[13px] font-semibold transition ${canSubmit && !submitting ? 'bg-cyan-600 text-white hover:bg-cyan-700' : 'cursor-not-allowed bg-slate-200 text-slate-400'}`}
                             >
                                 {submitting ? 'Memproses...' : activeBill ? 'Bayar Pesanan' : 'Bayar'}
                             </button>
@@ -1841,7 +1841,7 @@ export default function Kasir({
                     type="button"
                     onClick={() => setMobileCartOpen(true)}
                     aria-label={itemCount > 0 ? `Buka keranjang, ${itemCount} barang` : 'Buka keranjang'}
-                    className={`fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-20 flex h-14 items-center justify-center gap-3 rounded-full bg-gradient-to-br from-cyan-500 to-cyan-700 text-sm font-semibold text-white shadow-lg shadow-cyan-900/30 transition-[width,transform] duration-300 active:scale-95 md:bottom-5 lg:hidden ${itemCount > 0 ? 'w-[calc(100%-2rem)] max-w-md px-5' : 'w-14'}`}
+                    className={`fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-20 flex h-14 items-center justify-center gap-3 rounded-full bg-cyan-600 text-sm font-semibold text-white shadow-lg shadow-slate-900/20 transition-[width,transform] duration-300 active:scale-95 md:bottom-5 lg:hidden ${itemCount > 0 ? 'w-[calc(100%-2rem)] max-w-md px-5' : 'w-14'}`}
                 >
                     <Icon name="cart" className="size-6 shrink-0" />
                     {itemCount > 0 && (

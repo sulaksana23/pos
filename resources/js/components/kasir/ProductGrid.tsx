@@ -36,7 +36,7 @@ export default function ProductGrid({
             </div>
         </div>
     ) : (
-        <div className="grid grid-cols-2 gap-2.5 pb-1 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+        <div className="grid grid-cols-2 gap-2 pb-1 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-5 2xl:grid-cols-6">
             {products.map((product) => {
                 const qty = cartQty(product.id);
                 const soldOut = product.stock <= 0;
@@ -46,7 +46,7 @@ export default function ProductGrid({
                             type="button"
                             disabled={soldOut}
                             onClick={() => onPick(product)}
-                            className={`group relative flex flex-col rounded-xl border p-3 text-left transition duration-150 active:scale-[0.98] max-lg:rounded-2xl ${soldOut ? 'cursor-not-allowed border-dashed border-slate-200 bg-slate-50/70 opacity-70' : 'border-slate-200 bg-white hover:-translate-y-0.5 hover:border-cyan-300 hover:shadow-[0_2px_4px_rgba(15,23,42,0.04),0_16px_30px_-18px_rgba(8,145,178,0.35)]'}`}
+                            className={`group relative flex flex-col rounded-lg border p-2 text-left transition-colors active:scale-[0.98] ${soldOut ? 'cursor-not-allowed border-dashed border-slate-200 bg-slate-50/70 opacity-70' : 'border-slate-200 bg-white hover:border-cyan-400'}`}
                         >
                             <span
                                 className={`absolute top-2.5 right-2.5 rounded-full px-1.5 py-0.5 text-[10px] leading-none font-semibold ${soldOut ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200' : product.stock <= 5 ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200' : 'bg-slate-100 text-slate-500'}`}
@@ -54,7 +54,7 @@ export default function ProductGrid({
                                 {soldOut ? 'Habis' : `Stok ${number(product.stock)}`}
                             </span>
                             {product.image ? (
-                                <div className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-slate-100">
+                                <div className="aspect-[4/3] w-full overflow-hidden rounded-md bg-slate-100">
                                     <ProductImage src={product.image} alt={product.name} />
                                 </div>
                             ) : (
@@ -62,7 +62,7 @@ export default function ProductGrid({
                                     {product.name.slice(0, 1).toUpperCase()}
                                 </div>
                             )}
-                            <p className="mt-2.5 truncate text-[13px] font-medium text-slate-800" title={product.name}>
+                            <p className="mt-1.5 truncate text-xs font-medium text-slate-800" title={product.name}>
                                 {product.name}
                             </p>
                             <p className="truncate text-[10px] text-slate-400">{product.category ?? product.sku}</p>
@@ -71,12 +71,12 @@ export default function ProductGrid({
                                     Cek tanggal: ada yang lewat
                                 </p>
                             )}
-                            <div className="mt-1.5 flex items-center justify-between gap-2">
-                                <p className="text-sm font-semibold text-slate-900 tabular-nums">
+                            <div className="mt-1 flex items-center justify-between gap-2">
+                                <p className="text-[13px] font-semibold text-slate-900 tabular-nums">
                                     {rupiah(product.price)}
                                 </p>
                                 <span
-                                    className={`flex h-6 min-w-6 items-center justify-center rounded-lg px-1 text-[11px] font-bold transition ${qty > 0 ? 'bg-cyan-600 text-white shadow-[0_4px_10px_-4px_rgba(8,145,178,0.8)]' : soldOut ? 'border border-slate-200 bg-white text-slate-300' : 'border border-slate-200 bg-white text-slate-400 group-hover:border-cyan-400 group-hover:text-cyan-600'}`}
+                                    className={`flex h-6 min-w-6 items-center justify-center rounded-lg px-1 text-[11px] font-bold transition ${qty > 0 ? 'bg-cyan-600 text-white' : soldOut ? 'border border-slate-200 bg-white text-slate-300' : 'border border-slate-200 bg-white text-slate-400 group-hover:border-cyan-400 group-hover:text-cyan-600'}`}
                                 >
                                     {qty > 0 ? qty : '+'}
                                 </span>
