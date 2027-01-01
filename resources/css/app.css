@@ -5,6 +5,26 @@
 @source not '../../src';
 @source not '../../storage';
 @source not '../../target';
+@font-face {
+    font-family: 'Instrument Sans';
+    font-weight: 400;
+    font-display: swap;
+    src: url('/fonts/instrument-sans-400.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Instrument Sans';
+    font-weight: 500;
+    font-display: swap;
+    src: url('/fonts/instrument-sans-500.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Instrument Sans';
+    font-weight: 600;
+    font-display: swap;
+    src: url('/fonts/instrument-sans-600.woff2') format('woff2');
+}
 
 .qr-page {
     -webkit-print-color-adjust: exact;
