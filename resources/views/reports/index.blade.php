@@ -178,7 +178,7 @@
     @else
         <div class="mt-2.5 grid items-start gap-2.5 lg:grid-cols-3">
             {{-- Grafik harian --}}
-            <div class="card lg:col-span-2">
+            <div class="card min-w-0 lg:col-span-2">
                 <div class="card-head">
                     <h2 class="card-title flex items-center gap-1.5"><x-icon name="calendar-days" class="h-4 w-4 shrink-0 text-slate-400" /> Penjualan harian</h2>
                     <span class="text-[11px] text-slate-400">
