@@ -115,6 +115,18 @@ export default function AppLayout({
     const [menuOpen, setMenuOpen] = useState(false);
     const [scrolled, setScrolled] = useState(false);
     const opening = useOpeningPath();
+    const [query, setQuery] = useState('');
+    // The icon rail only applies to the desktop sidebar; the phone drawer is always full.
+    const [rail, setRail] = useState(() => typeof window !== 'undefined' && localStorage.getItem('menu-rail') === '1');
+    const activeGroup = groups.find((group) => group.items.some((item) => isActive(item, path)))?.label;
+    const [openGroups, setOpenGroups] = useState<string[]>([]);
+    const needle = query.trim().toLowerCase();
+    const toggleRail = () => {
+        localStorage.setItem('menu-rail', rail ? '0' : '1');
+        setRail(!rail);
+    };
+    const toggleGroup = (label: string) =>
+        setOpenGroups((open) => (open.includes(label) ? open.filter((entry) => entry !== label) : [...open, label]));
     const menuButton = useRef<HTMLButtonElement>(null);
     const closeButton = useRef<HTMLButtonElement>(null);
 
@@ -134,7 +146,7 @@ export default function AppLayout({
     }, [menuOpen]);
 
     return (
-        <div className="flex h-dvh overflow-hidden bg-gradient-to-br from-slate-50 via-slate-50 to-cyan-50/40 text-[13px] text-slate-900 print:block print:h-auto print:overflow-visible print:bg-white">
+        <div className="flex h-dvh overflow-hidden bg-slate-50 text-xs text-slate-900 print:block print:h-auto print:overflow-visible print:bg-white">
             {menuOpen && (
                 <div
                     className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[2px] lg:hidden print:hidden"
@@ -145,7 +157,7 @@ export default function AppLayout({
             <aside
                 id="main-menu"
                 aria-label="Menu utama"
-                className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] shrink-0 flex-col border-r border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] duration-200 motion-reduce:transition-none lg:visible lg:static lg:w-52 lg:translate-x-0 print:hidden ${
+                className={`fixed inset-y-0 left-0 z-50 flex w-64 max-w-[85vw] shrink-0 flex-col border-r border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] duration-200 motion-reduce:transition-none lg:visible lg:static lg:translate-x-0 print:hidden ${rail ? 'lg:w-14' : 'lg:w-52'} ${
                     menuOpen
                         ? 'translate-x-0 transition-transform'
                         : 'invisible -translate-x-full transition-[transform,visibility]'
@@ -160,68 +172,118 @@ export default function AppLayout({
                 >
                     <Icon name="close" className="size-5" />
                 </button>
-                <Link href="/kasir" className="group flex h-12 items-center gap-2.5 px-4 pr-12 lg:pr-4">
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-500 to-sky-600 text-white shadow-sm shadow-cyan-600/30 transition-transform duration-300 group-hover:rotate-[-8deg] group-hover:scale-105">
-                        <Icon name="cart" className="size-3.5" />
-                    </span>
-                    <span className="min-w-0 leading-tight">
-                        <span className="block truncate font-semibold tracking-tight">{props.name}</span>
-                        <span className="block text-[10px] text-slate-400">POS v{props.version}</span>
-                    </span>
-                </Link>
 
-                <nav className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 py-2">
-                    {groups.map((group) => (
-                        <div key={group.label}>
-                            <p className="px-2 pb-0.5 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                                {group.label}
-                            </p>
-                            <div className="flex flex-col gap-px">
-                                {group.items.map((item) => {
-                                    const active = isActive(item, path);
+                <div
+                    className={`flex h-11 shrink-0 items-center gap-2 px-3 ${rail ? 'lg:justify-center lg:px-0' : ''}`}
+                >
+                    <Link href="/kasir" className={`flex min-w-0 flex-1 items-center gap-2 ${rail ? 'lg:hidden' : ''}`}>
+                        <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-cyan-600 text-white">
+                            <Icon name="cart" className="size-3.5" />
+                        </span>
+                        <span className="truncate font-semibold tracking-tight">{props.name}</span>
+                        <span className="text-[10px] text-slate-400">v{props.version}</span>
+                    </Link>
+                    <button
+                        type="button"
+                        onClick={toggleRail}
+                        aria-pressed={rail}
+                        title={rail ? 'Lebarkan menu' : 'Ciutkan menu'}
+                        className="hidden size-7 shrink-0 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 lg:flex"
+                    >
+                        <Icon name="menu" className="size-4" />
+                    </button>
+                </div>
 
-                                    return (
-                                        <Link
-                                            key={item.href}
-                                            href={item.href}
-                                            aria-current={active ? 'page' : undefined}
-                                            onClick={() => setMenuOpen(false)}
-                                            className={`group/item relative flex items-center gap-3 rounded-md px-2 py-2.5 text-sm font-medium transition duration-150 lg:gap-2 lg:py-1 lg:text-xs ${
-                                                active
-                                                    ? 'bg-gradient-to-r from-cyan-50 to-transparent text-cyan-700'
-                                                    : 'text-slate-600 hover:translate-x-0.5 hover:bg-slate-100 hover:text-slate-900'
-                                            }`}
-                                        >
-                                            <Icon
-                                                name={item.icon}
-                                                className={`size-[18px] shrink-0 transition-colors lg:size-3.5 ${active ? 'text-cyan-600' : 'text-slate-400 group-hover/item:text-slate-600'}`}
-                                            />
-                                            {active && (
-                                                <span className="absolute inset-y-1 left-0 w-0.5 animate-fade-in rounded-full bg-cyan-500" />
-                                            )}
-                                            {item.label}
-                                            {item.href === '/stock-transfers' && props.incomingTransfers > 0 && (
-                                                <span
-                                                    className="ml-auto rounded-full bg-amber-500 px-1.5 text-[10px] leading-4 font-semibold text-white"
-                                                    title="Kiriman stok menunggu diterima"
-                                                >
-                                                    {props.incomingTransfers}
+                <div className={`px-2 pb-1.5 ${rail ? 'lg:hidden' : ''}`}>
+                    <div className="relative">
+                        <Icon
+                            name="search"
+                            className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-slate-400"
+                        />
+                        <input
+                            type="search"
+                            value={query}
+                            onChange={(event) => setQuery(event.target.value)}
+                            placeholder="Cari menu"
+                            aria-label="Cari menu"
+                            className="field pl-7"
+                        />
+                    </div>
+                </div>
+
+                <nav className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+                    {groups.map((group) => {
+                        const matches = group.items.filter((item) => item.label.toLowerCase().includes(needle));
+                        if (matches.length === 0) return null;
+                        const open = needle !== '' || group.label === activeGroup || openGroups.includes(group.label);
+
+                        return (
+                            <div key={group.label} className={rail ? 'lg:border-t lg:border-slate-100 lg:py-1' : ''}>
+                                <button
+                                    type="button"
+                                    aria-expanded={open}
+                                    onClick={() => toggleGroup(group.label)}
+                                    className={`flex w-full items-center justify-between rounded-md px-2 py-1.5 text-[11px] font-semibold text-slate-500 hover:bg-slate-50 hover:text-slate-800 ${rail ? 'lg:hidden' : ''}`}
+                                >
+                                    {group.label}
+                                    <Icon
+                                        name="arrow-right"
+                                        className={`size-3 text-slate-400 transition-transform ${open ? 'rotate-90' : ''}`}
+                                    />
+                                </button>
+                                <div className={`flex-col gap-px ${open ? 'flex' : 'hidden'} ${rail ? 'lg:flex' : ''}`}>
+                                    {matches.map((item) => {
+                                        const active = isActive(item, path);
+
+                                        return (
+                                            <Link
+                                                key={item.href}
+                                                href={item.href}
+                                                title={rail ? item.label : undefined}
+                                                aria-label={item.label}
+                                                aria-current={active ? 'page' : undefined}
+                                                onClick={() => {
+                                                    setMenuOpen(false);
+                                                    setQuery('');
+                                                }}
+                                                className={`flex items-center gap-2.5 rounded-md px-2 py-2.5 text-sm font-medium lg:py-1.5 lg:text-xs ${rail ? 'lg:justify-center lg:px-0' : ''} ${
+                                                    active
+                                                        ? 'bg-cyan-600 text-white'
+                                                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                                                }`}
+                                            >
+                                                <Icon
+                                                    name={item.icon}
+                                                    className={`size-[18px] shrink-0 lg:size-4 ${active ? 'text-white' : 'text-slate-400'}`}
+                                                />
+                                                <span className={`truncate ${rail ? 'lg:hidden' : ''}`}>
+                                                    {item.label}
                                                 </span>
-                                            )}
-                                        </Link>
-                                    );
-                                })}
+                                                {item.href === '/stock-transfers' && props.incomingTransfers > 0 && (
+                                                    <span
+                                                        className={`ml-auto rounded-full bg-amber-500 px-1.5 text-[10px] leading-4 font-semibold text-white ${rail ? 'lg:hidden' : ''}`}
+                                                        title="Kiriman stok menunggu diterima"
+                                                    >
+                                                        {props.incomingTransfers}
+                                                    </span>
+                                                )}
+                                            </Link>
+                                        );
+                                    })}
+                                </div>
                             </div>
-                        </div>
-                    ))}
+                        );
+                    })}
                 </nav>
 
                 {user && (
-                    <div className="flex items-center gap-2 border-t border-slate-200 p-3">
-                        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cyan-100 to-sky-200 text-[11px] font-semibold text-cyan-800">
+                    <div
+                        className={`flex items-center gap-2 border-t border-slate-200 p-2 ${rail ? 'lg:flex-col' : ''}`}
+                    >
+                        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-cyan-50 text-[11px] font-semibold text-cyan-700">
                             {user.name.slice(0, 1).toUpperCase()}
                         </span>
-                        <div className="min-w-0 flex-1 leading-tight">
+                        <div className={`min-w-0 flex-1 leading-tight ${rail ? 'lg:hidden' : ''}`}>
                             <p className="truncate text-xs font-medium">{user.name}</p>
                             <p className="truncate text-[10px] text-slate-400">
                                 {user.is_superadmin ? 'Superadmin' : user.is_admin ? 'Admin' : 'Kasir'}
@@ -232,7 +294,7 @@ export default function AppLayout({
                             method="post"
                             as="button"
                             title="Keluar"
-                            className="flex size-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+                            className="flex size-7 items-center justify-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600"
                         >
                             <Icon name="logout" className="size-3.5" />
                         </Link>
@@ -242,8 +304,8 @@ export default function AppLayout({
 
             <div className="flex min-w-0 flex-1 flex-col">
                 <header
-                    className={`sticky top-0 z-20 flex h-12 items-center justify-between gap-3 border-b bg-white/80 px-3 backdrop-blur-md transition-[border-color,box-shadow] duration-200 md:px-5 lg:border-slate-200/80 lg:shadow-none print:hidden ${
-                        scrolled ? 'border-slate-200/80 shadow-md shadow-slate-900/5' : 'border-transparent'
+                    className={`sticky top-0 z-20 flex h-11 shrink-0 items-center justify-between gap-3 border-b bg-white px-3 md:px-4 lg:border-slate-200 print:hidden ${
+                        scrolled ? 'border-slate-200' : 'border-transparent'
                     }`}
                 >
                     <div className="flex min-w-0 items-center gap-2">
@@ -275,9 +337,9 @@ export default function AppLayout({
                             setScrolled(scroller.scrollTop > 4);
                         }
                     }}
-                    className={`flex-1 overscroll-y-contain p-3 md:p-5 print:overflow-visible print:p-0 ${
+                    className={`flex-1 overscroll-y-contain p-3 print:overflow-visible print:p-0 ${
                         padded
-                            ? `overflow-y-auto md:pb-5 ${fab ? 'pb-40 md:max-lg:pb-24' : 'pb-24'}`
+                            ? `overflow-y-auto md:pb-3 ${fab ? 'pb-40 md:max-lg:pb-24' : 'pb-24'}`
                             : 'flex min-h-0 flex-col overflow-hidden max-lg:pb-0'
                     }`}
                 >
@@ -285,7 +347,7 @@ export default function AppLayout({
                     {opening && <PageSkeleton path={opening} />}
                     <div
                         key={path}
-                        className={`${opening ? 'max-lg:hidden' : ''} mx-auto w-full max-w-[1500px] animate-fade-up ${padded ? '' : 'flex min-h-0 flex-1 flex-col'}`}
+                        className={`${opening ? 'max-lg:hidden' : ''} mx-auto w-full max-w-[1600px] animate-fade-up ${padded ? '' : 'flex min-h-0 flex-1 flex-col'}`}
                     >
                         <Flash />
                         {children}
@@ -313,9 +375,7 @@ export default function AppLayout({
                             aria-label={item.label}
                             aria-current={active ? 'page' : undefined}
                             className={`flex h-12 min-w-12 items-center justify-center rounded-full text-xs font-semibold transition-all duration-200 active:scale-90 ${
-                                active
-                                    ? 'gap-2 bg-gradient-to-r from-cyan-600 to-cyan-700 px-4 text-white shadow-md shadow-cyan-900/25'
-                                    : 'flex-1 text-slate-500'
+                                active ? 'gap-2 bg-cyan-600 px-4 text-white' : 'flex-1 text-slate-500'
                             }`}
                         >
                             <Icon name={item.icon} className="size-5 shrink-0" />

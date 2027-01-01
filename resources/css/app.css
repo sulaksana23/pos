@@ -5,6 +5,26 @@
 @source not '../../src';
 @source not '../../storage';
 @source not '../../target';
+@font-face {
+    font-family: 'Instrument Sans';
+    font-weight: 400;
+    font-display: swap;
+    src: url('/fonts/instrument-sans-400.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Instrument Sans';
+    font-weight: 500;
+    font-display: swap;
+    src: url('/fonts/instrument-sans-500.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Instrument Sans';
+    font-weight: 600;
+    font-display: swap;
+    src: url('/fonts/instrument-sans-600.woff2') format('woff2');
+}
 
 .qr-page {
     -webkit-print-color-adjust: exact;
@@ -25,6 +45,26 @@
     --font-sans:
         'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+    --color-cyan-50: var(--color-indigo-50);
+    --color-sky-50: var(--color-indigo-50);
+    --color-cyan-100: var(--color-indigo-100);
+    --color-sky-100: var(--color-indigo-100);
+    --color-cyan-200: var(--color-indigo-200);
+    --color-sky-200: var(--color-indigo-200);
+    --color-cyan-300: var(--color-indigo-300);
+    --color-sky-300: var(--color-indigo-300);
+    --color-cyan-400: var(--color-indigo-400);
+    --color-sky-400: var(--color-indigo-400);
+    --color-cyan-500: var(--color-indigo-500);
+    --color-sky-500: var(--color-indigo-500);
+    --color-cyan-600: var(--color-indigo-600);
+    --color-sky-600: var(--color-indigo-600);
+    --color-cyan-700: var(--color-indigo-700);
+    --color-sky-700: var(--color-indigo-700);
+    --color-cyan-800: var(--color-indigo-800);
+    --color-sky-800: var(--color-indigo-800);
+    --color-cyan-900: var(--color-indigo-900);
+    --color-sky-900: var(--color-indigo-900);
     --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
 
     --animate-fade-in: fade-in 0.2s ease-out backwards;
@@ -169,7 +209,7 @@ tbody tr:hover {
 
 /* Shared building blocks, so pages repeat a name instead of a long class list. */
 @utility field {
-    @apply h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-800 outline-none placeholder:text-slate-400 shadow-xs transition focus:border-cyan-500 focus:ring-3 focus:ring-cyan-500/15 disabled:bg-slate-50;
+    @apply h-8 w-full rounded-md border border-slate-300/80 bg-white px-2.5 text-xs text-slate-800 outline-none placeholder:text-slate-400 transition-colors focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 disabled:bg-slate-50;
 }
 
 @utility field-label {
@@ -181,15 +221,15 @@ tbody tr:hover {
 }
 
 @utility card {
-    @apply rounded-xl border border-slate-200/80 bg-white shadow-xs shadow-slate-900/5 transition-shadow duration-200 hover:shadow-md hover:shadow-slate-900/5;
+    @apply rounded-lg border border-slate-200 bg-white;
 }
 
 @utility page-title {
-    @apply flex items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-900;
+    @apply flex items-center gap-2 text-sm font-semibold tracking-tight text-slate-900;
 }
 
 @utility page-icon {
-    @apply flex size-7 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-50 to-sky-100 text-cyan-600 ring-1 ring-cyan-100;
+    @apply flex size-6 items-center justify-center rounded-md bg-slate-100 text-slate-600;
 }
 
 @utility page-subtitle {
@@ -197,15 +237,22 @@ tbody tr:hover {
 }
 
 @utility th {
-    @apply px-3 py-2 text-[11px] font-semibold text-slate-500;
+    @apply px-2.5 py-1.5 text-[11px] font-semibold text-slate-500;
 }
 
 @utility btn-primary {
-    @apply inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-gradient-to-b from-cyan-500 to-cyan-600 px-3 text-xs font-semibold text-white shadow-sm shadow-cyan-600/25 transition duration-150 hover:-translate-y-px hover:shadow-md hover:shadow-cyan-600/30 active:translate-y-0 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-60;
+    @apply inline-flex h-8 items-center justify-center gap-1.5 rounded-md bg-cyan-600 px-3 text-xs font-semibold text-white transition-colors hover:bg-cyan-700 disabled:pointer-events-none disabled:opacity-60;
 }
 
 @utility btn-secondary {
-    @apply inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-xs transition duration-150 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-60;
+    @apply inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-slate-300/80 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 disabled:pointer-events-none disabled:opacity-60;
+}
+
+/* Tighter rows in every list table on larger screens. */
+@media (min-width: 640px) {
+    tbody td {
+        padding-block: calc(var(--spacing) * 1.5) !important;
+    }
 }
 
 /* Phones and tablets: list tables turn into cards, each value under its column name. */
@@ -306,4 +353,16 @@ tbody tr:hover {
     from {
         transform: scaleX(0);
     }
+}
+
+/* Denser type and spacing with a mouse; touch screens keep full-size targets. */
+@media (min-width: 1024px) and (pointer: fine) {
+    html {
+        font-size: 14.5px;
+    }
+}
+
+body {
+    letter-spacing: -0.006em;
+    font-feature-settings: 'tnum';
 }
