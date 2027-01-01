@@ -205,6 +205,12 @@ async fn export_subtracts_returned_quantities(app: Application) -> laravel::Resu
     })
     .await?;
 
+    // Returns count in the period they were made, so date them inside the exported month.
+    let returned_at: Timestamp = "2026-12-11T10:00:00Z".parse()?;
+    TransactionReturn::query()
+        .update_values(db::values! { created_at: returned_at })
+        .await?;
+
     app.get("/reports/export?from=2026-12-01&to=2026-12-31")
         .acting_as(&admin)
         .await
