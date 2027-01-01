@@ -118,15 +118,11 @@ export default function AppLayout({
     const [query, setQuery] = useState('');
     // The icon rail only applies to the desktop sidebar; the phone drawer is always full.
     const [rail, setRail] = useState(() => typeof window !== 'undefined' && localStorage.getItem('menu-rail') === '1');
-    const activeGroup = groups.find((group) => group.items.some((item) => isActive(item, path)))?.label;
-    const [openGroups, setOpenGroups] = useState<string[]>([]);
     const needle = query.trim().toLowerCase();
     const toggleRail = () => {
         localStorage.setItem('menu-rail', rail ? '0' : '1');
         setRail(!rail);
     };
-    const toggleGroup = (label: string) =>
-        setOpenGroups((open) => (open.includes(label) ? open.filter((entry) => entry !== label) : [...open, label]));
     const menuButton = useRef<HTMLButtonElement>(null);
     const closeButton = useRef<HTMLButtonElement>(null);
 
@@ -215,23 +211,15 @@ export default function AppLayout({
                     {groups.map((group) => {
                         const matches = group.items.filter((item) => item.label.toLowerCase().includes(needle));
                         if (matches.length === 0) return null;
-                        const open = needle !== '' || group.label === activeGroup || openGroups.includes(group.label);
 
                         return (
                             <div key={group.label} className={rail ? 'lg:border-t lg:border-slate-100 lg:py-1' : ''}>
-                                <button
-                                    type="button"
-                                    aria-expanded={open}
-                                    onClick={() => toggleGroup(group.label)}
-                                    className={`flex w-full items-center justify-between rounded-md px-2 py-1.5 text-[11px] font-semibold text-slate-500 hover:bg-slate-50 hover:text-slate-800 ${rail ? 'lg:hidden' : ''}`}
+                                <p
+                                    className={`px-2 pt-2.5 pb-1 text-[10px] font-semibold tracking-wider text-slate-400 uppercase ${rail ? 'lg:hidden' : ''}`}
                                 >
                                     {group.label}
-                                    <Icon
-                                        name="arrow-right"
-                                        className={`size-3 text-slate-400 transition-transform ${open ? 'rotate-90' : ''}`}
-                                    />
-                                </button>
-                                <div className={`flex-col gap-px ${open ? 'flex' : 'hidden'} ${rail ? 'lg:flex' : ''}`}>
+                                </p>
+                                <div className="flex flex-col gap-px">
                                     {matches.map((item) => {
                                         const active = isActive(item, path);
 
@@ -246,7 +234,7 @@ export default function AppLayout({
                                                     setMenuOpen(false);
                                                     setQuery('');
                                                 }}
-                                                className={`flex items-center gap-2.5 rounded-md px-2 py-2.5 text-sm font-medium lg:py-1.5 lg:text-xs ${rail ? 'lg:justify-center lg:px-0' : ''} ${
+                                                className={`flex items-center gap-2.5 rounded-md px-2 py-2.5 text-sm font-medium lg:py-1 lg:text-xs ${rail ? 'lg:justify-center lg:px-0' : ''} ${
                                                     active
                                                         ? 'bg-cyan-600 text-white'
                                                         : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
