@@ -29,7 +29,7 @@
             ],
         ];
     @endphp
-    <div x-data="kasir(@js($kasirConfig))" x-cloak class="grid gap-3 max-lg:pb-16 lg:h-[calc(100dvh-5.5rem)] lg:grid-cols-[minmax(0,1fr)_336px]"
+    <div x-data="kasir(@js($kasirConfig))" x-cloak class="grid gap-2 max-lg:pb-16 lg:h-[calc(100dvh-4.5rem)] lg:grid-cols-[minmax(0,1fr)_330px] xl:grid-cols-[minmax(0,1fr)_380px]"
          @keydown.window="focusSearch($event)"
          @keydown.escape.window="mobileCartOpen = false">
         {{-- Katalog produk --}}
@@ -65,10 +65,8 @@
                     </template>
                 </ul>
             </div>
-            <div class="mb-2 hidden justify-end lg:flex">
-                <button type="button" @click="openCustomerDisplay()" class="btn btn-ghost btn-sm"><x-icon name="eye" /> Buka layar pelanggan</button>
-            </div>
-            <div class="relative">
+            <div class="flex gap-2">
+            <div class="relative min-w-0 flex-1">
                 <div class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-3.5 w-3.5">
                         <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
@@ -83,6 +81,8 @@
                     class="input pl-8 pr-10"
                 />
                 <kbd class="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-400 sm:block">/</kbd>
+            </div>
+            <button type="button" @click="openCustomerDisplay()" class="btn btn-ghost shrink-0 max-lg:hidden"><x-icon name="eye" /> Buka layar pelanggan</button>
             </div>
 
             <p x-show="scanError" x-cloak x-text="scanError" role="alert" class="mt-1.5 text-[11px] font-medium text-rose-600"></p>
@@ -118,13 +118,13 @@
                         </div>
                     </div>
                 @else
-                    <div class="grid grid-cols-2 gap-2.5 pb-1 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+                    <div class="grid grid-cols-2 gap-2 pb-1 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-5 2xl:grid-cols-6">
                         <template x-for="product in filteredProducts()" :key="product.id">
                             <div
                                 role="button"
                                 tabindex="0"
                                 @keydown.enter="product.stock > 0 && addToCart(product)"
-                                class="card group relative cursor-pointer select-none p-3 transition duration-150 hover:-translate-y-0.5 hover:border-cyan-300 hover:shadow-[0_2px_4px_rgba(15,23,42,0.04),0_16px_30px_-18px_rgba(8,145,178,0.35)]"
+                                class="card group relative cursor-pointer select-none p-2 transition-colors hover:border-cyan-400"
                                 :class="product.stock === 0 ? 'cursor-not-allowed border-dashed bg-slate-50/70 opacity-70 hover:translate-y-0 hover:border-slate-200 hover:shadow-none' : ''"
                                 @click="product.stock > 0 && addToCart(product)"
                             >
@@ -499,8 +499,8 @@
                         </template>
 
                         <button type="button" @click="addPayment()"
-                                class="h-7 w-full rounded-md border border-dashed border-slate-300 bg-white text-[10px] font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700">
-                            + Tambah pembayaran (split)
+                                class="h-6 w-full text-right text-[11px] font-semibold text-cyan-700 hover:underline">
+                            + Pisah pembayaran
                         </button>
                     </div>
 
@@ -524,14 +524,7 @@
                         Pembayaran non-tunai melebihi total belanja.
                     </div>
 
-                    <button type="button" x-show="cart.length > 0 && servesTables" @click="saveBill()" :disabled="savingBill"
-                            class="mt-2.5 flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white text-[12px] font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700 disabled:opacity-50">
-                        <x-icon name="clipboard" class="h-3.5 w-3.5" />
-                        <span x-show="!savingBill">Simpan Pesanan (belum bayar)</span>
-                        <span x-show="savingBill">Menyimpan...</span>
-                    </button>
-
-                    <div x-show="cart.length > 0 && usesQrisCode()" x-cloak class="mt-2.5 rounded-xl border border-slate-200 p-2.5 text-center">
+                    <div x-show="cart.length > 0 && usesQrisCode()" x-cloak class="mt-2 rounded-md border border-slate-200 p-2.5 text-center">
                         <template x-if="qris && qris.amount === grandTotal()">
                             <div>
                                 <div class="mx-auto w-44 [&>svg]:h-auto [&>svg]:w-full" x-html="qris.qr_svg"></div>
@@ -547,17 +540,26 @@
                         <p x-show="qrisError" class="mt-1 text-[11px] text-rose-600" x-text="qrisError"></p>
                     </div>
 
+                    <div class="mt-2 flex gap-2">
+                    <button type="button" x-show="cart.length > 0 && servesTables" @click="saveBill()" :disabled="savingBill"
+                            class="flex min-h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-md px-2 border border-slate-200 bg-white text-[12px] font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700 disabled:opacity-50">
+                        <x-icon name="clipboard" class="h-3.5 w-3.5" />
+                        <span x-show="!savingBill">Simpan Pesanan</span>
+                        <span x-show="savingBill">Menyimpan...</span>
+                    </button>
+
                     <button
                         @click="submit()"
                         :disabled="!canSubmit() || submitting"
-                        class="mt-2.5 flex h-10 w-full items-center justify-center gap-2 rounded-xl text-[13px] font-semibold text-white transition"
-                        :class="canSubmit() && !submitting ? 'bg-cyan-600 shadow-[0_2px_4px_rgba(8,145,178,0.25),0_12px_20px_-12px_rgba(8,145,178,0.6)] hover:bg-cyan-700' : 'cursor-not-allowed bg-slate-200 text-slate-400'">
+                        class="flex h-10 min-w-0 flex-[1.4] items-center justify-center gap-2 rounded-md text-[13px] font-semibold text-white transition"
+                        :class="canSubmit() && !submitting ? 'bg-cyan-600 hover:bg-cyan-700' : 'cursor-not-allowed bg-slate-200 text-slate-400'">
                         <span x-show="!submitting">Bayar</span>
                         <span x-show="submitting" class="inline-flex items-center gap-2">
                             <x-spinner class="h-3.5 w-3.5" light />
                             Memproses...
                         </span>
                     </button>
+                    </div>
                 </div>
             </div>
         </div>

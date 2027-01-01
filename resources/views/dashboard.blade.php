@@ -80,34 +80,25 @@
     @endif
 
     {{-- Kartu statistik --}}
-    <div class="animate-rise-in mt-3.5 grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+    <div class="mt-2 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 xl:grid-cols-4">
         @foreach ($stats as $stat)
-            <a href="{{ $stat['url'] }}" class="card relative block overflow-hidden p-3.5 transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-[0_2px_4px_rgba(15,23,42,0.04),0_18px_36px_-22px_rgba(15,23,42,0.28)]">
-                <div class="pointer-events-none absolute -right-8 -top-10 h-24 w-24 rounded-full bg-slate-50"></div>
-                <div class="relative flex items-start justify-between gap-2">
-                    <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{{ $stat['label'] }}</p>
-                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset {{ $iconTints[$stat['icon']] }}">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="h-4 w-4">
-                            {!! $icons[$stat['icon']] !!}
-                        </svg>
-                    </span>
-                </div>
-                <p class="relative mt-2 text-[20px] font-semibold leading-none tracking-tight text-slate-900 tabular-nums" data-count-up>{{ $stat['value'] }}</p>
-                <p class="relative mt-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium {{ $stat['up'] ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700' }}">
-                    @if ($stat['icon'] !== 'alert')
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="h-2.5 w-2.5 {{ $stat['up'] ? '' : 'rotate-180' }}">
-                            <path fill-rule="evenodd" d="M8 2a.75.75 0 0 1 .53.22l3.5 3.5a.75.75 0 0 1-1.06 1.06L8.75 4.56v7.69a.75.75 0 0 1-1.5 0V4.56L5.03 6.78a.75.75 0 0 1-1.06-1.06l3.5-3.5A.75.75 0 0 1 8 2Z" clip-rule="evenodd" />
-                        </svg>
-                    @endif
-                    {{ $stat['change'] }}
-                </p>
+            <a href="{{ $stat['url'] }}" class="flex min-w-0 items-center gap-2.5 bg-white px-3 py-2 transition-colors hover:bg-slate-50">
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-md max-sm:hidden {{ $iconTints[$stat['icon']] }}">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="size-4">{!! $icons[$stat['icon']] !!}</svg>
+                </span>
+                <span class="min-w-0">
+                    <span class="block truncate text-[11px] text-slate-500">{{ $stat['label'] }}</span>
+                    <span class="block truncate text-base font-semibold leading-tight text-slate-900 tabular-nums" data-count-up>{{ $stat['value'] }}</span>
+                    <span class="block truncate text-[10px] font-medium {{ $stat['up'] ? 'text-emerald-600' : 'text-amber-600' }}">{{ $stat['change'] }}</span>
+                </span>
             </a>
         @endforeach
     </div>
 
-    <div class="mt-2.5 grid gap-2.5 max-lg:items-start lg:grid-cols-3">
+    <div class="mt-2 grid items-start gap-2 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_21rem]">
+        <div class="grid min-w-0 gap-2">
         {{-- Grafik penjualan per hari --}}
-        <div class="card flex flex-col lg:col-span-2">
+        <div class="card flex flex-col">
             <div class="card-head">
                 <h2 class="card-title flex items-center gap-1.5"><x-icon name="chart-bar" class="h-4 w-4 shrink-0 text-slate-400" /> Penjualan {{ $days }} hari terakhir</h2>
                 <div class="flex items-center gap-2">
@@ -122,16 +113,16 @@
                 </span>
                 </div>
             </div>
-            <div class="flex flex-1 flex-col p-4 pt-9">
+            <div class="flex flex-1 flex-col p-3 pt-9">
                 <div class="flex flex-1 gap-2">
-                    <div class="-my-1.5 flex w-8 shrink-0 flex-col justify-between pb-6 text-right text-[10px] font-medium text-slate-400 tabular-nums">
+                    <div class="-my-1.5 flex w-10 shrink-0 flex-col justify-between whitespace-nowrap pb-6 text-right text-[10px] font-medium text-slate-400 tabular-nums">
                         <span>@angka($maxWeekly / 1000) rb</span>
                         <span>@angka($maxWeekly / 2000) rb</span>
                         <span>0</span>
                     </div>
 
                     <div class="flex min-w-0 flex-1 flex-col">
-                        <div class="relative min-h-28 flex-1">
+                        <div class="relative min-h-36 flex-1">
                             <div class="pointer-events-none absolute inset-0 flex flex-col justify-between">
                                 <div class="border-t border-dashed border-slate-200/80"></div>
                                 <div class="border-t border-dashed border-slate-200/80"></div>
@@ -172,79 +163,8 @@
             </div>
         </div>
 
-        {{-- Produk terlaris --}}
-        <div class="card">
-            <div class="card-head">
-                <h2 class="card-title flex items-center gap-1.5"><x-icon name="cube" class="h-4 w-4 shrink-0 text-slate-400" /> Produk terlaris</h2>
-                <div class="flex rounded-lg bg-slate-100 p-0.5">
-                    @foreach (['qty' => 'Terjual', 'revenue' => 'Omzet'] as $order => $label)
-                        <button type="button" @click="rankBy = '{{ $order }}'" :aria-pressed="rankBy === '{{ $order }}'"
-                                class="rounded-md px-2 py-0.5 text-[10px] font-semibold text-slate-500 transition hover:text-slate-700 aria-pressed:bg-white aria-pressed:text-cyan-700 aria-pressed:shadow-sm">{{ $label }}</button>
-                    @endforeach
-                </div>
-            </div>
-            @foreach ($topProducts as $order => $ranked)
-            @php($maxRank = max(1, (int) $ranked->max($order === 'qty' ? 'qty_sum' : 'revenue')))
-            <ul x-show="rankBy === '{{ $order }}'" @if ($order !== 'qty') x-cloak @endif class="divide-y divide-slate-100">
-                @forelse ($ranked as $i => $item)
-                    <li class="flex items-center gap-2.5 px-4 py-2.5 transition hover:bg-slate-50/70">
-                        <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[10px] font-semibold {{ $i === 0 ? 'bg-cyan-600 text-white shadow-[0_4px_10px_-4px_rgba(8,145,178,0.7)]' : 'bg-slate-100 text-slate-500' }}">
-                            {{ $i + 1 }}
-                        </span>
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center justify-between gap-2">
-                                <p class="truncate text-xs font-medium text-slate-800">{{ $item->product_name }}</p>
-                                <span class="shrink-0 text-xs font-semibold text-slate-700 tabular-nums">@rupiah($item->revenue)</span>
-                            </div>
-                            <div class="mt-1 flex items-center gap-2">
-                                <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
-                                    <div class="h-1.5 rounded-full bg-cyan-500" style="width: {{ max(6, round($order === 'qty' ? $item->qty_sum / $maxRank * 100 : $item->revenue / $maxRank * 100)) }}%"></div>
-                                </div>
-                                <span class="shrink-0 text-[10px] font-medium text-slate-400 tabular-nums">@angka($item->qty_sum) terjual</span>
-                            </div>
-                        </div>
-                    </li>
-                @empty
-                    <li class="px-4 py-8 text-center text-xs text-slate-400"><x-icon name="chart-bar" class="mx-auto mb-1.5 block h-5 w-5 text-slate-300" />Belum ada penjualan dalam periode ini.</li>
-                @endforelse
-            </ul>
-            @endforeach
-        </div>
-    </div>
-
-    <div class="mt-2.5 grid items-start gap-2.5 lg:grid-cols-3">
-        {{-- Stok menipis --}}
-        <div class="card">
-            <div class="card-head">
-                <h2 class="card-title flex items-center gap-1.5"><x-icon name="exclamation-triangle" class="h-4 w-4 shrink-0 text-slate-400" /> Stok menipis</h2>
-                <span class="badge badge-amber">{{ $lowStockProducts->count() }}</span>
-            </div>
-            <ul class="divide-y divide-slate-100">
-                @forelse ($lowStockProducts as $product)
-                    <li class="flex items-center gap-2.5 px-4 py-2.5 transition hover:bg-slate-50/70">
-                        <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-[10px] font-semibold text-amber-700">
-                            {{ strtoupper(substr($product->name, 0, 1)) }}
-                        </span>
-                        <div class="min-w-0 flex-1 leading-tight">
-                            <p class="truncate text-xs font-medium text-slate-800">{{ $product->name }}</p>
-                            <p class="text-[10px] text-slate-400">{{ $product->sku }}</p>
-                        </div>
-                        <span class="badge {{ $product->stock <= 0 ? 'badge-rose' : 'badge-amber' }} tabular-nums">
-                            {{ $product->stock <= 0 ? 'habis' : 'sisa '.\App\Support\Money::number($product->stock) }}
-                        </span>
-                        @if (auth()->user()->isAdmin())
-                            <a href="{{ route('stock-adjustments.create', ['product' => $product->id]) }}"
-                               class="rounded-md px-1.5 py-1 text-[11px] font-semibold text-cyan-600 transition hover:bg-cyan-50 hover:text-cyan-700">Restock</a>
-                        @endif
-                    </li>
-                @empty
-                    <li class="px-4 py-8 text-center text-xs text-emerald-600">Semua stok aman &#10003;</li>
-                @endforelse
-            </ul>
-        </div>
-
         {{-- Transaksi terakhir --}}
-        <div class="card overflow-hidden lg:col-span-2">
+        <div class="card overflow-hidden">
             <div class="card-head">
                 <h2 class="card-title flex items-center gap-1.5"><x-icon name="receipt" class="h-4 w-4 shrink-0 text-slate-400" /> Transaksi terakhir</h2>
                 <a href="{{ route('transactions.index') }}" class="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-600 hover:text-cyan-700">Lihat semua <x-icon name="arrow-right" class="h-3 w-3" /></a>
@@ -291,6 +211,77 @@
                     </tbody>
                 </table>
             </div>
+        </div>
+        </div>
+        <div class="grid min-w-0 gap-2 md:max-lg:grid-cols-2 md:max-lg:items-start">
+        {{-- Stok menipis --}}
+        <div class="card">
+            <div class="card-head">
+                <h2 class="card-title flex items-center gap-1.5"><x-icon name="exclamation-triangle" class="h-4 w-4 shrink-0 text-slate-400" /> Stok menipis</h2>
+                <span class="badge badge-amber">{{ $lowStockProducts->count() }}</span>
+            </div>
+            <ul class="divide-y divide-slate-100">
+                @forelse ($lowStockProducts as $product)
+                    <li class="flex items-center gap-2.5 px-3 py-1.5 transition hover:bg-slate-50/70">
+                        <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-[10px] font-semibold text-amber-700">
+                            {{ strtoupper(substr($product->name, 0, 1)) }}
+                        </span>
+                        <div class="min-w-0 flex-1 leading-tight">
+                            <p class="truncate text-xs font-medium text-slate-800">{{ $product->name }}</p>
+                            <p class="text-[10px] text-slate-400">{{ $product->sku }}</p>
+                        </div>
+                        <span class="badge {{ $product->stock <= 0 ? 'badge-rose' : 'badge-amber' }} tabular-nums">
+                            {{ $product->stock <= 0 ? 'habis' : 'sisa '.\App\Support\Money::number($product->stock) }}
+                        </span>
+                        @if (auth()->user()->isAdmin())
+                            <a href="{{ route('stock-adjustments.create', ['product' => $product->id]) }}"
+                               class="rounded-md px-1.5 py-1 text-[11px] font-semibold text-cyan-600 transition hover:bg-cyan-50 hover:text-cyan-700">Restock</a>
+                        @endif
+                    </li>
+                @empty
+                    <li class="px-4 py-8 text-center text-xs text-emerald-600">Semua stok aman &#10003;</li>
+                @endforelse
+            </ul>
+        </div>
+
+        {{-- Produk terlaris --}}
+        <div class="card">
+            <div class="card-head">
+                <h2 class="card-title flex items-center gap-1.5"><x-icon name="cube" class="h-4 w-4 shrink-0 text-slate-400" /> Produk terlaris</h2>
+                <div class="flex rounded-lg bg-slate-100 p-0.5">
+                    @foreach (['qty' => 'Terjual', 'revenue' => 'Omzet'] as $order => $label)
+                        <button type="button" @click="rankBy = '{{ $order }}'" :aria-pressed="rankBy === '{{ $order }}'"
+                                class="rounded-md px-2 py-0.5 text-[10px] font-semibold text-slate-500 transition hover:text-slate-700 aria-pressed:bg-white aria-pressed:text-cyan-700 aria-pressed:shadow-sm">{{ $label }}</button>
+                    @endforeach
+                </div>
+            </div>
+            @foreach ($topProducts as $order => $ranked)
+            @php($maxRank = max(1, (int) $ranked->max($order === 'qty' ? 'qty_sum' : 'revenue')))
+            <ul x-show="rankBy === '{{ $order }}'" @if ($order !== 'qty') x-cloak @endif class="divide-y divide-slate-100">
+                @forelse ($ranked as $i => $item)
+                    <li class="flex items-center gap-2.5 px-3 py-1.5 transition hover:bg-slate-50/70">
+                        <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[10px] font-semibold {{ $i === 0 ? 'bg-cyan-600 text-white shadow-[0_4px_10px_-4px_rgba(8,145,178,0.7)]' : 'bg-slate-100 text-slate-500' }}">
+                            {{ $i + 1 }}
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <p class="truncate text-xs font-medium text-slate-800">{{ $item->product_name }}</p>
+                                <span class="shrink-0 text-xs font-semibold text-slate-700 tabular-nums">@rupiah($item->revenue)</span>
+                            </div>
+                            <div class="mt-1 flex items-center gap-2">
+                                <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                                    <div class="h-1.5 rounded-full bg-cyan-500" style="width: {{ max(6, round($order === 'qty' ? $item->qty_sum / $maxRank * 100 : $item->revenue / $maxRank * 100)) }}%"></div>
+                                </div>
+                                <span class="shrink-0 text-[10px] font-medium text-slate-400 tabular-nums">@angka($item->qty_sum) terjual</span>
+                            </div>
+                        </div>
+                    </li>
+                @empty
+                    <li class="px-4 py-8 text-center text-xs text-slate-400"><x-icon name="chart-bar" class="mx-auto mb-1.5 block h-5 w-5 text-slate-300" />Belum ada penjualan dalam periode ini.</li>
+                @endforelse
+            </ul>
+            @endforeach
+        </div>
         </div>
     </div>
     </div>
